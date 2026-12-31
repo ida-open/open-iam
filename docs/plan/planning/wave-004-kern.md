@@ -101,7 +101,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   belegt 2532 Sekunden.
   [slice-567](done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §7
   belegt 2167 Sekunden.
-  [slice-798](in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) §7
+  [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) §7
   belegt 1266 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
   berücksichtigt den [Messbericht](../adr/belege/0137/messbericht-slice-572.md) von slice-572.
@@ -236,7 +236,7 @@ vergessen wird.
 | [slice-448](done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)             | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18)    | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md)                                                          | Principal-Quellen im Modellausdruck belegen                                                       | SPEC-460, SPEC-384                                                                                                                                                                                                                             |
 | [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)                                    | Mandanten vor Modell, Regelständen und Abbildungen prüfen                                         | SPEC-300, SPEC-386, SPEC-440                                                                                                                                                                                                                   |
-| [slice-798](in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)                                                  | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen                                   | SPEC-057, SPEC-085, SPEC-126, SPEC-300                                                                                                                                                                                                         |
+| [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)                                                  | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen                                   | SPEC-057, SPEC-085, SPEC-126, SPEC-300                                                                                                                                                                                                         |
 | [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)                                                           | Regelprüfung und Simulation an der Laufzeit anbinden                                              | SPEC-025, SPEC-033, SPEC-456                                                                                                                                                                                                                   |
 | [slice-568](in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)                                          | Rechte und Prüfreaktionen der Objektpfade der Engine bauen                                        | SPEC-440, SPEC-388, SPEC-386, SPEC-366                                                                                                                                                                                                         |
 | [slice-446](done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)                           | Zehn Festlegungen in blf-testing einschließlich Vertragsbericht und Prüfzeit der Vormerkungen     | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299, SPEC-450, SPEC-388, SPEC-424, SPEC-315, SPEC-454, SPEC-304, SPEC-386, SPEC-081, SPEC-542, SPEC-041                               |
@@ -935,7 +935,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Runtime-Port. slice-797 trägt den Gegenstand von 305 und startet nach slice-434 und nach dem Satz zu `SPEC-025`.
     slice-796 startet, wenn slice-280 und slice-296 auf `main` liegen, und läuft nicht neben Slices, die
     `RuleChecker.kt` ändern.
-    [slice-798](in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
+    [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
     ist abgeschlossen. Er änderte allein Tests und Testkit und baute die E2E-Fälle auf der Mandantenprüfung aus
     [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
     Nach slice-434 darf 799 gemäß §4 seines Plans neben 562, 699 und 572 allein die Vorprüfung und

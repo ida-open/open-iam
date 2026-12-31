@@ -3,4 +3,4 @@
 lief mit zwei Gruppen und 15 neuen Fällen. Slice-821 brauchte mit zwei Gruppen 1.166,49 Sekunden. Die Summe liegt damit
 auch mit zwei Gruppen wieder über der Schwelle von 20 Minuten. Fremde Gradle-Läufe liefen daneben, der Anteil der neuen
 Fälle ist nicht getrennt gemessen.
-**Quelle:** [Plan](../../../../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) §7.
+**Quelle:** [Plan](../../../../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) §7.
