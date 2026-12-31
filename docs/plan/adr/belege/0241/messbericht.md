@@ -235,3 +235,19 @@ Einen Speicherabbruch gab es nicht. Der Lauf mit zwei Gruppen und die serielle K
 | Archiv | 94,23 | 256 |
 | Schemagenerator | 124,54 | 384 |
 | Steuerung | 24,10 | 256 |
+
+**Gegenprobe zum Abbau ohne Container.** Die Probe lief am 31.12.2026 mit Docker und den Compose-Dateien der
+Referenzanwendung. Sie legt für die zweite Gruppe ein Archivprojekt an, entfernt den Container und ruft
+`cleanup_group 2` aus `tools/repo/durchstich.sh` auf. Danach zählt sie Netze, Volumes und Container des Projekts.
+
+```text
+docker compose -p openiam-durchstich-821821-1-g2-iam-0123abcd -f compose.yaml -f compose-archive.yaml \
+  up --no-start --pull never archive
+docker rm openiam-durchstich-821821-1-g2-iam-0123abcd-archive-1
+cleanup_group 2
+```
+
+| Stand von `durchstich.sh` | Reste vorher | Exit von `cleanup_group` | Reste nachher | Ergebnis |
+|---|---:|---:|---:|---|
+| `b77b48325`, Suche allein über Container | 2 | 0 | 2 | rot |
+| `90854f550`, Suche über Container, Netze und Volumes | 2 | 0 | 0 | grün |
