@@ -81,6 +81,11 @@ Konstruktor, Feldern und Zugriffsmethoden. Der reguläre Checkerfall liest jedes
 Wertfelder und prüft es gegen direkt vorgegebene Erwartungen.
 Die unabhängige Prüfung liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
 
+Zur Übernahme fälliger Instanzen hält die Sollform `ProcessClaimGroup` ganz, also Reihenfolge, Grenze der Gruppe,
+Paketsperren, die erneute Abbruchentscheidung unter der Sperre und die Buchung. Zur Prüfung nach der letzten Lease hält
+sie `ProcessClaimPlan.needsVerification`, `ProcessKernel.verifyBudget` und `ProcessClaimPlanner.verify`.
+· seit slice-567
+
 **Auswahllisten:** Welche Körper die Sollform hält, sagen `JvmProofPolicy` und `ExpressionProofPolicy`. Jeder Eintrag
 muss an den gelesenen Hauptklassen treffen, auf jedem JDK für sich. Trifft einer nichts, meldet der Lauf
 `PROCESS-STRUCTURE-06` mit Liste, Klasse und Name; fehlt die ganze Klasse, steht ein Befund für sie. Ein Name trifft

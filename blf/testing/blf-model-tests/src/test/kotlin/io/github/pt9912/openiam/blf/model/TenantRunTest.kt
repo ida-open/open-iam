@@ -116,19 +116,105 @@ class TenantRunTest {
     }
 
     /**
-     * M8: Ein `Error` und `NOT_INITIALIZED` beenden den Aufruf an B, ohne C und ohne Meldung.
+     * M8: Ein `VirtualMachineError` und `NOT_INITIALIZED` beenden den Aufruf an B, ohne C und ohne Meldung.
      *
      * @spec SPEC-486 Nr. 1 b) sofort und unverändert
-     * @spec SPEC-486 Nr. 5
      */
     @Test
     fun `Error und fehlende Bereitschaft verlassen den Aufruf sofort und unverändert`() {
-        for (failure in listOf(AssertionError("fatal"), BlfException(ErrorCode.NOT_INITIALIZED))) {
+        for (failure in listOf(StackOverflowError(), BlfException(ErrorCode.NOT_INITIALIZED))) {
             val seen = mutableListOf<TenantId>()
             assertSame(failure, assertThrows<Throwable> { all(failure, seen) })
             assertEquals(listOf(a, b), seen)
             assertSame(failure, assertThrows<Throwable> { run.one(WORK, b) { throw failure } })
         }
+        nothingReported()
+    }
+
+    /** Prüft die Identität des geworfenen Fehlers und liefert die tatsächlich begonnenen Mandanten. */
+    private fun failingRun(
+        expected: Throwable,
+        failures: Map<TenantId, Throwable>,
+        interruptAt: TenantId? = null,
+    ): List<TenantId> {
+        val seen = mutableListOf<TenantId>()
+        val thrown = assertThrows<Throwable> {
+            run.all(WORK, tenants) { tenant ->
+                seen += tenant
+                if (tenant == interruptAt) Thread.currentThread().interrupt()
+                failures[tenant]?.let { throw it }
+                WorkResult(1, false)
+            }
+        }
+        assertSame(expected, thrown)
+        return seen
+    }
+
+    /**
+     * W13a: Vor und nach einer Ausnahme hat der erste gewöhnliche `Error` Vorrang. Nur die Ausnahme zählt
+     * und erzeugt eine Warnung für ihren Mandanten.
+     *
+     * @spec SPEC-486 Nr. 1 a) bis c)
+     * @spec SPEC-1011
+     */
+    @Test
+    fun `der erste Error erreicht den Aufrufer nach den übrigen Mandanten und nur die Ausnahme wird gemeldet`() {
+        val first = LinkageError()
+        val failure = IllegalStateException(SECRET)
+        for (failures in listOf(
+            mapOf(a to first, b to failure),
+            mapOf(a to first, b to failure, c to AssertionError()),
+            mapOf(a to failure, b to first),
+        )) {
+            assertEquals(listOf(a, b, c), failingRun(first, failures))
+            assertEquals(listOf(COUNTER to mapOf("work" to WORK)), counted)
+            val warning = logged.single()
+            assertEquals(LogLevel.WARN, warning.level)
+            val tenant = failures.entries.single { it.value === failure }.key
+            assertEquals(mapOf("operation" to WORK, "tenant_id" to tenant.value), warning.fields)
+            counted.clear()
+            logged.clear()
+            now = now.plusSeconds(300)
+        }
+    }
+
+    /**
+     * W13b: Der VM-Fehler beendet den Lauf auch nach einem gewöhnlichen `Error`. Im Einzelaufruf gehen beide
+     * unverändert durch. Ein weiterer Lauf auf demselben Faden gelingt.
+     *
+     * @spec SPEC-486 Nr. 1 b)
+     */
+    @Test
+    fun `ein VM-Fehler beendet den Lauf sofort und kein Error bleibt im nächsten Aufruf`() {
+        val first = LinkageError()
+        val fatal = OutOfMemoryError()
+        assertEquals(listOf(a), failingRun(fatal, mapOf(a to fatal)))
+        assertEquals(listOf(a, b), failingRun(fatal, mapOf(a to first, b to fatal)))
+        assertEquals(WorkResult(3, true), all(null))
+        for (failure in listOf(first, fatal)) {
+            assertSame(failure, assertThrows<Error> { run.one(WORK, a) { throw failure } })
+        }
+        assertEquals(listOf(a, b, c), failingRun(first, mapOf(a to first)))
+        assertEquals(WorkResult(3, true), all(null))
+        nothingReported()
+    }
+
+    /**
+     * W13c: Fehlende Bereitschaft und Fadenabbruch in B beenden den Lauf trotz des Fehlers in A sofort.
+     *
+     * @spec SPEC-486 Nr. 1 b)
+     */
+    @Test
+    fun `fehlende Bereitschaft und Abbruch haben Vorrang vor einem früheren Error`() {
+        val first = LinkageError()
+        val unready = BlfException(ErrorCode.NOT_INITIALIZED)
+        assertEquals(listOf(a, b), failingRun(unready, mapOf(a to first, b to unready)))
+        val interrupted = InterruptedException()
+        assertEquals(listOf(a, b), failingRun(interrupted, mapOf(a to first, b to interrupted)))
+        assertTrue(Thread.interrupted())
+        val aborted = LinkageError()
+        assertEquals(listOf(a, b), failingRun(aborted, mapOf(a to first, b to aborted), interruptAt = b))
+        assertTrue(Thread.interrupted())
         nothingReported()
     }
 
@@ -228,9 +314,10 @@ class TenantRunTest {
 
     /**
      * M18: Zähler und Eintrag erreichen den Adapter je einmal, und seine Ausnahme ändert den Lauf nicht; ein `Error`
-     * verlässt ihn.
+     * des Zählers verlässt ihn sofort, auch nach einem Fehler in A (W13c).
      *
      * @spec SPEC-455 Nr. 4
+     * @spec SPEC-486 Nr. 1 b) Fehler außerhalb der Mandantenarbeit
      */
     @Test
     fun `eine Ausnahme des Beobachtungs-Adapters ändert den Lauf nicht`() {
@@ -243,6 +330,8 @@ class TenantRunTest {
 
         val fatal = AssertionError("Adapter").also { adapterFailure = it }
         assertSame(fatal, assertThrows<AssertionError> { all(failure) })
+        assertEquals(listOf(a, b), failingRun(fatal, mapOf(a to LinkageError(), b to failure)))
+        assertEquals(3 to 1, counted.size to logged.size)
     }
 
     private companion object {
