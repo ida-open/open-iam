@@ -168,6 +168,7 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `referenzanwendung/src/messung/` mit `Replikat.kt`, `Verbindungen.kt` und `Messauswertung.kt`, `tools/repo/skalierungsmessung.sh`, `docs/user/betrieb-restore.md` | prüfen und ergänzen | Messung und Umstieg |
 | `harness/README.md` §Sensors und unter `harness/sensors/` die Dateien `test.md`, `integration-test.md`, `durchstich.md`, `skalierungsmessung.md` und `process-proof-check.md` | zusammenführen und ergänzen | Je verändertem Target im Fall- bzw. Bindungscommit die Zeile und zugehörige Beschreibung nachziehen |
 | `tools/repo/process-proof/soll.tsv`, `tools/repo/ports/signaturstand.txt`, `blf-persistence-postgresql/src/integration/fixtures/ddl/`, `docs/developer/spec-abdeckung.md`, `stempel/` | prüfen bzw. erzeugen | Gemeinsamer Stand nach §4. Kein geänderter Port und kein neues Fachschema vorgesehen. |
+| `blf-engine` mit `RecalculationRunner.kt`, `blf-catalog` mit `RulePackageCatalog.kt`, `PackageApprovals.kt`, `TenantAllowlist.kt` | ergänzen | K3 sperrt die schon veröffentlichten Empfänger `runDue`, `submit` und `activate` unmittelbar nach erkanntem Verlust. |
 | `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
 | `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `TabellenDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
 | `tools/repo/durchstich-schema.sh` (allein SQL-Zusammenbau), `docs/referenzanwendung/registry-text-upgrade.md` | ergänzen | K4 bindet das Vorskript zur Ersteinrichtung vor dem vom Generator gelieferten DDL. |
@@ -202,6 +203,12 @@ Den Eintrag prüft K7 als vollständige Verzeichniszeile. Das darin vorgesehene 
 `keeps_restriction_log` gehört gemäß
 [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) §1 zu
 [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md).
+Beide Kompositionen reichen dem direkten `RecalculationRunner` ihre `ModuleWriteSession`.
+Die Prüfung am Eingang von `runDue` sperrt auch `AllTenants` vor dem Auflisten. Der Schutz beim
+Eröffnen jeder Arbeit bleibt bestehen. Beide produktiven `RulePackageCatalog`-Empfänger erhalten
+ihre `TenantAllowlist` mit derselben Bereitschaft wie die Objektports. `PackageApprovals` gibt
+deren Zustand für `submit` und `activate` intern weiter. Die Aufrufer der übrigen Konstruktorform
+nutzen die explizite Schlüsselliste ohne diese Bereitschaft. Beide Konstruktorformen bleiben bestehen.
 Die gemeinsame Sensorfassung übernimmt die Beiträge aus 304, 562 und 699.
 
 **Abgleich.** Auf dem übernommenen Stand mit `git grep` alle Aufrufer von `UnitOfWork`, `rightsSnapshot`,
@@ -356,6 +363,13 @@ Die Kompositionen bleiben für 799 und 567 bis zu ihrer jeweiligen Übergabe ges
 `tools/repo/durchstich-schema.sh` allein den SQL-Zusammenbau ab `BEGIN` vor dem erzeugten DDL.
 Die beiden Generatoraufrufe und ihre Ressourcen und Kennungen gehören 816. Der Vergleich mit
 dem Zweig von 816 bestätigt die Trennung. `DerivedSchemaProbe.kt` bleibt unverändert.
+
+**Direkte Empfänger am 2026-12-31.** Die Koordination übergibt 572 den Einstieg von `runDue`
+in `RecalculationRunner.kt` und die Bereitschaft vor `submit` und `activate` in
+`RulePackageCatalog.kt`. Hinzu kommen allein die interne Abfrage von `initialized` in
+`TenantAllowlist.kt` und ihre Weitergabe in `PackageApprovals.kt`. Die Änderungen von 567 liegen
+außerhalb von `runDue`. Der Import und der Rumpf von `apply` in `TenantAllowlist.kt` gehören 776 A.
+Vor und nach der Änderung prüft 572 die Trennung am abgelegten Stand von 776 A.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination
