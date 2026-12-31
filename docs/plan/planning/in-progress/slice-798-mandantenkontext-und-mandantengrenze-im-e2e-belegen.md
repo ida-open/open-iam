@@ -159,7 +159,7 @@ nach Übergabe folgt §4. Die Rollenmatrix im E2E liegt in S5.
 |---|---|---|
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` · `TenantContextPostgresTest.kt` | neu | `E2E-020`: M1, M3 bis M7 |
 | ebenda · `TenantBoundaryPostgresTest.kt` | neu | `E2E-010`: T1 bis T5 |
-| ebenda · `ObjectReadRightsPostgresTest.kt` | neu | `SEC-29`: S1 mit `HIDE` und `DENY`, S2 bis S6 |
+| ebenda · `ObjectReadRightsPostgresTest.kt` | neu | `SEC-29`: S1 mit `HIDE` und `DENY`, S2 mit Eintrag für A, S3 bis S6; S1 und S2 ohne Festlegung warten (§6) |
 | ebenda · `TenantIsolationFixture.kt`, `TenantIsolationModel.kt` | neu | Zwei Mandanten in der Basiskomposition, eigene Typen, Relation und signierte Modelle für die fünf Principals; eindeutiges Attribut für T4 |
 | ebenda · `StatementRecording.kt` | neu | Mitschnitt der Anweisungen mit ihren Werten an der Verbindungsquelle der Komposition für M7 |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
@@ -201,6 +201,9 @@ Kein vorhandener Fall deckt eine Zelle aus B ganz; alle Zellen bekommen eigene F
 **Canary in S1.** (1), (2) und (5) dürfen A lesen und erhalten seinen Wert. O trägt den Canary deshalb, solange (3) und
 (4) handeln, und danach einen Wert ohne Canary, mit dem alle fünf O lesen. So bleibt S6 an jeder Antwort prüfbar.
 
+**Testfolge.** Jeder Fall in `ObjectReadRightsPostgresTest` aktiviert sein Modell mit eigener `version`. Kein Ergebnis
+hängt an der Reihenfolge.
+
 **Einzelläufe.** Über `make` läuft nur der volle Satz. Die neuen Klassen laufen einzeln in einer Wegwerfkopie mit
 ergänztem Testfilter, dort auch die Mutationen.
 
@@ -222,8 +225,8 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 | T3 | Bestand in B nach T1 und T2: Objekt, Relation, Regelpaket, Outbox-Ereignis | Versionen und Historie unverändert, kein Ereignis und kein Audit in B | E2E | Abweisung wird in der Kette von B erfasst |
 | T4 | derselbe `@Unique`-Wert in A und in B, danach ein zweites Mal in A | gelingt; gelingt; `UNIQUENESS_VIOLATED` | E2E | Eindeutigkeit über Mandanten hinweg |
 | T5 | Audit-Ketten von A und B | eigene Kettenwurzel; keine Kette nennt den anderen Mandanten | E2E | gemeinsame Kette |
-| S1 | `SEC-29` (a), fünf Principals nach Anm. 7: O lesen, je mit `HIDE`, mit `DENY` und ohne Festlegung für A | wer A nicht lesen darf: bei `HIDE` und ohne Festlegung fehlt A, die übrigen Attribute sind da; bei `DENY` `ACCESS_DENIED`; wer A lesen darf, erhält es; (3) je `ACCESS_DENIED` | E2E | `HIDE` liefert den Wert; `DENY` lässt ihn nur weg; ohne Festlegung wird er geliefert |
-| S2 | (b), je Principal mit `object.update`: A allein, A zusammen mit dem erlaubten Attribut, nur das erlaubte Attribut | zweimal `ACCESS_DENIED` bei unverändertem Objekt und unveränderter Version, dann Änderung mit neuer Version | E2E | Frage nach Schreibrecht an A entfällt, erlaubtes Attribut wird trotz Abweisung geschrieben oder allgemeines Änderungsrecht fehlt |
+| S1 | `SEC-29` (a), fünf Principals nach Anm. 7: O lesen, je mit `HIDE`, mit `DENY` und ohne Festlegung für A (wartet, §6) | wer A nicht lesen darf: bei `HIDE` und ohne Festlegung fehlt A, die übrigen Attribute sind da; bei `DENY` `ACCESS_DENIED`; wer A lesen darf, erhält es; (3) je `ACCESS_DENIED` | E2E | `HIDE` liefert den Wert; `DENY` lässt ihn nur weg; ohne Festlegung wird er geliefert |
+| S2 | (b), mit Eintrag für A; ohne Festlegung wartet, §6. Je Principal mit `object.update`: A allein, A zusammen mit dem erlaubten Attribut, nur das erlaubte Attribut | zweimal `ACCESS_DENIED` bei unverändertem Objekt und unveränderter Version, dann Änderung mit neuer Version | E2E | Frage nach Schreibrecht an A entfällt, erlaubtes Attribut wird trotz Abweisung geschrieben oder allgemeines Änderungsrecht fehlt |
 | S3 | (c), je Principal: Objekt eines Typs, zu dem das Modell keine Regel nennt | `ACCESS_DENIED` ohne Werte | E2E | ohne Regel gilt `ALLOW` |
 | S4 | (d), je Principal: nicht vorhandene Kennung; nicht lesbares Objekt | nicht vorhanden: (1) und (5) `OBJECT_NOT_FOUND`, sonst `ACCESS_DENIED`; nicht lesbar: immer `ACCESS_DENIED`; für (2) bis (4) Code und Text beider Antworten gleich | E2E | Existenz vor dem Recht geprüft; (2) gilt als uneingeschränkt |
 | S5 | (e), jeder der fünf Principals: Relation auf fehlendes, verborgenes und lesbares Ziel, Löschung bei allein verborgener, allein lesbarer und fehlender Quelle | zweimal `RELATION_INVALID` mit gleichem Text, dann Anlage. Zweimal `OBJECT_REFERENCED` mit gleichem Text ohne Kennung, Typ und Zahl der Referenzierer, dann Löschung | E2E | verborgenes Ziel ergibt `ACCESS_DENIED`, Text weicht ab, Kennung, Typ oder Anzahl genannt, `relation.create` oder `object.delete` entzogen, je einzeln |
@@ -263,8 +266,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Am 2026-12-31 um 01:22 Uhr MEZ gab der Nutzer nach Angabe der Koordination ausdrücklich
 „Ja, nur S7 vorziehen“ frei. Das [Planreview](../../../reviews/2026-12-30-slice-798-plan-review-A.md)
 nennt F-1 und F-2. Die [Nachschau](../../../reviews/2026-12-30-slice-798-plan-review-A-r2.md)
-schließt beide Befunde. Sämtliche E2E-Fälle bleiben in B. Die Voraussetzung für S1 nach §6
-ist vor B gesondert zu klären.
+schließt beide Befunde. Sämtliche E2E-Fälle bleiben in B. Den Stand zu S1 und S2 ohne Festlegung
+führt §6.
 
 Der Planner gleicht vor dem Anspruch §3 und §4 aller laufenden Pläne auf `main` und in ihren Zweigen
 und Arbeitsbäumen ab, dazu `git diff --name-only main...<zweig>` und
@@ -354,17 +357,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- S1 ohne Festlegung setzt ein auch ohne Eintrag in `protectedAttributes` geschütztes A voraus
-  (`SPEC-385` Nr. 7 a)). Die Objektfrage in `ObjectComponent.readable` setzt im Bestand kein
-  `explicit`. Vor B belegen, wie der Schutz in der Basiskomposition wirksam bleibt. Fehlt der
-  Zugang, gilt die Rückführung aus §4. Ein ungeschütztes Attribut oder ein weiteres Modell mit
-  festem `HIDE` belegt diesen Fall nicht.
-  Befund vom 2026-12-31: Am Objektport gibt es keinen Zugang. `Resource.explicit` (`Authorization.kt` in `blf-api`)
-  hat die Voreinstellung `false`; `ObjectComponent.readable` fragt `attribute.read` ohne das Feld, und kein
-  Hauptcode setzt es. `ModelEvaluation.result` liefert deshalb für ein A ohne Eintrag die Entscheidung am Objekt.
-  `SPEC-385` Nr. 7 nennt als zweite Quelle des Schutzes allein `SPEC-227` Nr. 2 und `SPEC-365` Nr. 4, beide ohne das
-  Lesen gewöhnlicher Attribute am Objektport. Offen ist, wodurch A in `SEC-29` (a) „ohne Festlegung“ geschützt ist.
-  Der Teil „ohne Festlegung“ von S1 bleibt bis zur Antwort ungebaut, `HIDE` und `DENY` laufen.
+- S1 und S2 ohne Festlegung warten auf den Text zu `SEC-29` (a) und (b) (Stand 2026-12-31). „Festlegung“ meint nach
+  der Klärung des Architects die Wahl zwischen `HIDE` und `DENY` nach
+  [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit). Maßgeblich ist
+  `SPEC-385` Nr. 7 b):
+  kein Eintrag in `protectedAttributes` und ein zutreffendes Verbot für das Attribut. Der Weg ist am Objektport
+  zugänglich und braucht kein `explicit`. Beide Fälle sind nicht gebaut; ihr Aufbau folgt dem Text nach dessen Review
+  und der Freigabe der Koordination. S1 mit `HIDE` und `DENY` sowie S2 mit Eintrag sind davon unabhängig.
+  Probe vom 2026-12-31 in der Wegwerfkopie: Ohne Eintrag und ohne Verbot erhält (4) an O auch A.
   **Ausgang** bei der Closure.
 - Das Double und der Kern können bei der Meldung voneinander abweichen. Ein Fehler mit beiden Kennungen
   erfasst eine fehlende Einzelprüfung nicht. S7 prüft beide getrennt und läuft nach Übergabe der
