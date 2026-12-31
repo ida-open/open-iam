@@ -121,6 +121,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] **Attributfragen in der Lastmessung** (`SPEC-203` Nr. 1): Der Bericht nennt je Operationsart die Zahl der Fragen
+      `attribute.read` und `attribute.write` je Aufruf, die Dauer aller Entscheidungen der Policy und gesondert die der
+      Attributfragen. `PERF-GATE-03` ist rot, wenn eine Angabe fehlt oder Fragen fehlen. Die Messung ist in
+      [`skalierungsmessung.md`](../../../../harness/sensors/skalierungsmessung.md) beschrieben, nicht in einer eigenen
+      Datei: An dieser Beschreibung hängt der Re-Evaluierungs-Trigger von
+      [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md).
 - [ ] **Security-Fall:** `SEC-10` (`SPEC-057`): Eine nicht zugelassene Abhängigkeit im gemeinsamen JVM-Prozess lässt die
       Supply-Chain-Prüfung des Release-Gates fehlschlagen; die Dokumentation behauptet keine Sandbox der JVM.
 - [ ] `make gates` grün.
@@ -143,7 +149,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `build-logic/`, `blf/bom/`, `iam/bom/` | update | Publikation, BOM und SBOM |
 | `tools/repo/`, `repo.mk` | neu | Release-Gates und ihre Targets, darunter `api-compatibility-check` und `usability-check` |
-| `harness/README.md` §Sensors, `harness/sensors/` | update | Zeilen und Beschreibungen der Targets |
+| `harness/README.md` §Sensors, `harness/sensors/` | update | Zeilen und Beschreibungen der Targets; die Leistungsmessung in `skalierungsmessung.md` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
 ## 4. Trigger
