@@ -232,6 +232,26 @@ Mandanten, T4 und S1 bis S6 auf `83cc988bb`. Zwischen beiden Ständen ändern si
   Kennung scheiterte genau der zugehörige Verletzungsfall, mit Typ oder Anzahl in der Meldung genau der Unit-Fall zum
   Standardtext.
 
+**Nacharbeit zum Review vom 2026-12-31** (Report `docs/reviews/2026-12-31-slice-798-review.md`). Die Fixture führt
+das Attribut B von (5), ein eigener Fall prüft es je Principal und Objekt. Auf `ec9081cd0` bestanden die drei Klassen
+als Einzellauf in der Wegwerfkopie. Dort ließ jede Mutation mindestens einen Fall scheitern:
+
+- S4: Die Typentscheidung für `object.read` verweigert bei einer Attributregel des Aufrufers, die vom Objekt abhängt.
+  Rot sind der Fall zur fehlenden Kennung und der Fall zu B, je mit `ACCESS_DENIED` statt `OBJECT_NOT_FOUND`.
+- S1, B: Wirkt die Bedingung am Objekt nicht, erhält (5) B auch in Abteilung Y. Rot ist allein der Fall zu B.
+- S1, B: Liest (5) B nirgends, sind die beiden Fälle zu S1 und der Fall zu B rot.
+
+Die übrigen Mutationen zu S1 bis S6 liefen auf `83cc988bb`. Seither ändern sich im Code allein
+`TenantIsolationFixture.kt`, `TenantIsolationModel.kt`, `ObjectReadRightsPostgresTest.kt` und das KDoc von
+`TenantContextPostgresTest.kt`.
+
+Aus dem Report, §Eigene Proben, auf `e93a29754`:
+
+- M6 (Nr. 1): Ohne den Zähler `blf.events.rejected` ist der Fall zum Nachrichteneingang rot. Die zweite Änderung
+  derselben Probe an der Typentscheidung ließ die sieben Fälle zu `SEC-29` damals grün; das ist der Befund F-1.
+- S6 (Nr. 4): Schreibt der Leseweg die Werte des Objekts in das Log, sind vier Fälle rot am Canary.
+- S6 (Nr. 5): Trägt das Audit einer Objektänderung den Wert von A, sind alle sieben Fälle rot am Canary.
+
 **Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren
 Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die Closure `make integration-test` (§2).
 Bis dahin führt die Matrix diese Einheiten als „nicht bewertet“. Nach dem Lauf erzeugt `make spec-abdeckung` sie neu;
