@@ -139,7 +139,8 @@ class TenantBoundaryPostgresTest {
         test.create(A, ITEM, values)
         test.create(B, ITEM, values)
         val before = test.rows()
-        assertEquals(Rejection(ErrorCode.UNIQUENESS_VIOLATED, "properties.code"), rejection { test.create(A, ITEM, values) })
+        val second = rejection { test.create(A, ITEM, values) }
+        assertEquals(Rejection(ErrorCode.UNIQUENESS_VIOLATED, "properties.code"), second)
         assertEquals(before, test.rows())
     }
 
