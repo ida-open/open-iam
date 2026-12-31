@@ -123,6 +123,7 @@ class CheckedProvenanceStoreTest {
                 assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
                 assertEquals("PERSISTENCE_UNAVAILABLE", failure.message)
                 assertNull(failure.cause)
+                assertEquals(BlfException::class.java, failure.javaClass)
             })
         }
     }

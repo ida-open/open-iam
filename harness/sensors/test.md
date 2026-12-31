@@ -59,7 +59,7 @@ Der Nachweis scheitert an wiederholten eigenen Kennungen innerhalb einer Seite u
 Auch die Endkennung einer fremden Zeile schließt als verwendeter Cursor ein späteres eigenes Ereignis
 mit dieser Kennung aus. Eine fremde Kennung vor dem Seitenende lässt den eigenen Treffer gleicher
 Kennung auf derselben Seite oder auf der Folgeseite bestehen.
-Beide Klassen prüfen die Warnung ohne Daten.
+Beide Klassen prüfen die Warnung ohne Daten und an jeder Abweisung Code, Text und Ursache.
 
 `CheckedProvenanceStoreTest` in `blf-model-tests` prüft die Hülle um die Versionsherkunft: Eine Version eines anderen
 Mandanten fehlt allein und neben eigenen, eine eigene zu anderem Objekt, anderem Typ, außerhalb des Bereichs oder außer

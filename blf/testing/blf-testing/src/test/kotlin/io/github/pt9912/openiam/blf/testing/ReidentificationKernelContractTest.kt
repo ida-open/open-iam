@@ -95,7 +95,10 @@ class ReidentificationKernelContractTest {
         },
     )
 
-    /** Ergebnis bzw. Code, Text und Ursache, danach Fragen, Zahl der Freigaben und Zugriffe auf die Auflösung. */
+    /**
+     * Ergebnis bzw. Code einer Abweisung ohne weitere Angaben, danach Fragen, Zahl der Freigaben und Zugriffe auf die
+     * Auflösung.
+     */
     private fun observed(name: String, row: (ObjectInstance?) -> ObjectInstance?): List<Any?> {
         val fixture = ReidentificationKernelFixture()
         var calls = emptyList<Int>()
@@ -107,7 +110,8 @@ class ReidentificationKernelContractTest {
                 calls = resolutions()
             }
         } catch (failure: BlfException) {
-            listOf(failure.code, failure.message, failure.cause)
+            assertBareRejection(failure.code, failure, name)
+            failure.code
         }
         return listOf(result, fixture.asked.toList(), fixture.grantCount(ContractTenants.A),
             resolutions().zip(calls) { after, before -> after - before })
@@ -121,7 +125,7 @@ class ReidentificationKernelContractTest {
      */
     @Test
     fun `ein fremdes Objekt gilt der Rückführung als fehlend`() {
-        val missing = listOf(ErrorCode.OBJECT_NOT_FOUND, "OBJECT_NOT_FOUND", null)
+        val missing = ErrorCode.OBJECT_NOT_FOUND
         val results = mapOf(
             "request" to (4 to missing), "replay" to (true to true), "approve" to (Unit to Unit),
             "read" to (List(2) { GrantStatus.REQUESTED } to List(2) { GrantStatus.REQUESTED }),
@@ -156,7 +160,7 @@ class ReidentificationKernelContractTest {
         for (name in accesses.keys) for (row in wrong) {
             assertEquals(listOf(StoreAnswers.BROKEN), storeMessages {
                 val seen = observed(name, row)
-                assertEquals(listOf(ErrorCode.PERSISTENCE_UNAVAILABLE, "PERSISTENCE_UNAVAILABLE", null), seen[0], name)
+                assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, seen[0], name)
                 assertEquals(emptyList<Any>(), seen[1], name)
                 assertEquals(if (name == "request") 0L else 1L, seen[2], name)
                 assertEquals(listOf(0, 0), seen[3], name)

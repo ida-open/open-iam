@@ -246,6 +246,7 @@ class RekeyEntriesTest {
                 var calls = 0
                 beforeCall = { calls++ }
                 assertEquals(listOf(StoreAnswers.BROKEN), storeMessages { group() }, "$index")
+                assertBareRejection(ErrorCode.PERSISTENCE_UNAVAILABLE, unit.failures.single(), "$index")
                 assertEquals(0, calls, "$index")
                 assertEquals(listOf(PseudonymizationRunStatus.PENDING, 0L, null, null, 1L),
                     listOf(current().status, current().processed, current().total, current().unreadable, attempts()),

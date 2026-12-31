@@ -62,7 +62,13 @@ internal class CheckedStoresTest {
     )
 
     private fun broken(work: () -> Any?) =
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { work() }.code)
+        assertBare(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { work() })
+
+    /** Die Abweisung trägt allein [code]: kein eigener Text, keine Ursache, keine Unterklasse mit weiteren Feldern. */
+    private fun assertBare(code: ErrorCode, failure: BlfException) = assertEquals(
+        listOf(BlfException::class.java, code, code.name, null),
+        listOf(failure.javaClass, failure.code, failure.message, failure.cause),
+    )
 
     /**
      * R4 in beiden Richtungen: Sechs Zeilen `fremd, fremd, eigen, fremd, eigen, eigen` mit Seiten zu zwei. Jede eigene
@@ -252,7 +258,12 @@ internal class CheckedStoresTest {
                 val failure = assertThrows<RuntimeException> {
                     Evaluator.evaluate(Expr.Attr("name", listOf(FAULTY)), start, image)
                 }
-                assertEquals(expected, (failure as? TransactionFailed)?.kind ?: (failure as BlfException).code)
+                if (expected == ErrorCode.EVALUATION_BUDGET_EXCEEDED) assertEquals(
+                    listOf(EvaluationBudgetExceeded::class.java, expected, "limit=maxInputBytes", null),
+                    listOf(failure.javaClass, (failure as BlfException).code, failure.message, failure.cause),
+                )
+                else if (expected is ErrorCode) assertBare(expected, failure as BlfException)
+                else assertEquals(listOf(expected, null), listOf((failure as TransactionFailed).kind, failure.cause))
             }
         }
     }

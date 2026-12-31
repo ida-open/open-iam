@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test
 internal class ProcessEmitForeignObjectTest {
     private val world = ProcessWorld(eventTypes = listOf(EventTypeDeclaration("Gemeldet.v1", declared = true)))
     private val subject = UUID(7, 1)
+    private val unit = ObservedUnitOfWork(world.satz.unit)
     private var kernel = world.kernel()
 
     private fun step(tenant: TenantId) = kernel.step(kernel.claim(tenant).single())
@@ -70,6 +72,8 @@ internal class ProcessEmitForeignObjectTest {
             assertEquals(listOf(StoreAnswers.BROKEN), storeMessages {
                 assertEquals(StepOutcome.RETRY, step(tenant), "$index")
             })
+            assertBareRejection(ErrorCode.PERSISTENCE_UNAVAILABLE, unit.failures.single(), "$index")
+            unit.failures.clear()
             assertEquals(emptyList<OutboxEntry>(), rows(tenant), "$index")
             val row = world.instances(tenant).single()
             assertEquals(listOf("RUNNING", "melden"),
@@ -92,7 +96,7 @@ internal class ProcessEmitForeignObjectTest {
             world.objects.insert(tx, tenant, ObjectInstance(tenant, subject, "identity", "1", 3, emptyMap()),
                 causes = mapOf("${'$'}id" to ProcessWorld.CAUSES))
         }
-        kernel = world.kernel(objects = object : ObjectStoreReads by world.objects {
+        kernel = world.kernel(unitOfWork = unit, objects = object : ObjectStoreReads by world.objects {
             override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
                 row(world.objects.find(tx, tenantId, typeId, objectId, forUpdate))
         })

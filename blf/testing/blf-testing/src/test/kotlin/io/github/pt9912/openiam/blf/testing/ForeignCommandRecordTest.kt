@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
@@ -24,7 +23,6 @@ import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 class ForeignCommandRecordTest {
     private val tenant = TenantId("ledger-own")
@@ -77,8 +75,7 @@ class ForeignCommandRecordTest {
                 listOf(key.copy(operation = "ObjectCommandPort.delete"), key.copy(commandId = "other-id"))
             for (answer in wrong) {
                 assertStoreWarning(StoreAnswers.BROKEN) {
-                    val failure = assertThrows<BlfException> { lookup(key, answer) }
-                    assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+                    assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { lookup(key, answer) }
                 }
             }
         }
