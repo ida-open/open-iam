@@ -26,8 +26,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Nr. 4 · `SPEC-385` Nr. 7 · `SPEC-387` Nr. 3 · `SPEC-440` Nr. 4 und Nr. 5 · `SPEC-443` Nr. 3 und Nr. 4 · `SPEC-456` Nr. 1
 und Nr. 6 a) · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 b) · `SPEC-300` Nr. 3 e) · `SPEC-203` Nr. 1 ·
 `SPEC-057` (`SEC-29`, `SEC-79`, `SEC-103`, `SEC-130`, `SEC-131`, `SEC-132`) — die Texte liegen auf dem Zweig; der Slice
-baut sie und ändert sie nicht. Lastenheft und beide ADRs sind angenommen; `SPEC-382` Nr. 10, die darauf verweisenden
-Sätze, `SPEC-441` Nr. 2 b) und `SEC-132` brauchen vor dem Start die Annahme durch den Nutzer (§4).
+baut sie und ändert sie nicht. Lastenheft, beide ADRs und die Spezifikationstexte hat der Nutzer am 2026-12-31
+angenommen (§4).
 
 **Verantwortlich:** —
 
@@ -429,11 +429,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   Ergebnis des Abgleichs mit den laufenden Zweigen, darunter slice-568 und slice-642.
 - Die Koordination hat die Pfade in `blf-engine` an diesen Slice übergeben (Reihenfolge unten).
 - Ein Planreview hat §2 und §3 geprüft.
-- Der Nutzer hat `SPEC-382` Nr. 10, die darauf verweisenden Sätze, `SPEC-441` Nr. 2 b) und `SEC-132` angenommen. Die
+- Erfüllt: Der Nutzer hat am 2026-12-31 `SPEC-382` Nr. 10, die darauf verweisenden Sätze, `SPEC-441` Nr. 2 b),
+  `SPEC-383` Nr. 4 b), `SPEC-203` Nr. 1 und `SEC-132` angenommen. Die
   Nachschau dazu liegt vor (Report `2026-12-31-slice-820-plan-review-r2`), ihre Befunde sind eingearbeitet.
 
-**Reihenfolge — Vorschlag, bis der Nutzer entscheidet.** Betroffen sind slice-791, slice-776, slice-568 und slice-642;
-slice-642 wartet nach seinem Plan auf die drei übrigen. Vorgeschlagen ist: Dieser Slice geht vor Teil B von
+**Reihenfolge, vom Nutzer am 2026-12-31 entschieden:** slice-567, slice-798, dieser Slice, dann slice-791, slice-776,
+slice-568 und slice-642. Betroffen sind slice-791, slice-776, slice-568 und slice-642;
+slice-642 wartet nach seinem Plan auf die drei übrigen. Dieser Slice geht vor Teil B von
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md). Teil A dort ändert
 allein eine Testklasse zur Neuberechnung und Sensorangaben. Teil B wartet ohnehin auf
 [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) und
@@ -450,9 +452,8 @@ Sensorangaben; `ObjectProcessRelationCommands.kt` prüft dieser Slice nur. Bei d
 - keine Leserechtsfrage auf den Wegen eines Prozesses (L6).
 
 Die Teile B von slice-791 (`AttributeSelection.kt`, `ObjectComponent.kt`, `RuleRuntime.kt`) und slice-776
-(`ObjectComponent.kt`) ändern ebenfalls Dateien dieses Slice und laufen nicht gleichzeitig mit ihm. Der Vorschlag stellt
-diesen Slice voran, weil er eine Lücke im veröffentlichten Stand schließt. Entscheidet der Nutzer anders, übernimmt
-dieser Slice den Stand der vorangehenden und gleicht §3 neu ab.
+(`ObjectComponent.kt`) ändern ebenfalls Dateien dieses Slice und laufen nicht gleichzeitig mit ihm. Dieser
+Slice geht voran, weil er eine Lücke im veröffentlichten Stand schließt.
 
 **Ort des Anspruchs.** Üblich steht der Übergang nach `in-progress/` vor der Arbeit auf `main`. Für diesen Slice steht
 er allein auf dem Zweig: Texte und Code sollen zusammen veröffentlicht werden, und das Repo ist öffentlich. Bis dahin
@@ -488,8 +489,7 @@ dasteht.
 - Bis slice-513 die Leistungsmessung baut, kann der Re-Evaluierungs-Trigger von
   [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) zur Leistung nicht eintreten; seine übrigen Auslöser
   können es. Die einmalige Messung aus §3 überbrückt das, ohne die Zielwerte zu belegen — **Ausgang:** bei der Closure.
-- Folgt der Nutzer dem Vorschlag in §4, ruhen währenddessen die Teile B von slice-791, slice-776 und slice-568.
-  Deren Pläne
+- Nach der Reihenfolge in §4 ruhen währenddessen die Teile B von slice-791, slice-776 und slice-568. Deren Pläne
   auf `main` nennen ihn nicht, weil der Zweig lokal bleibt; die Koordination hält die Reihenfolge — **Ausgang:**
   bei der Closure.
 - Einzeln gestellte Leserechte erhöhen Lesesichten und Anweisungen je Aufruf. Die Messung aus §3 zeigt den Aufschlag —
