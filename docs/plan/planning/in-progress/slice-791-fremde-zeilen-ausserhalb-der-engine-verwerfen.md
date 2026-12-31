@@ -136,6 +136,11 @@ S1a bildet die Prozesskennung aus Instanz, Schritt und Wegwechselzahl zur Operat
 Die Kennung der Quelle besteht im Test aus Lauf, Eintrag und Phase. Der Test prüft die Antwort des Ledgers.
 Die Bildung der Schlüssel durch die aufrufenden Module liegt außerhalb dieser Probe.
 
+Für den Eintrag in der Fallliste gilt `SPEC-545` Anm. 12 Nr. 1 c) und Nr. 3 a).
+Der Tag der Wiedergabe mit wertgleicher Kopie nennt die Schlüsselgeltung und die Ausnahme für Systemaufrufer
+zusammen. Im positiven Gegenfall von S2d bildet die eigene Kette die Folge 1 bis 100. Vor dem Ende 99
+der vollen ersten Seite steht eine zusätzliche fremde 100. Auf `after=99` folgt die eigene 100 als Treffer.
+
 A belegt S1 und S2 mit `make test` im Bericht von `blf-testing` und roten Mutationen in Wegwerfkopien
 des committeten Stands. Die Erzeugnisse bleiben dort. In B laufen die Fälle nach der Bindung an
 `StoreAnswers` erneut, einschließlich der Mutationen. `CheckedStores.kt` bleibt bis dahin unverändert.
