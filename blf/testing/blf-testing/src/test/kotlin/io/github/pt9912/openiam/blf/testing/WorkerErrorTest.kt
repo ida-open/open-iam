@@ -335,7 +335,7 @@ internal class WorkerErrorTest {
         val fatal = StackOverflowError()
         val calls = AtomicInteger()
         repeat(2) {
-            assertNull(errors.run(recalculation.name, { throw OutOfMemoryError() }) {
+            assertNull(errors.run(recalculation.name, { throw InternalError() }) {
                 calls.incrementAndGet()
                 throw fatal
             })
