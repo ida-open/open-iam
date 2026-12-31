@@ -96,7 +96,8 @@ class ObjectVersionProvenancePostgresTest {
         val updatedBy = caller(tenant, 2, "editor")
         val rejectedBy = caller(tenant, 3, "editor")
         val fail = AtomicBoolean()
-        val grants = listOf("object.create", "object.update", "object.delete").map { Grant("writer", it, TYPE) }
+        val grants = listOf("object.create", "object.read", "object.update", "object.delete")
+            .map { Grant("writer", it, TYPE) }
         Basiskomposition(::connection, grants = grants, registry = registry,
             identityLookupKeys = ReferenzStartarchiv.keys,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
@@ -292,7 +293,7 @@ class ObjectVersionProvenancePostgresTest {
         keys: PseudonymKeyProvider? = null, forms: PseudonymVersionForms? = null,
     ): ObjectComponent {
         val storeDelegate = object : ObjectStore by store {}
-        val granted = GrantPolicy(listOf(Grant("writer", "object.update", TYPE)))
+        val granted = GrantPolicy(listOf("object.read", "object.update").map { Grant("writer", it, TYPE) })
         return ObjectComponent(
             unit, storeDelegate, OutboxEventWriter(outbox),
             DefaultAuthorizationStep(tenants, granted, BlfObjectPolicyData(storeDelegate), { NOW }),

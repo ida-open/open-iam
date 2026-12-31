@@ -9,6 +9,9 @@ internal object MutationRightsModel {
     const val OTHER_LINK = "rights_probe_other"
     const val PERMISSION = "probe:read"
 
+    /** Angabe im Sicherheitskontext von [MutationRightsFixture.contextOf]. */
+    const val CHANGER = "iam-admin"
+
     /** Prüftyp der Neuberechnung nach einem Restore und seine Beziehungen. */
     const val RESTORE_TYPE = "rights_restore"
     const val RESTORE_OWNER = "rights_restore_owner"
@@ -74,6 +77,7 @@ internal object MutationRightsModel {
             add(rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"))
             add(rule("write", listOf("object.create", "object.update", "object.delete", "attribute.write"), resource()))
             add(rule("link", listOf("relation.create", "relation.delete"), resource()) + mapOf("target" to "ANY"))
+            add(readForChange(TYPE))
             add(rule("target", listOf("object.read"), mapOf("typeId" to "identity")))
             if (catchupPermission != null) add(rule("input", listOf("object.update", "attribute.write"), mapOf("typeId" to "identity")))
             if (plainRead) add(rule("plain", listOf("object.read"), resource()) + mapOf(
@@ -130,7 +134,8 @@ internal object MutationRightsModel {
      * die Identität zeigt und dessen Attribut [teamAttribute] [TEAM_VALUE] ist. Keine Regel nennt den Prüftyp mit einer
      * schreibenden Aktion oder eine Zuweisung. Mit [ownName] erlaubt die Regel
      * `eigen` Inhabern von [TEAM_PERMISSION] das Löschen einer Identität, deren `x_display_name` [TEAM_VALUE] ist. Mit
-     * [probeUpdate] erlaubt die Regel `pruefobjekt` das Ändern des Prüftyps; eine Beziehung erlaubt auch sie nicht.
+     * [probeUpdate] erlaubt die Regel `pruefobjekt` das Ändern des Prüftyps, dazu Aufrufern mit [CHANGER] sein Lesen; eine
+     * Beziehung erlaubt auch sie nicht.
      */
     fun background(
         teamAttribute: String = "summary", ownName: Boolean = false, probeUpdate: Boolean = false,
@@ -152,8 +157,9 @@ internal object MutationRightsModel {
                 mapOf("op" to "attr", "source" to "resource", "name" to "x_display_name"),
                 mapOf("op" to "literal", "type" to "TEXT", "value" to TEAM_VALUE),
             )),
-        )).takeIf { ownName }, rule("pruefobjekt", listOf("object.update", "attribute.write"), resource())
-            .takeIf { probeUpdate })
+        )).takeIf { ownName }) + if (probeUpdate) listOf(
+            rule("pruefobjekt", listOf("object.update", "attribute.write"), resource()), readForChange(TYPE),
+        ) else emptyList()
         val objectId = "00000000-0000-0000-0000-000000000323"
         val case = mapOf("caseId" to "identity", "expected" to "ALLOW",
             "state" to mapOf(
@@ -359,7 +365,8 @@ internal object MutationRightsModel {
      * deren Bedingung [FREE] verlangt. `via_path` liest die Identität hinter [RESTORE_OWNER]; `neutral` verlangt einen Wert,
      * den die Berechnung nie ergibt; `pathless` hat keinen `path`; `via_target` liest das Ziel von [RESTORE_PEER] ohne
      * `path` in `target`, die Regel selbst führt über [RESTORE_KEEPER]; `via_planned` endet mit der Beziehung einer
-     * Dienstidentität zu ihrem Verantwortlichen. [commands] erlaubt jedem Ändern des Prüftyps und seiner Beziehungen.
+     * Dienstidentität zu ihrem Verantwortlichen. [commands] erlaubt jedem Ändern des Prüftyps und seiner Beziehungen,
+     * dazu Aufrufern mit [CHANGER] sein Lesen.
      */
     fun restorePolicy(commands: Boolean): ByteArray {
         val probe = mapOf("typeId" to RESTORE_TYPE)
@@ -379,6 +386,7 @@ internal object MutationRightsModel {
             add(rule("blocker", listOf("object.read"), mapOf("typeId" to BLOCKER_TYPE)))
             if (commands) {
                 add(rule("write", listOf("object.update", "attribute.write"), probe))
+                add(readForChange(RESTORE_TYPE))
                 add(rule("link", listOf("relation.create", "relation.delete"), probe) + mapOf("target" to "ANY"))
             }
             add(gaining("via_path", "object.read", owner) + mapOf("condition" to reading("via_path")))
@@ -451,6 +459,17 @@ internal object MutationRightsModel {
 
     private fun step(relation: String, direction: String) =
         mapOf("relation" to relation, "direction" to direction, "repeat" to "ONCE")
+
+    /**
+     * `object.read` an jedem Objekt des Typs für einen Aufrufer mit [CHANGER] in `call.permissions`, damit er es ändern
+     * darf. Die Regel nennt weder Attribut noch Pfad; keine Änderung am Bestand gibt oder nimmt dieses Recht.
+     */
+    private fun readForChange(type: String) =
+        rule("lesen_zum_aendern", listOf("object.read"), mapOf("typeId" to type)) + ("condition" to mapOf(
+            "op" to "containsItem", "args" to listOf(
+                mapOf("op" to "attr", "source" to "call", "name" to "permissions"),
+                mapOf("op" to "literal", "type" to "TEXT", "value" to CHANGER),
+            )))
 
     private fun rule(id: String, actions: List<String>, resource: Any, effect: String = "ALLOWANCE") =
         mapOf("ruleId" to id, "effect" to effect, "actions" to actions, "resource" to resource)

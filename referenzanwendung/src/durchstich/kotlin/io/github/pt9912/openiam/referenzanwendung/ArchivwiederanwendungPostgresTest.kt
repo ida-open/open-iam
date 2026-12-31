@@ -62,7 +62,7 @@ class ArchivwiederanwendungPostgresTest {
     @BeforeAll
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("archive_replay_probe", Referenzschema.registry(registry), work)
-        val grants = Basiskomposition.GRANTS + listOf("object.create", "relation.create")
+        val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read", "relation.create")
             .map { Grant("iam-admin", it, "principal_probe") }
         archive = ArchivePostgresFixture(work.resolve("empty-archive"))
         val checked = archive.archive()

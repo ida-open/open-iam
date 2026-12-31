@@ -1,9 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EvaluationRequest
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ProposedChange
 import io.github.pt9912.openiam.blf.api.RelationCreation
+import io.github.pt9912.openiam.blf.api.ValidationRequest
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.A
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.CLOSED
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.ITEM
@@ -100,18 +103,21 @@ class ObjectReadRightsPostgresTest {
     }
 
     /**
-     * Das zweite Modell unterscheidet sich allein durch das fehlende Verbot: Jeder schreibt dann A.
+     * Das zweite Modell unterscheidet sich allein durch das fehlende Schreibverbot: Wer A lesen darf, schreibt es dann.
+     * (4) darf A in beiden nicht lesen und ändert allein das andere Attribut, (3) kein Attribut.
      * @spec SEC-29 (b) Attribut ohne Festlegung allein, zusammen mit einem erlaubten und erlaubtes Attribut allein
      * @spec SEC-29 (g) Ereignisse und Fehlermeldungen beim Schreiben ohne Canary, Abweisung ohne Wirkung
      * @spec SPEC-385 Nr. 7 b) Verbot für ein nicht geschütztes Attribut beim Schreiben
      */
     @Test
     fun `ohne Festlegung verweigert ein Schreibverbot die Änderung`() = withoutCanary {
-        test.activate(A, TenantIsolationModel.unprotected("7", TenantIsolationModel.writeProhibition()))
+        test.activate(A, TenantIsolationModel.unprotected("7", TenantIsolationModel.writeProhibition(),
+            TenantIsolationModel.readProhibition()))
         for (number in PRINCIPALS) assertSecretUnchanged(number)
 
-        test.activate(A, TenantIsolationModel.unprotected("8"))
-        for (number in PRINCIPALS) {
+        test.activate(A, TenantIsolationModel.unprotected("8", TenantIsolationModel.readProhibition()))
+        for (number in listOf(3, 4)) assertSecretUnchanged(number)
+        for (number in listOf(1, 2, 5)) {
             val version = version()
             assertEquals(version + 1, change(number, version, SECRET to "$WRITTEN-$number"))
             assertEquals("$WRITTEN-$number", values(stored())[SECRET])
@@ -125,8 +131,13 @@ class ObjectReadRightsPostgresTest {
         assertDenied { change(number, version, SECRET to WRITTEN) }
         assertDenied { change(number, version, SECRET to WRITTEN, "title" to "verworfen") }
         assertEquals(version, version())
-        assertEquals(version + 1, change(number, version, "title" to "von $number"))
-        assertEquals(CANARY to "von $number", values(stored()).let { it[SECRET] to it["title"] })
+        if (number == 3) {
+            assertDenied { change(number, version, "title" to "verworfen") }
+            assertEquals(version, version())
+        } else {
+            assertEquals(version + 1, change(number, version, "title" to "von $number"))
+            assertEquals(CANARY to "von $number", values(stored()).let { it[SECRET] to it["title"] })
+        }
     }
 
     /**
@@ -155,6 +166,34 @@ class ObjectReadRightsPostgresTest {
         assertEquals(Rejection(ErrorCode.OBJECT_NOT_FOUND), rejected { read(5, ITEM, UUID.randomUUID()) })
         for (number in listOf(2, 3, 4)) assertDenied { read(number, ITEM, otherId) }
         for (number in listOf(3, 4)) assertDenied { read(number, ITEM, openId) }
+    }
+
+    /**
+     * Das Leseverbot trifft (4). Mit und ohne Vorschlag und bei beiden gespeicherten Werten erhält er dieselbe
+     * Abweisung; (1) erfährt den Unterschied.
+     * @spec SEC-79 Verbot für attribute.read auf ein ungeschütztes Attribut eines lesbaren Objekts
+     * @spec SPEC-456 Nr. 6 a) Leserecht an jedem ausgewerteten Attribut
+     */
+    @Test
+    fun `die Auswertung verlangt das Leserecht auch am ungeschützten Attribut`() = withoutCanary {
+        test.activate(A, TenantIsolationModel.unprotected("13", TenantIsolationModel.readProhibition()))
+        test.activate(A, TenantIsolationModel.secretRules("vergleich", CANARY, PROBE))
+        val input = ValidationRequest(A, command(), ITEM, shared, null, mapOf("title" to text(PROBE)), emptyList(),
+            emptyList())
+        val evaluation = EvaluationRequest(A, command(), "vergleich", null, null, null, ITEM, shared)
+        val simulation = evaluation.copy(simulate = true, change = ProposedChange(input.properties, emptyList(),
+            emptyList()))
+        for ((value, equal) in listOf(CANARY to true, "$CANARY-anders" to false, CANARY to true)) {
+            write(SECRET to value)
+            assertDenied { test.app.runtime.validate(caller(4), input) }
+            for (request in listOf(evaluation, simulation)) {
+                assertDenied { test.app.runtime.evaluate(caller(4), request) }
+                val matched = test.app.runtime.evaluate(caller(1), request).trace.matchedRuleIds
+                assertEquals(equal, "gleich" in matched)
+            }
+            val rejections = test.app.runtime.validate(caller(1), input).rejections
+            assertEquals(listOf("abweisung").filter { equal }, rejections.map { it.ruleId })
+        }
     }
 
     /** @spec SEC-29 (c) Objekt eines Typs ohne Regel im Modell */
@@ -186,14 +225,20 @@ class ObjectReadRightsPostgresTest {
     }
 
     /**
-     * Quelle und Ziele gehören zu eigenen Typen. Jeder Principal liest und verknüpft die offenen und löscht Ziele.
+     * Quelle und Ziele gehören zu eigenen Typen. (1), (2), (4) und (5) lesen und verknüpfen die offenen und löschen
+     * Ziele. (3) liest keines und erhält in jedem Fall dieselbe Abweisung.
      * @spec SEC-29 (e) Relation auf fehlendes und verborgenes Ziel, Löschen bei lesbarer und verborgener Quelle
      * @spec SPEC-126 RELATION_INVALID und OBJECT_REFERENCED ohne Aussage über nicht lesbare Objekte
      */
     @Test
     fun `verborgene Enden ändern weder Code noch Text der Abweisung`() = withoutCanary {
         test.activate(A, TenantIsolationModel.policy("11"))
-        for (number in PRINCIPALS) {
+        val (unread, target, referencedTarget) = Triple(open(SOURCE), open(TARGET), open(TARGET))
+        test.link(A, unread, referencedTarget)
+        val unreadable = listOf(UUID.randomUUID(), hidden(TARGET), target).map { { relate(3, unread, it) } } +
+            { delete(3, referencedTarget) }
+        for (call in unreadable) assertDenied { call() }
+        for (number in listOf(1, 2, 4, 5)) {
             val source = open(SOURCE)
             val hiddenSource = hidden(SOURCE)
             val hiddenTarget = hidden(TARGET)
@@ -262,11 +307,8 @@ class ObjectReadRightsPostgresTest {
 
     private fun version() = stored().version
 
-    /** Neben dem Code nennt die Abweisung höchstens den Stand des Modells, nach dem die Policy entschieden hat. */
-    private fun assertDenied(call: () -> Unit): Rejection = rejected(call).also {
-        val others = it.details.filterNot(MODEL_STAND::matches)
-        assertEquals(Rejection(ErrorCode.ACCESS_DENIED), it.copy(details = others))
-    }
+    private fun assertDenied(call: () -> Unit): Rejection =
+        rejected(call).also { assertEquals(Rejection(ErrorCode.ACCESS_DENIED), it) }
 
     private fun rejected(call: () -> Unit): Rejection {
         val before = test.rows()
@@ -292,8 +334,8 @@ class ObjectReadRightsPostgresTest {
 
     private companion object {
         val PRINCIPALS = 1..5
-        val MODEL_STAND = Regex("""model=ModelStand\(packageId=grenzmodell, version=\d+, sequence=\d+\)""")
         const val CANARY = "canary-798"
+        const val PROBE = "pruefung"
         const val WRITTEN = "$CANARY-geschrieben"
         val sharedValues = mapOf("title" to "O", "area" to OPEN_AREA, "code" to SHARED_CODE, LABEL to "v")
     }

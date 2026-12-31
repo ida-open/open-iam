@@ -141,14 +141,7 @@ internal class TenantIsolationFixture(
      * Jede Zeile jeder Tabelle außer den Tabellen des Audits, je Tabelle geordnet. Das Feld `archived` des
      * Löschprotokolls fehlt: Es wechselt mit der Zustellung an die Ablage im Hintergrund.
      */
-    fun rows(): Map<String, List<String>> = connect().use { connection ->
-        connection.textRows("SELECT tablename FROM pg_tables WHERE schemaname = current_schema() ORDER BY tablename")
-            .filterNot { "audit" in it }
-            .associateWith { table ->
-                connection.textRows("SELECT to_jsonb(entry)::text FROM \"$table\" entry")
-                    .map { it.replace(ARCHIVED, "") }.sorted()
-            }
-    }
+    fun rows(): Map<String, List<String>> = connect().use { it.rowsOutsideAudit() }
 
     /** Die nicht leeren Tabellen aus [rows] mit den Zeilen, die [tenant] nennen. */
     fun rows(tenant: TenantId): Map<String, List<String>> =
@@ -157,10 +150,6 @@ internal class TenantIsolationFixture(
     private fun String.names(tenant: TenantId) = "\"${tenant.value}\"" in this
 
     private fun connect() = DriverManager.getConnection(url)
-
-    private fun Connection.textRows(sql: String): List<String> = createStatement().use { statement ->
-        statement.executeQuery(sql).use { result -> buildList { while (result.next()) add(result.getString(1)) } }
-    }
 
     override fun close() = app.close()
 
@@ -178,7 +167,6 @@ internal class TenantIsolationFixture(
 
         /** Typ, zu dem das Modell keine Regel nennt. */
         const val UNRULED = "grenze_ohne_regel"
-        private val ARCHIVED = Regex(""""archived": (true|false), """)
         val NOW: Instant = Instant.parse("2099-01-01T00:00:00Z")
         private val registry = Basiskomposition.registry(listOf(TenantIsolationTypes), "referenzanwendung")
 
@@ -208,6 +196,24 @@ internal class TenantIsolationFixture(
     data class Rejection(
         val code: ErrorCode, val message: String? = code.name, val details: List<String> = emptyList(),
     )
+}
+
+private val ARCHIVED = Regex(""""archived": (true|false), """)
+
+/**
+ * Jede Zeile jeder Tabelle außer den Tabellen des Audits, je Tabelle geordnet, ohne das Feld `archived` des
+ * Löschprotokolls.
+ */
+internal fun Connection.rowsOutsideAudit(): Map<String, List<String>> =
+    textRows("SELECT tablename FROM pg_tables WHERE schemaname = current_schema() ORDER BY tablename")
+        .filterNot { "audit" in it }
+        .associateWith { table ->
+            textRows("SELECT to_jsonb(entry)::text FROM \"$table\" entry").map { it.replace(ARCHIVED, "") }.sorted()
+        }
+
+/** Die erste Spalte jeder Zeile von [sql]. */
+internal fun Connection.textRows(sql: String): List<String> = createStatement().use { statement ->
+    statement.executeQuery(sql).use { result -> buildList { while (result.next()) add(result.getString(1)) } }
 }
 
 private object TenantIsolationTypes : TypeModuleProvider {

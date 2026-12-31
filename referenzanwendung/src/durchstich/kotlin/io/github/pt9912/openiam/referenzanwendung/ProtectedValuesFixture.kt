@@ -357,7 +357,7 @@ internal class ProtectedValuesFixture(
             "relation.create", "relation.read").map { Grant("write", it, TYPE) } + Grant("write", "schema.read", typeId = null) +
             Grant("query", "pseudonym.query", TYPE) +
             Grant("ask", "pseudonym.reidentify.request", TYPE) +
-            Grant("readValues", "attribute.read", TYPE) +
+            Grant("readValues", "object.read", TYPE) +
             Grant("approve", "pseudonym.reidentify.approve", TYPE) +
             Grant("runs", "pseudonymization.run.read", typeId = null) +
             Grant("runs", "pseudonymization.run.resume", typeId = null)

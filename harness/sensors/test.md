@@ -280,7 +280,8 @@ nach der Textform ihrer Kennung. Weitere Fälle vergleichen die Abweisungen ohne
 und Ziel mit veralteter Version, fehlender Kennung, vergebenem Wert und nicht deklarierter Relationsart, dazu die
 Wiederholung mit einer Aufzeichnung ohne Leserechtsfragen und die Sperren der lesenden Aufrufe.
 `ObjectPseudonymFailureTest` prüft den Inhaltsvergleich der Wiederholung vor dem Leserecht, `RuntimeBoundaryTest` ein
-Verbot an einem ungeschützten Attribut bei `validate` und `evaluate`, `AttributeSelectionTest` dasselbe am Suchattribut.
+Verbot an einem ungeschützten Attribut bei `validate` und `evaluate`, `AttributeSelectionTest` dasselbe am Suchattribut;
+beide prüfen Lesetransaktion und Sperrfolge ihrer Aufrufe.
 `GrantPolicyTest` leitet die Antwort der festen Zuteilung aus dem Recht am Objekt ab. `PostgresUnitOfWorkTest` und
 `MemoryDoublesTest` prüfen, dass eine offene Transaktion im selben Faden jede Instanz derselben Komposition bzw.
 desselben Speichers ausschließt. · seit slice-820

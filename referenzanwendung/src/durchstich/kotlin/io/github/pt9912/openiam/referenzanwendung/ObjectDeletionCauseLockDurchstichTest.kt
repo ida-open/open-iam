@@ -58,7 +58,7 @@ class ObjectDeletionCauseLockDurchstichTest {
     @Test
     fun `Löschen und Auftragsabschluss warten in derselben Urheberreihenfolge`(@TempDir work: Path) {
         val url = installDerivedSchema("deletion_cause_lock", Referenzschema.registry(registry), work)
-        val grants = listOf("object.create", "object.delete").map { Grant("write", it, TYPE) } +
+        val grants = listOf("object.create", "object.read", "object.delete").map { Grant("write", it, TYPE) } +
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("write", it, typeId = null) }
         Basiskomposition({ connection(url, DELETE) }, grants = grants, registry = registry,
             identityLookupKeys = ReferenzStartarchiv.keys,

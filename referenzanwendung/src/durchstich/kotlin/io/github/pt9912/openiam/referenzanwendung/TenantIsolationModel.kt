@@ -10,7 +10,8 @@ import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Compani
 /**
  * Berechtigungsmodell der Fälle zu Mandantengrenze und Leserechten. Jede Regel nennt den Handelnden über
  * `call.permissions`: [SETUP] darf alles außer an [TenantIsolationFixture.UNRULED], `query-1` bis `query-5` haben die
- * Leserechte der Rollenmatrix zu `SEC-29`. In jedem Modell ist [LABEL] geschützt, und `query-5` darf es allein an
+ * Leserechte der Rollenmatrix zu `SEC-29`; `query-3` liest nichts. In jedem Modell ist [LABEL] geschützt, und
+ * `query-5` darf es allein an
  * Objekten mit [OPEN_AREA] lesen.
  */
 internal object TenantIsolationModel {
@@ -57,6 +58,17 @@ internal object TenantIsolationModel {
         ))),
     )
 
+    /** Entscheidung [id], wenn [SECRET] den Wert [value] trägt, und eine Abweisung, wenn dazu der Titel [title] gilt. */
+    fun secretRules(id: String, value: String, title: String): ByteArray {
+        val same = equal(SECRET, value)
+        return content(id, "1", "schemaRefs" to listOf(ITEM), "rules" to listOf(
+            mapOf("ruleId" to "gleich", "typeId" to ITEM, "when" to same,
+                "effect" to mapOf("kind" to "DECIDE", "decision" to "JA", "explanation" to "gleich")),
+            mapOf("ruleId" to "abweisung", "typeId" to ITEM, "when" to both(same, equal("title", title)),
+                "effect" to mapOf("kind" to "REJECT", "code" to "Gleich")),
+        ))
+    }
+
     private fun setupRules(): List<Map<String, Any>> {
         val setup = permitted(SETUP)
         val writes = listOf("object.create", "object.read", "object.update", "object.delete")
@@ -95,7 +107,8 @@ internal object TenantIsolationModel {
 
     private fun relationRules(): List<Map<String, Any>> {
         val all = permitted(1, 2, 3, 4, 5)
-        val open = both(all, equal("area", OPEN_AREA))
+        val readers = permitted(1, 2, 4, 5)
+        val open = both(readers, equal("area", OPEN_AREA))
         return listOf(
             rule("read_source", listOf("object.read"), type(SOURCE), open),
             rule("read_target", listOf("object.read"), type(TARGET), open),
