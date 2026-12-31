@@ -3,9 +3,11 @@
 Die Rechte-Lesesicht erlaubt die gemeinsame Sperre des Mandantensatzes und verweigert seine Änderung.
 Beim Schemawechsel prüft der Lauf, dass Bindungen, laufende Arbeit und Werkzeugläufe die Änderung vor
 wartenden Tabellensperren verhindern. Übernahme, Modul- und Katalogwechsel prüfen beide Seiten der Zuordnung
-getrennt. Der Lauf erfasst auch die ältere Einrichtung
-ohne Nachweis. Die Ersteinrichtung prüft das Vorskript und die Veröffentlichung getrennt.
+getrennt. Der Lauf erfasst auch die ältere Einrichtung ohne Nachweis.
+Die Ersteinrichtung prüft das Vorskript und die Veröffentlichung getrennt.
 Beim Austragen prüft der Lauf die belegte und die aktive Leerheit unter demselben Ausschluss.
+Eine Zeile allein in der früheren Historie verhindert beide Nachweise. Auch bei leeren Tabellen fehlt
+ohne Herkunftseintrag die Bestätigung der installierten Zuordnung.
 
 Der PostgreSQL-Lauf prüft auch den Ausschluss von Modulen und den Verlust der Bindungssitzung während einer offenen
 Transaktion. Die Bindung belegt für eine nichtleere Modulmenge eine eigene physische Verbindung außerhalb des Vorrats.

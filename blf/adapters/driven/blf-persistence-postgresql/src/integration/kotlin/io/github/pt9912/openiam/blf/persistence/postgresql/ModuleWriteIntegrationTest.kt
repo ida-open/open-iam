@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.EmptyModuleProof
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -131,6 +132,35 @@ class ModuleWriteIntegrationTest {
         }
         occupied(url, "blf-process", ::upgrade)
         store(url).bind(setOf("blf-catalog")).use { upgrade() }
+    }
+
+    /** @spec SPEC-428 Nr. 8 b) · K11 Beide Nachweise beobachten die Historie des früheren Layouts. */
+    @Test
+    fun `installierte und aktive Prüfung sehen dieselbe frühere Historie unter Ausschluss`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val current = CurrentModuleLayout(Modulnachweis.TYPEN, null, emptyList())
+        Modulnachweis.einrichten(url, Modulnachweis.ressourcen() + Modulnachweis.typen() + current)
+        val use = store(url)
+        val manifest = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
+        fun checkEmpty(expected: Boolean) = work(url).execute(TransactionScope.Installation) { tx ->
+            assertTrue(use.tryExclude(tx, current.artifactName))
+            val access = manifest.write(tx)
+            val facts = access.inspect(current)
+            assertEquals(expected, EmptyModuleProof.proveEmpty(facts) != null)
+            assertEquals(expected, use.provenEmpty(tx, current.artifactName))
+        }
+        checkEmpty(true)
+        val history = "obj_contract_other_object_history"
+        db.sql(url, "INSERT INTO $history (tenant_id, id, schema_version, version, state) " +
+            "VALUES ('${ContractTenants.B.value}', '${java.util.UUID.randomUUID()}', '', 1, '{}')")
+        checkEmpty(false)
+        db.sql(url, "DELETE FROM $history")
+        checkEmpty(true)
+        db.sql(url, "DELETE FROM blf_installation_module_origin")
+        work(url).execute(TransactionScope.Installation) { tx ->
+            assertTrue(use.tryExclude(tx, current.artifactName))
+            assertFalse(use.provenEmpty(tx, current.artifactName))
+        }
     }
 
     private fun manifest(url: String): String = DriverManager.getConnection(url).use { connection ->
