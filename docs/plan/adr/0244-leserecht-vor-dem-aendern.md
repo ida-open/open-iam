@@ -56,12 +56,13 @@ Relationsports, am Objekt und am geänderten Attribut**.
    Objekt, bei einer Relation an ihrer Quelle. Beim Anlegen gilt für das Ziel weiter: vorhanden und lesbar, sonst
    dieselbe Abweisung wie für ein nicht vorhandenes. Eine Relation mit nicht lesbarem Ziel zu entfernen, ist
    `ACCESS_DENIED` wie das Lesen dieser Relation.
-2. **Erste Frage:** Das Leserecht steht nach Mandant, Identität, dem Vergleich der `commandId` und den Sperren, aber vor
-   jeder anderen Frage und vor Existenz, Version und Zustand. Fehlt es, ist die Antwort immer `ACCESS_DENIED`. Eine
-   schon verwendete `commandId` mit anderem Inhalt endet vorher; das zeigt allein den eigenen früheren Aufruf.
-3. **Attribut:** Ein Attribut eines bestehenden Objekts setzt oder entfernt nur, wer es dort lesen darf. Die Frage
-   `attribute.read` steht je Attribut vor `attribute.write`; `HIDE` und `DENY` ergeben gleich `ACCESS_DENIED`, vor jeder
-   Prüfung, deren Ausgang vom gespeicherten Wert abhängt.
+2. **Leserechte zuerst:** Alle Leserechte eines Aufrufs stehen nach Mandant, Identität, dem Vergleich der `commandId`
+   und den Sperren, aber vor jeder anderen Frage und vor Existenz, Version und Zustand: am Objekt bzw. an der Quelle,
+   dann je geändertem Attribut, dann am Ziel je entfernter Relation. So hängt die Antwort nicht davon ab, was derselbe
+   Aufruf sonst nennt. Fehlt eines, ist die Antwort immer `ACCESS_DENIED`. Eine schon verwendete `commandId` mit anderem
+   Inhalt endet vorher; das zeigt allein den eigenen früheren Aufruf.
+3. **Attribut:** Ein Attribut eines bestehenden Objekts setzt oder entfernt nur, wer es dort lesen darf. `HIDE` und
+   `DENY` ergeben gleich `ACCESS_DENIED`, vor jeder Prüfung, deren Ausgang vom gespeicherten Wert abhängt.
 4. **Wiederholung:** Eine Wiederholung liefert das gespeicherte Ergebnis nur mit denselben Leserechten.
 5. **Grenze:** Das Anlegen eines Objekts verlangt kein Leserecht, auch nicht an den Attributen. Wege ohne Frage
    an den Port, darunter Prozesse, Neuberechnung und Läufe führender Quellen, bleiben ohne Erlaubnis.
@@ -71,6 +72,21 @@ Relationsports, am Objekt und am geänderten Attribut**.
 
 Löschen und Relationen folgen aus demselben Grund wie das Ändern: Auch ihr Erfolg und ihre übrigen Codes sagen, dass das
 Objekt besteht.
+
+**Folgen, die mit der Annahme gelten.** Sie ergeben sich aus der Regel oder grenzen sie ab; der Auftraggeber hat sie
+nicht einzeln entschieden:
+
+- Beim Anlegen einer Relation gilt ein nicht lesbares Ziel als nicht vorhanden, auch wenn sie mit dem Objekt entsteht.
+- Das Anlegen eines Objekts verlangt kein Leserecht an ihm und seinen Attributen.
+- Eine Wiederholung wird nach entzogenem Leserecht abgewiesen, auch die eines gelungenen Löschens, wenn das Recht allein
+  an diesem Objekt bestand.
+- Dass ein genanntes Objekt nicht besteht, erfährt nur, wer dessen Typ uneingeschränkt lesen darf, bei einer Relation
+  beide Typen.
+- Das Löschen eines Objekts verlangt weder ein Leserecht an seinen Attributen noch am anderen Ende der Relationen, die
+  es mit entfernt.
+- Prozesse und Systemläufe sind ausgenommen, auch wo ein Prozess eine ausdrückliche Erlaubnis für ein Merkmal braucht.
+- Eine verletzte Eindeutigkeit zeigt dem, der das Attribut lesen und schreiben darf oder ein Objekt anlegt, weiter, dass
+  ein anderes Objekt den Wert trägt.
 
 ## Verglichene Alternativen
 
@@ -104,7 +120,7 @@ Objekt besteht.
 
 | Prüfung | Erwartung | Rote Mutation | Make-Target |
 |---|---|---|---|
-| `SEC-131` | Gleiche Antwort ohne Leserecht am Objekt, am Ziel einer entfernten Relation und am Attribut, in jedem Stand und ohne Wirkung; Gegenproben gelingen | Eine Frage entfällt; `object.read` steht nach `object.update`; eine Frage fehlt bei der Wiederholung; sie steht auch vor einem Prozessbefehl; die Existenz einer Relation hängt allein am Typ der Quelle; ein gleicher Wert gelingt ohne `attribute.read` | `make test`, `make e2e-embedded` |
+| `SEC-131` | Gleiche Antwort ohne Leserecht am Objekt, am Ziel einer entfernten Relation und am Attribut, in jedem Stand und ohne Wirkung; Gegenproben gelingen | Eine Frage entfällt; `object.read` steht nach `object.update`; eine Frage fehlt bei der Wiederholung; sie steht auch vor einem Prozessbefehl; die Existenz einer Relation hängt allein am Typ der Quelle; ein gleicher Wert gelingt ohne `attribute.read`; `RELATION_INVALID` steht vor einem Leserecht | `make test`, `make e2e-embedded` |
 | `SEC-130` | Je Attribut `attribute.read` vor `attribute.write`; Lesen erlaubt und Schreiben verboten sowie umgekehrt weisen das Ändern ab; beim Anlegen keine Lesefrage | `attribute.read` entfällt vor dem Setzen; `HIDE` lässt das Setzen zu; das Anlegen fragt `attribute.read` | `make test`, `make e2e-embedded` |
 | `SEC-29` (b) und (e) | (3) scheitert am Leserecht für das Objekt, (4) in (b) an dem für das Attribut, die übrigen am Verbot für das Attribut bzw. am Ziel | Leserecht wird beim Ändern nicht gefragt | `make e2e-embedded` |
 | `QUE-E2E-009` | Ohne Leserecht am geführten Attribut dieselbe Antwort für gleichen und anderen Wert | Die Prüfung geführter Attribute steht vor dem Leserecht | `make e2e-embedded` |

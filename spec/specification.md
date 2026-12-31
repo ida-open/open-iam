@@ -1160,9 +1160,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      `update` und `delete` lesen dabei ihr Objekt mit `forUpdate` (SPEC-441 Nr. 4 b)) an seinem Platz unter den
      Objektzeilen dieser Reihenfolge, vor g),
    - e) alle Fragen an den Autorisierungsschritt (SPEC-382 Nr. 2 d) bis f)): zuerst, außer beim Anlegen eines Objekts,
-     `object.read` am Objekt bzw. an der Quelle (SPEC-383 Nr. 4), dann die übrigen, je geändertem Attribut
-     `attribute.read` vor `attribute.write` (SPEC-383 Nr. 4 d)), je Relation nach Existenz und Lesbarkeit des Ziels
-     (beim Anlegen `RELATION_INVALID`, beim Entfernen `ACCESS_DENIED`, SPEC-383 Nr. 3),
+     alle Leserechte in der Folge nach SPEC-383 Nr. 4 a) (am Objekt bzw. an der Quelle, je geändertem Attribut, am Ziel
+     je entfernter Relation; sonst `ACCESS_DENIED`), dann die übrigen, je angelegter Relation nach Existenz und
+     Lesbarkeit des Ziels (`RELATION_INVALID`, SPEC-383 Nr. 3),
    - f) verwalteter Typ bzw. verwaltete Relation (`MANAGED_TYPE_WRITE_REJECTED`),
    - g) Existenz und erwartete Version; beim Löschen eines Objekts eines teilnehmerpflichtigen Typs danach das Lesen
      jeder Relation mit dem Objekt als Quelle oder Ziel in der Lesesicht, mit Ruhestand, dann
@@ -2434,10 +2434,9 @@ Technische Ausführung von
    Inhalts, dann die Berechtigung: die erlaubten Fragen des ersten Aufrufs, mit dem Stand der Wiederholung, und bei
    einer entscheidenden Handlung die Bedingung nach SPEC-348 Nr. 2. Aufgezeichnet werden die Fragen, die beim ersten
    Aufruf erlaubt waren, mit Aktion und Kennungen; eine dort abgewiesene Frage eines Teilergebnisses wird nicht
-   wiederholt. Verlangt die Operation Leserechte (SPEC-383 Nr. 4), steht `object.read` an erster Stelle und
-   `attribute.read` vor `attribute.write` desselben Attributs; beim Entfernen einer Relation gehört `object.read` am
-   Ziel dazu. Das gilt auch, wenn die Aufzeichnung diese Fragen nicht führt. Vorgeschlagene Werte und Beziehungen setzt
-   der Anwendungsfall aus dem wiederholten Aufruf ein. Ein nicht mehr vorhandenes Objekt wird auf Typebene gefragt
+   wiederholt. Verlangt die Operation Leserechte, stehen diese in der Folge nach SPEC-383 Nr. 4 a) vor allen übrigen
+   Fragen. Das gilt auch, wenn die Aufzeichnung diese Fragen nicht führt. Vorgeschlagene Werte und Beziehungen setzt der
+   Anwendungsfall aus dem wiederholten Aufruf ein. Ein nicht mehr vorhandenes Objekt wird auf Typebene gefragt
    (SPEC-126). Ohne Erlaubnis ist das Ergebnis die Abweisung, die die Operation bei fehlender Erlaubnis liefert. Sonst
    rollt der Anwendungsfall die Transaktion zurück und liefert das gespeicherte Ergebnis, ohne Änderung, Ereignis,
    Auftrag und Audit. Version, Existenz, Zustand, Schema, Vier-Augen-Regel und Prüfungen auf eigene Vorteile werden
@@ -7337,24 +7336,28 @@ Er fragt keine Policy (SPEC-556).
 4. **Leserecht vor dem Ändern:** `update`, `delete`, `createRelation` und `deleteRelation` (SPEC-440) verlangen
    `object.read` am Objekt, das sie ändern oder löschen, bei einer Relation an ihrer Quelle. Das gilt bei jeder
    Umsetzung der Policy. Für das Ziel einer Relation gilt Nr. 3, für Attribute d).
-   - a) **Erste Frage:** Das Framework fragt `object.read` vor `object.update`, `object.delete`, `relation.*` und
-     `attribute.write` und vor jeder Aussage über Ziel, Existenz, Version oder Zustand. Ohne `ALLOW` endet der Aufruf
-     mit `ACCESS_DENIED`, ohne weitere Frage und ohne Wirkung. Die Antwort ist dieselbe, gleich ob das Objekt besteht,
-     die erwartete Version stimmt, der Typ verwaltet ist oder etwas das Löschen hindert. Davor steht allein, was
-     SPEC-440 Nr. 5 vor e) nennt, darunter der Vergleich der `commandId` (c)). `FAILED` bleibt `POLICY_UNAVAILABLE` bzw.
-     `POLICY_LIMIT_EXCEEDED` (SPEC-126).
+   - a) **Leserechte zuerst:** Das Framework fragt alle Leserechte des Aufrufs vor `object.update`, `object.delete`,
+     `relation.*` und `attribute.write` und vor jeder Aussage über Ziel, Existenz, Version oder Zustand, auch vor
+     `RELATION_INVALID` für ein anderes Ziel desselben Aufrufs. Die Folge ist: `object.read` am Objekt bzw. an der
+     Quelle; `attribute.read` je gesetztem oder entferntem Attribut, aufsteigend nach `attributeId` (d)); `object.read`
+     am Ziel je entfernter Relation, aufsteigend nach `relationId` in der Bytefolge ihrer Textform. An der ersten
+     Antwort ohne `ALLOW` endet der Aufruf mit `ACCESS_DENIED`, ohne weitere Frage und ohne Wirkung. Die Antwort ist
+     dieselbe, gleich ob das Objekt besteht, die erwartete Version stimmt, der Typ verwaltet ist oder etwas das Löschen
+     hindert. Davor steht allein, was SPEC-440 Nr. 5 vor e) nennt, darunter der Vergleich der `commandId` (c)). `FAILED`
+     bleibt `POLICY_UNAVAILABLE` bzw. `POLICY_LIMIT_EXCEEDED` (SPEC-126).
    - b) **Nicht vorhanden:** Führt der Mandant das Objekt bzw. die Quelle nicht, stellt das Framework diese und die
      folgenden Fragen auf Typebene (`ALL_OF_TYPE`). Bei einer nicht vorhandenen `relationId` fragt es `object.read` auf
      Typebene für den Typ der Quelle und danach für den des Ziels (SPEC-440 Nr. 4 e)); `relation.delete` entfällt, weil
-     das Ziel nicht bekannt ist. `OBJECT_NOT_FOUND` erhält so allein, wer den Typ, bei einer Relation beide Typen,
-     uneingeschränkt lesen darf.
+     das Ziel nicht bekannt ist. Bei `deleteRelation` steht die erste am Platz der Quelle, bei `removeRelations` stehen
+     beide am Platz dieser Relation (a)). `OBJECT_NOT_FOUND` folgt erst nach allen Leserechten; es erhält so allein, wer
+     den Typ, bei einer Relation beide Typen, uneingeschränkt lesen darf.
    - c) **Wiederholung:** Auch eine Wiederholung mit derselben `commandId` verlangt das Leserecht (SPEC-443 Nr. 4).
      Weicht ihr Inhalt ab oder ist der Schlüssel für den Vergleich nicht nutzbar, endet sie vorher mit
      `COMMAND_ID_CONFLICT` bzw. `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-443 Nr. 3); beides sagt allein etwas über den
      eigenen früheren Aufruf und nichts über das Objekt.
    - d) **Attribute:** Ein Attribut eines bestehenden Objekts setzt oder entfernt `update` nur, wer es dort lesen darf.
-     Nach den Fragen zum Objekt fragt das Framework je genanntem Attribut `attribute.read` wie bei `get`, also ohne
-     `explicit`, und unmittelbar danach `attribute.write`, dieses bei den Merkmalen nach SPEC-365 Nr. 4 mit `explicit`.
+     Je genanntem Attribut fragt das Framework `attribute.read` wie bei `get`, also ohne `explicit`, am Platz nach a),
+     und nach erlaubtem `object.update` `attribute.write`, dieses bei den Merkmalen nach SPEC-365 Nr. 4 mit `explicit`.
      - (1) **Antwort:** `HIDE` und `DENY` beim Lesen beenden den Aufruf gleich mit `ACCESS_DENIED`, ohne Angabe, welches
        Recht fehlt. Das steht vor Existenz, Version, Schema, Eindeutigkeit und jedem `MutationGuard`, auch vor
        `ATTRIBUTE_SOURCE_MANAGED`. Ob der genannte Wert dem gespeicherten gleicht, ändert die Antwort nicht.
@@ -7631,11 +7634,12 @@ von [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attrib
      `relation.*` ohne Ziel lassen sich nicht bilden, ein Ziel, das im Mandanten nicht vorhanden ist, verweigert
      (SPEC-382 Nr. 1 h)).
    - d) **Reihenfolge:** Das Framework stellt die Fragen zum Objekt, das Leserecht zuerst (SPEC-383 Nr. 4), vor denen zu
-     seinen Attributen und diese je Attribut aufsteigend nach `attributeId` in der Bytefolge von UTF-8. Setzt oder
-     entfernt ein `update` das Attribut, steht je Attribut `attribute.read` vor `attribute.write` (SPEC-383 Nr. 4 d)).
-     Endet die Operation an einer Antwort, gilt deren Code, und das Framework stellt keine weitere Frage dieser
-     Operation; ein `HIDE` lässt das Attribut bei einem Abruf weg und beendet nichts, vor dem Setzen endet der Aufruf
-     daran mit `ACCESS_DENIED`. Wo die Fragen zu Relationen unter denen zu Attributen stehen, sagt diese Nummer nicht.
+     seinen Attributen und diese je Attribut aufsteigend nach `attributeId` in der Bytefolge von UTF-8. Bei einem Aufruf
+     nach SPEC-383 Nr. 4 stehen abweichend davon alle Leserechte in der dort genannten Folge (a)) vor jeder anderen
+     Frage, auch vor `object.update`. Endet die Operation an einer Antwort, gilt deren Code, und das Framework stellt
+     keine weitere Frage dieser Operation; ein `HIDE` lässt das Attribut bei einem Abruf weg und beendet nichts, vor dem
+     Setzen endet der Aufruf daran mit `ACCESS_DENIED`. Wo die übrigen Fragen zu Relationen unter denen zu Attributen
+     stehen, sagt diese Nummer nicht.
 8. **Typentscheidungen und Anlage** (SPEC-382 Nr. 1 h)):
    - a) `ALL_OF_TYPE`: Eine Erlaubnis zählt nur ohne `path` und ohne `resource.*`; ein Verbot mit `path` oder
      `resource.*`, dessen `permission` zutrifft, gilt als zutreffend.
@@ -15774,7 +15778,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-126 | THR-106 | Freigabe des eigenen Vorschlags; Freigabe durch einen zweiten Principal derselben Identität; Vorschlag über eine Dienstidentität, Freigabe durch ihre Verantwortliche; ohne Identitätsverwaltung Freigabe durch denselben Principal; Eintrag eines Mandanten mit `allTenants`; Konfiguration der Installation ohne bzw. mit ungültiger `approval`, mit einem Schlüssel ohne `principal` oder mit `createdBy` gleich dem Principal des Schlüssels; erste Initialisierung vor der Übernahme der Allowlist; neues JWT-Bündel ohne Fassung | `TRUST_SELF_APPROVAL_REJECTED` in den vier ersten Fällen, `TRUST_CONFIGURATION_INVALID` bzw. `TRUST_CONFIGURATION_NOT_APPROVED`; erste Initialisierung gelingt mit `PENDING_APPROVAL`, Nachweise der Einträge der Installation `TRUST_UNCONFIRMED` bis zur Übernahme; ein JWT-SVID mit einem Schlüssel nur im neuen Bündel `UNTRUSTED_KEY` | beide |
 | SEC-129 | THR-108 | Langlebige Verbindung: Kontext eines X.509-Nachweises, danach Sperre seines Zertifikats durch einen Notfallentzug; ein weiterer Aufruf mit demselben Kontext; ein Aufruf nach `PROOF_REEVALUATION_INTERVAL` und einer nach `validUntil`, je an einem Port mit und einem ohne Frage an die Policy | `PROOF_REJECTED` mit `BLOCKED` beim ersten Aufruf nach dem Commit der Sperre, mit `REEVALUATION_DUE` nach Ablauf, ohne Zustandsänderung; ein neu vorgelegter gültiger Nachweis eines anderen Zertifikats wird angenommen | beide |
 | SEC-130 | THR-048 | Attributfragen an eine Policy: eigene, aufzeichnende Umsetzung von `PolicyPort`, die `object.read`, `object.update` und `object.create` erlaubt und nichts als geschützt meldet; Typ mit dem optionalen `@Indexed`-Attribut A (Canary) und dem Attribut T; Antwort für A je Lauf (a) `HIDE` beim Lesen und `DENY` beim Schreiben, (b) `DENY`, (c) `ALLOW`, (d) `ALLOW` beim Lesen und `DENY` beim Schreiben, (e) `HIDE` beim Lesen und `ALLOW` beim Schreiben, für T immer `ALLOW`; je Lauf `get`, `update` mit dem gespeicherten und mit einem neuen Wert für A, `update`, das A entfernt, Anlage mit A, `evaluate` mit einer Regel, die A liest, und die Gleichheitsauswahl über A | (a) `get` liefert T ohne A, alle übrigen `ACCESS_DENIED`; (b) alle `ACCESS_DENIED`; (c) alle gelingen; (d) `get`, `evaluate` und die Auswahl gelingen, jedes `update` und die Anlage `ACCESS_DENIED`; (e) `get` liefert T ohne A, die Anlage gelingt, alle übrigen `ACCESS_DENIED`; bei (a), (b), (d) und (e) O unverändert, bei (a), (b) und (d) kein neues Objekt, bei (a), (b) und (e) kein Canary in Antwort, Log und Trace; in jedem Lauf zeichnet die Policy zu `get` und zu jedem `update` `attribute.read` für A auf, zu jedem `update` in (c) und (d) danach `attribute.write` für A, in (a), (b) und (e) keines, zur Anlage `attribute.write` und kein `attribute.read` für A, stets ohne `explicit` | beide |
-| SEC-131 | THR-048 | Ändern ohne Leserecht: Principal P mit `object.create`, `object.update`, `object.delete`, `attribute.write`, `relation.create` und `relation.delete` für einen Typ und jedes Ziel, ohne `object.read` für den Typ; Principal Q mit denselben Rechten, `object.read` und `attribute.read`; Principal R wie Q, aber `object.read` allein am Objekt O; Principal S wie Q, aber ohne `object.read` für den Zieltyp; Principal T wie Q, aber ohne `attribute.read` für das Attribut A von O, je ein Lauf mit `HIDE` und mit `DENY`; für P, Q, R und T ist der Zieltyp lesbar. (a) P ruft `update` und `delete` an O mit passender und mit veralteter Version, an einem Objekt, auf das ein anderes zeigt, und an einer nicht vorhandenen Kennung, dazu `createRelation` und `deleteRelation` an O und mit nicht vorhandener Quelle bzw. `relationId`; (b) R ruft `update` und `delete` an einem vorhandenen anderen Objekt und an einer nicht vorhandenen Kennung; (c) Q ändert O, verliert `object.read` und wiederholt den Aufruf mit derselben `commandId`, auch mit einer Aufzeichnung ohne die Frage `object.read`, und einmal mit anderem Inhalt; (d) Q führt die Aufrufe aus (a) aus; P legt ein Objekt an; ein Prozess, den eine Handlung von Q auslöst, ändert ein Objekt, das Q nicht lesen darf; (e) S ruft `getRelation`, `deleteRelation` und `update` mit `removeRelations` für eine bestehende Relation von O und für eine nicht vorhandene `relationId`, Q dieselben Aufrufe für die nicht vorhandene; (f) T ruft `update` an O, das A auf den gespeicherten und auf einen anderen Wert setzt, A entfernt, A auf einen Wert setzt, den ein anderes Objekt trägt (A ist `@Unique`), und A mit veralteter Version setzt; Q setzt A, verliert `attribute.read` für A und wiederholt den Aufruf, auch mit einer Aufzeichnung ohne diese Frage; T ändert allein ein anderes, lesbares Attribut von O und legt ein Objekt mit A an | (a) und (b) stets `ACCESS_DENIED`, die Antworten gleichen sich bis auf `correlationId`, einzige Frage an die Policy ist `object.read`; (c) `ACCESS_DENIED` ohne das gespeicherte Ergebnis, mit anderem Inhalt `COMMAND_ID_CONFLICT` ohne Stand des Objekts; in (a) bis (c) keine Mutation, kein Ereignis, kein Auftrag; (d) bei Q Erfolg, `OBJECT_VERSION_CONFLICT`, `OBJECT_REFERENCED` bzw. `OBJECT_NOT_FOUND`, die Anlage und die Änderung des Prozesses gelingen; (e) bei S stets `ACCESS_DENIED`, die Antworten je Operation gleich bis auf `correlationId`, Relation und O unverändert; bei Q `OBJECT_NOT_FOUND`; (f) jeder Aufruf, der A nennt, und die Wiederholung `ACCESS_DENIED`, bei `HIDE` und `DENY` gleich bis auf `correlationId`, ohne Frage `attribute.write` für A und ohne Mutation, Ereignis und Auftrag; die Änderung des anderen Attributs und die Anlage gelingen | beide |
+| SEC-131 | THR-048 | Ändern ohne Leserecht: Principal P mit `object.create`, `object.update`, `object.delete`, `attribute.write`, `relation.create` und `relation.delete` für einen Typ und jedes Ziel, ohne `object.read` für den Typ; Principal Q mit denselben Rechten, `object.read` und `attribute.read`; Principal R wie Q, aber `object.read` allein am Objekt O; Principal S wie Q, aber ohne `object.read` für den Zieltyp; Principal T wie Q, aber ohne `attribute.read` für das Attribut A von O, je ein Lauf mit `HIDE` und mit `DENY`; für P, Q, R und T ist der Zieltyp lesbar. (a) P ruft `update` und `delete` an O mit passender und mit veralteter Version, an einem Objekt, auf das ein anderes zeigt, und an einer nicht vorhandenen Kennung, dazu `createRelation` und `deleteRelation` an O und mit nicht vorhandener Quelle bzw. `relationId`; (b) R ruft `update` und `delete` an einem vorhandenen anderen Objekt und an einer nicht vorhandenen Kennung; (c) Q ändert O, verliert `object.read` und wiederholt den Aufruf mit derselben `commandId`, auch mit einer Aufzeichnung ohne die Frage `object.read`, und einmal mit anderem Inhalt; (d) Q führt die Aufrufe aus (a) aus; P legt ein Objekt an; ein Prozess, den eine Handlung von Q auslöst, ändert ein Objekt, das Q nicht lesen darf; (e) S ruft `getRelation`, `deleteRelation` und `update` mit `removeRelations` für eine bestehende Relation von O und für eine nicht vorhandene `relationId`, Q dieselben Aufrufe für die nicht vorhandene, S dazu ein `update`, das die bestehende Relation entfernt und eine neue zu einem nicht vorhandenen Ziel anlegt; (f) T ruft `update` an O, das A auf den gespeicherten und auf einen anderen Wert setzt, A entfernt, A auf einen Wert setzt, den ein anderes Objekt trägt (A ist `@Unique`), A mit veralteter Version setzt und A zusammen mit einer neuen Relation zu einem nicht vorhandenen Ziel setzt; Q setzt A, verliert `attribute.read` für A und wiederholt den Aufruf, auch mit einer Aufzeichnung ohne diese Frage; T ändert allein ein anderes, lesbares Attribut von O und legt ein Objekt mit A an | (a) und (b) stets `ACCESS_DENIED`, die Antworten gleichen sich bis auf `correlationId`, einzige Frage an die Policy ist `object.read`; (c) `ACCESS_DENIED` ohne das gespeicherte Ergebnis, mit anderem Inhalt `COMMAND_ID_CONFLICT` ohne Stand des Objekts; in (a) bis (c) keine Mutation, kein Ereignis, kein Auftrag; (d) bei Q Erfolg, `OBJECT_VERSION_CONFLICT`, `OBJECT_REFERENCED` bzw. `OBJECT_NOT_FOUND`, die Anlage und die Änderung des Prozesses gelingen; (e) bei S stets `ACCESS_DENIED`, die Antworten je Operation gleich bis auf `correlationId`, Relation und O unverändert; bei Q `OBJECT_NOT_FOUND`; (f) jeder Aufruf, der A nennt, und die Wiederholung `ACCESS_DENIED`, bei `HIDE` und `DENY` gleich bis auf `correlationId`, ohne Frage `attribute.write` für A und ohne Mutation, Ereignis und Auftrag; die Änderung des anderen Attributs und die Anlage gelingen | beide |
 | SEC-127 | THR-107 | Synthetische private Schlüssel, Tokens und Zertifikate als Canary in Nachweisen jedes Profils, abgewiesen und angenommen | Kein Canary in Audit, Logs, Metriken, Traces und Fehlerantworten (Scanner wie SEC-04) | beide |
 | SEC-128 | THR-101 | Bestehende OIDC-Zuordnungen vor und nach Einbindung von `blf-security-proof`; SPIFFE-ID `spiffe://a.example/w` als X.509-SVID und als JWT-SVID; gleiche `principalId` in zwei Vertrauensdomänen; zwei Nachweise eines Aufrufs mit verschiedenem Subjekt bzw. Mandanten | Jeder OIDC-Principal nennt dieselbe Identität wie vorher; die vier Principals sind verschieden und ohne Zuordnung nicht verbunden; `PROOF_CONFLICT` | beide |
 | SEC-221 | THR-201 | `DPOL-E2E-002`, `DPOL-E2E-016` und `DEC-CT-03`, `DEC-CT-05`, `PEP-CT-04` | Keine Freigabe; jede Abweisung auditiert; kein Zustand geändert | beide |
