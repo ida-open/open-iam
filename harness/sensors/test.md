@@ -739,7 +739,8 @@ Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelas
 `RecalculationLeaseTest` und `ProcessLeaseTest` prüfen die Gruppengrenze vor dem letzten Versuch,
 die Einzelübernahme nach Ablauf der Lease, die Wirkung eines Fehlers in der abschließenden Prüfung
 und das Verhalten der übrigen fälligen Einheiten. Der Prozessfall umfasst auch das Abschalten,
-den fälligen Entzug und die Prüfung in `advance`. `ExpiredLeaseSlotTest` prüft die Belegung bis zur
+den fälligen Entzug und die Prüfung in `advance`. `ProcessLifecycleTest` und `ProcessEmitEventTest` prüfen
+die nächste Instanz im Folgeaufruf. `ExpiredLeaseSlotTest` prüft die Belegung bis zur
 Frist, die weitere Transaktion und die Sperre nach einem VM-Fehler. · seit slice-567
 
 `TenantFailureChecks` in `blf-testing` prüft Mandantenausfälle bei Neuberechnung, Nachholen, Regelaktivierung,

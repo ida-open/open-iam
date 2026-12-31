@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
@@ -701,7 +702,7 @@ internal class ProcessEmitEventTest {
 
     /**
      * Nach dem Absturz im letzten Versuch endet die Instanz ohne Auswertung und ohne Ereignis; die Übernahme der
-     * zweiten fälligen Instanz des Mandanten gelingt in demselben Lauf.
+     * zweiten fälligen Instanz des Mandanten gelingt im unmittelbar folgenden Lauf.
      *
      * @spec SPEC-457 Nr. 1
      * @spec SPEC-454 Nr. 11
@@ -718,9 +719,12 @@ internal class ProcessEmitEventTest {
                 assertEquals(crashed, kernel.claim(tenant).single().instanceId, "$name $it")
                 world.offset += LEASE
             }
+            world.offset += java.time.Duration.ofSeconds(1)
             start(tenant, "auftrag-2", UUID(7, 2))
 
-            kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
+            assertEquals(true, kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).more)
+            assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+            assertEquals(WorkResult(1, false), kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)))
 
             val states = world.instances(tenant).associate { (id(it) == crashed) to world.field(it, "status") }
             assertEquals(mapOf(true to "FAILED", false to "COMPLETED"), states, name)

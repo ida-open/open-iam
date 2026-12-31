@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
@@ -100,7 +101,7 @@ internal class ProcessLeaseTest {
         assertEquals(listOf(subject(b), subject(c)), ended)
         repeat(2) {
             world.offset += LEASE
-            restart()
+            if (it > 0) restart()
             assertSame(problem, assertThrows<Error> { group() })
         }
         assertEquals("FAILED", status(a))
@@ -173,22 +174,34 @@ internal class ProcessLeaseTest {
         assertEquals("FAILED", status(a))
     }
 
+    /** Hält jeden der genannten Aufrufe nach der Übernahme und vor der Ausführung ohne Transaktionssperren an. */
+    private fun afterClaim(entered: CountDownLatch, release: CountDownLatch, vararg refs: ProcessExecutionRef) {
+        val waiting = ConcurrentHashMap(refs.associateBy { TransactionScope.Tenant(it.tenantId) })
+        kernel = world.kernel(object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                val result = world.satz.unit.execute(scope, work)
+                if (scope !is TransactionScope.Tenant) return result
+                val ref = waiting[scope] ?: return result
+                val until = row(ref).fields["lease_until"] as? RecordValue.DateTime
+                if (until != null && until.value > world.clock.now() && waiting.remove(scope, ref)) {
+                    entered.countDown()
+                    release.await()
+                }
+                return result
+            }
+        }, state = active::get)
+    }
+
     /** @spec SPEC-486 Nr. 5 e) Belegter Platz zählt beim Rest nicht mit */
     @Test
     fun `der zweite Faden arbeitet hinter der gesperrten Lease weiter`() {
         val (a, b, d) = three()
         set(a, -3, 1, expired = true)
         set(b, -2, 1, expired = true)
-        val held = subject(a)
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         val before = row(b)
-        world.beforeEvaluation = {
-            if (it == held) {
-                entered.countDown()
-                release.await()
-            }
-        }
+        afterClaim(entered, release, a)
         Executors.newSingleThreadExecutor().use { pool ->
             val first = pool.submit<WorkResult> { group() }
             try {
@@ -215,7 +228,7 @@ internal class ProcessLeaseTest {
 
     private fun shutdown(max: Int) {
         val other = world.tenant("anderer", file(3))
-        val blocked = subject(create(other))
+        val blocked = create(other)
         val a = create()
         val b = create()
         if (max == 1) world.activate(tenant, file(max), Actor("test", "wechsel"))
@@ -224,10 +237,9 @@ internal class ProcessLeaseTest {
         set(b, -2, 0)
         set(c, -1, max - 1L)
         val saved = row(c)
-        val held = setOf(subject(a), blocked)
         val entered = CountDownLatch(2)
         val release = CountDownLatch(1)
-        world.beforeEvaluation = { if (it in held) { entered.countDown(); release.await() } }
+        afterClaim(entered, release, a, blocked)
         val worker = ProcessWorker(kernel, Duration.ofMillis(10), threads = 2).start()
         try {
             entered.await()
