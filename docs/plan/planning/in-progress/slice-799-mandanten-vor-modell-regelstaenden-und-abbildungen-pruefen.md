@@ -334,6 +334,29 @@ und wiederholt den Abgleich aus Nr. 3 für alle betroffenen Pfade. Die Ausnahme 
 Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung ruht die betroffene Arbeit.
 Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneuten Abgleich.
 
+
+**Übergabe für B am 2026-12-31.** Die Koordination übergibt auf `main` bei
+`a822abc44995c4ecf232bdc5cf0f286d21124d60` nach
+304 → 562 → 699 → 572 die Basiskomposition mit Modulschutz, beide Konstruktorformen,
+Testaufbauten und gemeinsame Nachweise für §3 B. Die Vorprüfung verwendet die bestätigte
+Schreibbindung. `Basiskomposition.tenants` liefert die
+Mandantenregistry. `unitOfWork` bleibt der von `ModuleWriteSession` geschützte Zugang.
+Die getrennte Lesesicht `rightsReads` und die Bereitschaft der ausgegebenen Empfänger bleiben erhalten.
+Die Verdrahtung von `moduleCreations` und `rightsMutation` in `ObjectComponent` bleibt wirksam.
+`BlfModelComposition` bindet `rightsMutation` weiterhin nicht.
+
+- `Basiskomposition.kt` und `ObjectComponent.kt` für den in §3 B beschriebenen Anschluss.
+- In der Engine `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt`,
+  `ObjectComponentSpecTest.kt`, `FremderVertragInDerObjektoperationTest.kt`,
+  `ObjectCommandsFixture.kt`, `ObjectValidationFixture.kt` und `RelationCommandsFixture.kt`.
+- In den Kerntests `MutationRightsWorld.kt` und `ObjectPortKernelFixture.kt` mit der
+  Verbindung zum bestehenden `ObjectMutationPreparationTest.kt` aus A. In der Referenzanwendung
+  `IdentityMutationTenantTest.kt` für V8 und V9 von 799.
+- `tools/repo/process-proof/soll.tsv` für beide Konstruktorformen der Basiskomposition,
+  `harness/README.md` und `harness/sensors/test.md` sowie `harness/sensors/process-proof-check.md`
+  für die eigenen Angaben. Gemeinsame Matrix unter `docs/developer/spec-abdeckung.md` und
+  `stempel/` jeweils aus den zuständigen Läufen.
+
 **Berührung:** [slice-063](../open/slice-063-log-der-ablehnungen.md),
 [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
