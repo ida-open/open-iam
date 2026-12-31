@@ -628,7 +628,7 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
             reported = { field, nodes -> if (field == "properties.label") change(nodes) else nodes }
             val choice = peek(id)
             assertEquals(ErrorCode.CAUSES_MISSING, assertThrows(BlfException::class.java, {
-                checkNotNull(choice.recording).prepare(choice.gewaehlt, "$id:schreiben:0")
+                checkNotNull(choice.recording).prepare(choice.gewaehlt, "$id:schreiben:0", false, emptyList())
             }, name).code, name)
             assertEquals(StepOutcome.FAILED, stepAssign(id), name)
             assertFalse("apply" in trace, name)

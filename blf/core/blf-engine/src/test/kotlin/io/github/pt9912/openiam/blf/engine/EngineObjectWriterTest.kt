@@ -122,9 +122,9 @@ class EngineObjectWriterTest {
         }
         uow.execute(TransactionScope.Tenant(tenant)) { current ->
             val expected = CauseSet.of(old.origins + causes.origins, old.actors + causes.actors)
-            assertEquals(expected, stands.read(current, tenant, StandKey.Position("identity", stored.id, "name")))
-            assertEquals(old, stands.read(current, tenant, StandKey.Position("identity", stored.id, "email")))
-            assertEquals(old, stands.read(current, tenant, StandKey.Position("identity", stored.id)))
+            assertEquals(expected, stands.read(current, tenant, StandKey.Position("identity", stored.id, "name"), null))
+            assertEquals(old, stands.read(current, tenant, StandKey.Position("identity", stored.id, "email"), null))
+            assertEquals(old, stands.read(current, tenant, StandKey.Position("identity", stored.id), null))
             assertEquals(1L, objects.find(current, tenant, "identity", stored.id, false)?.version)
         }
         assertEquals(1, state.history.size)

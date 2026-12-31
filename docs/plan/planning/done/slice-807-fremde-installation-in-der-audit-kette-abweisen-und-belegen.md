@@ -158,14 +158,14 @@ der Pläne dort).
   Ereignisse in die Kette der
   Installation und ändert `MemoryPersistence.kt` und `MemoryIssuerAudit.kt`;
   [slice-637](../open/slice-637-portablen-zugang-zu-vermerken-verlangen.md) ändert `MemoryPersistence.kt`,
-  [slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+  [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
   `ChainedAuditWriterTest.kt`,
   [slice-608](../open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md)
   `ProzessHerkunftSpeicherTest.kt`. Nicht nebeneinander; eine Reihenfolge ist nicht nötig. Wer später kommt, übergibt
   seinen Aufbauten die Kennung.
 - [slice-448](../done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   führt in Nr. 1 noch drei `append` mit fremdem Ereignis; nach `PERS-CT-18` sind es vier.
-- [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
+- [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
   [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -96,7 +96,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
     ))
 
     private fun run(id: UUID, step: Step.ApplyCommand) =
-        chooser.choose(tx, withoutList(id).copy(currentStep = step.stepId), definition, step)
+        chooser.chooseCommand(tx, withoutList(id).copy(currentStep = step.stepId), definition, step)
 
     private fun written(id: UUID, number: Long, properties: Map<String, String>, fields: List<ProcessFieldProvenance>,
         step: Step.ApplyCommand = copy) {
@@ -257,7 +257,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         written(id, 2, row - "label", listOf(proof))
 
         val choice = ProcessStandwahl({ _, _, _, _ -> latest() }, history, reader, commandLedger) { _, _, _ -> null }
-            .choose(tx, current, definition, inspect)
+            .chooseCommand(tx, current, definition, inspect)
         assertEquals(listOf(ProcessDecisionBasis.OwnOverlay(2, listOf("label"))), choice.o.basis("read", 2).ownOverlays)
         assertEquals(false, choice.o.results.single().matched)
     }

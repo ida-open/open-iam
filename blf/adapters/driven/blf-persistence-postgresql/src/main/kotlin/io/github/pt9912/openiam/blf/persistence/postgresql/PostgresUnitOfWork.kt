@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -146,6 +147,7 @@ internal class JdbcTransaction(
     private val connection: Connection,
     val prelockedRights: Boolean = false,
 ) : Transaction {
+    internal val confirmationLocks = mutableSetOf<Pair<TenantId, StandKey>>()
     val writtenObjectVersions = HashSet<WrittenObjectVersion>()
     val excludedModules = mutableSetOf<String>()
 
@@ -170,7 +172,7 @@ internal class JdbcTransaction(
     fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T {
         check(!closed && policyBudget == null)
         requireOpen()
-        val budget = PostgresPolicyBudget(connection, timeoutMillis)
+        val budget = PostgresPolicyBudget(connection, timeoutMillis, ::checkStatement)
         policyBudget = budget
         try {
             return budget.read(work)
@@ -206,10 +208,22 @@ internal class JdbcTransaction(
     private fun observe(types: List<Class<*>>, target: Any): Any =
         Proxy.newProxyInstance(types.first().classLoader, types.toTypedArray(), Observer(target))
 
+    /** Die Lesesicht erlaubt nur die einzelnen SELECT-Anweisungen des Adapters einschließlich FOR SHARE.
+     * Die schreibenden Funktionen des Tresors und schreibende CTEs gehören zum regulären Schreibweg.
+     */
+    private fun checkStatement(method: Method, values: Array<out Any?>) {
+        if (!prelockedRights || method.name !in SQL_METHODS) return
+        val sql = (values.firstOrNull() as? String)?.trimStart() ?: return
+        val read = sql.startsWith("SELECT ") && ';' !in sql &&
+            !sql.startsWith("SELECT $VAULT_SCHEMA.") && !WRITE_FUNCTION.containsMatchIn(sql)
+        check(read) { "Schreibende Anweisung in der Rechte-Lesesicht" }
+    }
+
     private inner class Observer(val target: Any) : InvocationHandler {
         override fun invoke(proxy: Any, method: Method, arguments: Array<out Any?>?): Any? {
             if (method.declaringClass != Any::class.java && method.name !in RELEASING) requireOpen()
             val values = arguments.orEmpty().map(::unobserved).toTypedArray()
+            checkStatement(method, values)
             if (method.name == "unwrap") requireSql(values.single() as Class<*>)
             val result = try {
                 method.invoke(target, *values)
@@ -238,6 +252,9 @@ internal class JdbcTransaction(
     }
 
     private companion object {
+        val SQL_METHODS = setOf("prepareStatement", "prepareCall", "execute", "executeUpdate",
+            "executeQuery", "executeLargeUpdate", "addBatch")
+        val WRITE_FUNCTION = Regex("""(?i)\b(nextval|setval)\s*\(|\bINTO\b""")
         val RELEASING = setOf("close", "isClosed", "free")
 
         fun isSql(type: Class<*>) = type.isInterface && type.packageName == "java.sql"

@@ -314,30 +314,37 @@ class ProcessStepEvaluation(
         val equality = subject?.let { views.equality(tx, it.tenantId) }
         val uuidAttributes = subject?.let { stands.uuidAttributes(it.typeId) }.orEmpty()
         val paths = paths(tx, candidate, bound.step)
-        if (bound.readsSubject) reads?.subject = subject
-        val ruleReads = linkedSetOf<StandKey>()
+        if (bound.readsSubject && subject != null) {
+            reads?.subject = UsedStand(StandKey.Position(subject.typeId, subject.id), candidate?.inputObjectVersion)
+        }
         fun evaluate(
             expr: Expr, field: String?, view: RelationExpressionReads, budget: ExpressionBudget,
         ): InputValue {
             val related = subject?.let { view.resolve(it, expr.paths()) }.orEmpty()
-            val read = if (field == null) ruleReads else linkedSetOf()
+            val read = linkedSetOf<StandKey>()
             val references = Evaluator.ResultReads(results)
-            reads?.record(field, read, references)
             if (candidate == null) {
-                return InputValue(
-                    Evaluator.evaluateStep(
-                        expr, subject, related, uuidAttributes, bound.decimalChoices, read,
-                        references, budget, equality,
-                    ), null,
+                val value = Evaluator.evaluateStep(
+                    expr, subject, related, uuidAttributes, bound.decimalChoices, read,
+                    references, budget, equality,
                 )
+                reads?.record(field, read.map { UsedStand(it, null) }, references)
+                return InputValue(value, null)
             }
-            val result = Evaluator.evaluateCandidate(
-                expr, candidate, uuidAttributes, budget, bound.decimalChoices, observe = observations != null,
-                related = related, stands = read, equality = equality, results = references,
-                rule = field == null && reads != null,
-            )
+            val result = try {
+                Evaluator.evaluateCandidate(
+                    expr, candidate, uuidAttributes, budget, bound.decimalChoices, observe = observations != null,
+                    related = related, stands = read, equality = equality, results = references,
+                    rule = field == null && reads != null,
+                )
+            } finally {
+                if (reads != null) {
+                    val nodes = expr.attributeNodes().map { it.reads(candidate, related) }
+                    reads.record(field, versions(read, nodes), references)
+                    if (field != null) reads.nodes[field] = nodes
+                }
+            }
             observations?.record(field, result.observedPositions)
-            if (field != null) reads?.nodes?.put(field, expr.attributeNodes().map { it.reads(candidate, related) })
             return InputValue(result.value, CandidateDependencies(result.reads, references.steps()))
         }
         return when (val current = bound.step) {
@@ -421,30 +428,44 @@ class ProcessStepEvaluation(
 
     private class InputValue(val value: ObjectValue?, val dependencies: CandidateDependencies?)
 
-    /** Aufruflokale Sammlung der gelesenen Stände; die Mengen liest [causes] nach allen Werten, je Stand einmal. */
+    private data class UsedStand(val key: StandKey, val version: Long?)
+
+    /** Ein zurückführender Pfad kann dieselbe Position in einer anderen Version als der Kandidat lesen. */
+    private fun versions(stands: Set<StandKey>, nodes: List<CandidateNodeReads>): List<UsedStand> {
+        val versions = nodes.flatMap { it.reads }.groupBy {
+            StandKey.Position(it.typeId, it.objectId, it.attributeId.takeUnless { name -> name == Expr.Attr.ID })
+        }
+        return stands.flatMap { stand ->
+            if (stand is StandKey.Position) versions.getValue(stand).map { UsedStand(stand, it.version) }
+            else listOf(UsedStand(stand, null))
+        }
+    }
+
+    /** Die Lesung der Urheber folgt allen Werten, einmal je Stand und verwendeter Version. */
+
     private class StandReads {
-        var subject: ObjectInstance? = null
-        private var rule: Set<StandKey>? = null
+        var subject: UsedStand? = null
+        private var rule: Set<UsedStand>? = null
         val condition: Boolean get() = rule != null
-        private class Field(val stands: Set<StandKey>, val results: Evaluator.ResultReads)
+        private class Field(val stands: Collection<UsedStand>, val results: Evaluator.ResultReads)
         private val fields = linkedMapOf<String, Field>()
         val nodes = linkedMapOf<String, List<CandidateNodeReads>>()
 
-        fun record(field: String?, stands: Set<StandKey>, results: Evaluator.ResultReads? = null) {
-            if (field == null) rule = stands else fields[field] = Field(stands, checkNotNull(results))
+        fun record(field: String?, stands: Collection<UsedStand>, results: Evaluator.ResultReads? = null) {
+            if (field == null) rule = rule.orEmpty() + stands else fields[field] = Field(stands, checkNotNull(results))
         }
 
         fun causes(tx: Transaction, tenantId: TenantId, standCauses: StandCauseStore): StepReadCauses {
-            val sets = mutableMapOf<StandKey, CauseSet>()
-            fun contribution(read: Collection<StandKey>): StandReadContribution = read
-                .map { stand -> sets.getOrPut(stand) { standCauses.read(tx, tenantId, stand) } }
+            val sets = mutableMapOf<UsedStand, CauseSet>()
+            fun contribution(read: Collection<UsedStand>): StandReadContribution = read
+                .map { used -> sets.getOrPut(used) { standCauses.read(tx, tenantId, used.key, used.version) } }
                 .reduceOrNull { first, second ->
                     CauseSet.of(
                         first.origins + second.origins, first.actors + second.actors, first.unknown || second.unknown,
                     )
                 }?.let(StandReadContribution::Causes) ?: StandReadContribution.KnownEmpty
             return StepReadCauses(
-                contribution(listOfNotNull(subject?.let { StandKey.Position(it.typeId, it.id) })),
+                contribution(listOfNotNull(subject)),
                 rule?.let { ExpressionReadCauses(contribution(it)) },
                 fields.mapValues { (_, read) -> ExpressionReadCauses(contribution(read.stands), read.results.steps()) },
             )

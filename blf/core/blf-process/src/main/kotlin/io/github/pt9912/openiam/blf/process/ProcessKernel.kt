@@ -581,7 +581,8 @@ class ProcessKernel(
             ?.let { (stand, code) -> stand.loadRejection(claimed, code, clock.now()) } ?: source.event
         val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { source.ruleLoad }
         return try {
-            val outcome = fail(claimed, listOfNotNull(event), knownLimit, source.deferral == null, source.final)
+            val events = listOfNotNull(event, source.additionalRejection)
+            val outcome = fail(claimed, events, knownLimit, source.deferral == null, source.final)
             if (outcome == StepOutcome.RETRY) source.deferral?.let { deferralSignals.deferred(claimed, it) }
             outcome
         } catch (_: Fenced) {
@@ -637,11 +638,7 @@ class ProcessKernel(
         var recorded = emptyList<OriginalStateEntry>()
         val next = when (step) {
             is Step.EvaluateRule -> {
-                val ruled = try {
-                    Gewaehlt(results.filter { it.stepId != step.stepId } + decided(tx, current, definition, step))
-                } catch (failure: StepSourceFailure) {
-                    commands.undetermined(continuation, failure, held)
-                }
+                val ruled = commands.evaluateRule(continuation, held) { decided(tx, current, definition, step) }
                 results = ruled.results
                 extra = ruled.changes
                 ruled.target ?: step.next ?: definition.following(step)

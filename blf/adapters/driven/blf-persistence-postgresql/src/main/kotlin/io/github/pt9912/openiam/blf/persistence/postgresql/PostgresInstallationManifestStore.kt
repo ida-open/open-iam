@@ -26,6 +26,14 @@ internal object ManifestTables {
     val lockKey = listOf(TypedValue.Text("manifest"))
 }
 
+private inline fun <T> Transaction.withDirectoryMetadata(action: () -> T): T = try {
+    action()
+} catch (failure: IllegalArgumentException) {
+    throw aborting(ManifestUnreadable(failure))
+} catch (failure: IllegalStateException) {
+    throw aborting(ManifestUnreadable(failure))
+}
+
 /** Der dedizierte Manifestzugang bindet die reservierten Tabellen und die tatsächlichen Modullayouts. */
 class PostgresInstallationManifestStore(
     private val classLoader: ClassLoader,
@@ -38,14 +46,22 @@ class PostgresInstallationManifestStore(
         require(this.layouts.size == layouts.size)
     }
 
+    private fun lockDirectory(tx: Transaction, lock: LockMode) {
+        val connection = tx.jdbc(null)
+        tx.withDirectoryMetadata {
+            PublicModuleTables.requireSame(connection, ManifestTables.reserved)
+            records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, lock)
+        }
+    }
+
     override fun read(tx: Transaction): InstallationManifestRead {
-        records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, LockMode.SHARED)
+        lockDirectory(tx, LockMode.SHARED)
         return PostgresManifestRead(tx, records)
     }
 
     override fun write(tx: Transaction): InstallationManifestWrite {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
-        records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, LockMode.EXCLUSIVE)
+        lockDirectory(tx, LockMode.EXCLUSIVE)
         return PostgresManifestWrite(tx, records, classLoader, layouts)
     }
 }
@@ -102,10 +118,12 @@ private class PostgresManifestWrite(
         tx.jdbc(null)
         inspection = null
         val requested = artifacts.toSet()
-        for (artifact in requested) {
-            records.insertIfAbsent(tx, null, ManifestTables.DIRECTORY, Record(mapOf(
-                ManifestTables.NAME to TypedValue.Text(artifact),
-            )))
+        tx.withDirectoryMetadata {
+            for (artifact in requested) {
+                records.insertIfAbsent(tx, null, ManifestTables.DIRECTORY, Record(mapOf(
+                    ManifestTables.NAME to TypedValue.Text(artifact),
+                )))
+            }
         }
         val facts = readComplete()
         if (!facts.artifactNames.containsAll(requested)) {
@@ -119,8 +137,8 @@ private class PostgresManifestWrite(
         inspection = null
         val declared = layouts[layout.artifactName]
         require(declared != null && declared.layoutIdentity == layout.layoutIdentity)
-        val row = records.get(tx, null, ManifestTables.DIRECTORY, key(layout.artifactName), LockMode.EXCLUSIVE)
         return try {
+            val row = records.get(tx, null, ManifestTables.DIRECTORY, key(layout.artifactName), LockMode.EXCLUSIVE)
             val facts = PostgresInstallationModules(classLoader, declared).inspect(tx)
             inspection = Inspection(facts, row)
             facts
@@ -135,9 +153,11 @@ private class PostgresManifestWrite(
         require(checked != null && checked.facts === proof.facts) { "Leerheitsbeleg gehört nicht zum Zugang" }
         inspection = null
         val key = key(checked.facts.artifactName)
-        val current = records.get(tx, null, ManifestTables.DIRECTORY, key, LockMode.EXCLUSIVE)
-        if (current != checked.row) return false
-        return current == null || records.delete(tx, null, ManifestTables.DIRECTORY, key, current)
+        return tx.withDirectoryMetadata {
+            val current = records.get(tx, null, ManifestTables.DIRECTORY, key, LockMode.EXCLUSIVE)
+            current == checked.row &&
+                (current == null || records.delete(tx, null, ManifestTables.DIRECTORY, key, current))
+        }
     }
 
     private fun key(artifactName: String) = listOf(TypedValue.Text(artifactName))

@@ -212,7 +212,9 @@ class ModelRecalculationPostgresTest {
         assertTrue(rolledBack >= 0)
         val rejection = statements.subList(rolledBack + 1, committed)
         val head = rejection.indexOfFirst { "FROM blf_audit_head" in it && "FOR UPDATE" in it }
-        assertTrue(rejection.firstOrNull()?.endsWith("/* rights:SHARED */") == true && head > 0,
+        val rights = rejection.indexOfFirst { it.endsWith("/* rights:SHARED */") }
+        assertTrue(rights > 0 && head > rights &&
+            rejection.take(rights).all { it == "SELECT pg_try_advisory_xact_lock_shared(?)" },
             "Ablehnungs-Audit sperrt Rechtezähler SHARED vor Audit-Kettenkopf: $rejection")
     }
 
@@ -250,13 +252,16 @@ class ModelRecalculationPostgresTest {
 
         val beforeWrite = CountDownLatch(1)
         val switched = CountDownLatch(1)
-        val armed = AtomicBoolean(true)
+        val armed = AtomicBoolean(false)
         val statements = ArrayList<String>()
         val connect = { connect() }
         val watch = { take: () -> Connection ->
             { PauseCommit(take(), armed, beforeWrite, switched, statements) }
         }
         BlfModelComposition(connect, BlfModelMeasurement.INSTALLATION, lease = watch).use { replica ->
+            replica.attach(tenant)
+            statements.clear()
+            armed.set(true)
             Executors.newSingleThreadExecutor().use { thread ->
                 val result = thread.submit<JobOutcome> { replica.recalculation.process(queued.getValue(expected)) }
                 try {

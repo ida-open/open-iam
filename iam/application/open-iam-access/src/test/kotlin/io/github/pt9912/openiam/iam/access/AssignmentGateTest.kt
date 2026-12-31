@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.blf.api.CauseSubject
+import io.github.pt9912.openiam.blf.api.StandMember
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
 import io.github.pt9912.openiam.blf.api.RemovedRelation
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.MutationObjectReference
@@ -95,16 +98,30 @@ class AssignmentGateTest {
     private val operation = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
     private val stands = mutableMapOf<StandKey, CauseSet>()
     private val standStore = object : StandCauseStore {
-        override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
+        override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?): CauseSet {
             check(tenantId == tenant)
             return stands[stand] ?: operation
         }
 
         override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
-            val previous = read(tx, tenantId, stand)
+            val previous = read(tx, tenantId, stand, null)
             stands[stand] = CauseSet.of(previous.origins + causes.origins, previous.actors + causes.actors,
                 previous.unknown || causes.unknown)
         }
+
+        override fun unknownSubjects(tx: Transaction, tenantId: TenantId, after: CauseSubject?, limit: Int) =
+            error("keine Bestätigung im Test")
+        override fun unknownStands(
+            tx: Transaction, tenantId: TenantId, subject: CauseSubject, members: Set<StandMember>,
+        ) = error("keine Bestätigung im Test")
+        override fun lockForConfirm(tx: Transaction, tenantId: TenantId, keys: List<StandKey>) =
+            error("keine Bestätigung im Test")
+        override fun confirm(
+            tx: Transaction, tenantId: TenantId, stand: StandKey, actors: CauseSet,
+            confirmedFrom: ConfirmedFrom, expected: CauseSet,
+        ) = error("keine Bestätigung im Test")
+        override fun confirmers(tx: Transaction, tenantId: TenantId, keys: List<StandKey>) =
+            error("keine Bestätigung im Test")
 
         override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) =
             error("kein Einrichtungsfall")

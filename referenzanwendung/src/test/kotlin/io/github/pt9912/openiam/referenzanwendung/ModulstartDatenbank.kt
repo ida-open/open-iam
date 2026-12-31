@@ -14,6 +14,13 @@ import javax.sql.rowset.RowSetProvider
 
 /** Eine Installation mit der Verzeichnistabelle für die JDBC-Probe der Starttransaktion. */
 internal class ModulstartDatenbank {
+    private val startThread = Thread.currentThread()
+    @Volatile
+    var bindingValid = true
+    var startThreadBindingValid = true
+    var directoryMissing = false
+    var confirmations = 0
+    var protections = 0
     val artifacts = mutableSetOf<String>()
     val layoutTables = mutableMapOf<String, Boolean>()
 
@@ -23,13 +30,18 @@ internal class ModulstartDatenbank {
     fun open(onClose: () -> Unit = {}): Connection {
         val pending = mutableSetOf<String>()
         var autoCommit = true
+        var binding = false
         return jdbc(Connection::class.java) { method, args ->
             when (method) {
-                "isValid" -> true
+                "isValid" -> if (binding) confirmBinding() else true
                 "getAutoCommit" -> autoCommit
                 "setAutoCommit" -> { autoCommit = args.single() as Boolean }
                 "setTransactionIsolation" -> check(args.single() == Connection.TRANSACTION_READ_COMMITTED)
-                "prepareStatement" -> statement(args.single() as String, pending)
+                "prepareStatement" -> {
+                    val sql = args.single() as String
+                    if (sql == "SELECT pg_try_advisory_lock_shared(?)") binding = true
+                    statement(sql, pending)
+                }
                 "createStatement" -> layoutStatement()
                 "commit" -> {
                     artifacts.addAll(pending)
@@ -40,6 +52,11 @@ internal class ModulstartDatenbank {
                 else -> error("Unerwarteter JDBC-Aufruf beim Start: $method")
             }
         }
+    }
+
+    private fun confirmBinding(): Boolean {
+        if (Thread.currentThread() === startThread) confirmations++
+        return bindingValid && (Thread.currentThread() !== startThread || startThreadBindingValid)
     }
 
     private fun statement(sql: String, pending: MutableSet<String>): PreparedStatement {
@@ -67,14 +84,25 @@ internal class ModulstartDatenbank {
     }
 
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
+        sql.startsWith("SELECT 1 FROM pg_catalog.unnest(ARRAY[") -> result("shadowed")
+        sql == "SELECT pg_try_advisory_lock_shared(?)" -> result("bound", "1")
+        sql == "SELECT pg_try_advisory_xact_lock_shared(?)" -> {
+            if (Thread.currentThread() === startThread) protections++
+            result("protected", "1")
+        }
         sql == "SELECT sequence, audit_id, event_hash, installation_id, root_hash " +
             "FROM blf_installation_audit_head WHERE singleton = TRUE" -> row(null)
         sql == "SELECT manifest, digest FROM $REPLAY WHERE singleton" -> row(installed[REPLAY])
         sql == "SELECT manifest, stand, digest FROM $ORIGIN" -> row(installed[ORIGIN])
         sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->
             result("tenant_id")
-        sql.startsWith("SELECT a.attname FROM pg_index") -> primaryKey(parameter)
-        sql.startsWith("SELECT conname FROM pg_constraint") && parameter == TABLE ->
+        else -> metadataQuery(sql, parameter, pending)
+    }
+
+    private fun metadataQuery(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
+        sql.startsWith("SELECT a.attname FROM pg_index") && parameter == ARCHIVE -> primaryKey(parameter)
+        sql.startsWith("SELECT a.attname FROM pg_catalog.pg_index") -> primaryKey(parameter)
+        sql.startsWith("SELECT conname FROM pg_catalog.pg_constraint") && parameter == TABLE ->
             result("conname", "blf_installation_module_pkey")
         else -> moduleQuery(sql, parameter, pending)
     }
@@ -96,7 +124,7 @@ internal class ModulstartDatenbank {
     private fun primaryKey(table: Any?): ResultSet = when (table) {
         ARCHIVE -> result("attname", "state_key")
         LOCK -> result("attname", "lock_key")
-        TABLE -> result("attname", "module_name")
+        TABLE -> if (directoryMissing) result("attname") else result("attname", "module_name")
         else -> error("Unerwartete Primärschlüsselabfrage: $table")
     }
 
@@ -104,7 +132,7 @@ internal class ModulstartDatenbank {
         when (method) {
             "executeQuery" -> {
                 val sql = args.single() as String
-                val table = layoutTables.keys.single { sql == "SELECT 1 FROM $it LIMIT 1" }
+                val table = layoutTables.keys.single { sql == "SELECT 1 FROM public.$it LIMIT 1" }
                 result("presence", "1".takeIf { layoutTables.getValue(table) })
             }
             "close" -> Unit

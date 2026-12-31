@@ -16,12 +16,15 @@ private fun processSelectionFields(value: AuditProcessSelection) = auditFields(
     "branchStepId" to value.branchStepId,
     "followUpInstanceId" to value.followUpInstanceId?.toString(),
     "basisReason" to value.basisReason.name,
+    "rejectedCode" to value.rejectedCode,
+    "omitted" to true.takeIf { value.omitted },
 )
 
 internal fun readProcessSelection(value: Any) = readAuditFields(value) {
     AuditProcessSelection(
         text("stepId"), code("basisReason"), optionalNumber("eventObjectVersion"),
         optionalNumber("lockedObjectVersion"), optionalCode("candidate"), optionalText("branchStepId"),
-        optionalUuid("followUpInstanceId"),
+        optionalUuid("followUpInstanceId"), optionalText("rejectedCode"),
+        optionalFlag("omitted")?.also { require(it) } ?: false,
     )
 }

@@ -28,7 +28,7 @@ internal class EvaluationSources(
     fun remembering(): EvaluationSources {
         val targets = Remembered<TargetKey, ObjectInstance?>()
         val pages = Remembered<PageKey, List<RelationInstance>>()
-        val causes = Remembered<Pair<TenantId, StandKey>, CauseSet>()
+        val causes = Remembered<Triple<TenantId, StandKey, Long?>, CauseSet>()
         return EvaluationSources(
             object : ObjectStoreReads by objects {
                 override fun find(
@@ -49,8 +49,12 @@ internal class EvaluationSources(
                 }
             },
             object : StandCauseStore by standCauses {
-                override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet =
-                    causes.of(tenantId to stand) { standCauses.read(tx, tenantId, stand) }
+                override fun read(
+                    tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?,
+                ): CauseSet =
+                    causes.of(Triple(tenantId, stand, usedVersion)) {
+                        standCauses.read(tx, tenantId, stand, usedVersion)
+                    }
             },
         )
     }

@@ -54,6 +54,22 @@ class AdoptOperatorBindings(
     private val targetPath: Boolean = true,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
 ) : OperatorBindingPort, InitializationParticipant {
+    /** Die laufende Komposition gibt den Betreiberzugang frei. Die Wiederherstellung gehört zum Start. */
+    constructor(
+        unitOfWork: UnitOfWork,
+        records: RecordStore,
+        tenants: TenantRegistry,
+        counters: CounterStore,
+        audit: AuditWriter,
+        clock: Clock,
+        sourceProfiles: Map<String, OperatorSourceProfile>,
+        targetRemoval: TargetRemovalParticipant?,
+        initialized: () -> Boolean,
+    ) : this(unitOfWork, records, tenants, counters, audit, clock, sourceProfiles, targetRemoval) {
+        this.initialized = initialized
+    }
+
+    private var initialized: () -> Boolean = { true }
     private val store = OperatorBindingRecords(records)
     private val validation = OperatorBindingValidation(sourceProfiles)
     private val ready = ConcurrentHashMap.newKeySet<TenantId>()
@@ -72,6 +88,7 @@ class AdoptOperatorBindings(
         removedBindingIds: List<String>,
         changedBy: Actor?,
     ) {
+        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
         restoreGate.read {
             tenantAdoptions.computeIfAbsent(tenantId) { ReentrantLock() }.withLock {
                 applyLocked(tenantId, bindings, removedBindingIds, changedBy)

@@ -1,0 +1,24 @@
+Auszug aus der Aufzeichnung des äußeren Laufs
+2026-12-31T01:48:10+0100 check-816-572-vor1 [(300, 5368709120), (100, 268435456), (500, 11811160064)] . ['make', 'skalierungsmessung', 'PROTOKOLL=./build/572vor.txt']
+2026-12-31T01:51:49+0100 Start check-816-572-vor1 wait 219.1177814840339 2000 33362550784 19722608640
+d5a7ba804cad5aa8a9410a832935e81274fe4e1e
+ENDE 2026-12-31T02:10:12Z status=1
+ARCHIV pruefung=ausgaben ergebnis=PASS
+make: *** [repo.mk:368: skalierungsmessung] Error 1
+2026-12-31T03:10:14+0100 scope {'cpu.stat': 'usage_usec 598053933\nuser_usec 578599849\nsystem_usec 19454084\ncore_sched.force_idle_usec 0\nnr_periods 3276\nnr_throttled 940\nthrottled_usec 102198990\nnr_bursts 0\nburst_usec 0', 'cpu.max': '300000 100000', 'memory.peak': '3534176256', 'memory.max': '5368709120'} elapsed 4704.782710458967 exit 2
+
+Gleichzeitige Arbeiten (Auszüge und zeitliche Zuordnung)
+567 Architekturprobe 1 (Docker-Ereignisse, Unixzeit in ns)
+1798679470900716670 start
+1798679478604099069 die
+567 Architekturprobe 2 (Docker-Ereignisse, Unixzeit in ns)
+1798680660169644672 start
+1798680667129558514 die
+567 Architekturprobe 2 (NanoCpus, CPU-Satz, Speicher in Bytes, Erzeugungszeit)
+1000000000 6-19 1073741824 2026-12-31T01:31:00.033349766Z
+798 Architekturprobe
+2026-12-31T02:51:06,683805126+01:00 start cpu=6-19 quota=2 memory=1g
+2026-12-31T02:51:15,076488884+01:00 stop result=0
+572 mut-unit2 2026-12-31T02:21:48+0100 bis 2026-12-31T02:31:17+0100
+572 mut-adapter-offline 2026-12-31T02:42:33+0100 bis 2026-12-31T02:48:35+0100
+572 mut-e2e-offline 2026-12-31T02:48:36+0100 bis 2026-12-31T02:56:03+0100

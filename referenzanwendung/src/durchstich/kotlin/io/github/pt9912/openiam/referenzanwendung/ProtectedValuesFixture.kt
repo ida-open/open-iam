@@ -66,7 +66,9 @@ import org.junit.jupiter.api.assertThrows
  * Mandant [name] der Datenbank [url], die [install] vorbereitet hat: Basiskomposition mit dem Typ [TYPE], einem
  * Schlüsselbestand aus `mac-1` und `vault-1` und Beobachtung der Verbindungen je Faden ([observed]).
  */
-internal class ProtectedValuesFixture(private val url: String, name: String) : AutoCloseable {
+internal class ProtectedValuesFixture(
+    private val url: String, name: String, private val physical: (Connection) -> Connection = { it },
+) : AutoCloseable {
     val tenant = TenantId(name)
     val scope = TransactionScope.Tenant(tenant)
     val caller = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null, setOf("write"),
@@ -109,7 +111,7 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         policy: PolicyPort? = null, batchSize: Int = 500, destination: String = url, notice: RestoreNotice? = null,
         execution: ProcessExecution? = null,
     ) = Basiskomposition(
-        { DriverManager.getConnection(destination.substringBefore('?'), RUNTIME_ROLE, "") },
+        { physical(DriverManager.getConnection(destination.substringBefore('?'), RUNTIME_ROLE, "")) },
         customPolicy = policy, archiveObservability = events, engineObservability = events,
         processExecution = execution, restore = notice, auditKeys = notice?.let { FixturePublicAuditKeys() },
         grants = GRANTS, registry = registry, clock = Clock { now.also { clockReads.incrementAndGet() } },

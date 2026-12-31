@@ -22,6 +22,7 @@ enum class CauseOrigin {
     PROCESS,
     PROCESS_ABORT,
     CONFIRMATION,
+    CAUSES_CONFIRMATION,
     ACTIVATION,
     TENANT,
     OPERATION,

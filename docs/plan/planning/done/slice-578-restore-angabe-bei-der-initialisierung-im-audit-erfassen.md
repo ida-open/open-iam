@@ -355,7 +355,7 @@ Beim Start ändert kein Slice in `in-progress/` den Startweg der Referenzanwendu
 [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
 [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
 [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) oder
-[slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt.
+[slice-572](../done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt.
 slice-572 ändert dieselbe
 Stelle des
 Startwegs und baut auf den vier Schritten auf.

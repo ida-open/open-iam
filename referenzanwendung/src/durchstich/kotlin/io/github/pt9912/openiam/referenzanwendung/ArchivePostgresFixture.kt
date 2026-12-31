@@ -15,8 +15,8 @@ import java.util.concurrent.TimeUnit
 
 /** Der separate Dienst und die Test-PKI leben im Durchstichlauf. */
 internal class ArchivePostgresFixture(private val isolatedDirectory: Path? = null) : AutoCloseable {
-    private val directory = isolatedDirectory ?: Path.of(required("OPENIAM_ARCHIVE_DIR"))
-    private val project = required("OPENIAM_ARCHIVE_COMPOSE_PROJECT").let { name ->
+    private val directory = isolatedDirectory ?: Path.of(embeddedSetting("OPENIAM_ARCHIVE_DIR"))
+    private val project = embeddedSetting("OPENIAM_ARCHIVE_COMPOSE_PROJECT").let { name ->
         if (isolatedDirectory == null) name else "$name-iam-${UUID.randomUUID().toString().take(8)}"
     }
     private val compose = listOf("docker", "compose", "-p", project) +
@@ -112,7 +112,12 @@ internal class ArchivePostgresFixture(private val isolatedDirectory: Path? = nul
 
     fun stop() { run("stop", "archive") }
 
-    fun start() { run("up", "-d", "--wait", "--pull", "never", "archive") }
+    fun start() {
+        System.getenv("OPENIAM_EMBEDDED_ARCHIVES")?.let { root ->
+            Files.writeString(Path.of(root).resolve(project), project)
+        }
+        run("up", "-d", "--wait", "--pull", "never", "archive")
+    }
 
     override fun close() {
         try {

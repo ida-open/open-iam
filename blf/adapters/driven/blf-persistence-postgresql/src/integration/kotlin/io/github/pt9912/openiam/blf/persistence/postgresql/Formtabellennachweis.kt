@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
+import java.sql.Connection
 import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
@@ -29,11 +30,13 @@ internal object Formtabellennachweis {
         }
 
     /** Der Werkzeuglauf; [zusatz] folgt dem DDL jeder Formtabelle. */
-    fun uebernehmen(url: String, zusatz: String = ""): ValueFormUpgradeResult = DriverManager.getConnection(url).use {
-        PostgresValueFormUpgrade.install(it, DdlFixtureQuellen.FORMTABELLEN.map { (paar, name) ->
+    fun uebernehmen(url: String, zusatz: String = ""): ValueFormUpgradeResult =
+        DriverManager.getConnection(url).use { uebernehmen(it, zusatz) }
+
+    fun uebernehmen(connection: Connection, zusatz: String = ""): ValueFormUpgradeResult =
+        PostgresValueFormUpgrade.install(connection, DdlFixtureQuellen.FORMTABELLEN.map { (paar, name) ->
             val typ = if (paar == "formtabelle-code") "contract_other_object" else "contract_object"
             val ddl = PersistenzTestumgebung.hinweg(paar).trimEnd().removeSuffix(";")
             ValueFormTable(name, "obj_$typ", ddl + zusatz)
         }, Duration.ofDays(14), Instant.now())
-    }
 }
