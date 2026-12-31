@@ -189,13 +189,13 @@ Fälle und bei den beiden Zeilen mit „jeweils A1 bis A3“ zusätzlich A4.
 | `tools/repo/process-proof/soll.tsv`, `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/process-proof-check.md` | prüfen und ergänzen | Beide Konstruktorformen der Basiskomposition prüfen. Änderungen an Fällen und geprüfter Bindung im selben Commit in der Target-Zeile und beim Sensor nachziehen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | erzeugen | Gemeinsame Matrix und Stempel aus den Läufen der jeweiligen Einheiten |
 
-**Abgleich.** Auf dem übergebenen Stand alle Aufrufe von `ObjectComponent` und Bindungen von
-`rightsMutation` mit `git grep` über alle Quellsätze erneut lesen. Gegenstand ist der Konstruktor der
+**Abgleich.** Die Aufrufe von `ObjectComponent` und Bindungen von `rightsMutation` sind über alle
+Quellsätze abgeglichen (§4). Gegenstand ist der Konstruktor der
 Engine. Die Signaturen der Port-Module bleiben unverändert (`make port-signaturen-check`). In
 `soll.tsv` nur die einzeln gelesenen Abweichungen der Komposition nachziehen und den gemeinsamen Stand
 auf beiden JDKs mit `make process-proof-check` prüfen. Kein Fall entfällt oder wechselt den Quellsatz.
 
-**Gelesen wurden** auf `b58b3b6fe` auch `ObjectMutationRights.prepare` und `verify`,
+**Gelesen wurden** auf `a822abc44` auch `ObjectMutationRights.prepare` und `verify`,
 `DefaultAuthorizationStep.resolve`, `IdentityReadAuthorization.beginMutation` und `completeMutation`.
 In `ObjectComponent.plannedMutation` gehört die Funktion aus A in den Aufruf von `prepare` je Versuch
 von `executePrepared`. Der Pfad ohne gebundene Rechteprüfung bleibt bei `mutation`. Bei gebundener
@@ -353,7 +353,6 @@ Die späteren Übergaben nach Nr. 3 bleiben gesperrt.
 Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung ruht die betroffene Arbeit.
 Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneuten Abgleich.
 
-
 **Übergabe für B am 2026-12-31.** Die Koordination übergibt auf `main` bei
 `a822abc44995c4ecf232bdc5cf0f286d21124d60` nach
 304 → 562 → 699 → 572 die Basiskomposition mit Modulschutz, beide Konstruktorformen,
@@ -375,6 +374,17 @@ Die Verdrahtung von `moduleCreations` und `rightsMutation` in `ObjectComponent` 
   `harness/README.md` und `harness/sensors/test.md` sowie `harness/sensors/process-proof-check.md`
   für die eigenen Angaben. Gemeinsame Matrix unter `docs/developer/spec-abdeckung.md` und
   `stempel/` jeweils aus den zuständigen Läufen.
+
+**Abgleich vor B am 2026-12-31.** `slice-799` enthält den übergebenen Hauptstand
+`a822abc44995c4ecf232bdc5cf0f286d21124d60`. Geprüft sind §§3 und 4 der laufenden Pläne auf
+`main` und in den Arbeitsbäumen von 567, 568, 642, 776, 791, 798 und 799, die Zweigdiffs und
+die Arbeitsstände einschließlich neuer Dateien und des Prüfbaums für Embedded. Alle drei
+Portverträge in `Persistence.kt` sind bytegleich. Die Kotlin-Pfade aus A und B, die Sollformen
+beider Konstruktoren und die gemeinsamen Nachweise sind im Umfang der Übergabe frei.
+Die laufenden Sensoränderungen betreffen jeweils die eigenen Fälle. Für die späteren
+Übergaben gelten Nr. 3 und die Bindung an 798. Sämtliche Konstruktoraufrufe und Bindungen von
+`rightsMutation` sind erneut abgeglichen. Die Basiskomposition und die acht Testaufbauten
+aus §3 B binden die Rechteprüfung.
 
 **Berührung:** [slice-063](../open/slice-063-log-der-ablehnungen.md),
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
