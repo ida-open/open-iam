@@ -15,8 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)
 
-**Berührte Spec-Stellen:** `SPEC-300` Nr. 5 bis 7 · `SPEC-441` Nr. 1 a) und b), Nr. 4 a), c) und f),
-Nr. 7 a) und Nr. 8 · `SPEC-443` Nr. 2 und 6 · `SPEC-480` Nr. 6 f) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-241` Nr. 2 b) · `SPEC-300` Nr. 5 bis 7 · `SPEC-401` Nr. 4 a) (5) und g) ·
+`SPEC-441` Nr. 1 a) und b), Nr. 4 a), c) und f), Nr. 7 a) und Nr. 8 · `SPEC-443` Nr. 2 und 6 · `SPEC-465` Nr. 4 ·
+`SPEC-480` Nr. 6 f) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
 
 **Verantwortlich:** Claude (slice-791)
 
@@ -247,6 +248,11 @@ erhoben, ohne neuen Aufrufer):
 | `SPEC-441` Nr. 1 a): vertragswidrige Antwort | H1, H2, V1a bis V4a, S1, S2b bis S2d, S3a, S4a |
 | `SPEC-441` Nr. 1 b): Relation ohne Ende | Ausnahme: [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
 | `SPEC-441` Nr. 8 und `SPEC-443` Nr. 2 und 6, Schlüssel und Wiedergabe ohne Inhaltsvergleich für Systemaufrufer | S1 und S1a |
+| `SPEC-441` Nr. 4 f) (1): Versionsherkunft allein im verlangten Bereich und in aufsteigender Folge | H1 |
+| `SPEC-401` Nr. 4 a) (5): Eine Position, deren gespeicherte Eingabe nicht mehr lesbar ist, ist auf O offen | V3; übrige Lagen von (5): Ausnahme, der Slice ändert allein die Lesung |
+| `SPEC-401` Nr. 4 g): Schritt ohne erforderliche Ereignis- oder Zwischenversion | V2; Lagen mit eigener Version ohne Herkunftsbeleg: Ausnahme, unverändertes Verhalten |
+| `SPEC-465` Nr. 4: `aggregateVersion` und `typeId` eines deklarierten Ereignisses ohne bestehendes Objekt | V4 |
+| `SPEC-241` Nr. 2 b): `REKEY_VAULT` öffnet und siegelt die Einträge der eigenen Versionen | S4; Suchschlüssel, Schlüsselwahl und fehlender Eintrag: Ausnahme, unverändertes Verhalten |
 | `SPEC-441` Nr. 7 a) und `SPEC-480` Nr. 6 f), Kette des genannten Mandanten | S2 und S2a bis S2d |
 | DoD Eine Prüfung / Prozess und Sicherheit | H1, H2 / V1 bis V4 samt V1a bis V4a, S1 bis S4 einschließlich S1a, S1b, S2a bis S2d, S3a und S4a |
 | Fitness Function [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | Unit ohne Docker und Schemaableitung mit `make test`, Adapterkanten mit `make architecture-check`, Klassenpfad, DDL und Fallmenge der Integration gegen den Vertragsbericht in den bestehenden Integrationseinheiten. Stempelprüfung und E2E samt Matrix nach §2. Stufenzuordnung im Review, Belege der Slice-Closure in der Verifikation, Wellenprüfung bei der Wellen-Closure. |
