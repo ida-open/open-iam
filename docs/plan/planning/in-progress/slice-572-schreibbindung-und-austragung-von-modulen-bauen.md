@@ -369,7 +369,9 @@ in `RecalculationRunner.kt` und die Bereitschaft vor `submit` und `activate` in
 `RulePackageCatalog.kt`. Hinzu kommen allein die interne Abfrage von `initialized` in
 `TenantAllowlist.kt` und ihre Weitergabe in `PackageApprovals.kt`. Die Änderungen von 567 liegen
 außerhalb von `runDue`. Der Import und der Rumpf von `apply` in `TenantAllowlist.kt` gehören 776 A.
-Vor und nach der Änderung prüft 572 die Trennung am abgelegten Stand von 776 A.
+Im isolierten Archiv lassen sich nach der Ergänzung beide Diffs getrennt und zusammen anwenden.
+In `apply` bleibt die Activity-Abweisung von 776 A nach der bisherigen Bereitschaftsprüfung erhalten.
+`runDue` prüft die Freigabe vor jeder Aufteilung, die Fehlerbehandlung von 567 bleibt erhalten.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination
