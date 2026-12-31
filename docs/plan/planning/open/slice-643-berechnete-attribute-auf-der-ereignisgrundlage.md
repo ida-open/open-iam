@@ -56,7 +56,7 @@ in beiden Sichten nach `SPEC-340` Nr. 3 d) (3). Nur wenn beide Sichten die Aktio
 
 - Kein Bilden oder Speichern der Quellmengen — [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md).
 - Kein Warten — gebaut mit [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); keine Urheber über
-  berechnete Attribute — gebaut mit [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+  berechnete Attribute — gebaut mit [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
 - Kein Beleg aus dem Rechtezähler (`startRevision`, `ownWrites`) und keine Frist —
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 - Keine Änderung an den Ausgängen einer offenen Position —
@@ -202,7 +202,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md),

@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 
@@ -54,8 +55,13 @@ internal fun runSchemaGenerator(work: Path, vararg arguments: String): Int {
         "Der gepinnte Schema-Generator fehlt. Einstieg: make e2e-embedded"
     }
     val owner = "${Files.getAttribute(work, "unix:uid")}:${Files.getAttribute(work, "unix:gid")}"
+    val limits = System.getenv("OPENIAM_EMBEDDED_PROJECT")?.let { project ->
+        val directory = Path.of(checkNotNull(System.getenv("OPENIAM_EMBEDDED_GENERATORS")))
+        val id = directory.resolve(UUID.randomUUID().toString())
+        arrayOf("--memory", "1g", "--cpus", "1", "--label", "openiam.embedded=$project", "--cidfile", id.toString())
+    }.orEmpty()
     val process = ProcessBuilder(
-        "docker", "run", "--rm", "--pull", "never", "--network", "none", "--user", owner,
+        "docker", "run", "--rm", *limits, "--pull", "never", "--network", "none", "--user", owner,
         "--mount", "type=bind,source=$work,target=/probe", "-w", "/probe", image,
         "schema", *arguments,
     ).redirectErrorStream(true).redirectOutput(work.resolve("generator.log").toFile()).start()

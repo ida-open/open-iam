@@ -11,7 +11,15 @@ if ! docker image inspect "$generator" >/dev/null 2>&1; then
 	docker pull "$generator" >&2
 fi
 bash "$root/tools/repo/gradle.sh" schema "$work/schema.yaml" "$profil" >&2
-docker run --rm --pull never --network none --user "$(id -u):$(id -g)" \
+limits=()
+generation=()
+migration=()
+if [ -n "${OPENIAM_EMBEDDED_PROJECT:-}" ]; then
+    limits=(--memory 1g --cpus 1 --label "openiam.embedded=$OPENIAM_EMBEDDED_PROJECT")
+    generation=(--cidfile "${OPENIAM_EMBEDDED_GENERATORS:?}/generate")
+    migration=(--cidfile "${OPENIAM_EMBEDDED_GENERATORS:?}/migrate")
+fi
+docker run --rm "${limits[@]}" "${generation[@]}" --pull never --network none --user "$(id -u):$(id -g)" \
 	--mount "type=bind,source=$work,target=/schema" -w /schema "$generator" schema generate \
 	--source /schema/schema.yaml --target postgresql --output /schema/ergaenzung.sql --deterministic --strict >&2
 if [ "$profil" != legacy ]; then
@@ -21,7 +29,7 @@ else
     scheme="$root/referenzanwendung/src/main/resources/schema"
     cp "$scheme/legacy-history-provenance.yaml" "$work/legacy-history-after.yaml"
     sed '/^      provenance:/d' "$work/legacy-history-after.yaml" >"$work/legacy-history-before.yaml"
-    docker run --rm --pull never --network none --user "$(id -u):$(id -g)" \
+    docker run --rm "${limits[@]}" "${migration[@]}" --pull never --network none --user "$(id -u):$(id -g)" \
         --mount "type=bind,source=$work,target=/schema" -w /schema "$generator" schema migrate \
         --source=/schema/legacy-history-after.yaml --target=file:/schema/legacy-history-before.yaml \
         --dialect=postgresql --target-version=19 --strict --output=/schema/legacy-history.sql >&2

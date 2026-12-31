@@ -273,6 +273,10 @@ Matrix und Stempel bleiben gesperrt. Kein Teil geht vorab auf `main`.
 
 **Übergabe für B.** 562, 699, 572, 799, 567 und 791 liegen auf `main` in `done/`. Kein anderer
 Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` oder ändert Hauptquelltext von `blf-engine`.
+Für [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) gelten zwei
+Ausnahmen. In §3 A ist im Hauptquelltext allein die neue Datei `ActiveCalculationInputs.kt`
+zulässig. §3 B benennt `ProcessKernel.kt` für die spätere Standwahl. Der Prozesskern und
+die übrigen Kotlin-Pfade außerhalb von 642 A bleiben bis zur Übergabe nach 568 in `done/` für 642 gesperrt.
 Kein anderer Lauf beansprucht oder ändert die übrigen betroffenen Pfade. Die Koordination übergibt
 den integrierten Stand ausdrücklich. Dazu gehören die Bindungen und Prozesslesung aus 562 und 572,
 die Prozessfortsetzung aus 699, die Objektkomponente aus 799 mit den Importen aus 791,

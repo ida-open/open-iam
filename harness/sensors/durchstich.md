@@ -66,6 +66,27 @@ mit gemeinsamer RAM-Reservierung und CPU-Einzelgrenzen nach
 [ADR-0240](../../docs/plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
 Ohne Nachweis seriell ausführen.
 
+Der [Budget-Runner](../../docs/plan/adr/belege/0241/embedded.py) startet dasselbe Target bei freigegebenem
+Profil und gemeinsam reserviertem RAM mit zwei Testprozessen. Der direkte Aufruf ohne Gruppenfreigabe und
+die Abdeckungsmessung verwenden einen Prozess. Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+Vor dem Gruppenstart vergleicht das Skript die Buchung mit Prozesskennung, Prozessstart, Systemstart
+und den vom Runner übergebenen Gesamtlimits. Der Freigabepfad gehört zum Arbeitsbaum und ist einmal einlösbar.
+Die Testplattform bestimmt vor der Aufteilung Klassen und Methoden des gesamten Quellsatzes mit denselben
+Tag-Ausschlüssen. Gradle verteilt Klassen auf die Prozesse. Jeder Prozess bindet vor der Testausführung
+seine eigene PostgreSQL-Adresse, sein Compose-Projekt und sein Archiv.
+Beide Gruppen schreiben temporäre Testdaten in ihr eigenes Verzeichnis. Der beim JVM-Start gelesene
+Standardpfad ist im Parallelbetrieb schreibgeschützt. Tests verwenden dafür `@TempDir` oder einen
+expliziten Pfad innerhalb der eigenen Gruppe. Zum Nachweis gehören die Messungen der gestarteten
+Archivprojekte und der Containerkennungen der Schemageneratoren.
+
+Der Abgleich prüft die Methoden gegen diese Auswahl. Er zählt auch jede zur Laufzeit registrierte Instanz
+und vergleicht die bestandenen Fälle je Klasse und Anzeigename einschließlich der Häufigkeit mit den
+JUnit-Berichten. Bei zwei Gruppen muss sich die Ausführung mindestens eines Falls je Gruppe zeitlich
+überschneiden. Fehlende, geteilte oder doppelte Klassen, abweichende Methoden, unvollständige Fälle und
+übersprungene Tests sperren den Erfolg. Der Lauf wechselt nach dem Start bei einem Fehler nicht auf seriell.
+Der Runner schreibt den Erfolg erst nach der Prüfung der kopierten Berichte, der Dienstmessungen und des
+Abbaus. Solange Prozesse, Testdaten oder Docker-Ressourcen verbleiben, bleibt der Platz belegt.
+
 `DependencyAnalysisPostgresTest` prüft `REG-E2E-017` über die Basiskomposition. Er vergleicht aktive und frühere
 Regelstände zweier Mandanten, liest zwei Wege zum selben Attribut und prüft das Ladeaudit nach einer Beschädigung.
 Für `SEC-93` bindet er das Recht `schema.read`, für `E2E-020` den Kontextwechsel an dieser Abfrage. Die JDBC-Probe
@@ -81,8 +102,8 @@ Nach Entfernen der optionalen Position findet die Formsuche das Objekt an dieser
 
 `make e2e-embedded` fährt die Fälle des Quellsatzes `durchstich` der Referenzanwendung ohne die Tags `keycloak` und
 `ganzer-weg` gegen PostgreSQL aus Docker Compose; alle sind E2E nach `SPEC-542` Anm. 10 Nr. 1 c). Der Lauf erzeugt das
-Schema aus den gepinnten Modulressourcen und wendet es auf die Datenbank des Laufs an. Die Fälle verwenden den
-veröffentlichten JDBC-Port. Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung
+Schema aus den gepinnten Modulressourcen und wendet es auf jede Datenbank an. Die Fälle verwenden den
+jeweiligen JDBC-Port. Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung
 zusammen. Die Fälle mit den Tags `keycloak` und `ganzer-weg` fährt `make keycloak-e2e-embedded`.
 
 Das Modulschema des Katalogs liefert die Regelpakettabellen für den Bestandsaufbau und den Registry-Aufbau.
@@ -445,8 +466,8 @@ nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-re
 
 Gradle schreibt JUnit XML unter `referenzanwendung/build/test-results/durchstichTest/`. Vor dem Start legt
 [`e2e-lauf.sh`](../../tools/repo/e2e-lauf.sh) den Laufnachweis `build/e2e/embedded/durchstichTest/lauf.tsv` an (Lauf,
-Target, Komposition, `runId` gleich dem Compose-Projekt, Commit, Hash des Arbeitsbaums, ob der Stand außerhalb von
-`stempel/` ohne Änderungen ist, Gradle-Distribution) und entfernt die Berichte eines früheren Laufs; nach Gradle
+Target, Komposition, `runId` des ersten Compose-Projekts, Commit, Hash des Arbeitsbaums, ob der Stand außerhalb von
+`stempel/` ohne Änderungen ist, Gradle-Distribution) und entfernt die Berichte eines früheren Laufs; nach dem Abbau
 kopiert es die JUnit-Berichte nach `junit/` daneben und hängt den Exit an. Bricht das Skript vor Gradle ab, fehlt die
 Zeile `exit`. Dasselbe tut
 `make keycloak-e2e-embedded` je Lauf unter `build/e2e/embedded/keycloakTest/` und `build/e2e/embedded/ganzerWegTest/`.
@@ -457,7 +478,7 @@ und Fehlerursache.
 ## Sperren
 
 Docker Compose muss den gepinnten PostgreSQL-Dienst starten können. Der Lauf wartet auf dessen
-Bereitschaft und benötigt das erfolgreich erzeugte und eingespielte Schema. Jeder Lauf erhält
+Bereitschaft und benötigt das erfolgreich erzeugte und eingespielte Schema. Jede Gruppe erhält
 einen eigenen Compose-Projektnamen. Beim Ende räumt das Skript dessen Container, Netz und Volumen auf.
 
 ## Bindung

@@ -13,6 +13,11 @@ Die JDBC-Probe zur Prozessaktivierung verlangt den Ausschluss vor der ersten war
 Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise,
 die Rücknahme eines Probeeintrags nach Lesefehler und INFO erst nach bestätigtem Commit (K1 bis K3, K10).
 
+Der Ergebnisabgleich für Embedded prüft die Testauswahl gegen die registrierten Fälle und JUnit-Berichte.
+Die Gegenfälle decken Lücken, doppelte Fälle, geteilte Klassen und fehlende zeitliche Überschneidung ab.
+Auch bei passendem XML fallen eine Methode ohne Instanz, eine Instanz ohne Methode und eine geteilte Klasse auf.
+Eine leere Gruppe scheitert bereits vor dem Vergleich der Laufzeiten.
+
 Der Speichervertrag von `AuditLog` prüft in `PERS-CT-07` auch die Kette einer bisherigen und einer ausgelassenen
 Prozessauswahl mit festem Prüfwert für die erste und vorgegebenem kanonischem Inhalt für die zweite.
 Bei einer gemeinsamen Kette mehrerer Mandanten schlagen `ISO-06` und `PERS-CT-07` fehl.
