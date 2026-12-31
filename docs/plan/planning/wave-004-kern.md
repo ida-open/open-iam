@@ -897,7 +897,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Runtime-Port. slice-797 trägt den Gegenstand von 305 und startet nach slice-434 und nach dem Satz zu `SPEC-025`.
     slice-796 startet, wenn slice-280 und slice-296 auf `main` liegen, und läuft nicht neben Slices, die
     `RuleChecker.kt` ändern.
-    [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) ändert allein Tests und Testkit,
+    [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
+    ändert allein Tests und Testkit,
     in A nach §4 allein S7 mit Vertragsfall, Unit-Fall am Double und Sensorangaben. Die Kern-Fixture
     und die Mandantenprüfung verbleiben bei
     [slice-799](in-progress/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).

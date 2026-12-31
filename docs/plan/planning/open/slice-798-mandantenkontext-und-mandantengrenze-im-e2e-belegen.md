@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-123` · `SPEC-086` · `SPEC-125` · `SPEC-057` (`SEC-29`) · `SPEC-299` Nr. 2 b) und c) ·
 `SPEC-385` Nr. 7 a) · `SPEC-542` Anm. 10 Nr. 1, 5, 6 a) und b) sowie 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-798)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -54,8 +54,10 @@ deshalb die Zellen S1 bis S6.
   `SEC-29` (f) am Port (Q17); den Teil von (f) über die Schnittstelle trägt
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht die sieben Szenarien zu Typen, Mandanten und Pseudonymen aus
-  [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) — sie liegen in einer anderen Welle.
-- Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) —
+  sie liegen in einer anderen Welle.
+- Nicht die weitere Komposition —
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht der Aufruf mit zwei verschiedenen Mandanten aus `E2E-020`: Nur die Eingaben der Laufzeit tragen einen eigenen
   Mandanten; [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md)
   baut die erste davon und trägt den Teilfall (A2).
@@ -257,6 +259,17 @@ Hauptzweig-Commit und Ergebnis. Die vier Kotlin-Dateien aus A sind frei. Die Ver
 Fehlerantwort und Leserechte am Objektport sowie der Aufbau von S7 bleiben unverändert.
 Der Anspruch steht vor dem Bau auf `main`. Ein eigener Implementer übernimmt den Slice in eigenem
 Zweig und Arbeitsbaum und wiederholt den Abgleich vor dem ersten Code.
+
+**Anspruch für S7 am 2026-12-31.** Nach der Übernahme der Abgrenzungen bei
+`d80af8be2c2349b4feae7608a2aff06b53e63f49` auf `main` hat der Planner §§3 und 4 auf dem
+Hauptzweig und in den Zweigen und Arbeitsbäumen von 567, 568, 572, 642, 776, 791, 799 und 816
+erneut geprüft. Der Abgleich um 01:27 Uhr MEZ umfasst die Zweigdiffs, den Arbeitsstand
+einschließlich neuer Dateien und die Prüfbäume. Alle vier Kotlin-Pfade aus A sind frei.
+Seit dem Planreview blieben die Verträge der Löschung, Fehlerantwort und Leserechte am
+Objektport sowie der Aufbau von `OCP-SC-07` unverändert. 699 liegt in `done/`. 642 A prüft
+die Abhängigkeiten der aktiven Regelstände in der Engine. Die Abgrenzung zu 799 folgt §4
+seines Plans auf `main`. Die gemeinsame Arbeit an den Sensoren beschränkt sich für 798 A
+auf die Angaben zu S7 im Fall-Commit.
 
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die vier Kotlin-Dateien und im Fall-Commit
 die eigenen Angaben in den drei Sensor-Dateien aus §3 A ändern. Der Aufbau am Kern über
