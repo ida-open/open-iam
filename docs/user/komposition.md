@@ -289,7 +289,8 @@ Welche Identität ein Principal ist, verdrahten Sie nicht: Das führt das Framew
 
 Ein lesender Aufruf an Objekten, Beziehungen, Regeln und der Suche nach Werten entscheidet und liest auf einem Stand.
 Bis zu seinem Ende wartet jede Änderung an Rechten und jeder Übergang des Mandanten, etwa eine Sperre. Solange
-eine solche Änderung wartet, warten auch alle später beginnenden Aufrufe des Mandanten. Halten Sie lesende Aufrufe deshalb kurz:
+eine solche Änderung wartet, warten auch alle später beginnenden Aufrufe des Mandanten. Halten Sie lesende Aufrufe
+deshalb kurz:
 
 - Begrenzen Sie Seiten von `list`, `listRelations` und der Suche mit `limit`.
 - Lassen Sie eine eigene Policy schnell antworten; rufen Sie darin keinen entfernten Dienst.
