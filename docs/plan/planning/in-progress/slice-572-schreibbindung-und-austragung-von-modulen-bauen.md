@@ -275,6 +275,27 @@ zulässig. Erst ihr bestätigter Commit gibt weitere Schreibvorgänge frei.
   Gegenproben entfernen die gemeinsame Zeilensperre, die Weitergabe der Prüfung oder
   den Ausschluss der Tresorfunktionen einzeln.
 
+**Präzisierung aus der Verifikation vom 2026-12-31.** Die bisherigen Fälle bleiben bestehen.
+
+- K3 prüft am gespeicherten Ergebnis von `Basiskomposition.issuerKeyRecord` beide
+  Bereitschaftsmeldungen bei jedem Aufruf. Bei fehlender externer Bereitschaft und nach
+  erkanntem Bindungsverlust trotz externer Bereitschaft gilt `NOT_INITIALIZED`.
+  Der erste Verlust trifft den begonnenen Aufruf mit `PERSISTENCE_UNAVAILABLE`.
+  Die Gegenproben lassen jeweils eine der Prüfungen weg.
+- K11 richtet im selben Artefakt eine Ressource und den später entfallenden Typ ein.
+  Unter Ausschluss prüfen beide Beobachtungen und die Entfernung zuerst die vollständige
+  Leere, dann allein die Ressource und allein die frühere Historie mit Daten.
+  Die Gegenproben übergehen die Ressource oder die Historie.
+- K4, K10 und K11 prüfen im PostgreSQL-Adapter, dass Bereitstellung, Übernahme,
+  Migration und Austragen dieselben Tabellen sehen. Ein sichtbarer Namenszwilling
+  in einem vorangestellten oder temporären Schema darf weder eine fehlende Tabelle
+  ersetzen noch eine bestehende verdecken. Das gilt auch für das Verzeichnis samt
+  Sperrzeile, Herkunft, Bestandskatalog und die einzelnen Modultabellen.
+  Die Gegenproben lassen die Prüfung vor Bereitstellung, am Verzeichnis und bei
+  der unabhängigen Leerheitsprüfung aus. Der Fall am Vorskript prüft den erzeugten
+  SQL-Text durch Ausführung. Ein Schemawechsel im Migrationsskript darf keinen
+  abweichenden Stand veröffentlichen.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
@@ -434,6 +455,11 @@ Formtabelle erfordert das Ende der Bindungen. Die geprüften Hilfen `ProtectedVa
 Port der Betreiberübergabe bleiben erhalten. Die Erweiterung betrifft allein den Aufruf
 von `apply` aus dem laufenden Betrieb. Die Wiederherstellung im Start bleibt möglich.
 Der Einstieg von 776 B bleibt bis zur Übergabe nach 572 gesperrt.
+
+**Übergabe für die Verifikation am 2026-12-31.** Auf `main` bei `24c68a5bf` übergibt die
+Koordination im PostgreSQL-Adapter zusätzlich `PostgresInstallationModules.kt`,
+`PostgresInstallationManifestStore.kt` und `ModuleOriginProof.kt` für die Prüfung der
+verwendeten Tabellen in K4, K10 und K11. Die übrigen Pfade samt JDBC-Doppeln stehen in §3.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination
