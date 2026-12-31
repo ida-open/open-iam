@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-model-tests-jdk21
-hash 6f074eb82004898fc417857b348f4292fbdd83034fdaa25df0f018b8e9b92796
+hash 7a734c1db623403d50a5d44cdbb0ea5819fb797141fe2d6815a388d6dff87885
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001010001
 klasse fae545ce7b4ab67e io/github/pt9912/openiam/blf/api/ActorRecord 110101010101100000000000000000000000000000001010101010001000000
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000001
@@ -67,7 +67,7 @@ klasse f90484eb83fbbdfe io/github/pt9912/openiam/blf/api/RuleApprovalChange 1100
 klasse 5fc5edb26c675033 io/github/pt9912/openiam/blf/api/RuleApprovalTransition 111011
 klasse a787921fa3a1f51a io/github/pt9912/openiam/blf/api/TenantChange 11011111000000000000000000001
 klasse 3488937d88da94f2 io/github/pt9912/openiam/blf/api/TenantChangeTransition 111011
-klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001101111100011
+klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001111111100011
 klasse 1113e0dfa58656a8 io/github/pt9912/openiam/blf/api/TenantId$Companion 1001
 klasse d99917a3376851f9 io/github/pt9912/openiam/blf/api/TenantState 111011
 klasse c0e4431913bdc85d io/github/pt9912/openiam/blf/api/TransactionScope$Installation 1001001
@@ -134,6 +134,8 @@ klasse 838efae15322a975 io/github/pt9912/openiam/blf/model/DateExpressions 11111
 klasse 7c5341dde8aaeea7 io/github/pt9912/openiam/blf/model/Effect$Decide 1100000000000000001
 klasse a3d9757c6608bc8b io/github/pt9912/openiam/blf/model/Effect$Reject 11000000000001
 klasse 11bc4915f00e8d05 io/github/pt9912/openiam/blf/model/Effect$SetCalculated 1110000000000000001
+klasse 5c623d2a8d6b9206 io/github/pt9912/openiam/blf/model/ExpiredLeaseSlot 1111111111111111111101101101100
+klasse db5f1d517c0d09d5 io/github/pt9912/openiam/blf/model/ExpiredLeaseSlot$Attempt 100000000000011111011111011110111100011
 klasse 6ce740069c63e548 io/github/pt9912/openiam/blf/model/Expr$Attr 110111100000000011000101
 klasse ddf8685ad9f09816 io/github/pt9912/openiam/blf/model/Expr$Attr$Companion 11
 klasse ed603f4ae0f5e26e io/github/pt9912/openiam/blf/model/Expr$Call 1111000000000000001
@@ -150,8 +152,9 @@ klasse 8f63e7cc18dc8b6e io/github/pt9912/openiam/blf/model/ExpressionValue$Porta
 klasse b51a6078d2f4cfe6 io/github/pt9912/openiam/blf/model/FrameworkEvent 101011101001111111111111111111111
 klasse 15e370d4febc6ce0 io/github/pt9912/openiam/blf/model/FrameworkEvent$Companion 1111
 klasse f59e12c6d2f88a98 io/github/pt9912/openiam/blf/model/FrameworkEventKt 1100000000000001
-klasse 9a8c00afe532dac1 io/github/pt9912/openiam/blf/model/FrameworkLog 111110111111110000000011111
-klasse ab0d67e23cf7ccbd io/github/pt9912/openiam/blf/model/FrameworkLog$Companion 1110011
+klasse e5731659e404a2d3 io/github/pt9912/openiam/blf/model/FrameworkLog 111110111000000001111100000000000000011111
+klasse ed919c865653bccb io/github/pt9912/openiam/blf/model/FrameworkLog$Companion 1110011
+klasse 33e5b1cdfe3f55fb io/github/pt9912/openiam/blf/model/HaltedWork 11111111
 klasse 0c169507e191c3db io/github/pt9912/openiam/blf/model/Jcs 11111111111111101111111111110111111111011111111111111111
 klasse c0d5c44e53c8930f io/github/pt9912/openiam/blf/model/Jcs$append$$inlined$sortedBy$1 11111
 klasse 26941e88c5a227a0 io/github/pt9912/openiam/blf/model/JsonReader 1111111111
@@ -207,9 +210,13 @@ klasse af0a8746d353f3c5 io/github/pt9912/openiam/blf/model/Step$EmitEvent 111100
 klasse 7df62ddfdf648de1 io/github/pt9912/openiam/blf/model/Step$EvaluateRule 11110000000000000000000001
 klasse 871b694dbeb0c64e io/github/pt9912/openiam/blf/model/Step$WaitForEvent 11111000000000000000000000000000000000
 klasse f4e8cf614ea68091 io/github/pt9912/openiam/blf/model/Step$WaitForTimer 11110000000000000000000001
-klasse 1636adc6ed5d49fc io/github/pt9912/openiam/blf/model/TenantRun 111111111111111111111111111111111111111111111111111111111111111111111111111110111011
-klasse c7e4fab3c0a6004b io/github/pt9912/openiam/blf/model/TenantRun$Companion 101
+klasse 536245dad93e20cf io/github/pt9912/openiam/blf/model/TenantRun 11111111111111111111111111111111110111111111111111111111111111111111111111111111111111111111111011
+klasse dcebbee8dba61b4b io/github/pt9912/openiam/blf/model/TenantRun$Companion 101
 klasse 07e962de623f8a07 io/github/pt9912/openiam/blf/model/TenantRun$Reported 11000000000000000111000001
-klasse 83d5a6e71b18d9a1 io/github/pt9912/openiam/blf/model/TenantRun$all$$inlined$sortedBy$1 11111
+klasse d3d58b4bf895c638 io/github/pt9912/openiam/blf/model/TenantRun$all$$inlined$sortedBy$1 11111
 klasse 463cc47d5438d156 io/github/pt9912/openiam/blf/model/TextExpressions 110000000000000000000000000000000000000001100000000000000000000000000000000000000000000000000000110011010000000000000000000000000000000000000000000000000000000000000000000000000011111111111111
 klasse 07917a7bd3aad5d4 io/github/pt9912/openiam/blf/model/Trigger 11111111111000000101010101101000000000000000100
+klasse e7cbca2fb1afbd75 io/github/pt9912/openiam/blf/model/WorkFailure 111111000011111110100011111101111010111111111111
+klasse 172421810e94d289 io/github/pt9912/openiam/blf/model/WorkFailure$Call 11111
+klasse 27a19ed219657347 io/github/pt9912/openiam/blf/model/WorkerErrors 1111101011100000000000000010111111111110111101100000000000000000000000001011101
+klasse 11c6250b4ddc301f io/github/pt9912/openiam/blf/model/WorkerErrors$Companion 11
