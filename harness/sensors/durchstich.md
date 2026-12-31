@@ -78,7 +78,7 @@ Fälle und die Dateien des Quellsatzes `durchstich`, die einen Dienst starten od
 Tests gehören nicht dazu. Sie erlischt bei einem Verstoß gegen Trennung, Grenzen, Speicher oder Abbau. Nach einem
 anderen Fehler mit zwei Gruppen ist der nächste Aufruf am selben Stand eine serielle Kontrolle, und nur ihr Bestehen
 löscht die Freigabe ([Weg](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)). Einen Container,
-der weder den Projektnamen noch die Kennzeichnung des Laufs trägt, sieht der Runner nicht.
+der weder den Projektnamen noch die Kennzeichnung des Laufs trägt, sieht der Runner nicht. · seit slice-821
 Der Gradle-Aufruf für das Schema übersetzt auch alle Klassen des Testaufrufs und endet vor dem Start der
 Testprozesse. Beide Aufrufe laufen unter der Speichergrenze des Gradle-Scopes.
 Vor dem Gruppenstart vergleicht das Skript die Buchung mit Prozesskennung, Prozessstart, Systemstart

@@ -56,23 +56,23 @@ Bindung an Tests. Sie legen keine Speichergrenze der Gruppen fest.
 
 ## 2. Definition of Done
 
-- [ ] **A. Geltung.** Die Freigabe folgt `SPEC-542` a). Eine Abweichung nennt der Runner in der Zeile `Profil`.
-- [ ] **B. Erlöschen.** Sie erlischt allein nach `SPEC-542` b) und c) und durch einen neuen Freigabelauf, sobald
+- [x] **A. Geltung.** Die Freigabe folgt `SPEC-542` a). Eine Abweichung nennt der Runner in der Zeile `Profil`.
+- [x] **B. Erlöschen.** Sie erlischt allein nach `SPEC-542` b) und c) und durch einen neuen Freigabelauf, sobald
       er seinen Platz gebucht hat (d)). Beim Warten nennt der Runner den Grund (e)).
       Nach einem roten Lauf mit zwei Gruppen ist der nächste am selben Stand die Kontrolle.
-- [ ] **C. Speicher.** Die Grenzen aus §3 wirken und stehen gleich in Diensten, Generatorstart und Runner. Ein
+- [x] **C. Speicher.** Die Grenzen aus §3 wirken und stehen gleich in Diensten, Generatorstart und Runner. Ein
       Freigabelauf ohne Vorstand unter `build/` belegt sie auf dem Rechner ohne Speicherabbruch und legt die Freigabe
       ab.
 
 ### Pflichtläufe und Abschluss
 
-- [ ] `make gates` grün. `make stempel-check` ohne ungültigen Integrations- oder Generatorstempel.
-- [ ] `make e2e-embedded` und `make keycloak-e2e-embedded` an der Closure nacheinander mit Exit 0 am Übernahmestand
+- [x] `make gates` grün. `make stempel-check` ohne ungültigen Integrations- oder Generatorstempel.
+- [x] `make e2e-embedded` und `make keycloak-e2e-embedded` an der Closure nacheinander mit Exit 0 am Übernahmestand
       (`SPEC-542` Anm. 10 Nr. 6 b) und 7). §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, gleichzeitig laufende
       Targets, Wartezeit und Laufzeit.
-- [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD.
-- [ ] Bauanleitung und Sensor nachgezogen.
-- [ ] §7 mit Lerneintrag, Register und Ausgang jedes Risikos. Die nächste Welle-Closure prüft die drei Paarungen.
+- [x] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD.
+- [x] Bauanleitung und Sensor nachgezogen.
+- [x] §7 mit Lerneintrag, Register und Ausgang jedes Risikos. Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
 
@@ -87,9 +87,16 @@ Bindung an Tests. Sie legen keine Speichergrenze der Gruppen fest.
 | `tools/repo/durchstich.sh` | update | C: Abbau findet Archivprojekte auch ohne Container (unten) |
 | `referenzanwendung/build.gradle.kts` | update | C: getrennte Übersetzung |
 | `tools/repo/architecture-referenzanwendung.gradle.kts`, `build.gradle.kts` im Baum der Architektur-Beispiele | update | Sollform und Beispiel zur Build-Datei |
+| `spec/specification.md` | update | B: neuer Freigabelauf ersetzt die Freigabe ab der Buchung (`SPEC-542` d)) |
+| `docs/plan/adr/belege/0241/dienstmessungen-freigabe.tsv` | neu | C: Messwerte je Dienst zum Freigabelauf |
 | `docs/plan/adr/belege/0241/messbericht.md` | update | C: neuer Abschnitt zum Freigabelauf, ältere bleiben |
 | `docs/developer/bauen-und-testen.md` | update | Geltung, Erlöschen, Weg nach rotem Lauf, 10 GiB, Freigabelauf, Ausgabe beim Warten |
 | `harness/sensors/durchstich.md` | update | Geltung, Erlöschen und getrennte Übersetzung |
+
+**Weiterer Vorgang im Zweig.** Der Zweig enthält auch die Umstellung auf a-check v0.29.1 mit eigenen Berichten
+(`2026-12-31-a-check-*`). Sie gehört nicht zu diesem Slice, teilt mit ihm aber den Übernahmestand und die
+Abschlussläufe.
+Die Stempel im Diff schreiben die Läufe beider Vorgänge.
 
 **Überschneidung.** Der Zweig `e2e-runner-in-rollen` (`0aa304511`) ändert in der Bauanleitung denselben Abschnitt und
 kommt vorher auf `main`. Dieser Slice behält dessen Zeitgrenze von 18000 Sekunden und den Absatz zu Exit 124. Den Satz
@@ -216,24 +223,107 @@ bestätigen §2. §7 hält den Lerneintrag fest.
 
 ## 6. Risiken und offene Punkte
 
-- Die Übersetzung ohne Vorstand kommt mit 3 GiB nicht aus. Der Freigabelauf zeigt es, §3 C nennt den Weg.
-  **Ausgang:** offen bis zur Closure.
-- Eine Hilfsklasse außerhalb des Quellsatzes `durchstich` startet einen Dienst. Die Suche am Inhalt sieht sie nicht. Im
-  Lauf fällt ein Dienst unter dem Projektnamen nur mit fremder Grenze oder über der vorgesehenen Zahl auf, ein
-  Container mit anderem Namen gar nicht. Das hält das Review. **Ausgang:** offen bis zur Closure.
+- Die Übersetzung ohne Vorstand kommt mit 3 GiB nicht aus. Der Freigabelauf zeigt es, §3 C nennt den Weg. **Ausgang:**
+  weiter offen. Der Freigabelauf übersetzte alles ohne Speicherabbruch, danach blieben rund 300 MiB Reserve (V-3). Mit
+  wachsendem Quelltext kann das nicht mehr reichen. Träger ist `BEO-ALL/messwert-nahe-an-seiner-grenze`.
+- Eine Hilfsklasse außerhalb des Quellsatzes `durchstich` startet einen Dienst. Die Suche am Inhalt sieht sie nicht.
+  Im Lauf fällt ein Dienst unter dem Projektnamen nur mit fremder Grenze oder über der vorgesehenen Zahl auf, ein
+  Container mit anderem Namen gar nicht. Das hält das Review. **Ausgang:** weiter offen. Im Bestand gibt es keine
+  solche Klasse. Träger ist `BEO-ALL/waechter-zusage-gilt-am-rand-nicht`.
 - Wer nach einem roten Lauf den Stand ändert, bekommt keine Kontrolle. Die Bauanleitung nennt die Reihenfolge.
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** weiter offen, bisher nicht vorgekommen. Träger ist `BEO-ALL/kontrolle-ordnet-fehler-nicht-sicher-ein`.
 - Ein auch seriell unsteter Test wird nach rotem Gruppenlauf in der Kontrolle grün und kostet eine Freigabe. Das folgt
   dem Re-Evaluierungs-Trigger von [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md).
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** weiter offen, bisher nicht vorgekommen. Träger ist derselbe Eintrag.
 - `deviations` prüft, ob die Freigabe vorliegt, und liest sie danach. Löscht ein anderer Lauf sie dazwischen, endet
   ein wartender Aufruf mit `FileNotFoundError`, ohne zu buchen und ohne die Freigabe zu ändern (Review, F-3). Behoben
   wird das mit der nächsten nötigen Änderung an `embedded.py`, weil jede Änderung dort einen neuen Freigabelauf
-  verlangt. **Ausgang:** offen bis zur Closure.
+  verlangt. **Ausgang:** weiter offen. Träger ist `BEO-ALL/pruefen-und-lesen-ohne-gemeinsame-sperre`.
+- Nach einem unvollständigen Abbau behält der Runner seinen Platz. Bis jemand die Reste und die Buchung von Hand
+  entfernt, startet am Rechner kein weiterer Lauf über den Runner. **Ausgang:** weiter offen. Der erste Freigabelauf
+  traf den Fall. Seine Ursache ist behoben, andere Ursachen bleiben möglich. Träger ist
+  `BEO-ALL/verwaister-platz-sperrt-jeden-weiteren-lauf`.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+**Geliefert.** Die Freigabe für zwei Gruppen überlebt geänderte Tests. Sie gilt am Rechner für jeden Arbeitsbaum mit
+gleicher Startumgebung bis zum nächsten Systemstart. Zwei Gruppen reservieren 8 GiB statt 16,25 GiB und starten ab 10
+GiB verfügbarem RAM.
+
+### Abschlussläufe am 31.12.2026
+
+Beide Targets liefen nacheinander auf `5c486709aab6132ca1fe58d55d1d7f80a9c60e8c`. Der Commit enthält die Spitze von
+`main` (`b46aaa000`). Beide Laufnachweise nennen ihn mit sauberem Baum und `artifactDigest`
+`sha256:cd9f0065048314c2717906d4d925f60e987a99ceb72a9195836bda0b5a09cf25`. Rechner `legion7i16` mit 20 logischen CPUs
+und 32.580.616 KiB RAM. Zeiten in MEZ.
+
+| Target | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---:|---:|---:|
+| `make e2e-embedded` | 19:43:40 bis 20:00:28 | 0 | 478 | 0,164 s | 1.007,49 s |
+| `make keycloak-e2e-embedded` | 20:00:28 bis 20:03:07 | 0 | 14 und 1 | 0 s | 159 s |
+
+- **Betriebsart:** Embedded startete über den Runner mit `auto --closure` und meldete `Profil Freigabe`. Es lief also
+  mit zwei Gruppen. Verfügbar waren 15.865.688.064 Bytes RAM, kein Platz war belegt.
+- **`runId`:** `openiam-durchstich-642884-25815`, `openiam-keycloak-1045227-19176`, `openiam-keycloak-1065994-7899`.
+- **Limits Embedded:** Gradle samt Testprozessen 3 GiB und 600 % CPU, je Gruppe PostgreSQL mit 1 GiB und 200 % und bis
+  zu vier Archive mit je 256 MiB und 100 %, je Schemagenerator 384 MiB und 100 %, Steuerung 256 MiB und 100 %.
+- **Limits Keycloak:** Gradle 6 GiB und 300 % CPU, PostgreSQL 1 GiB und 200 %, Keycloak 1,5 GiB und 200 %, je Archiv
+  256 MiB und 100 %, Schemagenerator 384 MiB und 100 %. Das Target startete direkt nach Embedded, ohne Runner und ohne
+  Warten.
+- **Verbrauch:** Der Gradle-Scope von Embedded brauchte 688 s CPU-Zeit bei 2,7 s Drosselung und höchstens 1.500 MiB.
+  Der von Keycloak lag bei der letzten Stichprobe bei 95 s, 2,7 s und 867 MiB. Keine Messung zeigte einen
+  Speicherabbruch.
+- **Zeitgleich:** Kein anderer E2E-Lauf. Neben Embedded liefen `startprobe.py` und `make docs-check-host` aus einem
+  anderen Arbeitsbaum. Stichproben alle 15 s ab 19:53 Uhr zeigen keinen weiteren `make`-Aufruf.
+- **Keine Anrechnung** nach [ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md). Der
+  Lauf vor dem Review gehörte zum Freigabelauf, und dieser zählt nicht (`SPEC-542` Anm. 10 Nr. 6 b) (5)).
+
+Nach diesem Commit ändern sich `docs/developer/bauen-und-testen.md`, `startprobe.py`, Berichte, dieser Plan, Roadmap,
+Register und eine Zeile im [Sensor](../../../../harness/sensors/durchstich.md). Alle fallen unter die Ausnahme nach
+`SPEC-542` Anm. 10 Nr. 6, die Läufe gelten weiter.
+
+### Weitere Belege
+
+- **Gates und Integration:** `make gates` endete am 31.12.2026 um 19:42 Uhr grün. Der Nachweis des Laufs nennt
+  denselben Digest wie die Abschlussläufe. `make integration-test` übernahm alle fünf Einheiten, `make stempel-check`
+  nannte danach keinen ungültigen Stempel.
+- **Freigabelauf:** Der dritte Versuch auf `d8f51f9c5` endete mit Exit 0 und 478 gleichen Fällen. Zwei Gruppen
+  brauchten 1.017,40 s, die serielle Kontrolle 1.892,71 s ([Messbericht](../../adr/belege/0241/messbericht.md)).
+- **Prüfung:** [Review](../../../reviews/2026-12-31-slice-821-review.md),
+  [Nachschau](../../../reviews/2026-12-31-slice-821-review-r2.md) und
+  [Verifikation](../../../reviews/2026-12-31-slice-821-verifikation.md) ohne blockierenden Befund. F-1, F-2, F-4, F-6,
+  N-1, N-2 und V-1 sind behoben, V-2 mit diesem Abschluss. F-3 und V-3 stehen in §6.
+- **Startprobe nach der Nachschau:** `startprobe.py` besteht mit 39 Fällen. Die drei Mutationen zu N-2 werden je in
+  ihrem Fall rot. Das prüfte der Planner bei der Closure in einer Wegwerfkopie.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Der Freigabelauf fand Fehler, die gestellte Proben nicht zeigten. Die Korrekturen aus
+  Review und Nachschau berührten keinen Eingang der Freigabe. Sie musste deshalb nicht wiederholt werden.
+- **Was ging anders als geplant:** Erst der dritte Freigabelauf bestand. Der erste deckte auf, dass der Abbau Projekte
+  ohne Container übersah. Der zweite brach ab, weil ein Generator endete, während der Runner seine Kontrollgruppe las.
+- **Geschärfte Regel:** Eine Freigabe bindet nur, was ihre Zusage ändern kann. Vorher hing sie an allen Tests des
+  Targets und verfiel mit fast jedem Slice, der schnellere Lauf kam so kaum zum Einsatz. Die Tests prüft jeder Lauf
+  selbst, liegt in `harness/sensors/durchstich.md`. Die Festlegung trägt `SPEC-542` Anm. 10 Nr. 1.
+- **Neuer Sensor:** `startprobe.py` hält Geltung, Erlöschen und Grenzen am gestellten Baum. Sie läuft von Hand und
+  gehört nicht zu `make gates`. Wer `embedded.py` ändert, fährt sie.
+- **Gelernt:** Ein Abbau darf seine Reste nicht an einer einzigen Ressource erkennen. Der Abbruch kann genau diese
+  schon entfernt haben.
+
+### Register und Folgen
+
+- **Neu:** `BEO-ALL/messwert-nahe-an-seiner-grenze`, `BEO-ALL/kontrolle-ordnet-fehler-nicht-sicher-ein`,
+  `BEO-ALL/pruefen-und-lesen-ohne-gemeinsame-sperre` und `BEO-ALL/verwaister-platz-sperrt-jeden-weiteren-lauf`.
+- **Wieder aufgetreten:** `BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus`,
+  `BEO-ALL/waechter-zusage-gilt-am-rand-nicht`, `BEO-ALL/tragende-stelle-ohne-fall`,
+  `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich`, `BEO-ALL/plan-tabelle-neben-dem-code` und
+  `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`.
+- **Stand ergänzt:** `BEO-ALL/pflichtlauf-am-vorgesehenen-runner-vorbei`. Der Pflichtlauf startete über den Runner.
+- **Folge-Slices:** keine. Die offenen Risiken trägt das Register.
+- **Offene Zweige:** Ein Runner ohne diesen Slice löscht dieselbe Freigabe bei jeder Ausnahme (F-5). Jeder offene
+  Zweig übernimmt deshalb `main`, bevor sein nächster Embedded-Lauf startet.
+- **Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
+- **Paarungen:** Anker und Kennungen des Registers sind vorhanden. Die nächste Welle-Closure prüft sie erneut.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
