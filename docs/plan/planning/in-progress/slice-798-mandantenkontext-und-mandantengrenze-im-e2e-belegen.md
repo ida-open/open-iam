@@ -242,8 +242,8 @@ als Einzellauf in der Wegwerfkopie. Dort ließ jede Mutation mindestens einen Fa
 - S1, B: Liest (5) B nirgends, sind die beiden Fälle zu S1 und der Fall zu B rot.
 
 Die übrigen Mutationen zu S1 bis S6 liefen auf `83cc988bb`. Seither ändern sich im Code allein
-`TenantIsolationFixture.kt`, `TenantIsolationModel.kt`, `ObjectReadRightsPostgresTest.kt` und das KDoc von
-`TenantContextPostgresTest.kt`.
+`TenantIsolationFixture.kt`, `TenantIsolationModel.kt`, `ObjectReadRightsPostgresTest.kt`,
+`TenantContextPostgresTest.kt` und `TenantBoundaryPostgresTest.kt`.
 
 Aus dem Report, §Eigene Proben, auf `e93a29754`:
 
@@ -257,6 +257,16 @@ Ursache und eigene Felder der Ausnahme. Zu M1, M3 bis M5, T1 bis T3 und S1 bis S
 Angaben kommen dazu: bei T4 im Text der Pfad `properties.code` ohne den Wert, bei `ACCESS_DENIED` in S1 bis S5 der
 Stand des Modells, nach dem die Policy entschieden hat. M6 hat keine Ausnahme: Die Antwort ist genau
 `ACKNOWLEDGE`.
+
+Auf `d88bc73d1` bestanden die drei Klassen als Einzellauf in der Wegwerfkopie. Je Mutation wurde genau ein Fall rot, M1,
+M3 und M5 auf `15c8fca86`, T4 auf `d88bc73d1`; dazwischen ändert sich allein ein Zeilenumbruch in
+`TenantBoundaryPostgresTest.kt`:
+
+- M7 zu M5: Der Text von `TENANT_SUSPENDED` nennt den Mandantensatz. Rot ist der Fall zur Sperre.
+- M7 zu M1: Der Text von `TENANT_CONTEXT_MISSING` nennt einen Mandanten. Rot ist der Fall ohne Mandanten.
+- M7 zu M3: `TENANT_UNKNOWN` trägt eine Ursache mit der Kennung von A. Rot ist der Fall zum unbekannten Mandanten.
+- T4: Der Text nennt neben dem Pfad den Wert. Rot ist der Fall zum eindeutigen Wert, wenn beide Stellen, die den Text
+  bilden, geändert sind.
 
 **Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren
 Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die Closure `make integration-test` (§2).
