@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.EmptyModuleProof
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ManifestUnreadable
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import java.sql.Connection
@@ -171,7 +172,7 @@ class ModuleWriteIntegrationTest {
                     val failure = assertThrows<IllegalStateException> {
                         ModuleSchemaExclusion.forTables(owner, setOf("obj_contract_object"))
                     }
-                    assertEquals("Abweichendes Schema für den Modulnachweis oder den Bestandskatalog", failure.message)
+                    assertEquals(SHADOWED, failure.message)
                     owner.rollback()
                 }
             }
@@ -215,33 +216,175 @@ class ModuleWriteIntegrationTest {
         store(url).bind(setOf("blf-catalog")).use { upgrade() }
     }
 
-    /** @spec SPEC-428 Nr. 8 b) · K11 Beide Nachweise beobachten die Historie des früheren Layouts. */
+    /** @spec SPEC-256 Nr. 1 · K4 TEMP verdeckt den vorhandenen Modulnachweis vor der Prozessaktivierung. */
     @Test
-    fun `installierte und aktive Prüfung sehen dieselbe frühere Historie unter Ausschluss`(db: PersistenzTestumgebung) {
+    fun `die Prozessaktivierung weist den verdeckten Modulnachweis vor der Einrichtung ab`(db: PersistenzTestumgebung) {
         val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
-        val current = CurrentModuleLayout(Modulnachweis.TYPEN, null, emptyList())
-        Modulnachweis.einrichten(url, Modulnachweis.ressourcen() + Modulnachweis.typen() + current)
+        Modulnachweis.einrichten(url, Modulnachweis.ressourcen() + Modulnachweis.typen())
+        val previous = manifest(url)
+        db.sql(url, "DROP TABLE blf_process_abort, blf_process_effective")
+        val ddl = PersistenzTestumgebung.ddl("prozessaktivierung")
+        for (table in listOf("blf_installation_module_origin", "blf_process_instance")) {
+            connect(url) { connection ->
+                connection.createStatement().use { it.execute("CREATE TEMP TABLE $table (LIKE public.$table)") }
+                val failure = assertThrows<IllegalStateException> { ProcessActivationUpgradeFixture.install(connection, ddl) }
+                assertEquals(SHADOWED, failure.message)
+            }
+            assertEquals(previous, manifest(url))
+        }
+        connect(url) { ProcessActivationUpgradeFixture.install(it, ddl) }
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 Übernahme, Umstellung, Vorskript und DDL-Folge sehen dieselben Tabellen. */
+    @Test
+    fun `Bereitstellung weist abweichende Tabellen auch nach dem DDL ab`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val layouts = Modulnachweis.ressourcen() + Modulnachweis.typen()
+        Modulnachweis.einrichten(url, layouts)
+        val inventory = Modulnachweis.zuordnung(layouts)
+        val change = PostgresModuleMigration(inventory, inventory)
+        val replay = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
+        val table = "blf_rule_package_sequence"
+        val shadow = "CREATE TEMP TABLE $table (LIKE public.$table)"
+        fun reject(action: (Connection) -> Unit) = connect(url) { connection ->
+            connection.createStatement().use { it.execute(shadow) }
+            val failure = assertThrows<IllegalStateException> { action(connection) }
+            assertEquals(SHADOWED, failure.message)
+        }
+        reject { PostgresReplayCatalogSetup.adoptModules(it, inventory.manifest, inventory.manifest, "") }
+        reject { PostgresReplayCatalogSetup.migrateModules(it, change, "SELECT 1") }
+        reject { PostgresReplayCatalogSetup.migrate(it, replay, replay, "SELECT 1", change) }
+        connect(url) { connection ->
+            val failure = assertThrows<IllegalStateException> {
+                PostgresReplayCatalogSetup.migrateModules(connection, change, shadow)
+            }
+            assertEquals(SHADOWED, failure.message)
+        }
+        connect(url) { connection ->
+            connection.createStatement().use { statement ->
+                statement.execute(shadow)
+                val failure = assertThrows<SQLException> {
+                    statement.execute(PostgresReplayCatalogSetup.beforeInstallation(inventory))
+                }
+                assertEquals("P0001", failure.sqlState)
+                assertTrue(SHADOWED in failure.message.orEmpty())
+            }
+        }
+        assertEquals(inventory.manifest, manifest(url))
+    }
+
+    /** @spec SPEC-428 Nr. 8 b) · K11 Das Artefakt behält nur die Ressource in seiner aktuellen Deklaration. */
+    @Test
+    fun `Ressource und frühere Historie desselben Artefakts verhindern einzeln die Entfernung`(
+        db: PersistenzTestumgebung,
+    ) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val current = reducedLayout(url)
         val use = store(url)
         val manifest = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
-        fun checkEmpty(expected: Boolean) = work(url).execute(TransactionScope.Installation) { tx ->
-            assertTrue(use.tryExclude(tx, current.artifactName))
-            val access = manifest.write(tx)
-            val facts = access.inspect(current)
-            assertEquals(expected, EmptyModuleProof.proveEmpty(facts) != null)
-            assertEquals(expected, use.provenEmpty(tx, current.artifactName))
+        fun checkEmpty(expected: Boolean) {
+            work(url).execute(TransactionScope.Installation) { tx ->
+                assertTrue(use.tryExclude(tx, current.artifactName))
+                val facts = manifest.write(tx).inspect(current)
+                assertEquals(expected, EmptyModuleProof.proveEmpty(facts) != null)
+                assertEquals(expected, use.provenEmpty(tx, current.artifactName))
+            }
+            assertEquals(expected, Modulnachweis.austragen(url, current))
         }
         checkEmpty(true)
-        val history = "obj_contract_other_object_history"
-        db.sql(url, "INSERT INTO $history (tenant_id, id, schema_version, version, state) " +
-            "VALUES ('${ContractTenants.B.value}', '${java.util.UUID.randomUUID()}', '', 1, '{}')")
+        db.sql(url, "INSERT INTO blf_rule_package_sequence (counter_id, last_sequence, tenant_id) " +
+            "VALUES ('probe', 1, '${ContractTenants.B.value}')")
         checkEmpty(false)
-        db.sql(url, "DELETE FROM $history")
+        db.sql(url, "DELETE FROM blf_rule_package_sequence")
+        checkEmpty(true)
+        history(db, url)
+        checkEmpty(false)
+        db.sql(url, "DELETE FROM obj_contract_other_object_history")
         checkEmpty(true)
         db.sql(url, "DELETE FROM blf_installation_module_origin")
         work(url).execute(TransactionScope.Installation) { tx ->
             assertTrue(use.tryExclude(tx, current.artifactName))
             assertFalse(use.provenEmpty(tx, current.artifactName))
         }
+        assertFalse(Modulnachweis.austragen(url, current))
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K10 und K11 Ein fremdes Verzeichnis oder ein zweiter Nachweis liefert keine Freigabe. */
+    @Test
+    fun `gültige Kopien ersetzen weder Verzeichnis noch Herkunft noch Katalog`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val current = reducedLayout(url)
+        val use = store(url)
+        val manifest = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
+        val directory = listOf("blf_installation_module", "blf_installation_module_lock")
+        for (table in directory + listOf("blf_installation_module_origin", "blf_installation_replay_catalog")) {
+            val foreign = PostgresUnitOfWork {
+                DriverManager.getConnection(url).also { connection ->
+                    connection.createStatement().use { it.execute("CREATE TEMP TABLE $table AS TABLE public.$table") }
+                }
+            }
+            foreign.execute(TransactionScope.Installation) { tx ->
+                assertTrue(use.tryExclude(tx, current.artifactName))
+                assertFalse(use.provenEmpty(tx, current.artifactName), table)
+            }
+            val failure = assertThrows<ManifestUnreadable> {
+                foreign.execute(TransactionScope.Installation) { tx ->
+                    assertTrue(use.tryExclude(tx, current.artifactName))
+                    val access = manifest.write(tx)
+                    if (table !in directory) access.inspect(current)
+                }
+            }
+            assertEquals(SHADOWED, failure.cause?.message, table)
+            if (table in directory) assertThrows<ManifestUnreadable> {
+                foreign.execute(TransactionScope.Installation) { tx -> manifest.read(tx) }
+            }
+        }
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K11 Beide Beobachtungen treffen die belegte öffentliche Historie. */
+    @Test
+    fun `eine leere Historie im vorangestellten Schema verdeckt keine Daten`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val current = reducedLayout(url)
+        val use = store(url)
+        val manifest = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
+        val table = "obj_contract_other_object_history"
+        history(db, url)
+        db.sql(url, "CREATE SCHEMA fremd; CREATE TABLE fremd.$table (LIKE public.$table)")
+        val foreign = PostgresUnitOfWork {
+            DriverManager.getConnection(url).also { connection ->
+                connection.createStatement().use { it.execute("SET search_path TO fremd, public") }
+            }
+        }
+        foreign.execute(TransactionScope.Installation) { tx ->
+            assertTrue(use.tryExclude(tx, current.artifactName))
+            val facts = manifest.write(tx).inspect(current)
+            assertTrue(EmptyModuleProof.proveEmpty(facts) == null)
+            assertFalse(use.provenEmpty(tx, current.artifactName))
+        }
+        db.sql(url, "DROP TABLE public.$table")
+        assertThrows<TransactionFailed> {
+            foreign.execute(TransactionScope.Installation) { tx ->
+                assertTrue(use.tryExclude(tx, current.artifactName))
+                use.provenEmpty(tx, current.artifactName)
+            }
+        }
+    }
+
+    private fun reducedLayout(url: String): CurrentModuleLayout {
+        val resource = "blf-catalog"
+        val previous = CurrentModuleLayout(Modulnachweis.TYPEN, resource, DdlFixtureQuellen.registryStoreTypes)
+        Modulnachweis.einrichten(url, Modulnachweis.ressourcen(resource) + previous)
+        return CurrentModuleLayout(previous.artifactName, resource, emptyList())
+    }
+
+    private fun history(db: PersistenzTestumgebung, url: String) {
+        db.sql(url, "INSERT INTO obj_contract_other_object_history (tenant_id, id, schema_version, version, state) " +
+            "VALUES ('${ContractTenants.B.value}', '${java.util.UUID.randomUUID()}', '', 1, '{}')")
+    }
+
+    private companion object {
+        const val SHADOWED = "Abweichendes Schema für eine Tabelle der Modulinstallation"
     }
 
     private fun manifest(url: String): String = DriverManager.getConnection(url).use { connection ->

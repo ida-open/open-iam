@@ -80,6 +80,7 @@ internal class ModulstartDatenbank {
     }
 
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
+        sql.startsWith("SELECT 1 FROM pg_catalog.unnest(ARRAY[") -> result("shadowed")
         sql == "SELECT pg_try_advisory_lock_shared(?)" -> result("bound", "1")
         sql == "SELECT pg_try_advisory_xact_lock_shared(?)" -> {
             if (Thread.currentThread() === startThread) protections++
@@ -122,7 +123,7 @@ internal class ModulstartDatenbank {
         when (method) {
             "executeQuery" -> {
                 val sql = args.single() as String
-                val table = layoutTables.keys.single { sql == "SELECT 1 FROM $it LIMIT 1" }
+                val table = layoutTables.keys.single { sql == "SELECT 1 FROM public.$it LIMIT 1" }
                 result("presence", "1".takeIf { layoutTables.getValue(table) })
             }
             "close" -> Unit

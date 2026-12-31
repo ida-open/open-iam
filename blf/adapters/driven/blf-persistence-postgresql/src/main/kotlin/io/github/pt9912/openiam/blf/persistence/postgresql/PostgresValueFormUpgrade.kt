@@ -64,6 +64,8 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
         val before = PostgresCatalogDigest.tables(connection)
         val missing = tables.filter { it.name !in before }.sortedBy { it.name }
         if (missing.isEmpty()) return ValueFormUpgradeResult(emptyList(), emptyList())
+        val sources = missing.flatMap { listOf(it.objects, "${it.objects}_history", it.forms, it.name) }
+        PublicModuleTables.requireSame(connection, sources + listOf(INSTANCES, EXPECTED, "blf_outbox"))
         ModuleSchemaExclusion.forTables(connection, missing.map { it.objects }.filter { it in before })
         check(connection.tryLock("pg_try_advisory_xact_lock", AdvisoryLockKeys.valueFormUpgrade())) {
             "Übernahme der Wertformen belegt"

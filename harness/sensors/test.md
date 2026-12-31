@@ -11,7 +11,7 @@ Bestätigung trifft den zugelassenen Aufruf, der nächste scheitert an der inter
 Die Prozessports für Schritte und Hintergrundarbeit weisen die Annahme ab.
 Die direkte Übernahme über `claim` trifft auf den gesperrten Schreibweg.
 Der Abschaltfall wartet vor dem Schließen auf den ersten Verbindungsabruf des Archivfadens.
-Die JDBC-Probe zur Prozessaktivierung verlangt den Ausschluss vor der ersten wartenden Tabellensperre.
+Die JDBC-Probe zur Prozessaktivierung verlangt den Ausschluss und die Prüfung der Tabellennamen vor der ersten wartenden Tabellensperre.
 Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise,
 die Rücknahme eines Probeeintrags nach Lesefehler und INFO erst nach bestätigtem Commit (K1 bis K3, K10).
 

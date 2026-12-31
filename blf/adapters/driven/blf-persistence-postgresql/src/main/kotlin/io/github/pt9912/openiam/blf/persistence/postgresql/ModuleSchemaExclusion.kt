@@ -13,17 +13,11 @@ object ModuleSchemaExclusion {
 
     /** Schützt eine Änderung an bestehenden Tabellen in der offenen Upgrade-Transaktion. */
     fun forTables(connection: Connection, tables: Collection<String>) {
+        PublicModuleTables.requireSame(connection, tables)
         val affected = tables.toSet() - PostgresSchema.baseTableNames()
         if (affected.isEmpty()) return
         publication(connection)
         val database = JdbcRecordSql(connection)
-        // PostgreSQL sucht eine nicht ausdrücklich eingeordnete temporäre Tabelle noch vor public.
-        val shadowed = database.query(
-            "SELECT 1 FROM (VALUES (?), (?)) AS proof(name) WHERE pg_catalog.to_regclass(name) " +
-                "IS DISTINCT FROM pg_catalog.to_regclass('public.' || name)",
-            listOf(ModuleOriginProof.TABLE, "blf_installation_replay_catalog"), RecordRows::next,
-        )
-        check(!shadowed) { "Abweichendes Schema für den Modulnachweis oder den Bestandskatalog" }
         val inventory = if (ModuleOriginProof.exists(database)) {
             database.execute("LOCK TABLE ${ModuleOriginProof.TABLE} IN ACCESS SHARE MODE NOWAIT", emptyList())
             ModuleOriginProof.read(database)
@@ -35,22 +29,32 @@ object ModuleSchemaExclusion {
         acquire(connection, artifacts)
     }
 
-    /** Der Aufrufer kennt beide Seiten der Zuordnung oder migriert einen Altbestand ohne Unterlage. */
+    /** Die Prozessaktivierung prüft ihre Quellen und Ziele vor der Sperre ihrer Tabellen. */
     @JvmName("before")
-    internal fun before(connection: Connection, artifacts: Set<String>?) {
+    internal fun beforeProcessActivation(connection: Connection, artifacts: Set<String>) {
+        before(connection, artifacts, setOf(
+            "blf_rule_package_state", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
+            "blf_process_instance", "blf_process_abort", "blf_process_effective",
+        ))
+    }
+
+    /** Der Aufrufer kennt beide Seiten der Zuordnung oder migriert einen Altbestand ohne Unterlage. */
+    internal fun before(connection: Connection, artifacts: Set<String>?, tables: Collection<String>) {
         publication(connection)
+        PublicModuleTables.requireSame(connection, tables)
         acquire(connection, artifacts)
     }
 
     /** Beim Übernehmen gilt die sortierte Vereinigung der bisherigen und der eingelesenen Namen. */
     internal fun beforeAdoption(
         connection: Connection,
-        declared: Set<String>,
+        declared: PostgresModuleInventory,
         read: () -> PostgresModuleInventory?,
     ): PostgresModuleInventory? {
         publication(connection)
         val previous = read()
-        acquire(connection, declared + previous?.artifactNames.orEmpty())
+        PublicModuleTables.requireSame(connection, declared.tables + previous?.tables.orEmpty())
+        acquire(connection, declared.artifactNames + previous?.artifactNames.orEmpty())
         return previous
     }
 
@@ -58,6 +62,7 @@ object ModuleSchemaExclusion {
     internal fun publication(connection: Connection) {
         check(!connection.autoCommit)
         check(connection.tryLock(EXCLUSIVE, AdvisoryLockKeys.modulePublication())) { "Bereitstellung belegt" }
+        PublicModuleTables.requireSame(connection, PublicModuleTables.proof)
     }
 
     private fun acquire(connection: Connection, artifacts: Set<String>?) {
@@ -70,7 +75,7 @@ object ModuleSchemaExclusion {
     }
 
     /** Die Ersteinrichtung erhält dieselben Transaktionssperren im erzeugten Skript. */
-    internal fun script(artifacts: Set<String>?): String = buildString {
+    internal fun script(artifacts: Set<String>?, tables: Collection<String>): String = buildString {
         fun attempt(function: String, key: Long) {
             appendLine("IF NOT $function('$key'::bigint) THEN RAISE EXCEPTION 'Modulbestand belegt'; END IF;")
         }
@@ -78,6 +83,31 @@ object ModuleSchemaExclusion {
         attempt(EXCLUSIVE, AdvisoryLockKeys.modulePublication())
         attempt(if (artifacts == null) EXCLUSIVE else SHARED, AdvisoryLockKeys.moduleSchema())
         for (name in artifacts.orEmpty().sorted()) attempt(EXCLUSIVE, AdvisoryLockKeys.module(name))
+        val sources = if (artifacts == null) setOf("blf_installation_replay_catalog") else PublicModuleTables.proof
+        appendLine(PublicModuleTables.guard(sources + tables))
         appendLine("END \$modules\$;")
+    }
+}
+
+/**
+ * Dieselben Namen bezeichnen in den Anweisungen und in public dieselben Tabellen. Auch bei einer fehlenden
+ * Tabelle darf keine fremde einspringen. PostgreSQL sucht implizit zuerst im temporären Schema.
+ */
+internal object PublicModuleTables {
+    val proof = setOf(ModuleOriginProof.TABLE, "blf_installation_replay_catalog") + ManifestTables.reserved
+    private const val ERROR = "Abweichendes Schema für eine Tabelle der Modulinstallation"
+
+    fun requireSame(connection: Connection, tables: Collection<String>) {
+        if (tables.isEmpty()) return
+        check(!JdbcRecordSql(connection).query(shadowed(tables), emptyList(), RecordRows::next)) { ERROR }
+    }
+
+    fun guard(tables: Collection<String>): String =
+        "IF EXISTS (${shadowed(tables)}) THEN RAISE EXCEPTION '$ERROR'; END IF;"
+
+    private fun shadowed(tables: Collection<String>): String {
+        val names = tables.toSortedSet().joinToString { "'${identifier(it)}'" }
+        return "SELECT 1 FROM pg_catalog.unnest(ARRAY[$names]) AS candidate(name) " +
+            "WHERE pg_catalog.to_regclass(name) IS DISTINCT FROM pg_catalog.to_regclass('public.' || name)"
     }
 }

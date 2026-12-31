@@ -38,13 +38,24 @@ class PostgresInstallationManifestStore(
         require(this.layouts.size == layouts.size)
     }
 
+    private fun checkDirectory(tx: Transaction) {
+        val connection = tx.jdbc(null)
+        try {
+            PublicModuleTables.requireSame(connection, ManifestTables.reserved)
+        } catch (failure: IllegalStateException) {
+            throw tx.aborting(ManifestUnreadable(failure))
+        }
+    }
+
     override fun read(tx: Transaction): InstallationManifestRead {
+        checkDirectory(tx)
         records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, LockMode.SHARED)
         return PostgresManifestRead(tx, records)
     }
 
     override fun write(tx: Transaction): InstallationManifestWrite {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
+        checkDirectory(tx)
         records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, LockMode.EXCLUSIVE)
         return PostgresManifestWrite(tx, records, classLoader, layouts)
     }

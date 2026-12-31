@@ -12,7 +12,12 @@ wartenden Tabellensperren verhindern. Übernahme, Modul- und Katalogwechsel prü
 getrennt. Der Lauf erfasst auch die ältere Einrichtung ohne Nachweis.
 Die Ersteinrichtung prüft das Vorskript und die Veröffentlichung getrennt.
 Beim Austragen prüft der Lauf die belegte und die aktive Leerheit unter demselben Ausschluss.
-Eine Zeile allein in der früheren Historie verhindert beide Nachweise. Auch bei leeren Tabellen fehlt
+Eine Zeile allein in der Ressource oder allein in der früheren Historie desselben Artefakts
+verhindert beide Nachweise und die Entfernung. Eine leere Historie im vorangestellten
+Schema verdeckt keine Daten und ersetzt keine fehlende Tabelle. Temporäre Kopien der
+Verzeichnis- und Nachweistabellen ergeben keine Freigabe. Der Lauf prüft die Auflösung auch
+bei der Prozessaktivierung, im Vorskript und vor und nach dem DDL der Modulmigration.
+Auch bei leeren Tabellen fehlt
 ohne Herkunftseintrag die Bestätigung der installierten Zuordnung.
 
 Der PostgreSQL-Lauf prüft auch den Ausschluss von Modulen und den Verlust der Bindungssitzung während einer offenen

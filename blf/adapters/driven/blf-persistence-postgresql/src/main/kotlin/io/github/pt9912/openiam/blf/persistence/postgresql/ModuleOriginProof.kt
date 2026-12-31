@@ -82,6 +82,7 @@ internal object ModuleOriginProof {
     }
 
     private fun write(connection: Connection, database: RecordSql, modules: PostgresModuleInventory) {
+        PublicModuleTables.requireSame(connection, modules.tables)
         val replay = ReplayCatalogReader(database).inventory()
         connection.createStatement().use { it.execute(publication(replay, modules)) }
     }

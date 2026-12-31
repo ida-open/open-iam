@@ -104,6 +104,16 @@ class PostgresProcessActivationUpgradeTest {
                     }
                 }
             }
+            if (sql.startsWith("SELECT 1 FROM pg_catalog.unnest(ARRAY[")) {
+                operations += if ("blf_process_instance" in sql) "sources" else "schema"
+                return proxy(PreparedStatement::class.java) { method, _ ->
+                    when (method) {
+                        "executeQuery" -> proxy(ResultSet::class.java) { call, _ -> if (call == "next") false else null }
+                        "close" -> null
+                        else -> error("nicht erwartet: $method")
+                    }
+                }
+            }
             assertEquals("SELECT 1 FROM pg_class WHERE oid = to_regclass(?)", sql)
             operations += "origin"
             return proxy(PreparedStatement::class.java) { method, arguments ->
@@ -160,7 +170,7 @@ class PostgresProcessActivationUpgradeTest {
         )).use { it.readAllBytes().decodeToString() }
         val operations = listOf(
             "autoCommit:false", "search_path", "key:${AdvisoryLockKeys.modulePublication()}",
-            "key:${AdvisoryLockKeys.moduleSchema()}", "key:${AdvisoryLockKeys.module("blf-process")}",
+            "schema", "sources", "key:${AdvisoryLockKeys.moduleSchema()}", "key:${AdvisoryLockKeys.module("blf-process")}",
             "lock", "target", "orphaned", "count", "active", "ddl",
         )
     }

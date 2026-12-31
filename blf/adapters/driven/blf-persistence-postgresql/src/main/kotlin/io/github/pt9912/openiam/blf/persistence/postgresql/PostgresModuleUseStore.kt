@@ -50,8 +50,9 @@ class PostgresModuleUseStore(private val openSession: () -> Connection) : Module
     override fun provenEmpty(tx: Transaction, artifact: String): Boolean {
         check(artifact in installation(tx).excludedModules) { "Kein eigener Ausschluss für dieses Modul" }
         val database = JdbcRecordSql(tx.jdbc(null))
-        if (!ModuleOriginProof.exists(database)) return false
         val modules = try {
+            PublicModuleTables.requireSame(tx.jdbc(null), PublicModuleTables.proof)
+            if (!ModuleOriginProof.exists(database)) return false
             ModuleOriginProof.read(database)
         } catch (_: IllegalStateException) {
             return false

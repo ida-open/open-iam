@@ -258,6 +258,7 @@ internal class SqlLauf(
 
     /** Katalogabfragen der Speicher nach Tabelle, Schlüssel, Index und Name der Schlüsselbedingung. */
     private fun catalog(): Ergebnis? {
+        if (sql.startsWith("SELECT 1 FROM pg_catalog.unnest(ARRAY[")) return Ergebnis(state)
         if (sql.startsWith("SELECT to_regclass('")) {
             val present = sql.substringAfter("'").substringBefore("'") in tables
             return Ergebnis(state, columns = listOf("present" to "bool"), rows = listOf(listOf(present)))
