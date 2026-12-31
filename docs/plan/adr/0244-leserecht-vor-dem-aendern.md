@@ -20,8 +20,9 @@ unverändert, diese Entscheidung ergänzt sie
 [`SPEC-443`](../../../spec/specification.md#spec-443--idempotenz-über-commandid) Nr. 4,
 [`SPEC-385`](../../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) Nr. 7 d),
 [`SPEC-387`](../../../spec/specification.md#spec-387--berechtigungsabfragen) Nr. 3,
-`SPEC-057` (SEC-29, SEC-44, SEC-103, SEC-130, SEC-131), THR-048 im Bedrohungsregister, `SPEC-085` (E2E-055),
-`SPEC-317` (GOV-E2E-022) und die Prüffälle POL-E2E-010, POL-E2E-031, QUE-E2E-009, QUE-E2E-022 und BES-E2E-013,
+`SPEC-057` (SEC-29, SEC-43, SEC-44, SEC-103, SEC-130, SEC-131), THR-048 im Bedrohungsregister, `SPEC-085` (E2E-055),
+`SPEC-317` (GOV-E2E-022) und die Prüffälle POL-E2E-010, POL-E2E-031, QUE-E2E-009, QUE-E2E-022,
+BES-E2E-011 und BES-E2E-013,
 [`ARC-082`](../../../spec/architecture.md#1-komponenten-übersicht)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
