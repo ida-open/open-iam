@@ -165,7 +165,7 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `WorkerLoop.kt` in `blf-model` | neu | Fäden, Start, unterbrechbare Pause und Ende für die Worker ohne geordnetes Prozessende. Der Prozessworker behält die Frist und die eigene Uhr. |
+| `WorkerLoop.kt` in `blf-model` | neu | Gemeinsamer Zustand, unterbrechbare Pause, Fadenwechsel und Ende. Der Prozessworker behält die Frist und die eigene Uhr. |
 | `WorkerErrorTest.kt` und `WorkerSignals.kt` in `blf-testing` | ergänzen / neu | W1, W2, W3, W6, W7, W9, W11 und W12 an den vier Workern mit Fäden. |
 | `WorkFailure.kt`, `WorkerErrors.kt` in `blf-model` und `TenantRun.kt` | ergänzen / neu | Kennzeichnung je Aufruf am Faden, Sperre je Arbeit im Replikat, Rückruf einmal je Worker, Zeile, Momentwert |
 | `WorkFailureTest.kt`, `TenantFailureChecks.kt`, `WorkerSignals.kt`, `IamBackgroundWorkPortTest.kt` | ergänzen / neu | Zählung je Aufruf und W13 an den Arbeitseingängen. |
@@ -190,6 +190,15 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `docs/user/auftraege-und-warteschlangen.md`, `docs/user/komposition.md` | ändern | Weiterlauf, Stopp je Arbeit im Replikat, Rückruf, Neustart und Metriken nach Fehlerart, Versuche beim Abschalten und Pseudonymisierungslauf mit Lease |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt` | ändern | Beispiel und Abdruck in `docs/user/komposition.md` zusammen nachziehen, insbesondere die Aussage zu `letzteFehler`. |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
+
+**Fäden und Rollen.** `RecalculationWorker.kt`, `PseudonymizationRunWorker.kt` und
+`IssuerRejectionWorker.kt` erzeugen und starten ihre Fäden jeweils in `adapter.driving`, wie
+`WorkThreads.kt` für den Prozessworker (`SPEC-279` Nr. 2 b), `SPEC-082` `ARCH-NEG-40`).
+`WorkerLoop` verwaltet die Zuordnung unter derselben Sperre wie das Schließen.
+Auf dem neuen Faden ruft erst der Worker den Driving Port auf. Der Port öffnet die Transaktion
+auf diesem Faden. Der Wechsel nach W2 folgt der Rückkehr aus dem Port und übergibt weder eine
+offene Transaktion noch eine laufende Prüfung beim Laden. Bei W13 tragen die aufrufenden Tests
+den Nachweis der gemeinsamen Fälle aus `TenantFailureChecks`.
 
 Die Behandlung steht einmal in `blf-model`, nicht je Worker: Jeder dieser Worker darf das Modul schon verwenden, auch
 `open-iam-provisioning`. `OrderProcessor` übernimmt je Auftrag einzeln und braucht allein die Kennzeichnung.
@@ -416,6 +425,11 @@ Kennzeichnung. Die Übernahme des Stands von 572 wahrt diese Trennung. Für
 `ProcessWaitingSteps.kt` hat die Koordination im übergebenen Prozesskern die Kennzeichnung der
 Verzweigung bestätigt. Die übrigen Warteschritte bleiben unverändert. Der Abgleich der laufenden Pläne,
 Zweigdiffs und Arbeitsbäume ergibt dafür keine weitere Belegung.
+
+**Trennung der Rollen am 2026-12-31.** Die Koordination bestätigt die gemeinsame Steuerung und
+den Start der Fäden in den vorhandenen Workerpaketen aus §3 B. Die geschlossene Menge der Module
+mit zweiter Rolle bleibt unverändert. Alle betroffenen Dateien gehören zu den übergebenen
+Workerpfaden.
 
 **Übergabe beider Kompositionen.** Bis zur Übergabe bleiben `Basiskomposition.kt` und
 `BlfModelComposition.kt` samt Fällen aus 572 B für diese Arbeit gesperrt. Erst nach 572 und 799 in
