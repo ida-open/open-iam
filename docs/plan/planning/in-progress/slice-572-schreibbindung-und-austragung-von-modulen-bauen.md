@@ -311,6 +311,17 @@ führt zur Rücknahme. Die Gegenprobe entfernt diese Folgeprüfung.
 `ManifestStructureTest` und PERS-CT-31 bis PERS-CT-33 bleiben für die Verzeichnisketten
 verbindlich, einschließlich ihrer Gegenproben. Die Pflichtports bleiben gleich.
 
+**Katalogabgleich aus der Nachschau am 2026-12-31.** Eine temporäre Tabelle kann
+auch einen Namen des Systemkatalogs verdecken. K4 und K11 verwenden dafür direkt
+`pg_catalog` in den Abfragen zur Herkunft, zur Zuordnung im Veröffentlichungsskript,
+zur physischen Struktur und zu den historischen Spalten. Dasselbe gilt für die
+Primärschlüsselabfragen des RecordStore an den beiden reservierten Verzeichnistabellen.
+Die echten Adapterfälle legen temporäre Namenszwillinge an und prüfen Prozess-DDL mit
+Fortschreibung, nicht zugeordnete Tabelle im Skript, physischen Katalog sowie
+Registrierung und Lesezugang. Die Gegenproben entfernen die Qualifizierung.
+Gleiche Operationen am regulären Bestand verlangen weder eine andere Startfolge
+noch zusätzliche Anweisungen. Der Zugriff auf andere RecordStore-Tabellen bleibt gleich.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
@@ -475,6 +486,11 @@ Der Einstieg von 776 B bleibt bis zur Übergabe nach 572 gesperrt.
 Koordination im PostgreSQL-Adapter zusätzlich `PostgresInstallationModules.kt`,
 `PostgresInstallationManifestStore.kt` und `ModuleOriginProof.kt` für die Prüfung der
 verwendeten Tabellen in K4, K10 und K11. Die übrigen Pfade samt JDBC-Doppeln stehen in §3.
+
+**Übergabe für die Katalogquellen am 2026-12-31.** Die Koordination übergibt auf
+`main` bei `24c68a5bf` die direkten Katalogabfragen in `PostgresCatalogDigest.kt`,
+`ObjectVersionProvenanceUpgrade.kt` und `PostgresStores.kt` sowie die SQL-Probe
+`JdbcStandCausesTest.kt`. Die übrigen Pfade für die Namensprüfung gelten unverändert.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination
