@@ -352,7 +352,7 @@ liest §3 dann gegen den Stand auf `main`.
 `OriginalState.kt` oder `ObjectProcessRelationCommands.kt`.
 
 Beim erneuten Abgleich sind ausschließlich folgende Nennungen späterer Arbeit ohne Anspruch zulässig.
-[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
+[slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
 `ProcessKernel.kt` für die Übernahme,
 [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B
 `ProcessStandwahl.kt` für die Prüfung der Lesungen und

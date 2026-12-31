@@ -58,7 +58,7 @@ internal fun runSchemaGenerator(work: Path, vararg arguments: String): Int {
     val limits = System.getenv("OPENIAM_EMBEDDED_PROJECT")?.let { project ->
         val directory = Path.of(checkNotNull(System.getenv("OPENIAM_EMBEDDED_GENERATORS")))
         val id = directory.resolve(UUID.randomUUID().toString())
-        arrayOf("--memory", "1g", "--cpus", "1", "--label", "openiam.embedded=$project", "--cidfile", id.toString())
+        arrayOf("--memory", "384m", "--cpus", "1", "--label", "openiam.embedded=$project", "--cidfile", id.toString())
     }.orEmpty()
     val process = ProcessBuilder(
         "docker", "run", "--rm", *limits, "--pull", "never", "--network", "none", "--user", owner,

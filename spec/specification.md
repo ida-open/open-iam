@@ -13178,6 +13178,37 @@ Anm. 10: Teststufen.
    belegt jeden Fall genau einmal. Eine fehlende, fremde, doppelte oder übersprungene Ausführung, ein Fehler
    oder Abbruch einer Gruppe oder ein fehlgeschlagener Abbau verhindert den Erfolg des Laufs (SPEC-088).
    Nach Beginn der Gruppenausführung gibt es keinen automatischen seriellen Wiederholungslauf.
+
+   **Freigabe für zwei Gruppen.** Den Beleg von Isolation und Parallelbetrieb liefert je Rechner ein Freigabelauf am
+   selben sauberen Stand: eine Abbruchprobe, ein Lauf mit zwei Gruppen und eine serielle Kontrolle mit gleichen
+   Fällen. Neue und geänderte Tests heben die Freigabe nicht auf; ihre Fallmenge, die Zuordnung zu den Gruppen, die
+   Trennung der Testdienste, die Grenzen und den Abbau prüft jeder Lauf.
+   - a) **Geltung:** Die Freigabe gilt, solange CPU-Kapazität, nutzbarer RAM, Systemstart und Grenzen des Profils
+     gleich sind und jede Datei gleich ist, die den Lauf startet, seine Dienste beschreibt, die Gruppen einrichtet oder
+     ihn überwacht: der Befehl des Targets, seine Skripte samt Gradle-Aufruf und JVM-Einstellungen, die Build-Datei der
+     Referenzanwendung, die Compose-Dateien, der Abgleich der Fälle und der Runner mit seinem Rechnerbudget. Aus dem
+     Quellsatz `durchstich` gehört dazu jede Datei, die einen Dienst startet oder die Gruppe einrichtet: Ihr Text
+     enthält `"docker"` oder `openiam.embedded`, und sie trägt keinen Tag, den das Target ausschließt. Der Runner
+     bestimmt sie bei jedem Start am Inhalt. Kommt eine Datei hinzu, fällt eine weg oder ändert sich eine, gilt die
+     Freigabe nicht. Er nennt die Abweichung.
+   - b) **Verstoß im Lauf:** Stellt der Runner im Lauf mit zwei Gruppen eine gemeinsam genutzte Ressource, einen Dienst
+     mit fremden Grenzen oder über der vorgesehenen Zahl, eine abweichende Grenze, einen unvollständigen Abbau oder in
+     irgendeiner Phase einen Speicherabbruch fest, erlischt die Freigabe.
+   - c) **Anderer Fehler:** Endet der Lauf nach Beginn der Gruppen ohne einen Verstoß nach b) mit Fehler, etwa durch
+     einen nicht bestandenen Fall oder die Zeitgrenze des Laufs, bleibt die Freigabe. Die Gruppen beginnen, sobald
+     die Einrichtung der zweiten Umgebung beginnt. Der nächste Aufruf des Runners im selben Arbeitsbaum am
+     unveränderten Stand ist die Kontrolle und läuft seriell. Besteht sie, trat der Fehler nur im
+     Parallelbetrieb auf, und die Freigabe erlischt. Die Kontrolle ordnet den Fehler ein; der rote Lauf bleibt rot,
+     und sie ersetzt ihn nicht als Abschlusslauf.
+   - d) **Ohne Wirkung:** Greift b) nicht, lassen ein Ende vor Beginn der Gruppen, auch beim Warten auf Speicher oder
+     einen Platz, ein Abbruch durch den Aufrufer und ein serieller Lauf, der keine Kontrolle nach c) ist, die Freigabe
+     bestehen. Ausgenommen ist ein neuer Freigabelauf: Er ersetzt die bestehende Freigabe, sobald er seinen Platz
+     gebucht hat, auch wenn er danach scheitert oder abbricht. Bis zur Buchung bleibt sie bestehen.
+   - e) **Speicher:** Reserviert ist die Summe der wirksamen Grenzen aller Prozesse und Dienste, die zugleich laufen
+     können. Mit zwei Gruppen beträgt sie höchstens 8 GiB; mit der Reserve von 2 GiB genügen 10 GiB verfügbarer RAM.
+     Ein Speicherabbruch im Freigabelauf verhindert die Freigabe. Wartet der Runner, nennt er den Grund: fehlenden
+     Speicher mit Bedarf und Bestand, den belegten Platz oder einen vorrangigen Abschluss; erneut nur, wenn der Grund
+     wechselt.
 2. **Integrationseinheit:** je Projekt eines Adapters oder Connectors mit dem Quellsatz `integration`
    (`src/integration/`) eine Einheit, Kennung `integration-<Name des Gradle-Projekts>-jdk<z>`; `<z>` ist der Wert
    des Eintrags des Projekts in `gradle/jvm-targets.properties`, ohne Eintrag der Wert von `default`. Mit `default=21`
@@ -14421,9 +14452,16 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert das Gate, eben
 auflöst. Keine Ausnahme erlaubt verstreute kundenspezifische Geschäftslogik oder eine unautorisierte
 Privilegienentscheidung. Der Vertrag gilt für `solid-check`. Für `architecture-check` gibt es keine Ausnahme: Eine
 Konfiguration, die eine einzelne Datei, ein einzelnes Symbol oder eine einzelne Kante aus einer Regel nimmt, ist eine
-Änderung der Regel. Trägt die Konfiguration von a-check einen der Schlüssel, die etwas aus der Prüfung nehmen, endet
-`architecture-check` vor dem Prüfen mit Exit `2` (SPEC-121 Nr. 4): `allow` auf oberster Ebene, `markers.ignore_symbols`,
-`ignore_configurations` oder `acknowledge`, die beiden letzten an jeder Stelle.
+Änderung der Regel. Trägt die Konfiguration von a-check einen der Schlüssel, die etwas aus der Prüfung oder einen
+Befund aus dem Exit nehmen, endet `architecture-check` vor dem Prüfen mit Exit `2` (SPEC-121 Nr. 4): `allow` auf
+oberster Ebene, `markers.ignore_symbols`, `ignore_configurations`, `acknowledge` oder `exceptions`, die drei letzten an
+jeder Stelle. Auf oberster Ebene führt die Konfiguration allein `version`, `languages`, `exclude`, `composition_root`,
+`coverage`, `layers`, `edges`, `forbidden_constructs`, `qualified_names`, `allowed_imports`, `tech`, `constructs`,
+`shapes` und `resolution` (geschlossene Menge, SPEC-121 Nr. 1); jeder andere Schlüssel dort endet ebenso mit Exit `2`,
+auch wenn a-check ihn kennt. Der Aufruf übergibt a-check keinen Schalter, der einen Befund aus der Ausgabe oder dem Exit
+nimmt oder den Stichtag einer Ausnahme setzt. Das Review hält, was darüber hinaus etwas aus der Prüfung nimmt: die Werte
+der zugelassenen Schlüssel, etwa ein enger Glob unter `exclude`, `composition_root` oder `languages`, und einen anderen
+Schlüssel unterhalb der obersten Ebene.
 
 **Auflösender Slice:** Eine Ausnahme gilt nur vorübergehend. `reviewIssue` nennt mit seiner Kennung den einen Slice,
 der sie auflöst. Offen ist er, wenn sein Plan unmittelbar in `open/`, `next/` oder `in-progress/` unter
@@ -14719,8 +14757,10 @@ Die Beispiele von `architecture-check` laufen in einem Lauf von a-check über ei
 sie gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
 `pfad:zeile: regel`. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und überzählige Befunde lassen den Lauf
 fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum und darf keinen Befund erzeugen.
-Im selben Lauf endet `architecture-check` für jeden der vier Schlüssel nach SPEC-080 bei einer Konfiguration, die ihn
-in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`. `ARCH-NEG-06` belegt den
+Im selben Lauf endet `architecture-check` bei einer Konfiguration, die einen der fünf in SPEC-080 abgewiesenen Schlüssel
+in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`, ebenso bei einem Schlüssel oberster Ebene,
+den a-check annimmt und die Liste nach SPEC-080 nicht führt, auch in einer eingerückten Konfiguration und in einem
+Flow-Mapping. Der Lauf verlangt je Form die Meldung der Prüfung, die sie belegt. `ARCH-NEG-06` belegt den
 Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel `SOLID-ZEIT-01`. Die Prüfung von `ARCH-NEG-41` und
 `ARCH-NEG-42` in `make test` vergleicht die vollständige
 neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach derselben Zeilenform. Der reale
@@ -37841,3 +37881,5 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-31 | Die Slice-Closure kann den vollständigen Vorabtest von `make e2e-embedded` bei unverändertem Prüfungseingang einmal als ersten Lauf desselben Slice anrechnen (SPEC-513 Anm. 6 Nr. 1 und 7, SPEC-542 Anm. 10 Nr. 6 b)). |
 | 2026-12-31 | Klargestellt, `SEC-29`: Ohne Festlegung heißt, dass das Modell das Attribut nicht in `protectedAttributes` führt und allein ein Verbot es sperrt; in (b) ist `object.update` erlaubt; Orakel (a) und (g) nach dem Leserecht des Principals (SPEC-057, SPEC-385 Nr. 7 b)) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)). |
 | 2026-12-31 | `make a-check-verify` verlangt ohne Netz das Image von a-check unter dem gepinnten Digest und die gepinnte Version in der Ausgabe von `--version`; Exit 1 bei fehlendem Image und abweichender Version, Exit 2 bei fehlerhaftem Pin und nicht erreichbarem Docker; vor jedem inhaltlichen Gate eines Aufrufs mit Architekturprüfung (SPEC-487 Anm. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)). |
+| 2026-12-31 | `make e2e-embedded`: Die Freigabe für zwei Gruppen hängt an Rechner, Grenzen, Startskripten, Diensten und den Dateien des Quellsatzes, die Dienste starten oder die Gruppe einrichten, nicht an den Tests; sie erlischt bei einem Verstoß gegen die Isolation und bei einem Fehler, der nur im Parallelbetrieb auftritt. Reserviert sind mit zwei Gruppen höchstens 8 GiB. Der Runner nennt beim Warten den Grund (SPEC-542 Anm. 10 Nr. 1) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)). |
+| 2026-12-31 | `architecture-check` endet auch bei dem Schlüssel `exceptions` in der Konfiguration von a-check vor dem Prüfen mit Exit 2, ebenso bei jedem Schlüssel oberster Ebene außerhalb einer geschlossenen Liste; der Aufruf übergibt keinen Schalter, der einen Befund herausnimmt oder den Stichtag setzt (SPEC-080, SPEC-082) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)). |

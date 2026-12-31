@@ -26,12 +26,18 @@ verify_cleanup() {
 		if grep -Eq "$remaining" <<<"$names"; then return 2; fi
 	done
 }
-# Beim Abbruch können eigenständige Archivdienste der Fixtures noch vorhanden sein.
+# Compose-Projekte aller Container, Netze und Volumes, je Fund eine Zeile.
+compose_projects() {
+	local format='{{.Label "com.docker.compose.project"}}'
+	docker ps -a --filter label=com.docker.compose.project --format "$format" &&
+		docker network ls --filter label=com.docker.compose.project --format "$format" &&
+		docker volume ls --filter label=com.docker.compose.project --format "$format"
+}
+# Beim Abbruch können eigenständige Archivdienste der Fixtures noch vorhanden sein, auch nur mit Netz oder Volume.
 cleanup_group() {
 	local group="$1" name resources child result=0
 	name="$(<"$work/$group/project")"
-	resources="$(docker ps -a --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}')" ||
-		result=2
+	resources="$(compose_projects | sort -u)" || result=2
 	while IFS= read -r child; do
 		[[ "$child" =~ ^$name-iam-[0-9a-f]{8}$ ]] || continue
 		OPENIAM_ARCHIVE_DIR="$work/$group/archive" docker compose -p "$child" -f "$base" -f "$archive" \

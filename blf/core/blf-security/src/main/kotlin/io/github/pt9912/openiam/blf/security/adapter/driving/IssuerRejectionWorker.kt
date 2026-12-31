@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.security.adapter.driving
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.WorkerLoop
 import java.time.Duration
 
 /** Prüft nach dem Start und alle 60 Sekunden (SPEC-536). Einen Rest bearbeitet der Faden sofort weiter. */
@@ -12,49 +13,33 @@ class IssuerRejectionWorker internal constructor(
 ) : AutoCloseable {
     constructor(port: BackgroundWorkPort) : this(port, Thread::sleep)
 
-    private var thread: Thread? = null
-
-    @Volatile
-    private var stopped = false
+    private val running = WorkerLoop()
+    val errors get() = running.errors
 
     @Volatile
     var lastFailure: RuntimeException? = null
         private set
 
-    @Synchronized
-    fun start(): IssuerRejectionWorker {
-        check(thread == null)
-        stopped = false
-        thread = Thread(::loop, "issuer-rejection-summary").apply {
-            isDaemon = true
-            start()
-        }
-        return this
+    fun start(): IssuerRejectionWorker = synchronized(running) {
+        running.open()
+        val next = Thread(::loop, "issuer-rejection-summary").apply { isDaemon = true }
+        running.register(next)
+        next.start()
+        this
     }
 
     private fun loop() {
-        while (!stopped) {
+        val work = BackgroundWork.ISSUER_REJECTION_SUMMARY
+        while (running.active() && errors.allowed(work.name)) {
             val more = try {
-                port.runDue(BackgroundWork.ISSUER_REJECTION_SUMMARY, WorkScope.Installation).more
+                errors.run(work.name, running::halt) { port.runDue(work, WorkScope.Installation) }?.more ?: return
             } catch (failure: RuntimeException) {
                 lastFailure = failure
                 false
             }
-            if (!more && !stopped) {
-                try {
-                    pause(Duration.ofSeconds(60))
-                } catch (_: InterruptedException) {
-                    return
-                }
-            }
+            if (!more && !running.pause(Duration.ofSeconds(60), pause)) return
         }
     }
 
-    @Synchronized
-    override fun close() {
-        stopped = true
-        thread?.interrupt()
-        thread?.join()
-        thread = null
-    }
+    override fun close() = running.close()
 }

@@ -41,10 +41,13 @@ internal class ProcessClaimPlanner(
         val waiting = step is Step.WaitForEvent || step is Step.WaitForTimer
         val changes = if (waiting) ProcessWaitingSteps.advance(current, bound.definition, step, now) else null
         val exhausted = !waiting && attempts >= (bound.definition.maxAttempts ?: ProcessKernel.MAX_ATTEMPTS)
-        if (exhausted && step !is Step.EmitEvent && current.leaseUntil?.let { now >= it } == true) {
-            verifyExpiredLease(tx, current, step)
-        }
         ProcessClaimPlan(current, bound, changes, exhausted, attempts)
+    }
+
+    /** Die Prüfung beginnt erst innerhalb der gewählten Gruppe mit reserviertem Platz. */
+    fun verify(tx: Transaction, candidate: ProcessClaimPlan) = LoadRejections.within {
+        val step = candidate.definition.step(candidate.current.currentStep)
+        if (step !is Step.EmitEvent) verifyExpiredLease(tx, candidate.current, step)
     }
 
     /**
@@ -116,6 +119,9 @@ internal data class ProcessClaimPlan(
     val attemptsBefore: Long,
     val invalidCauses: Boolean = false,
 ) : ProcessClaim {
+    fun needsVerification(now: Instant) = exhausted && current.leaseUntil?.let { it <= now } == true
+    val counted get() = waitChanges == null && !invalidCauses
+    val lastAttempt get() = attemptsBefore + 1 >= (definition.maxAttempts ?: ProcessKernel.MAX_ATTEMPTS)
     val definition get() = loaded.definition
     override val terminal: Boolean get() = exhausted || invalidCauses || waitChanges?.terminal == true
 }

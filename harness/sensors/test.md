@@ -787,6 +787,51 @@ Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur
 scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process` hält den Takt des Workers mit gestellter Zeit,
 `ProcessWorkerTest` seine Bindung daran. · seit slice-775
 
+Bei `TenantRunTest` laufen nach einem `LinkageError` die übrigen Mandanten. Am Ende hat der erste `Error`
+Vorrang vor einer früheren oder späteren Ausnahme. Nur die Ausnahme zählt und erzeugt eine Warnung.
+Ein VM-Fehler, fehlende Bereitschaft, Fadenabbruch oder ein `Error` beim Zählen beendet den Lauf sofort.
+Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelastet. · seit slice-567
+
+`WorkerErrorTest` prüft den Rückruf bei VM-Fehler, den Stopp einer Arbeit, den Wechsel des Fadens,
+die Logfelder und die Momentwerte. `ProcessWorkerThreadsTest` prüft mit gestellter Uhr auch den Abstand
+bis zum Wechsel des Fadens. `RecalculationWorkerTest` und `WorkRoundsTest` stellen die Uhr bis
+zur Freigabe nach einem gezählten Fehler und einer späteren Ausnahme eines früheren Aufrufs.
+`WorkerErrorTest` unterbricht oder schließt in der Wartezeit. Er prüft auch, dass der Momentwert über Schließen und
+Neustart des Workers und bei zwei Workern eines Replikats einmal bis zu dessen Ende steht, und dass Zeile und Rückruf
+einem gescheiterten Anhalten der Fäden folgen. Wo zwei Fäden denselben Schritt aufrufen könnten, hält die Probe den
+zweiten bis zur Meldung des Fehlers fest.
+`IamBackgroundWorkPortTest` prüft den Aufrufer ohne Faden mit Fehler
+vor der Übernahme, beim Lesen und nach dem Schreiben. Die Fälle an den Läufern prüfen die Wirkung
+des Aufschubs und die Höchstzahl nach Ablauf der Lease auch am Worker. · seit slice-567
+
+`WorkerErrorCompositionTest` in der Referenzanwendung prüft jede Worker-Fabrik beider Kompositionen: den Rückruf mit
+Status 1 samt Logzeile und die Sperre einer angehaltenen Arbeit samt Momentwert über alle Worker des Replikats bis zu
+dessen Ende, auch für die Provisionierung. Ein weiteres Replikat und ein Neustart nehmen die Arbeit an. Die
+Voreinstellung `Runtime.halt` läuft je Komposition in einer eigenen JVM, deren Shutdown-Hook ausbleibt.
+· seit slice-567
+
+`ProcessWorkerThreadsTest` prüft die ungezählte Verzweigung im Übergang eines Schritts mit Lease.
+Die Zählung pro Aufruf und Mandant hält `WorkFailureTest` auch bei wiederverwendeten Fehlerobjekten fest.
+`TenantFailureChecks`, `ProcessUnavailableStandTest` und `IamBackgroundWorkPortTest` prüfen den ersten Fehler,
+den sofortigen Abbruch bei einem VM-Fehler und die Zähler der Mandantenausfälle an den Arbeitseingängen.
+`PurgeGroupsTest` prüft das Unterbrechungszeichen beim Abgleich und in der Gruppe.
+`ProcessUnavailableStandTest` und `ProcessStepDeferralErrorTest` prüfen beide Aufschubwege vor und nach
+der Übernahme bei Fehlern der Meldung nach dem Commit. · seit slice-567
+
+`RecalculationLeaseTest` und `ProcessLeaseTest` prüfen die Gruppengrenze vor dem letzten Versuch,
+die Einzelübernahme nach Ablauf der Lease, die Wirkung eines Fehlers in der abschließenden Prüfung
+und das Verhalten der übrigen fälligen Einheiten. Nach langsamer Vorbereitung läuft die volle
+Frist ab Prüfungsbeginn. Die weitere Transaktion lässt den Stand bei gesperrtem Mandanten
+unverändert, ebenso nach Zurückstellung und bei geänderter Frist derselben Version.
+Die Folge der Fälligkeit gilt auch gegen die Folge der Kennung. Bei belegtem Platz zählt eine abgelaufene Lease
+weder zur Gruppe noch zum Rest noch als vorausgehende Einheit. Kehrt ein Lauf nicht zurück, beginnt die nächste
+nach seiner Frist. Der Prozessfall umfasst auch das Abschalten, den fälligen Entzug und die Prüfung in `advance`.
+Ohne Übernahme beendete Einheiten bilden keine
+eigene Gruppe und halten keine Einzelübernahme auf. Nach einem VM-Fehler sperrt allein `runDue` den Platz auf Dauer;
+`advance` und `claim` lassen ihn frei. `ProcessLifecycleTest` prüft die nächste Instanz im Folgeaufruf.
+`ExpiredLeaseSlotTest` prüft die Belegung bis zur Frist, die weitere Transaktion und die Sperre nach einem VM-Fehler.
+· seit slice-567
+
 `TenantFailureChecks` in `blf-testing` prüft Mandantenausfälle bei Neuberechnung, Nachholen, Regelaktivierung,
 Ereignisverarbeitung und Pseudonymisierung. `IamBackgroundWorkPortTest` prüft sie für die Provisionierung.
 Die Fälle prüfen den Weiterlauf für andere Mandanten, Zähler und Logfelder mit und ohne Fehlercode sowie

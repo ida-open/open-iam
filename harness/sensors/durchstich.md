@@ -70,7 +70,17 @@ Ohne Nachweis seriell ausführen.
 
 Der [Budget-Runner](../../docs/plan/adr/belege/0241/embedded.py) startet dasselbe Target bei freigegebenem
 Profil und gemeinsam reserviertem RAM mit zwei Testprozessen. Der direkte Aufruf ohne Gruppenfreigabe und
-die Abdeckungsmessung verwenden einen Prozess. Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+die Abdeckungsmessung verwenden einen Prozess. Der Lauf vor dem Review und die Abschlussläufe von Slice und Welle
+starten über den Runner ([Aufruf](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)).
+Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+Die Freigabe bindet Rechner, Systemstart, Grenzen, Befehl des Targets, Startskripte, Compose-Dateien, Abgleich der
+Fälle und die Dateien des Quellsatzes `durchstich`, die einen Dienst starten oder die Gruppe einrichten. Die übrigen
+Tests gehören nicht dazu. Sie erlischt bei einem Verstoß gegen Trennung, Grenzen, Speicher oder Abbau. Nach einem
+anderen Fehler mit zwei Gruppen ist der nächste Aufruf am selben Stand eine serielle Kontrolle, und nur ihr Bestehen
+löscht die Freigabe ([Weg](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)). Einen Container,
+der weder den Projektnamen noch die Kennzeichnung des Laufs trägt, sieht der Runner nicht.
+Der Gradle-Aufruf für das Schema übersetzt auch alle Klassen des Testaufrufs und endet vor dem Start der
+Testprozesse. Beide Aufrufe laufen unter der Speichergrenze des Gradle-Scopes.
 Vor dem Gruppenstart vergleicht das Skript die Buchung mit Prozesskennung, Prozessstart, Systemstart
 und den vom Runner übergebenen Gesamtlimits. Der Freigabepfad gehört zum Arbeitsbaum und ist einmal einlösbar.
 Die Testplattform bestimmt vor der Aufteilung Klassen und Methoden des gesamten Quellsatzes mit denselben
