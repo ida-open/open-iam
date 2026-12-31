@@ -271,6 +271,16 @@ die Abhängigkeiten der aktiven Regelstände in der Engine. Die Abgrenzung zu 79
 seines Plans auf `main`. Die gemeinsame Arbeit an den Sensoren beschränkt sich für 798 A
 auf die Angaben zu S7 im Fall-Commit.
 
+**Abgleich des Implementers vor A am 2026-12-31 um 01:31 Uhr MEZ.** Auf `main`
+`761c0847009fa563973e95142b76dd579991a9b8` und in den Zweigen und Arbeitsbäumen von
+567, 568, 572, 642, 776, 791, 798, 799 und 816 einschließlich der Prüfbäume stimmen
+§§3 und 4 der laufenden Pläne, Zweigdiffs und Arbeitsstände einschließlich neuer Dateien
+mit der Abgrenzung für A überein. Alle vier Kotlin-Pfade sind frei. 799 ergänzt in
+`ObjectTransactions.kt` die Mandantenprüfung vor der Vorbereitung. Die Verträge der Löschung,
+Fehlerantwort und Leserechte sowie der Aufbau von `OCP-SC-07` sind unverändert. Die Suche
+aus §3 A ergibt die vier Dateien, eine Registrierung und die Verletzung mit beiden Kennungen.
+Die Sensorangaben zu S7 bleiben auf den Fall-Commit beschränkt.
+
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die vier Kotlin-Dateien und im Fall-Commit
 die eigenen Angaben in den drei Sensor-Dateien aus §3 A ändern. Der Aufbau am Kern über
 `ObjectPortKernelFixture.kt` bleibt bei 799. 568 A prüft den Auftrag der Neuberechnung in einer
