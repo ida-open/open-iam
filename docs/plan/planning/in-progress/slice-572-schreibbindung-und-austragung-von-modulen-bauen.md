@@ -328,6 +328,14 @@ Je ein Fall verwendet einen frischen Adapter ohne bereits gelesene Schlüsselspa
 verlangt `ManifestUnreadable`. Der Werkzeuglauf behandelt diesen Ausgang als `IN_USE`.
 Gegenprobe ist die Schlüsselermittlung außerhalb der Fehlerbehandlung.
 
+**K3 beim Registrieren ohne Pflichtquelle.** Die Übergabe für den Verzeichniszugang
+gilt nach Abgleich am 2026-12-31 auch für den Start. Fehlende Schlüsselmetadaten
+der Verzeichnis- oder Sperrtabelle führen beim frischen Lesen und Registrieren zum
+selben Lesefehler. Der Start meldet dafür `PERSISTENCE_UNAVAILABLE`. Der echte
+Adapterfall prüft beide Quellen. Der Startfall prüft die Fehlerform am Empfänger.
+Die Gegenprobe lässt die erste Einfügung außerhalb der Fehlerbehandlung.
+Auf dem Erfolgspfad bleiben Zahl und Reihenfolge der Datenbankzugriffe gleich.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
