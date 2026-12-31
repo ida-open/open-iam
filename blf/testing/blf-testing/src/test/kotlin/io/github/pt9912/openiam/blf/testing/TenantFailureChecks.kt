@@ -85,7 +85,7 @@ internal class TenantFailureChecks(
         checkCase(work, create(), WorkScope.Tenant(first), ErrorCode.SCHEMA_VALIDATION_FAILED, first, setOf(first))
     }
 
-    /** @spec SPEC-486 Nr. 1 b) und c) Der VM-Fehler endet sofort. Allein die Ausnahme löst das Signal aus. */
+    /** Der VM-Fehler beendet den Aufruf sofort. Allein die Ausnahme löst das Signal aus (SPEC-486 Nr. 1 b) und c)). */
     private fun errors(work: BackgroundWork, port: BackgroundWorkPort, problem: Error) {
         counted.clear()
         reported.clear()

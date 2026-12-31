@@ -20,9 +20,12 @@ class IssuerRejectionWorker internal constructor(
     var lastFailure: RuntimeException? = null
         private set
 
-    fun start(): IssuerRejectionWorker {
-        running.start(1, { "issuer-rejection-summary" }, ::loop)
-        return this
+    fun start(): IssuerRejectionWorker = synchronized(running) {
+        running.open()
+        val next = Thread(::loop, "issuer-rejection-summary").apply { isDaemon = true }
+        running.register(next)
+        next.start()
+        this
     }
 
     private fun loop() {

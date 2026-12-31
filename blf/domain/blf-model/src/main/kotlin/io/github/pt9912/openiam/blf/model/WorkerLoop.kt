@@ -3,8 +3,9 @@ package io.github.pt9912.openiam.blf.model
 import java.time.Duration
 
 /**
- * Daemon-Fäden eines Workers mit unterbrechbarer Pause. Im Fehlerfall beendet [halt] die Pausen sofort,
+ * Zustand eines Workers mit unterbrechbarer Pause. Im Fehlerfall beendet [halt] die Pausen sofort,
  * ohne auf laufende Aufrufe zu warten. Nur [close] von außen wartet auf das Ende der Fäden.
+ * Der Driving Adapter hält beim Eintragen und Starten der Fäden die Sperre dieses Objekts.
  */
 class WorkerLoop {
     val errors = WorkerErrors()
@@ -15,16 +16,26 @@ class WorkerLoop {
     private var stopped = false
 
     @Synchronized
-    fun start(count: Int, name: (Int) -> String, loop: () -> Unit, prepare: () -> Unit = {}) {
+    fun open() {
         check(threads.isEmpty()) { "der Worker läuft schon" }
         errors.open()
-        prepare()
         stopped = false
-        repeat(count) { index ->
-            val thread = Thread(loop, name(index)).apply { isDaemon = true }
-            threads += thread
-            thread.start()
-        }
+    }
+
+    /** Der Adapter startet [next] noch unter derselben Sperre, bevor ein Schließen ihn erreichen kann. */
+    @Synchronized
+    fun register(next: Thread, before: Thread? = null) {
+        if (before == null) threads += next
+        else threads[threads.indexOf(before)] = next
+    }
+
+    /** Der neue Faden wartet auf das Ende seines Vorgängers, bevor er den Port aufrufen darf. */
+    fun ready(before: Thread?): Boolean = try {
+        before?.join()
+        active()
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        false
     }
 
     fun active(): Boolean = !stopped && !Thread.currentThread().isInterrupted
@@ -49,27 +60,6 @@ class WorkerLoop {
             return false
         } finally {
             synchronized(this) { waiting -= thread }
-        }
-    }
-
-    /** Der Nachfolger wird nach der Pause eingetragen und beginnt erst nach Ende des Vorgängers. */
-    fun replaceAfter(delay: Duration, loop: () -> Unit) {
-        if (!pause(delay)) return
-        val before = Thread.currentThread()
-        synchronized(this) {
-            if (!active()) return
-            val index = threads.indexOf(before)
-            if (index < 0) return
-            val next = Thread({
-                try {
-                    before.join()
-                    if (active()) loop()
-                } catch (_: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                }
-            }, before.name).apply { isDaemon = true }
-            threads[index] = next
-            next.start()
         }
     }
 

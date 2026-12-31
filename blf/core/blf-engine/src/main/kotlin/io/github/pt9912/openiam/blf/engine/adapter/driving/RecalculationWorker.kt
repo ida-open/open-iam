@@ -38,9 +38,21 @@ class RecalculationWorker(
         require(catchupInterval >= Duration.ofSeconds(1)) { "catchupInterval ist mindestens 1 s (SPEC-419)" }
     }
 
-    fun start(): RecalculationWorker {
-        running.start(threads, { "recalculation-$it" }, ::loop) { pace.values.forEach { it.reset() } }
-        return this
+    fun start(): RecalculationWorker = synchronized(running) {
+        running.open()
+        pace.values.forEach { it.reset() }
+        repeat(threads) { launch("recalculation-$it") }
+        this
+    }
+
+    private fun launch(name: String, before: Thread? = null) {
+        if (before != null && !running.pause(idleWait)) return
+        synchronized(running) {
+            if (before != null && !running.active()) return
+            val next = Thread({ if (running.ready(before)) loop() }, name).apply { isDaemon = true }
+            running.register(next, before)
+            next.start()
+        }
     }
 
     private fun loop() {
@@ -49,7 +61,7 @@ class RecalculationWorker(
             val moreCatchup = catchup?.let { run(it, BackgroundWork.RECALCULATION_CATCHUP) } ?: false
             val moreEvents = events?.let { run(it, BackgroundWork.EVENT_PROCESSING) } ?: false
             val moreRecalculations = run(port, BackgroundWork.RECALCULATION)
-                ?: return running.replaceAfter(idleWait, ::loop)
+                ?: return launch(Thread.currentThread().name, Thread.currentThread())
             if (!moreActivations && !moreCatchup && !moreEvents && !moreRecalculations) {
                 val delay = pace.filterKeys { errors.allowed(it.name) }.values
                     .fold(idleWait) { wait, work -> work.shorten(wait) }

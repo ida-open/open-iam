@@ -28,9 +28,20 @@ class PseudonymizationRunWorker(
         require(!idleWait.isNegative && !idleWait.isZero) { "idleWait ist mehr als 0" }
     }
 
-    fun start(): PseudonymizationRunWorker {
-        running.start(1, { "pseudonymization-run" }, ::loop)
-        return this
+    fun start(): PseudonymizationRunWorker = synchronized(running) {
+        running.open()
+        launch()
+        this
+    }
+
+    private fun launch(before: Thread? = null) {
+        if (before != null && !running.pause(idleWait)) return
+        synchronized(running) {
+            if (before != null && !running.active()) return
+            val next = Thread({ if (running.ready(before)) loop() }, "pseudonymization-run").apply { isDaemon = true }
+            running.register(next, before)
+            next.start()
+        }
     }
 
     private fun loop() {
@@ -40,7 +51,7 @@ class PseudonymizationRunWorker(
             val more = try {
                 val result = errors.run(work.name, running::halt) { port.runDue(work, WorkScope.AllTenants) }
                 if (result == null) {
-                    if (errors.allowed(work.name)) running.replaceAfter(idleWait, ::loop)
+                    if (errors.allowed(work.name)) launch(Thread.currentThread())
                     return
                 }
                 result.more
