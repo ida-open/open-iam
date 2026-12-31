@@ -216,6 +216,54 @@ class ModuleWriteIntegrationTest {
         store(url).bind(setOf("blf-catalog")).use { upgrade() }
     }
 
+    /** @spec SPEC-446 Nr. 5 · K4 und H13 Die Übernahme liest das bestehende Verzeichnis unter gemeinsamem Schlüssel. */
+    @Test
+    fun `vor Veröffentlichung gilt der gemeinsame Verzeichnisschlüssel des Adapters`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val layouts = Modulnachweis.ressourcen() + Modulnachweis.typen()
+        Modulnachweis.einrichten(url, layouts)
+        val previous = manifest(url)
+        val target = Modulnachweis.zuordnung(layouts + Modulnachweis.typen("neue-typen")).manifest
+        val store = PostgresInstallationManifestStore(Modulnachweis.quellen, layouts)
+        val original = DriverManager.getConnection(url)
+        val key = PostgresUnitOfWork { original }.execute(TransactionScope.Installation) { tx ->
+            store.write(tx)
+            original.createStatement().use { statement ->
+                statement.executeQuery(
+                    "SELECT (classid::bigint << 32) | objid::bigint FROM pg_locks WHERE pid = pg_backend_pid() " +
+                        "AND locktype = 'advisory' AND mode = 'ExclusiveLock' AND granted AND objsubid = 1",
+                ).use { rows ->
+                    assertTrue(rows.next())
+                    rows.getLong(1).also { assertFalse(rows.next()) }
+                }
+            }
+        }
+        fun adopt() = connect(url) { PostgresReplayCatalogSetup.adoptModules(it, target, target, "") }
+        connect(url) { owner ->
+            owner.autoCommit = false
+            owner.createStatement().use { it.execute("SELECT pg_advisory_xact_lock($key)") }
+            assertEquals("55P03", assertThrows<SQLException> { adopt() }.sqlState)
+            owner.rollback()
+        }
+        assertEquals(previous, manifest(url))
+        adopt()
+        assertEquals(target, manifest(url))
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 Das übergebene Form-DDL darf die folgende Nachweislesung nicht umlenken. */
+    @Test
+    fun `die Formübernahme prüft die Tabellen auch nach dem DDL`(db: PersistenzTestumgebung) {
+        val url = Formtabellennachweis.vorher(db)
+        val previous = manifest(url)
+        val name = "blf_installation_module_origin"
+        val failure = assertThrows<IllegalStateException> {
+            Formtabellennachweis.uebernehmen(url, "; CREATE TEMP TABLE IF NOT EXISTS $name (LIKE public.$name)")
+        }
+        assertEquals(SHADOWED, failure.message)
+        assertEquals(previous, manifest(url))
+        assertTrue(Formtabellennachweis.uebernehmen(url).installed.isNotEmpty())
+    }
+
     /** @spec SPEC-256 Nr. 1 · K4 TEMP verdeckt den vorhandenen Modulnachweis vor der Prozessaktivierung. */
     @Test
     fun `die Prozessaktivierung weist den verdeckten Modulnachweis vor der Einrichtung ab`(db: PersistenzTestumgebung) {

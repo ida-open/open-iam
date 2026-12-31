@@ -77,7 +77,7 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
         val (ready, deferred) = missing.partition { it.objects in stock && it.forms in stock }
         deferred.filter { "${it.objects}_history" in stock }.forEach(::requireNoForms)
         val attributes = ready.associateWith(::attributeId)
-        ready.forEach { install(it, attributes[it]) }
+        ready.forEach { install(it, attributes[it], sources) }
         if (ready.isNotEmpty()) {
             ModuleOriginProof.extend(connection) { ready.fold(it) { known, table -> known.withForms(table.objects, table.name) } }
         }
@@ -128,8 +128,9 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
     }
 
     /** Ohne [attributeId] führt der Bestand keinen Wert des Attributs; die Tabelle bleibt leer. */
-    private fun install(table: ValueFormTable, attributeId: String?) {
+    private fun install(table: ValueFormTable, attributeId: String?, sources: List<String>) {
         ProvisioningScript.execute(connection, table.generatedDdl)
+        PublicModuleTables.requireSame(connection, PublicModuleTables.proof + sources)
         check(table.name in PostgresCatalogDigest.tables(connection)) { "Das DDL legte ${table.name} nicht an." }
         if (attributeId == null) return
         val into = "INSERT INTO ${table.name} (tenant_id, id, value_form, key_id, form)"

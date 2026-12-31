@@ -13,10 +13,10 @@ object ModuleSchemaExclusion {
 
     /** Schützt eine Änderung an bestehenden Tabellen in der offenen Upgrade-Transaktion. */
     fun forTables(connection: Connection, tables: Collection<String>) {
-        PublicModuleTables.requireSame(connection, tables)
         val affected = tables.toSet() - PostgresSchema.baseTableNames()
+        if (affected.isNotEmpty()) publication(connection)
+        PublicModuleTables.requireSame(connection, tables)
         if (affected.isEmpty()) return
-        publication(connection)
         val database = JdbcRecordSql(connection)
         val inventory = if (ModuleOriginProof.exists(database)) {
             database.execute("LOCK TABLE ${ModuleOriginProof.TABLE} IN ACCESS SHARE MODE NOWAIT", emptyList())

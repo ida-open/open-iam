@@ -17,6 +17,9 @@ verhindert beide Nachweise und die Entfernung. Eine leere Historie im vorangeste
 Schema verdeckt keine Daten und ersetzt keine fehlende Tabelle. Temporäre Kopien der
 Verzeichnis- und Nachweistabellen ergeben keine Freigabe. Der Lauf prüft die Auflösung auch
 bei der Prozessaktivierung, im Vorskript und vor und nach dem DDL der Modulmigration.
+Die Übernahme einer neuen Zuordnung scheitert unter der isolierten Sperre des tatsächlichen
+Verzeichnisschlüssels eines Schreibzugangs. Die Formübernahme weist eine im DDL erzeugte
+temporäre Kopie des Nachweises ab und gelingt anschließend auf derselben Datenbank.
 Auch bei leeren Tabellen fehlt
 ohne Herkunftseintrag die Bestätigung der installierten Zuordnung.
 
