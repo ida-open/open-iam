@@ -13196,10 +13196,10 @@ Anm. 10: Teststufen.
      irgendeiner Phase einen Speicherabbruch fest, erlischt die Freigabe.
    - c) **Anderer Fehler:** Endet der Lauf nach Beginn der Gruppen ohne einen Verstoß nach b) mit Fehler, etwa durch
      einen nicht bestandenen Fall oder die Zeitgrenze des Laufs, bleibt die Freigabe. Die Gruppen beginnen, sobald
-     die Einrichtung der zweiten Umgebung beginnt. Der nächste Aufruf im selben Arbeitsbaum am unveränderten Stand ist
-     die Kontrolle und läuft seriell. Besteht sie, trat der Fehler nur im Parallelbetrieb auf, und die Freigabe
-     erlischt. Die Kontrolle ordnet den Fehler ein; der rote Lauf bleibt rot, und sie ersetzt ihn nicht als
-     Abschlusslauf.
+     die Einrichtung der zweiten Umgebung beginnt. Der nächste Aufruf des Runners im selben Arbeitsbaum am
+     unveränderten Stand ist die Kontrolle und läuft seriell. Besteht sie, trat der Fehler nur im
+     Parallelbetrieb auf, und die Freigabe erlischt. Die Kontrolle ordnet den Fehler ein; der rote Lauf bleibt rot,
+     und sie ersetzt ihn nicht als Abschlusslauf.
    - d) **Ohne Wirkung:** Greift b) nicht, lassen ein Ende vor Beginn der Gruppen, auch beim Warten auf Speicher oder
      einen Platz, ein Abbruch durch den Aufrufer und ein serieller Lauf, der keine Kontrolle nach c) ist, die Freigabe
      bestehen.
