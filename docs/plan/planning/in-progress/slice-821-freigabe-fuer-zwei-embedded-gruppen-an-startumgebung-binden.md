@@ -57,7 +57,8 @@ Bindung an Tests. Sie legen keine Speichergrenze der Gruppen fest.
 ## 2. Definition of Done
 
 - [ ] **A. Geltung.** Die Freigabe folgt `SPEC-542` a). Eine Abweichung nennt der Runner in der Zeile `Profil`.
-- [ ] **B. Erlöschen.** Sie erlischt allein nach `SPEC-542` b) und c). Beim Warten nennt der Runner den Grund (e)).
+- [ ] **B. Erlöschen.** Sie erlischt allein nach `SPEC-542` b) und c) und durch einen neuen Freigabelauf, sobald
+      er seinen Platz gebucht hat (d)). Beim Warten nennt der Runner den Grund (e)).
       Nach einem roten Lauf mit zwei Gruppen ist der nächste am selben Stand die Kontrolle.
 - [ ] **C. Speicher.** Die Grenzen aus §3 wirken und stehen gleich in Diensten, Generatorstart und Runner. Ein
       Freigabelauf ohne Vorstand unter `build/` belegt sie auf dem Rechner ohne Speicherabbruch und legt die Freigabe
@@ -135,6 +136,8 @@ die Kontrolle besteht. Ihr Exit 0 ist kein Abschlussbeleg.
 - **PostgreSQL:** Ein laufender Dienst mit Spitze 1.024 MiB hielt bei der Ablesung 28 MiB anonymen und 156 MiB
   geteilten Speicher. Die Grenze griff 1.511-mal durch Rückgewinnung, ohne Speicherabbruch.
 - **Archiv:** PostgreSQL ohne JVM, 6 MiB anonym und 24 MiB geteilt. Der geteilte Puffer kann auf 128 MiB wachsen.
+  Die 256 MiB gelten auch für das Archiv in `tools/repo/auftragsmessung.sh`. Durchsatzwerte von vorher entstanden mit
+  512 MiB und sind damit nur eingeschränkt vergleichbar.
 - **Generator:** Die JVM leitet ihren Heap aus der Grenze ab: 256 MiB bei 1 GiB, 126 MiB bei 384 MiB. Das
   Referenzschema und seine Migration ergaben bei 384 MiB und 1 GiB bytegleiches DDL, Spitze 163 MiB.
 - **Gradle, Testaufruf:** Drei vollständige Läufe mit zwei Testprozessen blieben bei erlaubten 8 GiB und `-Xmx2g` unter
