@@ -57,6 +57,7 @@ class ObjectReadRightsPostgresTest {
 
     /**
      * @spec SEC-29 (a) HIDE und DENY für das geschützte Attribut
+     * @spec SEC-29 (g) Canary allein als erlaubter Wert einer Leseantwort
      * @spec SPEC-126 HIDE und DENY beim Lesen
      * @spec SPEC-385 Nr. 7 a) onDenied beim Lesen
      */
@@ -99,6 +100,7 @@ class ObjectReadRightsPostgresTest {
     /**
      * Das zweite Modell unterscheidet sich allein durch das fehlende Verbot: Jeder schreibt dann A.
      * @spec SEC-29 (b) Attribut ohne Festlegung allein, zusammen mit einem erlaubten und erlaubtes Attribut allein
+     * @spec SEC-29 (g) Ereignisse und Fehlermeldungen beim Schreiben ohne Canary, Abweisung ohne Wirkung
      * @spec SPEC-385 Nr. 7 b) Verbot für ein nicht geschütztes Attribut beim Schreiben
      */
     @Test
@@ -135,6 +137,7 @@ class ObjectReadRightsPostgresTest {
 
     /**
      * @spec SEC-29 (d) nicht vorhandene Kennung und nicht lesbares Objekt
+     * @spec SEC-29 (g) Fehlermeldung zu einem nicht lesbaren Objekt ohne Canary
      * @spec SPEC-126 OBJECT_NOT_FOUND allein bei Leserecht für den Typ
      */
     @Test
@@ -243,7 +246,6 @@ class ObjectReadRightsPostgresTest {
 
     /**
      * Antworten, Ereignisse, Audit und Ausgaben von [work] nennen den Canary nicht. Abweisungen prüft [rejected].
-     * @spec SEC-29 (g) Canary allein als erlaubter Wert einer Leseantwort, keine Wirkung einer Abweisung
      */
     private fun withoutCanary(work: () -> Unit) {
         answers.clear()
