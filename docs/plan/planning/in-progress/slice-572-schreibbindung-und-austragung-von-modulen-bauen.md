@@ -343,6 +343,11 @@ mit Präfix des Frameworks. Ein echter Fall verdeckt eine nicht zugeordnete Tabe
 mit einer temporären Sicht. Der zweite hält die Abweisung einer sichtbaren fremden
 Tabelle fest. Die Gegenprobe beschränkt den Abgleich auf sichtbare Tabellen.
 
+**K3 beim ersten Ausfall der Ausstellerprüfung.** In der JDBC-Probe fällt die
+Bestätigung für den aufrufenden Faden aus. Ein konkurrierender Archivzugriff
+darf diesen ersten Fehler vor der Ausstellerprüfung nicht auslösen. Der
+anschließende Bereitschaftsverlust gilt weiterhin für alle Aufrufer.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
