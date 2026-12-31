@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Berührte Spec-Stellen:** `SPEC-300` Nr. 3 b), d) und e) · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 5 a) und b) ·
-`SPEC-441` Nr. 3 · `SPEC-302` · `SPEC-304` Nr. 1 (`ISO-07`) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
+`SPEC-441` Nr. 1 a), 2 a) und 3 · `SPEC-302` · `SPEC-304` Nr. 1 (`ISO-07`) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-799)
 
@@ -70,7 +70,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Vorprüfung:** Vor der Bestimmung der Sperrart prüft der Aufruf den Mandanten ohne Sperre und liest dabei allein
-      den Mandantensatz (A1 bis A3, V1 bis V4, V7, V10, V11).
+      den Mandantensatz und prüft dessen Kennung (A1 bis A4, V1 bis V4, V7, V10, V11).
 - [ ] **Zweite Prüfung:** Nach dem Rechtezähler prüft er erneut, vor dem Vergleich der Versionen (V5, V6).
 - [ ] **Driving Ports der Identität:** `IdentityPort.create` und `OrganisationPort.createUnit` verhalten sich ebenso
       (V8, V9).
@@ -111,8 +111,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei | Art | Aufgabe |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectTransactions.kt` | ergänzen | Funktion `prepareObjectMutation` für die beiden Transaktionen vor dem Schreiben. Eingaben sind der Mandant, die Registry, beide Transaktionseinstiege und die Lesefunktion für die Sperrart. |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/engine/ObjectMutationPreparationTest.kt` | neu | A1 bis A3 über `MemoryUnitOfWork` und `MemoryTenantRegistry` derselben `MemoryDatabase`. |
-| `harness/README.md` §Sensors und `harness/sensors/test.md` | ergänzen | Im Fall-Commit die eigene Angabe zu A1 bis A3 bei `make test` und den Absatz dazu ergänzen. |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/engine/ObjectMutationPreparationTest.kt` | neu | A1 bis A4 über `MemoryUnitOfWork` und `MemoryTenantRegistry` derselben `MemoryDatabase`. |
+| `harness/README.md` §Sensors und `harness/sensors/test.md` | ergänzen | Im Fall-Commit die eigene Angabe zu A1 bis A4 bei `make test` und den Absatz dazu ergänzen. |
 
 Die Funktion führt je Aufruf die Vorprüfung in `unitOfWork` aus. Sie öffnet die Lesetransaktion erst
 nach erfolgreichem Abschluss der Vorprüfung. Sie reicht deren Leseauftrag an `readUnitOfWork` weiter.
@@ -124,9 +124,18 @@ die Kennung und die Sperrart von `find` und den Eintritt in den Leseauftrag.
 |---|---|---|---|---|
 | A1 | A fehlt oder ist `DELETED`, B ist aktiv | `TENANT_UNKNOWN` nach genau einem `find` für A im Raum A mit `NONE`, kein Leseauftrag | Unit | Fehlenden oder gelöschten Satz zulassen, falscher Mandant oder falscher Raum |
 | A2 | A ist `SUSPENDED` oder `DELETION_PENDING`, der Leseauftrag würde scheitern | `TENANT_SUSPENDED` mit derselben Zugriffsfolge wie A1, kein Beginn der Lesetransaktion | Unit | Einen Zustand auslassen oder den Lesezugang vor der Prüfung öffnen |
-| A3 | A aktiv, danach neuer Aufruf nach Sperrung von A | Erst `find` mit `NONE` in A, danach in eigener Transaktion in A genau ein Leseauftrag mit unverändertem Ergebnis. Zweiter Aufruf wie A2. | Unit | `SHARED`, Lesen in der Vorprüfung, vertauschte Zugänge oder Wiederverwendung des ersten Ergebnisses |
+| A3 | A aktiv mit eigener, wertgleicher Instanz der Kennung, danach neuer Aufruf nach Sperrung von A | Erst `find` mit `NONE` in A, danach in eigener Transaktion in A genau ein Leseauftrag mit unverändertem Ergebnis. Zweiter Aufruf wie A2. | Unit | Vergleich per Referenz, `SHARED`, Lesen in der Vorprüfung, vertauschte Zugänge oder Wiederverwendung des ersten Ergebnisses |
+| A4 | A gesperrt, die Antwort auf `find` für A nennt B, je Zustand von B | `PERSISTENCE_UNAVAILABLE` innerhalb der Vorprüfung, Zugriffsfolge wie A1, kein Beginn der Lesetransaktion | Unit | Kennung ignorieren, erst nach Auswertung des Zustands oder außerhalb der Transaktion prüfen, falscher Code |
 
-**Beleg für A am 2026-12-30.** Geprüft wurde die Wegwerfkopie des committeten Stands auf
+**A4 und Wertgleichheit in A3.** Der Aufruf nennt eindeutig A. Die Abweichung liegt in der
+Antwort der Registry. Mandantensätze gehören zur Installation (`SPEC-300` Nr. 4, `SPEC-301` Nr. 1 d)).
+Nach `SPEC-441` Nr. 1 a) und 3 f) bricht `prepareObjectMutation` bei abweichender Kennung in
+`unitOfWork` ab. Der Vergleich folgt `TenantId.equals` (`SPEC-300` Nr. 2 b)). Der Beobachter
+delegiert an das gebundene Double und ersetzt für A4 die Antwort durch den Satz von B.
+Der Fall prüft, dass der Auftrag der Vorprüfung keine normale Rückkehr an das Double meldet
+(`SPEC-441` Nr. 2 a)). Die Prüfungen am Driving Port bleiben in B.
+
+**Beleg für A1 bis A3 am 2026-12-30.** Geprüft wurde die Wegwerfkopie des committeten Stands auf
 `c329ab525` von `main` mit dem Pfadabgleich dieses Plans und den Änderungen der Dateitabelle A.
 `make test` endete mit Exit 0. Die Berichte von `blf-testing` auf JDK 21 und 25 zeigen je fünf
 bestandene Fälle von `ObjectMutationPreparationTest`. Im zweiten Lauf erhielt jede Mutation eine
@@ -144,8 +153,9 @@ auf jedem JDK genau 45 fehlgeschlagene Fälle aus den folgenden 16 Varianten.
 | Leseauftrag in der Vorprüfung, in einer verschachtelten Transaktion, im Installationsraum oder doppelt ausführen | jeweils A3 |
 | Erfolgreiche Vorprüfung beim nächsten Aufruf wiederverwenden | A3 nach der Sperre |
 
-Die Erzeugnisse beider Läufe bleiben im Prüfbaum. Die Fälle an den Driving Ports und der Nachweis
-der Wiederholung im selben Aufruf folgen in B.
+Das lokale Belegpaket `799-a-belege-NBtEcpDL` enthält die Laufprotokolle, XML-Berichte,
+den Diff der Gegenproben und `SHA256SUMS`. Der Prüfbaum ist abgebaut. Die Stempel des
+erfolgreichen Laufs liegen auf `probe-799-a`. Die Wiederholung im selben Aufruf folgt in B.
 
 ### B. Anschluss nach der Übergabe der Basiskomposition
 
@@ -201,13 +211,14 @@ Autorisierungswege und die Zählermodi `SHARED` und `ADVANCE`.
 |---|---|
 | `SPEC-300` Nr. 3 d): bei unbekanntem und gesperrtem Mandanten allein Mandantensatz und Rechtezähler | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
 | Nr. 3 d): Sperre nach der Vorprüfung; Erhöhung zurückgerollt | V5 |
-| Nr. 3 e) und `SPEC-441` Nr. 3, Vorprüfung ohne Sperre vor den Ständen | A1 bis A3, V1, V3, V7, V10 |
+| Nr. 3 e) und `SPEC-441` Nr. 3, Vorprüfung ohne Sperre vor den Ständen | A1 bis A4, V1, V3, V7, V10 |
+| `SPEC-441` Nr. 1 a), 2 a) und 3 f), Abbruch in der Vorprüfung bei Antwort mit falscher Kennung | A4 |
 | Nr. 3 e) und `SPEC-440` Nr. 5 b), nach dem Rechtezähler erneut, vor dem Vergleich der Versionen | V5, V7 |
 | `SPEC-386` Nr. 6: Reihenfolge der Sperren; Wiederholung | V7; V6 |
 | `SPEC-440` Nr. 5 a): Prüfung vor der Bestimmung der Sperrart | V1 |
 | `SPEC-300` Nr. 3 b) und `SPEC-302`, Codes für fehlenden Satz, Löschung und Sperre | A1, A2, V1, V2, V4 |
 | `ISO-07`, Sperre wartet auf die laufende Mutation | Bestehende Fälle von `TenantRegistryContract` und `UnitOfWorkContract` am Double und in der PostgreSQL-Integration behalten |
-| DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | A1 bis A3, V1 bis V4, V7, V10, V11 / V5, V6 / V8, V9 |
+| DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | A1 bis A4, V1 bis V4, V7, V10, V11 / V5, V6 / V8, V9 |
 | Fitness Function [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), Persistenz und Szenarien der IAM-Worker | Bestehende Verträge mit `make contract-test` und Integrationsbeleg nach §2. Kein neuer Adapter oder Worker |
 | Ebenda, beide Architekturregeln | `make architecture-check` prüft die Kanten der Driving Adapter und die Trennung von Kern, IAM, Persistenz und Treibern |
 | Ebenda, E2E-031 bis E2E-034 | Bestehende E2E-Targets der Komposition nach §2. Kein neuer Szenarionachweis für die Worker oder die weitere Komposition |
@@ -280,6 +291,13 @@ Arbeitskopien einschließlich nicht verfolgter Dateien. `Persistence.kt` mit `Un
 und `TenantRegistry` ist in allen Bäumen bytegleich. Die Bestätigungssperren von 562 betreffen
 weder die Vorprüfung noch die anschließende Lesetransaktion. Die beiden Sensorpfade teilen sich
 die Läufe nach der Abgrenzung in §3 A.
+
+**Abgleich vor der Nacharbeit an A am 2026-12-31.** Auf `main` bei `24c68a5bf` und in den
+Arbeitsbäumen einschließlich Prüfbäumen von 567, 568, 572, 642, 776, 791, 798 und 799 sind die
+Pläne (§§3 und 4), Zweigdiffs und lokalen Änderungen einschließlich neuer Dateien abgeglichen.
+Die beiden Kotlin-Pfade aus A ändern sich allein in 799. Die drei Portverträge sind unverändert.
+Es gelten die Ausnahmen und Sperren aus §4 auf diesem Hauptzweigstand. 798 nennt
+`ObjectTransactions.kt` als Arbeit von 799.
 
 **Sperre bis B.** Der Anspruch liegt vor dem Bau auf `main`. Ein eigener Implementer übernimmt 799
 in eigenem Zweig und Arbeitsbaum und wiederholt den Abgleich vor dem ersten Code. A darf neben dem
@@ -369,7 +387,7 @@ Hälften.
 `blf-testing` und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Im [Register](../observations/README.md) am 2026-12-30
-erneut geprüft. Zu `BEO-ALL/aufrufer-oder-sperre-ohne-vertrag` belegen A1 bis A3 die Kennung und
+erneut geprüft. Zu `BEO-ALL/aufrufer-oder-sperre-ohne-vertrag` belegen A1 bis A4 die Kennung und
 Sperrart von `find`. Zu `BEO-ALL/pruefung-nach-der-sperre-ohne-festes-lesebild` prüfen V5 und V6 den
 Wechsel zwischen den Transaktionen.
 
