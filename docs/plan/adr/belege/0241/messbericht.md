@@ -121,3 +121,58 @@ enthält die abweichenden Pfade samt Git-Objektkennung des gemessenen Inhalts. D
 `stempel/` stammen aus den jeweiligen Läufen. Das lokale Freigabeprofil gilt für den geprüften
 Rechner, seine laufende Betriebssysteminstanz und die Eingänge des Runners. Es erlaubt allein die
 beiden Gruppen innerhalb eines Aufrufs. Die Messung belegt keine Überschneidung mit weiteren E2E-Targets.
+## Nachprüfung der Reservierung und des Fallabgleichs
+
+Der [Prüfstand](pruefstand.tsv) nennt die Abweichungen von `631cce261` auf dem Hauptzweig nach
+der Nacharbeit aus dem Review. Der Runner gibt die benötigten Gesamtlimits an das Target weiter.
+Vor dem Aufbau vergleicht das Target Art und Umfang der Reservierung sowie Prozesskennung, Prozessstart
+und Bootkennung mit der Buchung. Die Prüfung setzt eine vertrauenswürdige lokale Startumgebung voraus.
+
+Alle 17 Start- und Dienstproben bestanden. Beim gleichzeitigen Zugriff zweier Prozesse auf den letzten
+Platz erhielt genau einer die Reservierung. In getrennten Gegenproben führten die fehlende Profilbindung,
+die fehlende Prüfung auf lokale Änderungen, die fehlende Startsperre sowie die jeweils fehlende Prüfung
+von Volume, Netz oder Port zum erwarteten Testfehler.
+
+Mit simuliertem Docker und Gradle bestanden 18 Proben. Eine leere Buchung, ein fremder Inhaber, ein
+abweichender Prozessstart, eine andere Bootkennung, unzureichende Limits und eine abweichende Buchungsart
+verhinderten jeweils schon den Aufbau. Die Unit-Tests zum Fallabgleich erkannten auf JDK 21 und 25 je
+vier einzeln ausgelassene Prüfungen. Die Gegenfälle betreffen eine aufgeteilte Klasse, eine fremde Instanz,
+eine Methode ohne Instanz und eine leere Gruppe.
+
+### Gemeinsamer Bericht und Abdeckung
+
+Die zusätzliche Kontrolle am ersten Versuchsstand verwendet die Ergebnisse von Embedded sowie
+die bestandenen 14 Keycloak-Fälle und den bestandenen Fall zum ganzen Weg. `make e2e-report` meldete
+für beide Varianten dieselben 410 Befunde. Für 43 Anforderungen fehlt ein Szenario, 361 Tests fehlt
+die Zuordnung zu einem Szenario. Bei sechs Methoden erkannte der Bericht die parametrisierten
+Einzelfälle nicht. Die Ereignisdaten belegen in beiden Varianten alle 15 zugehörigen Instanzen mit
+`PASS`. Die Meldungen stimmen bytegenau überein. Nach Abgleich der unterschiedlichen Laufkennungen
+stimmen auch die Matrizen überein. Die fachliche Zuordnung bleibt offen.
+
+`make durchstich-abdeckung` endete am selben ersten Versuchsstand mit Exit 0. Das Messskript meldete
+2.716 Sekunden. Der vollständige Make-Aufruf dauerte einschließlich der Vorprüfungen 2.746,56 Sekunden.
+Der Bericht umfasst 23 Module und führt die Messdateien der sechs Läufe mit Testumgebung und der
+22 Testeinheiten von `make test` zusammen. Beim Embedded-Lauf `openiam-durchstich-1217399-31466`
+entstand genau eine Gruppendatei. Alle 470 Fallkennungen darin stimmen einschließlich ihrer Häufigkeiten
+mit denen des geteilten Laufs überein. Die Messdatei von Embedded enthält 2.148 Klasseneinträge.
+Auch die beiden folgenden Läufe mit Keycloak endeten mit Exit 0.
+
+### Erneuter Vergleich am 31.12.2026
+
+Die drei Aufrufe liefen am sauberen Stand `466cf33c6` mit dem oben beschriebenen Rechner und denselben
+Limits. Der [Prüfstand](pruefstand.tsv) hält die zugehörigen Dateiinhalte fest. Der Digest ist
+`sha256:c4622d0448bd280781442965c4464db5da9a767d2d96f69ddaee772332ff9a18`.
+
+| Lauf | Kennung | Wartezeit in s | Laufzeit in s | Ergebnis |
+|---|---|---:|---:|---|
+| Abbruch | `openiam-durchstich-2527898-8304` | 4.000,299 | 60,17 | Der zweite Prozess steigt nach dem Stopp des ersten von null auf drei bestandene Fälle. Kein Erfolgseintrag. |
+| Zwei Prozesse | `openiam-durchstich-2550988-16113` | 3,002 | 1.462,83 | 221 und 249 Fälle bestanden |
+| Ein Prozess | `openiam-durchstich-3148937-8833` | 0,001 | 2.687,45 | 470 Fälle bestanden |
+
+Die vollständigen Listen der 470 Fälle aus 90 Klassen stimmen überein. Beide Listen haben den
+SHA-256-Wert `2865331800957a338eea1a878e2fd0d434de75725cff2a1231f2034985cc7fd4`.
+Die zwei Prozesse sparten rund 20 Minuten und 25 Sekunden (45,6 Prozent der seriellen Laufzeit).
+Die Hintergrundlast war unterschiedlich. Der Vergleich lässt die Wartezeit vor der Reservierung
+außen vor. Die Abbruchprobe wartete auf die Abdeckungsmessung und die Abschlussläufe von Slice 699.
+Alle drei Aufrufe räumten ihre Dienste auf. Kein Lauf erreichte die Zeitgrenze oder meldete einen
+Speicherabbruch. Die [Messwerte](dienstmessungen-nachpruefung.tsv) weisen die Dienste einzeln aus.
