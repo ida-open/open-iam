@@ -1,5 +1,6 @@
 """Grenzfälle der Profilwahl ohne Dienste oder künstlichen Speicherdruck."""
 import contextlib
+import errno
 import io
 import json
 import os
@@ -170,6 +171,35 @@ class Reservierung(unittest.TestCase):
             with self.subTest(field=field), patch.dict(right, {field: left[field]}):
                 with self.assertRaisesRegex(embedded.Violation, "Gemeinsam genutzte Testressource"):
                     inspect()
+
+    def test_vanished_process(self):
+        read = Path.read_text
+        run, generator = "openiam-durchstich-1-1", "a" * 64
+        (self.state / "generators").mkdir()
+        (self.state / "generators" / "generate").write_text(generator)
+        rows = [{"Name": run + "-postgres-1", "HostConfig": {"NanoCpus": 2000000000, "Memory": GIB},
+                 "Config": {"Labels": {"com.docker.compose.project": run, "openiam.embedded": run}},
+                 "State": {"Pid": os.getpid(), "OOMKilled": False}}]
+
+        def call(*args):
+            return json.dumps(rows) if args[1] == "inspect" else generator if "name=^/" + run + "-" in args else ""
+
+        for place in ("cgroup", "cpu.max"):
+            for code in (errno.ENOENT, errno.ESRCH, errno.ENODEV, errno.EACCES):
+                def fail(path, *args, **kwargs):
+                    if path.name == place:
+                        raise OSError(code, os.strerror(code))
+                    return read(path, *args, **kwargs)
+
+                with self.subTest(place=place, code=errno.errorcode[code]), \
+                        patch.object(embedded, "call", side_effect=call), patch.object(Path, "read_text", fail):
+                    denied = code == errno.EACCES
+                    stats, finished = {}, set()
+                    with self.assertRaises(PermissionError) if denied else contextlib.nullcontext():
+                        embedded.inspect_generators(run, 1, stats, finished)
+                    with self.assertRaises(PermissionError) if denied else contextlib.nullcontext():
+                        embedded.inspect_services(run, 1, stats)
+                    self.assertEqual((stats, finished), ({}, set() if denied else {generator}))
 
     def test_priority(self):
         waiting = self.state / "closure.waiting"

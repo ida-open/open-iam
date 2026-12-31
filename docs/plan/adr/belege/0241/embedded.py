@@ -1,6 +1,8 @@
 """Lokaler Start von make e2e-embedded unter dem gemeinsamen Rechnerbudget."""
 import argparse
+import errno
 import fcntl
+import functools
 import json
 import os
 import re
@@ -118,7 +120,7 @@ def book(name, mode, closure, control=False):
                     who = json.loads(entry.read_text())
                     try:
                         active = owner(who[0]) == who
-                    except (FileNotFoundError, ValueError):
+                    except (FileNotFoundError, ProcessLookupError, ValueError):
                         active = False
                     if not active:
                         entry.unlink()
@@ -159,11 +161,27 @@ def metadata():
         return {}
 
 
+def vanishing(reader):
+    """Meldet einen beendeten Prozess und seine entfernte Kontrollgruppe einheitlich als FileNotFoundError."""
+    @functools.wraps(reader)
+    def read(*args):
+        try:
+            return reader(*args)
+        except OSError as error:
+            # Endet der Prozess zwischen Öffnen und Lesen, meldet der Kernel ESRCH oder ENODEV.
+            if error.errno in (errno.ESRCH, errno.ENODEV):
+                raise FileNotFoundError(error.errno, str(error)) from error
+            raise
+    return read
+
+
+@vanishing
 def scope_of(pid):
     relative = Path(f"/proc/{pid}/cgroup").read_text().strip().split("::")[1].lstrip("/")
     return Path("/sys/fs/cgroup") / relative
 
 
+@vanishing
 def sample(path, limits):
     cpu, ram = limits
     quota, period = (path / "cpu.max").read_text().split()
@@ -367,7 +385,7 @@ def check_cleanup(name, current, previous):
     work = STATE / (name + ".work")
     for _ in range(50):
         try:
-            if "populated 1" not in scope.read_text():
+            if "populated 1" not in vanishing(scope.read_text)():
                 break
         except FileNotFoundError:
             break
