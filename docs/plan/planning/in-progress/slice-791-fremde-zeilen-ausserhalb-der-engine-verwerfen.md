@@ -121,7 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/DefaultCommandLedger.kt` | ändern | S1 in `lookup` unmittelbar nach `lock`, vor Frist, Digest und Wiedergabe |
 | `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/AuditIssuerKeyRecord.kt` | ändern | S2 in `search`. Zuerst Größe der gelieferten Seite und Fortschritt über alle bisher gelesenen Seiten prüfen, dann vor `matches` auf die angeforderte Kette filtern und jede ihrer Kennungen gegen eigene Ereignisse und alle verwendeten Cursor prüfen. |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ForeignCommandRecordTest.kt` | neu | S1 am echten Ledger über `MemoryUnitOfWork` und `MemoryCommandStore` | <!-- d-check:ignore (geplanter Test) -->
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditIssuerKeyRecordTest.kt` | ergänzen | S2 an `isRecorded` mit der vorhandenen Seitenprobe und der gebundenen Kette `MemoryAuditChainStore` |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditIssuerKeyRecordTest.kt` | ergänzen | S2 an `isRecorded` mit der Seitenprobe und der gebundenen Kette `MemoryAuditChainStore`. In `Pages` die Wiederholung eines eigenen Eintrags getrennt vom Mandantenwechsel der ersten Antwort aufbauen. |
 | `harness/README.md` §Sensors und `harness/sensors/test.md` | ergänzen | Nur die eigenen S1- und S2-Angaben bei `make test` im Fall-Commit |
 
 Die Proben verändern gezielt die Antwort von `lock` oder `records` am delegierenden Testzugang,
