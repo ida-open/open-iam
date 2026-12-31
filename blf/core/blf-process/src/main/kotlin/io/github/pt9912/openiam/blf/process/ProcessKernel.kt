@@ -383,16 +383,6 @@ class ProcessKernel(
             due.deferred.forEach { deferralSignals.deferred(it.current, it.code.name) }
         }
 
-    private fun dueRows(tx: Transaction, tenant: TenantId, now: Instant): Sequence<ProcessInstance> = sequence {
-        val query = due(now, claimSize)
-        var page = records.find(tx, tenant, TABLE, query)
-        while (true) {
-            for (record in page.records) yield(instances.decode(tenant, record))
-            val next = page.next ?: break
-            page = records.find(tx, tenant, TABLE, query.copy(after = next))
-        }
-    }
-
     private fun claimGroup(tenantId: TenantId, slot: ExpiredLeaseSlot.Attempt): Due =
         auditedClaim({ closed -> readRemainingDue(tenantId, closed) }) {
             retrying(TransactionScope.Tenant(tenantId)) { tx ->
@@ -400,10 +390,10 @@ class ProcessKernel(
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val locks = tenants.active(tx, tenantId)?.locks ?: return@retrying Due(emptyList(), 0, false)
                 val now = clock.now()
-                val group = ProcessClaimGroup(activation, tx, now, claimSize, slot) { candidate ->
+                val group = ProcessClaimGroup(activation, tx, now, due(now, claimSize), slot) { candidate ->
                     verifyBudget(tx, candidate, now, slot)
                 }
-                val more = group.select(dueRows(tx, tenantId, now)) { current, decision ->
+                val more = group.select(tenantId, records, instances) { current, decision ->
                     claimPlan(tx, current, now, decision, locks)
                 }
                 group.book(tenantId, more, booking, ::clearCommands, ::lockPackage) { hold, current ->

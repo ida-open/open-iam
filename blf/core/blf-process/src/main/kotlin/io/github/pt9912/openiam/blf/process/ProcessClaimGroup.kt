@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -14,7 +16,7 @@ internal class ProcessClaimGroup(
     private val activation: ProcessActivation,
     private val tx: Transaction,
     private val now: Instant,
-    private val limit: Int,
+    private val query: RecordQuery,
     private val slot: ExpiredLeaseSlot.Attempt,
     private val verify: (ProcessClaimPlan) -> Boolean,
 ) {
@@ -25,15 +27,27 @@ internal class ProcessClaimGroup(
 
     /** Wahr, wenn hinter der ausgewählten Gruppe bearbeitbare Instanzen folgen. */
     fun select(
-        due: Sequence<ProcessInstance>, plan: (ProcessInstance, Decision) -> ProcessClaim,
+        tenant: TenantId, records: RecordStore, instances: ProcessInstances,
+        plan: (ProcessInstance, Decision) -> ProcessClaim,
     ): Boolean {
-        for (current in due) {
+        for (current in dueRows(tenant, records, instances)) {
             val elapsed = current.leaseUntil?.let { it <= now } == true
             if (elapsed && slot.blockedByOther()) continue
-            if (single || decisions.size == limit) return true
+            if (single || decisions.size == query.limit) return true
             if (boundary(current, elapsed, plan)) return true
         }
         return false
+    }
+
+    private fun dueRows(
+        tenant: TenantId, records: RecordStore, instances: ProcessInstances,
+    ): Sequence<ProcessInstance> = sequence {
+        var page = records.find(tx, tenant, ProcessKernel.TABLE, query)
+        while (true) {
+            for (record in page.records) yield(instances.decode(tenant, record))
+            val next = page.next ?: break
+            page = records.find(tx, tenant, ProcessKernel.TABLE, query.copy(after = next))
+        }
     }
 
     /** Übernimmt die Entscheidung, lässt einen belegten Platz aus oder meldet die Grenze. */
