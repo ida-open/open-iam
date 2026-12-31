@@ -54,6 +54,13 @@ Die zweite Prüfung führt `beginMutation` bzw. `resolve` mit `SHARED` vor `veri
 `beginMutation` liest allein den Mandanten. Ist `rightsMutation` gebunden und `TenantRegistry` nicht, scheitert der
 Aufbau mit `PORT_NOT_CONFIGURED`. Kein Port ändert sich.
 
+**Nacharbeit nach dem Review.** Die Kennung der Registry-Antwort muss auch in der zweiten Prüfung
+wertgleich sein. Eine fremde Antwort führt vor Auswertung des Zustands zum Abbruch mit
+`PERSISTENCE_UNAVAILABLE`. Das gilt in `DefaultAuthorizationStep.resolve` für jeden Sperrmodus
+und damit für den direkten Aufruf und für `IdentityReadAuthorization.beginMutation`.
+Alle V-Fälle mit Speicherzugriff verwenden die gebundenen Doubles des Testkits. Das gilt auch
+für die speichergebundene Kompositionsprobe in der Referenzanwendung. Die Gradle-Kanten bleiben unverändert.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht der Nachweis über die Datenbank mit Anweisungsprotokoll (`E2E-020`) —
@@ -72,7 +79,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Vorprüfung:** Vor der Bestimmung der Sperrart prüft der Aufruf den Mandanten ohne Sperre und liest dabei allein
       den Mandantensatz und prüft dessen Kennung (A1 bis A4, V1 bis V4, V7, V10, V11).
-- [ ] **Zweite Prüfung:** Nach dem Rechtezähler prüft er erneut, vor dem Vergleich der Versionen (V5, V6).
+- [ ] **Zweite Prüfung:** Nach dem Rechtezähler prüft er erneut, vor dem Vergleich der Versionen (V5, V6, V12).
 - [ ] **Driving Ports der Identität:** `IdentityPort.create` und `OrganisationPort.createUnit` verhalten sich ebenso
       (V8, V9).
 
@@ -180,25 +187,41 @@ Fälle und bei den beiden Zeilen mit „jeweils A1 bis A3“ zusätzlich A4.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/DefaultAuthorizationStep.kt` | ergänzen | Antwortkennung in `resolve` vor dem Zustand prüfen |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/engine/ObjectCommandTenantTest.kt` | neu | V1 bis V4, V7 und V10 aus `ObjectCommandTenantTest` und V11 aus `ObjectMutationBindingTest` über `EngineWorld` |
+| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryPolicySystem.kt` | ergänzen | Fabrik des gebundenen Rechte-Guards für die Kompositionsprobe |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` | update | Vorprüfung in `plannedMutation`, zweite Prüfung in `commandAccess` vor `verify` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | bindet `TenantRegistry` an `ObjectComponent`; `BlfModelComposition` bindet `rightsMutation` nicht und bleibt unverändert |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` mit `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt`, `ObjectComponentSpecTest.kt` | ergänzen | Registry binden, Lesefolge und Fehler für die fünf Operationen in `ObjectCommandTenantTest` (V1 bis V4, V7, V10), fehlende Registry in `ObjectMutationBindingTest` (V11) |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` mit `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt` | ergänzen | Bestehende Engine-Aufbauten mit unveränderter Registry versorgen |
 | Ebenda `FremderVertragInDerObjektoperationTest.kt`, `ObjectCommandsFixture.kt`, `ObjectValidationFixture.kt`, `RelationCommandsFixture.kt` | anpassen | Bestehende Aufbauten mit `rightsMutation` erhalten die passende Registry |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` mit `MutationRightsWorld.kt`, `ObjectPortKernelFixture.kt` | anpassen | Registry und Autorisierung gehen vom gleichen Mandantenzustand aus. V5 und V6 mit protokolliertem Rechtezähler und beobachtetem Rollback am Speicherdouble in `ObjectMutationSuspensionTest` in der Datei `ObjectMutationPreparationTest.kt` aus A |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityMutationTenantTest.kt` | neu | V8, V9 mit `PersonCreation`, `OrganisationRootCreation` und `IdentityReadAuthorization` über `ObjectComponent` |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityMutationTenantTest.kt` | neu | V8, V9, V12 mit `PersonCreation`, `OrganisationRootCreation` und `IdentityReadAuthorization` über `ObjectComponent` |
 | `tools/repo/process-proof/soll.tsv`, `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/process-proof-check.md` | prüfen und ergänzen | Beide Konstruktorformen der Basiskomposition prüfen. Änderungen an Fällen und geprüfter Bindung im selben Commit in der Target-Zeile und beim Sensor nachziehen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | erzeugen | Gemeinsame Matrix und Stempel aus den Läufen der jeweiligen Einheiten |
 
-**Aufteilung nach dem Befund von `make solid-check`.** Die Mandantenfälle und die Fälle zur Rechteprüfung
-verwenden denselben Aufbau in `ObjectMutationCommandFixture`. Die vorhandenen Fälle bleiben in
-`ObjectMutationCommandRightsTest`. Das KDoc der Komponente beschreibt den Zeitpunkt der zweiten Prüfung
-für beide Autorisierungswege.
+**Vertragsbindung nach dem Review.** V1 bis V7, V10 und V11 nutzen im Test-Task von `blf-testing`
+den vorhandenen Aufbau `EngineWorld` mit dessen Speicherports. V8, V9 und V12 verwenden
+`MemoryUnitOfWork`, `MemoryTenantRegistry`, `MemoryCounterStore` und die weiteren gebundenen
+Speicher der Test-Fixtures. Beobachter geben Transaktion, Mandant und Sperrmodus an die gebundenen
+Operationen weiter. In V12 ersetzt die Gegenprobe gezielt die Antwort von `find` nach dem Lesen.
+Die Belege vergleichen die Reihenfolge der beiden Prüfungen mit Sperrwahl, Zähler und Versionsvergleich.
+Die Reihenfolge innerhalb der Standlesungen und die konkrete Darstellung der Fehlernachricht sind
+keine zusätzliche Vertragszusage.
+
+In `ObjectPortKernelFixture` gehen der vorbereitete Mandant und seine Zustandswechsel in denselben
+Speicher wie die übrigen Daten. Die bisherigen Engine-Tests erhalten die vorhandene `InMemoryTenants`
+mit dem aktiven Bestand ihrer Autorisierung als Voraussetzung ihres unveränderten Prüfgegenstands.
+Dieser Altaufbau fährt keine Verträge der Speicherports. Er trägt keinen der V-Nachweise und seine
+Doubles bleiben unverändert. Die Testkante aus einem Kernmodul zum Testkit ist nicht vorgesehen
+([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+Nr. 2 b)). Die Probe beider Anlagen folgt
+[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) Nr. 1.
 
 **Abgleich.** Die Aufrufe von `ObjectComponent` und Bindungen von `rightsMutation` sind über alle
 Quellsätze abgeglichen (§4). Gegenstand ist der Konstruktor der
 Engine. Die Signaturen der Port-Module bleiben unverändert (`make port-signaturen-check`). In
 `soll.tsv` nur die einzeln gelesenen Abweichungen der Komposition nachziehen und den gemeinsamen Stand
-auf beiden JDKs mit `make process-proof-check` prüfen. Kein Fall entfällt oder wechselt den Quellsatz.
+auf beiden JDKs mit `make process-proof-check` prüfen. Kein Fall der Basis entfällt oder wechselt den Quellsatz.
 
 **Gelesen wurden** auf `a822abc44` auch `ObjectMutationRights.prepare` und `verify`,
 `DefaultAuthorizationStep.resolve`, `IdentityReadAuthorization.beginMutation` und `completeMutation`.
@@ -228,8 +251,9 @@ Autorisierungswege und die Zählermodi `SHARED` und `ADVANCE`.
 | V9 | `OrganisationPort.createUnit` im gesperrten und im unbekannten Mandanten | wie V1 und V2; keine Zuordnung eines Principals gelesen | Unit | Modell zuerst gelesen; Zuordnung des Principals vor dem Mandanten gelesen |
 | V10 | gesperrter und unbekannter Mandant, `unitOfWork` und `readUnitOfWork` getrennt aufgezeichnet | eine Transaktion von `unitOfWork`, keine von `readUnitOfWork`. Bei aktivem Mandanten Vorprüfung, Lesetransaktion, dann Schreibtransaktion über `unitOfWork` | Unit | Vorprüfung in der Lesetransaktion der Sperrart |
 | V11 | Aufbau mit `rightsMutation` ohne `TenantRegistry` | `PORT_NOT_CONFIGURED` | Unit | Aufbau gelingt, die Vorprüfung entfällt still |
+| V12 | A nach der Vorprüfung gesperrt, Antwort auf SHARED für A nennt B in jedem Zustand, beide Zählermodi und Autorisierungswege | `PERSISTENCE_UNAVAILABLE` vor Zustandsauswertung, Versionsvergleich und Principalzuordnung, Rücknahme der Zählererhöhung | Unit | falsche Kennung zulassen, erst nach dem Zustand prüfen oder falscher Code |
 
-**Beleg für V1 bis V11 am 2026-12-31.** Geprüft wurde der Stand auf `a822abc44` von `main` mit
+**Erster Beleg vor dem Review für V1 bis V11 am 2026-12-31.** Geprüft wurde der Stand auf `a822abc44` von `main` mit
 diesem Plan und den Änderungen der Dateitabellen A und B vor Erzeugung von Matrix und Stempeln.
 Das Testziel lief für `make spec-abdeckung` grün. Die Berichte auf JDK 21 und 25 nennen je fünf neue Fälle in
 `ObjectCommandTenantTest`, zwei in `ObjectMutationSuspensionTest`, zwei in `IdentityMutationTenantTest`
@@ -262,13 +286,13 @@ endete mit Exit 2. Die Berichte zeigen je JDK 91 Fehlschläge aus 32 Varianten. 
 | `SPEC-300` Nr. 3 d): bei der Abweisung in der Vorprüfung allein der Mandantensatz | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
 | `SPEC-300` Nr. 3 d) und e), Sperre nach der Vorprüfung und Rücknahme der Zählererhöhung | V5 |
 | `SPEC-300` Nr. 3 e) und `SPEC-441` Nr. 3, Vorprüfung ohne Sperre vor den Ständen | A1 bis A4, V1, V3, V7, V10 |
-| `SPEC-441` Nr. 1 a), 2 a) und 3 f), Abbruch in der Vorprüfung bei Antwort mit falscher Kennung | A4 |
+| `SPEC-441` Nr. 1 a), 2 a) und 3 f), Abbruch in beiden Prüfungen bei Antwort mit falscher Kennung | A4, V12 |
 | `SPEC-300` Nr. 3 e) und `SPEC-440` Nr. 5 b), nach dem Rechtezähler erneut, vor dem Vergleich der Versionen | V5, V7 |
 | `SPEC-386` Nr. 6: Reihenfolge der Sperren; Wiederholung | V7; V6 |
 | `SPEC-440` Nr. 5 a): Prüfung vor der Bestimmung der Sperrart | V1 |
 | `SPEC-300` Nr. 3 b) und `SPEC-302`, Codes für fehlenden Satz, Löschung und Sperre | A1, A2, V1, V2, V4 |
 | `SPEC-304` Nr. 1 (`ISO-07`), Sperre wartet auf die laufende Mutation | Bestehende Fälle von `TenantRegistryContract` und `UnitOfWorkContract` am Double und in der PostgreSQL-Integration behalten |
-| DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | A1 bis A4, V1 bis V4, V7, V10, V11 / V5, V6 / V8, V9 |
+| DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | A1 bis A4, V1 bis V4, V7, V10, V11 / V5, V6, V12 / V8, V9 |
 | Fitness Function [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), Persistenz und Szenarien der IAM-Worker | Bestehende Verträge mit `make contract-test` und Integrationsbeleg nach §2. Kein neuer Adapter oder Worker |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), beide Architekturregeln | `make architecture-check` prüft die Kanten der Driving Adapter und die Trennung von Kern, IAM, Persistenz und Treibern |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), E2E-031 bis E2E-034 | Bestehende E2E-Targets der Komposition nach §2. Kein neuer Szenarionachweis für die Worker oder die weitere Komposition |
@@ -293,6 +317,20 @@ dieser Zusage folgende Teile.
 - [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) betrifft hier die Antwort
   und ausbleibende Datenzugriffe bei Abweisung. Die Rollenmatrix über weitere Zugriffe, Abfragen,
   Ereignisse, Quell- und Zielzugänge und die Authentisierung am Adapter sind kein Liefer-Punkt.
+
+### Fall → Ziel
+
+Die folgenden neu hinzugekommenen Fälle wechseln innerhalb dieses Slice vom Projekt
+`blf-engine` nach `blf-testing`. Die Namen bleiben gleich.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ObjectCommandTenantTest` „alle Objektbefehle lesen beim gesperrten Mandanten allein den Mandantensatz“ | `ObjectCommandTenantTest` „alle Objektbefehle lesen beim gesperrten Mandanten allein den Mandantensatz“ | Ziel hält alles |
+| `ObjectCommandTenantTest` „alle Objektbefehle weisen fehlende und gelöschte Mandanten vor der Sperrwahl ab“ | `ObjectCommandTenantTest` „alle Objektbefehle weisen fehlende und gelöschte Mandanten vor der Sperrwahl ab“ | Ziel hält alles |
+| `ObjectCommandTenantTest` „alle Objektbefehle weisen vorgemerkte Mandanten vor der Sperrwahl ab“ | `ObjectCommandTenantTest` „alle Objektbefehle weisen vorgemerkte Mandanten vor der Sperrwahl ab“ | Ziel hält alles |
+| `ObjectCommandTenantTest` „auch bei nicht verfügbarem Modell weist die Vorprüfung den gesperrten Mandanten ab“ | `ObjectCommandTenantTest` „auch bei nicht verfügbarem Modell weist die Vorprüfung den gesperrten Mandanten ab“ | Ziel hält alles |
+| `ObjectCommandTenantTest` „aktive Mandanten durchlaufen bei allen Befehlen beide Prüfungen in Sperrfolge“ | `ObjectCommandTenantTest` „aktive Mandanten durchlaufen bei allen Befehlen beide Prüfungen in Sperrfolge“ | Ziel hält alles |
+| `ObjectMutationBindingTest` „gebundene Sperrwahl braucht die Mandantenregistry“ | `ObjectMutationBindingTest` „gebundene Sperrwahl braucht die Mandantenregistry“ | Ziel hält alles |
 
 ## 4. Trigger
 
@@ -416,6 +454,18 @@ Die laufenden Sensoränderungen betreffen jeweils die eigenen Fälle. Für die s
 Übergaben gelten Nr. 3 und die Bindung an 798. Sämtliche Konstruktoraufrufe und Bindungen von
 `rightsMutation` sind erneut abgeglichen. Die Basiskomposition und die acht Testaufbauten
 aus §3 B binden die Rechteprüfung.
+
+**Nacharbeit am 31.12.2026 um 10:20 MEZ.** Die Koordination übergibt zusätzlich
+`DefaultAuthorizationStep.kt` und `ObjectCommandTenantTest.kt` nach §3 B.
+Der Planner hat auf `main` bei `a822abc44` und auf dem Stand des ersten Reviews die §§3 und 4 der
+laufenden Pläne auf Hauptzweig und Arbeitsständen von 567, 568, 642, 776, 791, 798 und 799, die
+Zweigdiffs und alle Arbeitsbäume einschließlich der Prüfbäume und neuer Dateien abgeglichen.
+Die zusätzlichen Pfade sind frei. 568 liest `EngineWorld.kt`. 799 nutzt den vorhandenen Aufbau.
+`IdentityMutationTenantTest.kt` bleibt für die Anlagefälle bei 799. Die Verträge in `Persistence.kt`
+sind unverändert. Die Überschneidungen betreffen die eigenen Angaben in `harness/README.md` und
+`harness/sensors/test.md`. Die späteren Übergaben bleiben gesperrt. Der erneute Abgleich um 10:21 MEZ
+umfasst zusätzlich die Übergabe von `MemoryPolicySystem.kt` für die Fabrik des vertragsgeprüften
+Rechte-Guards. Der Pfad ist frei. 798 ändert im selben Paket `MemoryObjectCommands.kt` und `ObjectPortDefect.kt`.
 
 **Berührung:** [slice-063](../open/slice-063-log-der-ablehnungen.md),
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
