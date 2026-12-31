@@ -8,6 +8,10 @@ import java.sql.SQLException
  * diese Transaktion beendet, bricht den Aufruf mit `IllegalStateException` ab ([ProvisioningScript]).
  */
 object PostgresReplayCatalogSetup {
+    /** Ausschluss der vorgesehenen Artefakte vor dem ersten DDL, in der Transaktion von [newInstallation]. */
+    fun beforeInstallation(modules: PostgresModuleInventory?): String =
+        ModuleSchemaExclusion.script(modules?.artifactNames)
+
     /**
      * Bereitstellungsanweisungen für eine neue Installation mit vollständiger Schemadeklaration. Mit [modules] entsteht
      * dazu der Nachweis der Modultabellen; ohne ihn bleibt jedes Modul eingetragen (SPEC-256 Nr. 1).
@@ -15,7 +19,7 @@ object PostgresReplayCatalogSetup {
     fun newInstallation(
         inventory: PostgresReplayInventory, modules: PostgresModuleInventory? = null,
     ): String = buildString {
-        append(ModuleSchemaExclusion.script(modules?.artifactNames))
+        append(beforeInstallation(modules))
         appendLine("LOCK TABLE blf_installation_replay_catalog IN ACCESS EXCLUSIVE MODE;")
         append(lockAndCheck(inventory))
         appendLine("INSERT INTO blf_installation_replay_catalog (singleton, manifest, digest)")

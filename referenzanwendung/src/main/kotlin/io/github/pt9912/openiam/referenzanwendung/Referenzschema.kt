@@ -259,6 +259,8 @@ object Referenzschema {
             Files.writeString(path.resolveSibling("replay-layouts.manifest"), inventory.manifest)
             val modules = if (profile == "modell") BlfModelComposition.moduleInventory() else null
             if (modules != null) Files.writeString(path.resolveSibling("module-tables.manifest"), modules.manifest)
+            Files.writeString(path.resolveSibling("replay-locks.sql"),
+                PostgresReplayCatalogSetup.beforeInstallation(modules))
             Files.writeString(path.resolveSibling("replay-layouts.sql"),
                 PostgresReplayCatalogSetup.newInstallation(inventory, modules))
         }

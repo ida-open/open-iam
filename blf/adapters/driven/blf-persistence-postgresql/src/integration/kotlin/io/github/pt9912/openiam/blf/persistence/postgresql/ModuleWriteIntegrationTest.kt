@@ -67,13 +67,17 @@ class ModuleWriteIntegrationTest {
         db.sql(url, "DELETE FROM blf_installation_replay_catalog")
         val catalog = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
         val inventory = Modulnachweis.zuordnung(Modulnachweis.ressourcen() + Modulnachweis.typen())
+        val locks = PostgresReplayCatalogSetup.beforeInstallation(inventory)
         val script = PostgresReplayCatalogSetup.newInstallation(catalog, inventory)
+        occupied(url, Modulnachweis.TYPEN) {
+            connect(url) { connection -> connection.createStatement().use { it.execute(locks) } }
+        }
         occupied(url, Modulnachweis.TYPEN) {
             competingRead(url, "blf_installation_replay_catalog") {
                 connect(url) { connection -> connection.createStatement().use { it.execute(script) } }
             }
         }
-        db.sql(url, script)
+        db.sql(url, locks + script)
         assertEquals(inventory.manifest, manifest(url))
     }
 

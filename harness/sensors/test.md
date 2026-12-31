@@ -5,6 +5,7 @@ Verlust bei laufender Komposition. Die Startprobe prüft die Freigabe beider Ver
 bei der Registrierung und bei der folgenden Arbeit. Sie zählt im Startfaden die Sitzung, ihre Bestätigungen
 und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
 Abweisung an Prozess, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.
+Der Abschaltfall wartet vor dem Schließen auf den ersten Verbindungsabruf des Archivfadens.
 Die JDBC-Probe zur Prozessaktivierung verlangt den Ausschluss vor der ersten wartenden Tabellensperre.
 Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise und INFO erst nach bestätigtem Commit (K1 bis K3, K10).
 

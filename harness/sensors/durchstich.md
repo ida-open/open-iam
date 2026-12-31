@@ -2,6 +2,8 @@
 
 ## Vertrag
 
+Beide E2E-Targets führen das Vorskript zur Sperrung der Module vor dem DDL der Ersteinrichtung aus.
+
 `ModuleWritePostgresTest` trennt die physische Sitzung vor einem Objektbefehl, vor dem Worker und zwischen
 Lesung und Audit. Die ursprüngliche Instanz bleibt auch nach einer neuen Bindung gesperrt. Registry-Text und
 Versionsherkunft prüfen die Sperre bei aktiver Bindung, geschützter Transaktion und Werkzeugzugriff.

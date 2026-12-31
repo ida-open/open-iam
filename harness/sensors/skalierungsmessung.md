@@ -5,7 +5,7 @@ Jedes Replikat nennt unter `GRUNDEINSTELLUNG` auch `bindungssitzungen` und `best
 Die Messung erkennt die Bindung an der geteilten Sitzungssperre. Sie ordnet die erfolgreiche Prüfung
 der Bindungsverbindung der laufenden Ausleihe im selben Faden zu. Eine fehlende oder weitere
 Bindungssitzung und ein festgeschriebenes Zurückschreiben mit Outbox ohne Bestätigung brechen den Lauf ab.
-Es verwendet die gepinnten Images der [Compose-Umgebung](../../referenzanwendung/compose-messung.yaml).
+Das Vorskript der Ersteinrichtung sperrt die Module vor dem DDL. Der Lauf verwendet die gepinnten Images der [Compose-Umgebung](../../referenzanwendung/compose-messung.yaml).
 Das Protokoll und die CSV-/TSV-Dateien bleiben bei fachlichem Befund oder technischem Abbruch erhalten.
 
 ## Diagnosemodus

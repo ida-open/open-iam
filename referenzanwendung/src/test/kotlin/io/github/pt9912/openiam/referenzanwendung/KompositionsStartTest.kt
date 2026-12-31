@@ -334,10 +334,10 @@ class KompositionsStartTest {
         assertEquals(IntakeResult.ACKNOWLEDGE, receive())
         app.processWorker(Duration.ofMillis(1)).start()
         held.await()
+        val delivery = archive.get()
         val closed = CompletableFuture<Int>()
         Thread { closed.complete(app.close(Duration.ofSeconds(50))) }.apply { isDaemon = true }.start()
 
-        val delivery = archive.get()
         delivery.join(Duration.ofSeconds(20))
         assertFalse(delivery.isAlive, "der Archivtransport läuft während des Abschaltens weiter")
         assertEquals(IntakeResult.RETRY, receive())

@@ -30,7 +30,7 @@ fi
 if [ "$profil" = legacy ] || [ "$profil" = modell ]; then
     {
         echo "BEGIN;"
-        cat "$work/durchstich.sql" "$work/replay-layouts.sql"
+        cat "$work/replay-locks.sql" "$work/durchstich.sql" "$work/replay-layouts.sql"
         echo "COMMIT;"
     } >"$work/installation.sql"
     mv "$work/installation.sql" "$work/durchstich.sql"

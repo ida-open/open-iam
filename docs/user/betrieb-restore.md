@@ -468,8 +468,9 @@ Schemamigrationen übergeben ihren bekannten Ausgangs- und Zielstand mit dem DDL
 `PostgresReplayCatalogSetup.migrate`. Die Bereitstellung prüft den gesicherten Katalog und hält die Tabellensperren
 bis zum gemeinsamen Commit des neuen DDL- und Inventarstands.
 Für eine neue Installation liefert `PostgresReplayCatalogSetup.newInstallation` die Anweisungen des Nachweises.
-Übergeben Sie ihr das Inventar aus der Schemaableitung (`replayInventory`). Führen Sie zuerst das erzeugte DDL aus und
-danach diese Anweisungen, beides in einer Transaktion. Archivieren Sie `manifest` dieses Inventars mit der eindeutigen
+Übergeben Sie ihr das Inventar aus der Schemaableitung (`replayInventory`). Führen Sie zuerst die Anweisungen aus
+`PostgresReplayCatalogSetup.beforeInstallation(modules)` aus, danach das erzeugte DDL und zuletzt den Nachweis.
+Alle drei Schritte gehören in dieselbe Transaktion und verwenden denselben Stand der Modulzuordnung. Archivieren Sie `manifest` dieses Inventars mit der eindeutigen
 Versions- und Sicherungszuordnung in den Installationsunterlagen.
 Ein regelmäßig erstellter Datenbankdump enthält den eingerichteten Nachweis gemeinsam mit den Fachtabellen.
 
@@ -512,7 +513,7 @@ Ergebnis mit `PostgresModuleInventory.parse`; der Aufruf weist jede andere Form 
 
 | Vorgang | Aufruf |
 |---|---|
-| Neue Installation | `PostgresReplayCatalogSetup.newInstallation(inventory, modules)`, nach dem DDL in derselben Transaktion |
+| Neue Installation | `PostgresReplayCatalogSetup.beforeInstallation(modules)`, DDL und `PostgresReplayCatalogSetup.newInstallation(inventory, modules)` in einer Transaktion |
 | Bestand ohne gültigen Nachweis, auch nach einem Restore | `PostgresReplayCatalogSetup.adoptModules` |
 | Migration mit Wechsel der Typen oder Relationen | `PostgresReplayCatalogSetup.migrate` mit `PostgresModuleMigration` |
 | Migration allein an anderen Tabellen von Modulen | `PostgresReplayCatalogSetup.migrateModules` |
