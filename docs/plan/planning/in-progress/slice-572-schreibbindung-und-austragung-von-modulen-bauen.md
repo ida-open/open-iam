@@ -167,7 +167,7 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `referenzanwendung/src/durchstich/` mit `DerivedSchemaProbe.kt`, `ModuleRegistryPostgresTest.kt`, `ReplayStartupPostgresTest.kt`, `ModelRecalculationPostgresTest.kt`, `ProtectedValuesFixture.kt`, `RuntimeContractPostgresTest.kt`, `RegistryTextUpgradeDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt` und neu `ModuleWritePostgresTest.kt` | prüfen und ergänzen | K3 und K5 bis K8 mit beiden regulären Kompositionen, K4 zusätzlich an den Upgrade-Einstiegen der Anwendung und K11 am Werkzeug |
 | `referenzanwendung/src/messung/` mit `Replikat.kt`, `Verbindungen.kt` und `Messauswertung.kt`, `tools/repo/skalierungsmessung.sh`, `docs/user/betrieb-restore.md` | prüfen und ergänzen | Messung und Umstieg |
 | `harness/README.md` §Sensors und unter `harness/sensors/` die Dateien `test.md`, `integration-test.md`, `durchstich.md`, `skalierungsmessung.md` und `process-proof-check.md` | zusammenführen und ergänzen | Je verändertem Target im Fall- bzw. Bindungscommit die Zeile und zugehörige Beschreibung nachziehen |
-| `tools/repo/process-proof/soll.tsv`, `tools/repo/ports/signaturstand.txt`, `blf-persistence-postgresql/src/integration/fixtures/ddl/`, `docs/developer/spec-abdeckung.md`, `stempel/` | prüfen bzw. erzeugen | Gemeinsamer Stand nach §4. Kein geänderter Port und kein neues Fachschema vorgesehen. |
+| `tools/repo/process-proof/soll.tsv`, `tools/repo/process-proof/soll-jdk21.tsv`, `tools/repo/process-proof/soll-jdk25.tsv`, `tools/repo/ports/signaturstand.txt`, `blf-persistence-postgresql/src/integration/fixtures/ddl/`, `docs/developer/spec-abdeckung.md`, `stempel/` | prüfen bzw. erzeugen | Gemeinsamer Stand nach §4. Kein geänderter Port und kein neues Fachschema vorgesehen. |
 | `blf-engine` mit `RecalculationRunner.kt`, `blf-catalog` mit `RulePackageCatalog.kt`, `PackageApprovals.kt`, `TenantAllowlist.kt` | ergänzen | K3 sperrt die schon veröffentlichten Empfänger `runDue`, `submit` und `activate` unmittelbar nach erkanntem Verlust. |
 | `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
 | `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `TabellenDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
@@ -372,6 +372,11 @@ außerhalb von `runDue`. Der Import und der Rumpf von `apply` in `TenantAllowlis
 Im isolierten Archiv lassen sich nach der Ergänzung beide Diffs getrennt und zusammen anwenden.
 In `apply` bleibt die Activity-Abweisung von 776 A nach der bisherigen Bereitschaftsprüfung erhalten.
 `runDue` prüft die Freigabe vor jeder Aufteilung, die Fehlerbehandlung von 567 bleibt erhalten.
+
+**JDK-spezifische Sollformen am 2026-12-31.** Die Übergabe der Deskriptoren aus 562 umfasst die
+Quellform von `ProcessActivationInstallation.java`. Die gemeinsame Methodenform steht in `soll.tsv`.
+Die unterschiedlichen Ausgaben der Java-Compiler für die gesamte Quelldatei stehen in
+`soll-jdk21.tsv` und `soll-jdk25.tsv`. Die Vergleichsläufe prüfen beide Ausgaben separat.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination
