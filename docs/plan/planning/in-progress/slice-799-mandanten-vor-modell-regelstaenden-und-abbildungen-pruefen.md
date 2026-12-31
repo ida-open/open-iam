@@ -182,12 +182,17 @@ Fälle und bei den beiden Zeilen mit „jeweils A1 bis A3“ zusätzlich A4.
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` | update | Vorprüfung in `plannedMutation`, zweite Prüfung in `commandAccess` vor `verify` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | bindet `TenantRegistry` an `ObjectComponent`; `BlfModelComposition` bindet `rightsMutation` nicht und bleibt unverändert |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` mit `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt`, `ObjectComponentSpecTest.kt` | ergänzen | Registry binden, Lesefolge und Fehler für die fünf Operationen in `ObjectMutationCommandRightsTest` (V1 bis V4, V7, V10), fehlende Registry in `ObjectMutationBindingTest` (V11) |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` mit `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt`, `ObjectComponentSpecTest.kt` | ergänzen | Registry binden, Lesefolge und Fehler für die fünf Operationen in `ObjectCommandTenantTest` (V1 bis V4, V7, V10), fehlende Registry in `ObjectMutationBindingTest` (V11) |
 | Ebenda `FremderVertragInDerObjektoperationTest.kt`, `ObjectCommandsFixture.kt`, `ObjectValidationFixture.kt`, `RelationCommandsFixture.kt` | anpassen | Bestehende Aufbauten mit `rightsMutation` erhalten die passende Registry |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` mit `MutationRightsWorld.kt`, `ObjectPortKernelFixture.kt` | anpassen | Registry und Autorisierung gehen vom gleichen Mandantenzustand aus. V5 und V6 mit protokolliertem Rechtezähler und beobachtetem Rollback am Speicherdouble in `ObjectMutationSuspensionTest` in der Datei `ObjectMutationPreparationTest.kt` aus A |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityMutationTenantTest.kt` | neu | V8, V9 mit `PersonCreation`, `OrganisationRootCreation` und `IdentityReadAuthorization` über `ObjectComponent` |
 | `tools/repo/process-proof/soll.tsv`, `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/process-proof-check.md` | prüfen und ergänzen | Beide Konstruktorformen der Basiskomposition prüfen. Änderungen an Fällen und geprüfter Bindung im selben Commit in der Target-Zeile und beim Sensor nachziehen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | erzeugen | Gemeinsame Matrix und Stempel aus den Läufen der jeweiligen Einheiten |
+
+**Aufteilung nach dem Befund von `make solid-check`.** Die Mandantenfälle und die Fälle zur Rechteprüfung
+verwenden denselben Aufbau in `ObjectMutationCommandFixture`. Die vorhandenen Fälle bleiben in
+`ObjectMutationCommandRightsTest`. Das KDoc der Komponente beschreibt den Zeitpunkt der zweiten Prüfung
+für beide Autorisierungswege.
 
 **Abgleich.** Die Aufrufe von `ObjectComponent` und Bindungen von `rightsMutation` sind über alle
 Quellsätze abgeglichen (§4). Gegenstand ist der Konstruktor der
