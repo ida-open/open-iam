@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
@@ -85,9 +86,10 @@ internal class ProcessUnavailableStandTest {
             types: List<EventTypeDeclaration> = TYPES.filterNot { it.declared }, claimSize: Int = 500,
             unit: UnitOfWork = world.satz.unit, execution: ProcessExecution? = null,
             counters: CounterStore = world.satz.counters, ledger: CommandLedger = world.commandLedger(),
+            observer: ObservabilityPort = observability,
         ): ProcessKernel = world.kernel(
             unit, eventTypes = types, counters = counters, ledger = ledger, claimSize = claimSize,
-            execution = execution, observability = observability,
+            execution = execution, observability = observer,
             random = object : Random() {
                 override fun nextBits(bitCount: Int) = 0
 
@@ -170,6 +172,119 @@ internal class ProcessUnavailableStandTest {
         fun signals(): List<ReceivedSignal> {
             observability.export()
             return observability.received()
+        }
+    }
+
+    /**
+     * @spec SPEC-455 Nr. 2 b) und Nr. 4
+     * @spec SPEC-124 Aufschub vor der Übernahme
+     * @spec SPEC-486 Nr. 1 b)
+     */
+    @Test
+    fun `bei fehlender Deklaration bleibt die Wiederholung vor der fehlerhaften Meldung gebucht`() {
+        for (point in listOf("count", "log")) for (advance in listOf(false, true)) {
+            for (problem in listOf(IllegalStateException(), LinkageError(), OutOfMemoryError())) {
+                val case = Case()
+                val a = case.tenant("a")
+                val row = case.instance(a, REPORTING)
+                val signals = WorkerSignals(point, problem)
+                val kernel = case.kernel(observer = signals)
+                fun checkWait() {
+                    val result = kernel.advance(case.ref(a, row))
+                    assertEquals(ProcessNext.WAIT to Duration.ofSeconds(2), result.next to result.delay)
+                }
+                fun call() {
+                    if (advance) checkWait()
+                    else assertEquals(WorkResult(1, false), steps(kernel, WorkScope.Tenant(a)))
+                }
+                if (problem is Error) assertSame(problem, assertThrows<Error> { call() }) else call()
+                checkWait()
+                case.assertWaits(a, row)
+                val stops = problem is Error && point == "count"
+                assertEquals(if (stops) listOf("count") else listOf("count", "log"), signals.reports)
+                assertTrue(signals.tenants.isEmpty())
+            }
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 1 b) und Nr. 5 a) bis c) */
+    @Test
+    fun `Fehler der Meldung lassen den übrigen Entzug nur beim VM-Fehler aus`() {
+        for (point in listOf("count", "log")) {
+            for (kind in listOf("ohne", "abgelaufen", "daneben", "davor", "danach", "VM")) {
+                deferral(point, kind)
+            }
+        }
+    }
+
+    private fun deferral(point: String, kind: String) {
+        val case = Case()
+        val a = case.tenant("aa")
+        val b = case.tenant("b")
+        var row = case.instance(a, REPORTING)
+        if (kind == "abgelaufen") {
+            case.full.claim(a).single()
+            case.world.offset = ProcessKernel.STEP_TIMEOUT
+            row = case.now(a, row)
+            assertEquals(RecordValue.DateTime(case.world.clock.now()), row.fields["lease_until"])
+        }
+        val other = if (kind == "daneben") {
+            case.world.offset = Duration.ofSeconds(1)
+            case.instance(a, REVOKING)
+        } else null
+        val counted = LinkageError()
+        if (kind in setOf("davor", "danach")) {
+            val id = case.tenant(if (kind == "davor") "a" else "c")
+            val broken = case.instance(id, REVOKING)
+            val subject = (broken.fields.getValue("subject_id") as RecordValue.Uuid).value
+            case.world.beforeEvaluation = { if (it == subject) throw counted }
+        }
+        val revoke = case.instance(b, REVOKING)
+        val failure = if (kind == "VM") OutOfMemoryError() else LinkageError()
+        val signals = WorkerSignals(point, failure)
+        val kernel = case.kernel(observer = signals)
+        val first = if (kind == "davor") counted else failure
+        assertSame(first, assertThrows<Error> { steps(kernel, WorkScope.AllTenants) })
+        assertEquals(if (point == "count") listOf("count") else listOf("count", "log"), signals.reports)
+        assertTrue(signals.tenants.isEmpty())
+        case.assertWaits(a, row)
+        assertEquals(if (kind == "VM") emptyList() else listOf(b), case.revoked)
+        if (kind == "VM") assertEquals(revoke, case.now(b, revoke))
+        else assertEquals("COMPLETED", case.status(b, revoke))
+        if (other != null) {
+            val until = RecordValue.DateTime(case.world.clock.now() + ProcessKernel.STEP_TIMEOUT)
+            val claim = mapOf("lease_until" to until, "next_run_at" to until,
+                "lease_version" to TypedValue.Integer(1), "step_attempts" to TypedValue.Integer(1))
+            assertEquals(Record(other.fields + claim), case.now(a, other))
+        }
+    }
+
+    private fun tenantError(work: BackgroundWork, execution: ProcessExecution?, problem: Error) {
+        val case = Case()
+        val (a, b, c) = listOf("a", "b", "c").map(case::tenant)
+        val seen = mutableListOf<TenantId>()
+        val errors = mapOf(a to problem, b to IllegalStateException(), c to LinkageError())
+        val unit = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                if (scope is TransactionScope.Tenant) {
+                    seen += scope.tenantId
+                    throw errors.getValue(scope.tenantId)
+                }
+                return case.world.satz.unit.execute(scope, work)
+            }
+        }
+        val kernel = case.kernel(unit = unit, execution = execution)
+        assertSame(problem, assertThrows<Error> { kernel.runDue(work, WorkScope.AllTenants) })
+        val signals = case.signals()
+        if (problem is VirtualMachineError) {
+            assertEquals(listOf(a), seen)
+            assertTrue(signals.isEmpty())
+        } else {
+            assertEquals(listOf(a, b, c), seen)
+            assertEquals(listOf(ReceivedSignal.Counter(FAILED, 1, mapOf("work" to work.name))),
+                signals.filterIsInstance<ReceivedSignal.Counter>())
+            assertEquals(mapOf("operation" to work.name, "tenant_id" to b.value),
+                signals.filterIsInstance<ReceivedSignal.Log>().single().fields)
         }
     }
 
@@ -342,6 +457,9 @@ internal class ProcessUnavailableStandTest {
         }
         val works = mapOf(BackgroundWork.PROCESS_STEP to null, BackgroundWork.PROCESS_WAKE to adapter,
             BackgroundWork.PROCESS_ABORT to null, BackgroundWork.PROCESS_CLEANUP to null)
+        for ((work, execution) in works) {
+            for (problem in listOf(LinkageError(), OutOfMemoryError())) tenantError(work, execution, problem)
+        }
         val failures = listOf(BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE), IllegalStateException("eingespielt"))
         for ((work, execution) in works) for (failure in failures) {
             val case = Case()

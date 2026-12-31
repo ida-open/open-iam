@@ -736,6 +736,13 @@ Vorrang vor einer früheren oder späteren Ausnahme. Nur die Ausnahme zählt und
 Ein VM-Fehler, fehlende Bereitschaft, Fadenabbruch oder ein `Error` beim Zählen beendet den Lauf sofort.
 Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelastet. · seit slice-567
 
+Die Zählung pro Aufruf und Mandant hält `WorkFailureTest` auch bei wiederverwendeten Fehlerobjekten fest.
+`TenantFailureChecks`, `ProcessUnavailableStandTest` und `IamBackgroundWorkPortTest` prüfen den ersten Fehler,
+den sofortigen Abbruch bei einem VM-Fehler und die Zähler der Mandantenausfälle an den Arbeitseingängen.
+`PurgeGroupsTest` prüft das Unterbrechungszeichen beim Abgleich und in der Gruppe.
+`ProcessUnavailableStandTest` und `ProcessStepDeferralErrorTest` prüfen beide Aufschubwege vor und nach
+der Übernahme bei Fehlern der Meldung nach dem Commit. · seit slice-567
+
 `RecalculationLeaseTest` und `ProcessLeaseTest` prüfen die Gruppengrenze vor dem letzten Versuch,
 die Einzelübernahme nach Ablauf der Lease, die Wirkung eines Fehlers in der abschließenden Prüfung
 und das Verhalten der übrigen fälligen Einheiten. Der Prozessfall umfasst auch das Abschalten,

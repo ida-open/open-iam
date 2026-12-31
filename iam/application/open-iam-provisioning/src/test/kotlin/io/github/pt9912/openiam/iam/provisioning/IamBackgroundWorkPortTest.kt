@@ -137,6 +137,39 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertTrue(states(active).none { it == OrderState.PENDING })
     }
 
+    /**
+     * @spec SPEC-531 Nr. 1
+     * @spec SPEC-486 Nr. 1 b) und c)
+     */
+    @Test
+    fun `nur die Ausnahme zwischen zwei Fehlern zählt im IAM Namensraum`() {
+        val order = listOf(unavailable, tenant, active).sortedBy { it.value }
+        val (a, b, c) = order
+        val data = MemoryTenantRegistry(*order.map { Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH) }.toTypedArray())
+        for (problem in listOf(LinkageError(), OutOfMemoryError())) {
+            val seen = mutableListOf<TenantId>()
+            val errors = mapOf(a to problem, b to IllegalStateException(), c to LinkageError())
+            val selection = object : TenantRegistry by data {
+                override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
+                    seen += tenantId
+                    throw errors.getValue(tenantId)
+                }
+            }
+            val signals = WorkSignals()
+            val processor = port(tenants = selection, failing = TransactionScope.Tenant(deleted), observability = signals)
+            val work = IamBackgroundWork.PROVISIONING_ORDER
+            assertSame(problem, assertThrows<Error> { processor.runDue(work, WorkScope.AllTenants) })
+            if (problem is VirtualMachineError) {
+                assertEquals(listOf(a), seen)
+                assertTrue(signals.counted.isEmpty() && signals.reported.isEmpty())
+            } else {
+                assertEquals(order, seen)
+                assertEquals(listOf("iam.work.tenant.failed" to mapOf("work" to work.name)), signals.counted)
+                assertEquals(listOf(mapOf("operation" to work.name, "tenant_id" to b.value)), signals.reported)
+            }
+        }
+    }
+
     private val installation = object : Transaction {
         override val scope = TransactionScope.Installation
     }

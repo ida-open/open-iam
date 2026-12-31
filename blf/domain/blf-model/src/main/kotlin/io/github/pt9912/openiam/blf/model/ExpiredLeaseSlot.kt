@@ -50,7 +50,7 @@ class ExpiredLeaseSlot(private val clock: Clock) {
 
         /** Nur ein Fehler aus [check] löst [finish] nach dem Rollback aus (SPEC-486 Nr. 5 f)). */
         fun <T> verify(finish: () -> Unit, check: () -> T): T = try {
-            check()
+            WorkFailure.counted(check)
         } catch (failure: Error) {
             recovery = finish
             throw failure

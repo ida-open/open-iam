@@ -38,6 +38,7 @@ import io.github.pt9912.openiam.blf.model.TenantRun
 import io.github.pt9912.openiam.blf.model.provisioningBackoff
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.model.withoutStand
+import io.github.pt9912.openiam.blf.model.WorkFailure
 import java.time.Duration
 import java.util.UUID
 import kotlin.random.Random
@@ -130,7 +131,9 @@ class RecalculationRunner(
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
         val result = expired.during { attempt ->
             val batch = claimBatch(tenantId, unknownIsError, attempt) ?: return@during null
-            val count = batch.claimed.count { process(it) !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING) }
+            val count = batch.claimed.count { job ->
+                WorkFailure.counted { process(job) } !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING)
+            }
             count to batch.deferred
         } ?: return WorkResult(0, false)
         return WorkResult(result.first, more = hasDueJobs(tenantId, result.second))

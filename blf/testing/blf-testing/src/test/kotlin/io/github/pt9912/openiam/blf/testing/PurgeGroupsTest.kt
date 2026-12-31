@@ -375,5 +375,62 @@ class PurgeGroupsTest {
         assertEquals(createdAt, completed.startedAt)
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1 b) und Nr. 5 c)
+     * @spec SPEC-236 Nr. 4
+     */
+    @Test
+    fun `Abbruch im zweiten Mandanten hat Vorrang auch bei Fehlern auf beiden Seiten der Übernahme`() {
+        for (leasedFirst in listOf(false, true)) for (interrupt in listOf(false, true)) {
+            PurgeGroupsTest().mixed(leasedFirst, interrupt)
+        }
+    }
+
+    private fun mixed(leasedFirst: Boolean, interrupt: Boolean) {
+        val c = TenantId("third")
+        val tenants = listOf(a, b, c)
+        tenants.forEach { source.tenant(it); seed(it, it.value) }
+        val before = tenants.associateWith { source.runs(it) }
+        val errors = mapOf(a to LinkageError(), b to LinkageError())
+        val leased = if (leasedFirst) a else b
+        val unleased = if (leasedFirst) b else a
+        val reconciled = mutableListOf<TenantId>()
+        fun fail(id: TenantId): Nothing {
+            if (id == b && interrupt) Thread.currentThread().interrupt()
+            throw errors.getValue(id)
+        }
+        val provider = object : PseudonymKeyProvider by GestellteSicht() {
+            override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
+                reconciled += tenantId
+                if (tenantId == unleased) fail(tenantId)
+                return emptyList()
+            }
+        }
+        effect = { id, _, _ -> if (id == leased) fail(id) else 0 }
+        val signals = WorkerSignals()
+        val port = PseudonymKeyWork(
+            world.unit, world.tenants, world.counters, world.records, emptyList(), provider, world.writer,
+            { source.now }, { true }, objects = removal, observability = signals,
+        )
+        try {
+            val thrown = assertThrows<Error> { port.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants) }
+            assertSame(errors.getValue(if (interrupt) b else a), thrown)
+            assertEquals(interrupt, Thread.currentThread().isInterrupted)
+        } finally {
+            Thread.interrupted()
+        }
+        assertTrue(signals.tenants.isEmpty())
+        assertEquals(if (interrupt) listOf(a, b) else tenants, reconciled)
+        assertEquals(if (interrupt) listOf(leased.value) else listOf(leased.value, c.value), steps)
+        assertEquals(before.getValue(unleased), source.runs(unleased))
+        val claimed = source.runs(leased).single()
+        assertEquals(TypedValue.Text("RUNNING"), claimed["status"])
+        assertEquals(TypedValue.Integer(1), claimed["attempts"])
+        assertEquals(TypedValue.Integer(0), claimed["processed"])
+        assertTrue((claimed["lease_until"] as RecordValue.DateTime).value > source.now)
+        if (interrupt) assertEquals(before.getValue(c), source.runs(c))
+        else assertEquals(TypedValue.Text("COMPLETED"), source.runs(c).single()["status"])
+    }
+
     private fun all() = worker.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants)
 }

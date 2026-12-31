@@ -49,7 +49,9 @@ class TenantRun(private val log: FrameworkLog, private val clock: Clock, private
                 }
                 null
             } catch (failure: Error) {
-                if (failure is VirtualMachineError || Thread.currentThread().isInterrupted) throw failure
+                if (failure is VirtualMachineError) throw failure
+                if (Thread.currentThread().isInterrupted) throw failure
+                WorkFailure.tenantFailed(failure)
                 firstError = firstError ?: failure
                 null
             }
@@ -62,7 +64,7 @@ class TenantRun(private val log: FrameworkLog, private val clock: Clock, private
                 break
             }
         }
-        firstError?.let { throw it }
+        firstError?.let(WorkFailure::rethrow)
         firstFailure?.let { throw unavailable(it) }
         return WorkResult(processed, more)
     }

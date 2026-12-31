@@ -79,6 +79,7 @@ import io.github.pt9912.openiam.blf.model.TenantRun
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
+import io.github.pt9912.openiam.blf.model.WorkFailure
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -363,7 +364,9 @@ class ProcessKernel(
         BackgroundWork.PROCESS_STEP -> {
             if (execution != null) WorkResult(0, false) else expired.during { slot ->
                 val picked = claimDue(tenantId, slot)
-                val executed = picked.claimed.count { step(it) !in setOf(StepOutcome.DISCARDED, StepOutcome.RESTING) }
+                val executed = picked.claimed.count { taken ->
+                    WorkFailure.counted { step(taken) } !in setOf(StepOutcome.DISCARDED, StepOutcome.RESTING)
+                }
                 WorkResult(picked.progressed + executed, picked.more)
             }
         }
@@ -658,7 +661,9 @@ class ProcessKernel(
             is Step.EmitEvent -> checkNotNull(emission).emit(continuation, step)
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> error("Schritt benötigt keine Lease")
         }
-        val following = settleBranches(definition, next, results.associate { it.stepId to it.matched })
+        val following = WorkFailure.uncounted {
+            settleBranches(definition, next, results.associate { it.stepId to it.matched })
+        }
         val now = clock.now()
         if (current.leaseUntil?.let { now >= it } == true) throw Fenced()
         if (following == ProcessDefinition.END) clearCommands(tx, current)
