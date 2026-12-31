@@ -119,9 +119,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Attribut. Kein Schalter der Komposition nimmt die Fragen weg (P1 bis P11). Entscheidungen und Antwort jedes
       lesenden Aufrufs stammen aus einem Lesestand (Z1 bis Z10).
 - [ ] **Leserecht vor dem Ändern:** `update`, `delete`, `createRelation` und `deleteRelation` stellen alle Leserechte in
-      der festgelegten Folge zuerst, auch bei einer Wiederholung und bei nicht vorhandenen Kennungen (L1 bis L19).
+      der festgelegten Folge zuerst, auch bei einer Wiederholung und bei nicht vorhandenen Kennungen (L1 bis L21).
 - [ ] **Vertrag für eigene Umsetzungen:** `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`,
-      `OCP-SC-14`, `OQP-SC-05` und ein neuer Fall zu `get` prüfen das neue Verhalten an Double und Kern, und die
+      `OCP-SC-14`, `OQP-SC-05` und `OQP-SC-01` mit `get` prüfen das neue Verhalten an Double und Kern, und die
       Anleitungen nennen, was eine eigene Policy und ein Dienst ohne Leserecht ändern müssen (V1 bis V12).
 
 ### Abnahme- und Closure-Pflichten
@@ -190,7 +190,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `testing/testFixtures/…/memory/` (`MemoryDatabase` für Z10, `MemoryPolicy`, `MemoryObjectCommands`, `MemoryObjectQueries`, `ObjectWorld`, `MemoryRuntime`, `ObjectPortDefect`, `PolicyDefect`) | ändern | Double nach dem neuen Text; je Mutation der Fitness Function eine Verletzung |
 | `testing/test/…/ObjectPortViolationTest.kt`, Policy-Verletzungen, Kern-Verträge | ergänzen | genaue Zuordnung der Verletzungen (V6) |
 | `blf/testing/blf-testing/verbraucher/…/BeispielPolicy.kt` | ändern | `HIDE` statt `DENY` beim Lesen; Muster für eigene Umsetzungen |
-| `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`, neue Klasse zur Leserechtsfolge) | ändern, neu | P1 bis P9, L1 bis L19, Z6 als Unit (Z10 als Unit bei `PostgresUnitOfWorkTest` und am Double); die beiden Fälle „ohne aktives Modell fragt es keines“ widersprechen dem Text und kehren sich um |
+| `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`, neue Klasse zur Leserechtsfolge) | ändern, neu | P1 bis P9, L1 bis L21, Z6 als Unit (Z10 als Unit bei `PostgresUnitOfWorkTest` und am Double); die beiden Fälle „ohne aktives Modell fragt es keines“ widersprechen dem Text und kehren sich um |
 | `iam/application/open-iam-provisioning/src/test/…/KontoEigentumTest.kt` | geprüft, unverändert | trägt `SEC-103`, setzt seine Zustände am Speicher und führt keinen Principal; ein Leserecht hat dort keinen Gegenstand. Fall (a) mit den Principals `P1` und `P2` ist nicht gebaut |
 | `ref/durchstich/…` (je eine Klasse zu `SEC-130`, `SEC-131` und `SEC-132`, Fixture mit aufzeichnender und anhaltender Policy) | neu | P1 bis P8, L1 bis L10, L19, Z1 bis Z10 ohne Z6 im E2E |
 | `ref/durchstich/…/ObjectReadRightsPostgresTest.kt`, `TenantIsolationModel.kt` | ändern | `SEC-29` nach dem neuen Text (L14, L15); die Dateien stammen aus [slice-798](../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
@@ -326,7 +326,7 @@ Principals P, Q, R, S, T und U nach `SEC-131`. „Ohne Wirkung“ heißt: keine 
 | L3 | (b) R: `update` und `delete` an einem anderen vorhandenen Objekt und an einer nicht vorhandenen Kennung | wie L1 | Unit, E2E | nicht vorhandene Kennung fragt `ANY_OF_TYPE` |
 | L4 | (c) Q verliert `object.read`: Wiederholung mit gleichem Inhalt, mit Aufzeichnung ohne diese Frage, mit anderem Inhalt; Leserecht allein am einzelnen, inzwischen gelöschten Objekt bzw. Ziel | `ACCESS_DENIED` ohne gespeichertes Ergebnis, ebenso; `COMMAND_ID_CONFLICT` ohne Stand; `ACCESS_DENIED` nach Fragen auf Typebene (`SPEC-443` Nr. 4) | Unit, E2E; gelöschtes Objekt Unit | ein gelöschtes Objekt gilt als vorhanden; Frage fehlt bei der Wiederholung; Aufzeichnung ohne Frage gilt als Erlaubnis; Recht vor dem Inhaltsvergleich |
 | L5 | (d) Q: die Aufrufe aus L1 und L2 | Erfolg, `OBJECT_VERSION_CONFLICT`, `OBJECT_REFERENCED`, `OBJECT_NOT_FOUND` | Unit, E2E | jeder Aufruf mit Leserecht wird abgewiesen |
-| L6 | (d) P legt ein Objekt an; ein Prozess aus einer Handlung von Q ändert ein für Q nicht lesbares Objekt | beides gelingt; der Prozess stellt keine Leserechtsfrage | Unit, E2E | das Anlegen fragt `object.read`. Für den Prozess gibt es keine Mutation: `ObjectProcessCommands` erhält keinen Autorisierungsschritt; der E2E-Fall belegt, dass keine Leserechtsfrage entsteht |
+| L6 | (d) P legt ein Objekt an; ein Prozess aus einer Handlung von Q ändert ein für Q nicht lesbares Objekt | beides gelingt; der Prozess stellt keine Leserechtsfrage | Anlegen: Unit, E2E; Prozess: E2E (`SEC-131` (d)) | das Anlegen fragt `object.read`. Für den Prozess gibt es keine Mutation: `ObjectProcessCommands` erhält keinen Autorisierungsschritt; der E2E-Fall belegt, dass keine Leserechtsfrage entsteht |
 | L7 | (e) S: `getRelation`, `deleteRelation`, `removeRelations` für eine bestehende und eine unbekannte Relation; Entfernen zusammen mit Anlage zu nicht vorhandenem Ziel; Q an der unbekannten | S stets `ACCESS_DENIED`, je Operation gleich, ohne Wirkung; Q `OBJECT_NOT_FOUND` | Unit, E2E | Existenz hängt allein am Typ der Quelle; `RELATION_INVALID` steht vor dem Leserecht; `relation.delete` wird bei unbekannter Relation gefragt |
 | L8 | (f) T, je mit `HIDE` und `DENY`: A gleich, A anders, A entfernen, A mit fremdem eindeutigem Wert, A mit veralteter Version, A mit Relation zu nicht vorhandenem Ziel | stets `ACCESS_DENIED`, bei `HIDE` und `DENY` gleich, ohne `attribute.write` für A, ohne Wirkung | Unit, E2E | gleicher Wert gelingt ohne `attribute.read`; Eindeutigkeit, Version oder `RELATION_INVALID` vor dem Leserecht |
 | L9 | (f) Q setzt A, verliert `attribute.read` für A, wiederholt; auch mit Aufzeichnung ohne diese Frage | `ACCESS_DENIED` | Unit, E2E | Wiederholung prüft allein `object.read` |
@@ -340,6 +340,8 @@ Principals P, Q, R, S, T und U nach `SEC-131`. „Ohne Wirkung“ heißt: keine 
 | L17 | Pseudonymisiertes Attribut mit Leserecht ohne `pseudonym.query`; Eingabe eines berechneten Attributs, das der Principal nicht lesen darf | beides gelingt | Unit | `pseudonym.query` wird verlangt; abhängige Attribute werden gefragt |
 | L18 | `HIDE` auf `object.read` am Objekt, an der Quelle und am entfernten Ziel, aus einem eigenen Autorisierungsschritt; der ausgelieferte endet bei `HIDE` außerhalb von `attribute.read` mit `POLICY_UNAVAILABLE` (`SPEC-382` Nr. 1 b)) | `ACCESS_DENIED` | Unit | `HIDE` gilt als Erlaubnis |
 | L19 | (e) `relationTypeId`, die kein Typ deklariert: `getRelation`, `deleteRelation`, `removeRelations` mit passender und veralteter Version, durch P, Q, S und U (eigene Policy) | P, Q, S `ACCESS_DENIED`, bei P und S wie für die unbekannte `relationId`; U `SCHEMA_VALIDATION_FAILED` vor der Version; eine Typfrage mit der genannten Kennung, keine Frage `relation.delete`, ohne Wirkung | Unit, E2E | `SCHEMA_VALIDATION_FAILED` ohne Typfrage; Frage entfällt neben lesbarem O; Version vor der Relationsart; `relation.delete` wird gefragt |
+| L20 | Die Relation entsteht zwischen der ersten Lesung und der Lesung nach der Sperre: `update` mit `removeRelations` und `deleteRelation` ohne `object.read` am Objekt oder am Ziel | der Konflikt wird intern wiederholt; `ACCESS_DENIED` wie bei dauerhaft fehlender Relation, ohne Wirkung | Unit | der Konflikt wird nicht wiederholt (`maxAttempts` 1) |
+| L21 | Wiederholung jedes Befehls mit allen Leserechten, aber ohne je eines seiner Rechte zum Ändern: `create` (`object.create`, `attribute.write`, `relation.create`), `update` (`object.update`, `attribute.write`, `relation.create`, `relation.delete`), `delete`, `createRelation`, `deleteRelation`; Anlage eines verwalteten Typs ohne das Recht des Moduls | `ACCESS_DENIED` ohne gespeichertes Ergebnis | Unit, `make contract-test` (`OCP-SC-14`) | je Recht: Die Wiederholung stellt die Frage nicht |
 
 Zu L14: Ist das zweite Attribut aus S2 das Attribut B, liegt O für Principal (5) in Abteilung X. Der Fall belegt je
 Principal vorab die Lesbarkeit über `get`.
@@ -399,7 +401,7 @@ belegt den Weg.
 | `SPEC-441` Nr. 2 b), Satz zum verschachtelten Aufruf | Z10 |
 | `SPEC-385` Nr. 10, `SPEC-386` Nr. 6, `SPEC-300` Nr. 3 e), je Satz zum lesenden Aufruf | Z1 bis Z6 |
 | `SPEC-440` Nr. 4 a), `SPEC-238` Nr. 3 c), `SPEC-456` Nr. 1, je Satz zum Lesestand | Z1, Z4; Z2; Z3 |
-| Liefer-Punkt Leserecht: Folge, Wiederholung, nicht vorhandene Kennungen | L1 bis L19; Unit und E2E |
+| Liefer-Punkt Leserecht: Folge, Wiederholung, nicht vorhandene Kennungen | L1 bis L21; Unit und E2E |
 | Liefer-Punkt Vertrag: Fälle an Double und Kern; Anleitungen | V1 bis V8, V10 bis V12 |
 | Re-Evaluierungs-Trigger von [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) zur Leistung; `SPEC-203` Nr. 1 | V9; Ausnahme für die Messung: [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md) |
 | [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o), Happy Path und „Negative (Ändern ohne Leserecht)“ | L1 bis L10 |
@@ -415,7 +417,7 @@ belegt den Weg.
 | Nr. 4 e) nicht betroffen | L6, L10, P4 |
 | `SPEC-385` Nr. 7 b), d) | P10; P7, L11 |
 | `SPEC-440` Nr. 4 a), e); Nr. 5 e), f) | P1; L7, L19, V5; L1, L11; L19 |
-| `SPEC-443` Nr. 4 | L4, L9 |
+| `SPEC-443` Nr. 4 | Leserechte L4, L9; Rechte zum Ändern L21 |
 | `SPEC-456` Nr. 6 a) | P5, P9 |
 | `SPEC-387` Nr. 3 | Ausnahme: beschreibt die Antwort der Berechtigungsabfrage; geprüft: `PQP-SC` führt die Bedingungen nach Nr. 3 als nicht sichtbar, kein Fall widerspricht dem Satz |
 | Fitness Function [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md): `POL-CT-26` | V1, V6; `make contract-test` |
