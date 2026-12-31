@@ -354,9 +354,8 @@ class ObjectComponentTest {
             entry.messageDigest,
         )
         assertEquals("OBJECT_CREATE", state.audit.single().action)
-        val asked = authorization.questions
-        assertEquals(listOf("object.create", "attribute.write"), asked.map { it.action })
-        assertEquals(setOf(ResourceKind.NEW), asked.map { it.resource.kind }.toSet())
+        assertEquals(listOf("object.create", "attribute.write").map { it to ResourceKind.NEW },
+            authorization.questions.map { it.action to it.resource.kind })
     }
 
     @Test
@@ -638,21 +637,16 @@ class ObjectComponentTest {
         val previousQuestions = authorization.questions.size
 
         val error = assertThrows<BlfException> {
-            component.update(
-                writer,
-                ObjectUpdate(
-                    "c-3", "identity", created.objectId, 1, mapOf("email" to TypedValue.Text("ada-neu@example.org")),
-                ),
-            )
+            component.update(writer, ObjectUpdate(
+                "c-3", "identity", created.objectId, 1, mapOf("email" to TypedValue.Text("ada-neu@example.org")),
+            ))
         }
 
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, error.code)
         val identity = Resource(ResourceKind.OBJECT, "identity", created.objectId)
         assertEquals(
-            listOf(
-                Question("object.read", identity), Question("attribute.read", identity.copy(attributeId = "email")),
-                Question("object.update", identity), Question("attribute.write", identity.copy(attributeId = "email")),
-            ),
+            listOf("object.read" to null, "attribute.read" to "email", "object.update" to null, "attribute.write" to "email")
+                .map { (action, name) -> Question(action, identity.copy(attributeId = name)) },
             authorization.questions.drop(previousQuestions),
         )
         assertEquals(before.objects, state.objects)

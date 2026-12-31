@@ -176,14 +176,17 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
         val own = w.relationsOf(tenantId)[relationId]
             ?.takeIf { it.relationTypeId == relationTypeId || d(QRY_RELATION_TYPE_IGNORED) }
         val found = if (d(QRY_RELATION_IGNORES_TENANT)) own ?: anyTenant(relationId) else own
-        if (found == null) {
-            val target = grants.reads(declaration.targetTypeId) || d(QRY_RELATION_MISSING_ONLY_SOURCE_TYPE)
-            val open = grants.reads(declaration.sourceTypeId) && target && !d(QRY_RELATION_MISSING_DENIED)
-            val leaks = d(QRY_RELATION_MISSING_UNPRIVILEGED_NOT_FOUND)
-            throw BlfException(if (open || leaks) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED)
-        }
+        if (found == null) missing(grants, declaration.sourceTypeId, declaration.targetTypeId)
         if (!readable(tenantId, grants, found)) denied()
         return found
+    }
+
+    /** Allein mit dem Leserecht an beiden Typen `OBJECT_NOT_FOUND` (SPEC-383 Nr. 4 b)). */
+    private fun missing(grants: Grants, sourceType: String, targetType: String): Nothing {
+        val target = grants.reads(targetType) || d(QRY_RELATION_MISSING_ONLY_SOURCE_TYPE)
+        val open = grants.reads(sourceType) && target && !d(QRY_RELATION_MISSING_DENIED)
+        val leaks = d(QRY_RELATION_MISSING_UNPRIVILEGED_NOT_FOUND)
+        throw BlfException(if (open || leaks) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED)
     }
 
     private fun anyTenant(relationId: UUID): RelationInstance? =

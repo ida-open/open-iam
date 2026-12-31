@@ -3,7 +3,6 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
-import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -319,11 +318,6 @@ class ObjectComponent(
         }
     }
 
-    /** Eine Relationsart ohne Deklaration endet vor Existenz und Version des Objekts (SPEC-440 Nr. 5 f)). */
-    private fun checkDeclared(auth: List<RelationAuthorization>, rejection: ObjectRejectionTarget) {
-        if (auth.any { it.declaration == null }) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
-    }
-
     private fun embeddedPlan(
         tx: Transaction, caller: Caller, snapshot: SchemaSnapshot?, sourceId: UUID?, additions: List<RelationAddition>,
         removed: List<RelationInstance>, authorizations: List<RelationAuthorization>,
@@ -481,26 +475,8 @@ class ObjectComponent(
             }
             authorization.requireAllowed(tx, caller, Question(OBJECT_READ, resourceOf(typeId, stored)))
             if (snapshot == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekannter Typ")
-            readable(tx, caller, stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND))
+            authorization.readable(tx, caller, stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND))
         }
-
-    private fun writeQuestions(objectQuestion: Question, properties: Set<String>): List<Question> =
-        listOf(objectQuestion) + attributeQuestions(ATTRIBUTE_WRITE, objectQuestion.resource, properties)
-
-    /** Die Attribute mit `ALLOW`; `HIDE` lässt eines weg, `DENY` verweigert den Abruf (SPEC-126). */
-    private fun readable(tx: Transaction, caller: Caller, stored: ObjectInstance): ObjectInstance {
-        val questions = attributeQuestions(ATTRIBUTE_READ, resourceOf(stored.typeId, stored), stored.properties.keys)
-        val decisions = authorization.authorize(tx, caller, questions)
-        val allowed = questions.zip(decisions).filter { (_, decision) ->
-            when (decision.outcome) {
-                PolicyDecision.Outcome.ALLOW -> true
-                PolicyDecision.Outcome.HIDE -> false
-                PolicyDecision.Outcome.DENY -> throw BlfException(ErrorCode.ACCESS_DENIED)
-                PolicyDecision.Outcome.FAILED -> throw BlfException(decision.code ?: ErrorCode.POLICY_UNAVAILABLE)
-            }
-        }.mapTo(mutableSetOf()) { (question, _) -> question.resource.attributeId }
-        return stored.copy(properties = stored.properties.filterKeys { it in allowed })
-    }
 
     override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, emptySet())
@@ -811,7 +787,7 @@ private fun List<AuditEventDraft>.withRights(checked: ObjectMutationRights.Check
 }
 
 /** Ein vorhandenes Objekt wird im Stand vor dem Command gefragt, ein fehlendes auf Typebene (SPEC-126). */
-private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
+internal fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
     if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId)
     else Resource(ResourceKind.OBJECT, typeId, stored.id)
 

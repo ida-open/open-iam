@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Resource
@@ -36,3 +37,22 @@ internal fun readQuestions(resource: Resource, attributes: Set<String> = emptySe
 /** Eine Frage je Attribut an [resource], aufsteigend nach `attributeId` (SPEC-385 Nr. 7 d)). */
 internal fun attributeQuestions(action: String, resource: Resource, attributes: Set<String>): List<Question> =
     attributes.sorted().map { Question(action, resource.copy(attributeId = it)) }
+
+/** Die Frage zum Ändern bzw. Anlegen und danach `attribute.write` je gesetztem oder entferntem Attribut. */
+internal fun writeQuestions(objectQuestion: Question, properties: Set<String>): List<Question> =
+    listOf(objectQuestion) + attributeQuestions(ATTRIBUTE_WRITE, objectQuestion.resource, properties)
+
+/** [stored] mit den Attributen, die `ALLOW` haben; `HIDE` lässt eines weg, `DENY` verweigert den Abruf (SPEC-126). */
+internal fun AuthorizationStep.readable(tx: Transaction, caller: Caller, stored: ObjectInstance): ObjectInstance {
+    val questions = attributeQuestions(ATTRIBUTE_READ, resourceOf(stored.typeId, stored), stored.properties.keys)
+    val decisions = authorize(tx, caller, questions)
+    val allowed = questions.zip(decisions).filter { (_, decision) ->
+        when (decision.outcome) {
+            PolicyDecision.Outcome.ALLOW -> true
+            PolicyDecision.Outcome.HIDE -> false
+            PolicyDecision.Outcome.DENY -> throw BlfException(ErrorCode.ACCESS_DENIED)
+            PolicyDecision.Outcome.FAILED -> throw BlfException(decision.code ?: ErrorCode.POLICY_UNAVAILABLE)
+        }
+    }.mapTo(mutableSetOf()) { (question, _) -> question.resource.attributeId }
+    return stored.copy(properties = stored.properties.filterKeys { it in allowed })
+}

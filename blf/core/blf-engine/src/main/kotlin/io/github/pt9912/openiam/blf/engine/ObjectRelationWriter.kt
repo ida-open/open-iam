@@ -313,6 +313,11 @@ internal data class ObjectRemovalLocks(
 
 internal data class RelationAuthorization(val declaration: RegisteredRelation?, val questions: List<Question>)
 
+/** Eine Relationsart ohne Deklaration endet vor Existenz und Version des Objekts (SPEC-440 Nr. 5 f)). */
+internal fun checkDeclared(auth: List<RelationAuthorization>, rejection: ObjectRejectionTarget) {
+    if (auth.any { it.declaration == null }) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+}
+
 internal data class RelationPlan(
     val removed: List<RelationInstance>,
     val requested: List<Pair<RelationAddition, RelationInstance?>>,

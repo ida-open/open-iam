@@ -62,11 +62,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         w.pseudonyms.checkEarlyCommandMac(tenantId, command.typeId, command.properties)
         early(CMD_PSEUDO_BEFORE_PERMISSION, tenantId, command.typeId, command.properties)
         if (d(CMD_UNKNOWN_TYPE_BEFORE_PERMISSION)) requireKnown(command.typeId)
-        if (d(CMD_CREATE_ASKS_READ) && !grants.reads(command.typeId)) denied()
-        if (d(CMD_CREATE_ASKS_ATTRIBUTE_READ)) w.requireAttributeReads(grants, command.properties.keys)
-        if (!grants.creates(command.typeId) && !d(CMD_CREATE_RIGHT_UNCHECKED)) denied()
-        if (!grants.writes(command.properties.keys) && !d(CMD_CREATE_ATTRIBUTE_WRITE_UNCHECKED)) denied()
-        command.relations.forEach { requireRelationRight(grants, it.relationTypeId) }
+        requireCreateRights(grants, command)
         val id = w.newId()
         val version = if (d(CMD_CREATE_STARTS_AT_ZERO)) 0L else 1L
         if (mismatch(command.schemaVersion) && d(CMD_SCHEMA_VERSION_MUTATES)) {
@@ -86,6 +82,15 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version + bumped, properties)
         val written = if (d(CMD_CREATE_IGNORES_RELATIONS)) emptyList() else write(tenantId, id, added)
         return result(id, version + bumped, if (d(CMD_CREATE_RESULT_NO_RELATIONS)) emptyList() else written)
+    }
+
+    /** Das Anlegen fragt kein Leserecht (SPEC-383 Nr. 4). */
+    private fun requireCreateRights(grants: Grants, command: ObjectCreation) {
+        if (d(CMD_CREATE_ASKS_READ) && !grants.reads(command.typeId)) denied()
+        if (d(CMD_CREATE_ASKS_ATTRIBUTE_READ)) w.requireAttributeReads(grants, command.properties.keys)
+        if (!grants.creates(command.typeId) && !d(CMD_CREATE_RIGHT_UNCHECKED)) denied()
+        if (!grants.writes(command.properties.keys) && !d(CMD_CREATE_ATTRIBUTE_WRITE_UNCHECKED)) denied()
+        command.relations.forEach { requireRelationRight(grants, it.relationTypeId) }
     }
 
     /** Die Eigenschaften nach der Pseudonymisierung; [partial] ist die Wirkung der Verletzung, die sie hinterlässt. */
@@ -323,11 +328,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val removesFound = command.removeRelations.any { it.relationId in w.relationsOf(tenantId) }
         val late = d(CMD_REMOVE_TARGET_AFTER_ADDITION)
         if (!late) requireTargetReads(tenantId, grants, reads, removesFound)
-        val right = grants.updates(command.typeId) || d(CMD_UPDATE_RIGHT_UNCHECKED)
-        if (right && !grants.writes(command.properties.keys) && !d(CMD_UPDATE_ATTRIBUTE_WRITE_UNCHECKED)) denied()
-        if (right && !d(CMD_UNDECLARED_REMOVAL_AFTER_VERSION)) {
-            command.removeRelations.forEach { declaration(it.relationTypeId) }
-        }
+        val right = updateRight(grants, command)
         if (right) early(CMD_PSEUDO_BEFORE_VERSION, tenantId, command.typeId, command.properties)
         val stored = locate(tenantId, command.typeId, command.objectId, right, command.expectedVersion)
         early(CMD_PSEUDO_BEFORE_SCHEMA, tenantId, command.typeId, command.properties)
@@ -355,6 +356,16 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val relationBump = d(CMD_UPDATE_RELATION_BUMPS_VERSION) && (added.isNotEmpty() || removed.isNotEmpty())
         if (relationBump) stored.version++
         return result(stored.id, stored.version, written)
+    }
+
+    /** Das Recht zum Ändern, danach `attribute.write` und die Deklaration jeder entfernten Relationsart. */
+    private fun updateRight(grants: Grants, command: ObjectUpdate): Boolean {
+        val right = grants.updates(command.typeId) || d(CMD_UPDATE_RIGHT_UNCHECKED)
+        if (right && !grants.writes(command.properties.keys) && !d(CMD_UPDATE_ATTRIBUTE_WRITE_UNCHECKED)) denied()
+        if (right && !d(CMD_UNDECLARED_REMOVAL_AFTER_VERSION)) {
+            command.removeRelations.forEach { declaration(it.relationTypeId) }
+        }
+        return right
     }
 
     private fun retainedTokens(

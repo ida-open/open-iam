@@ -93,19 +93,22 @@ private class BeispielPolicy(
         val matching = state.rules(request.tenantId).filter {
             matchesSubject(it, request) && matchesResource(it, request, view)
         }
+        return PolicyDecision(outcome(matching, request), model = model)
+    }
+
+    /** Ein Attribut ohne Festlegung fehlt im Abruf (`HIDE`); `DENY` verweigerte den ganzen Abruf (SPEC-382 Nr. 9 d)). */
+    private fun outcome(matching: List<Determination>, request: PolicyRequest): Outcome {
         val prohibitions = matching.filter { it.effect == Effect.PROHIBITION }
         val anyOfType = request.resource.kind == ResourceKind.ANY_OF_TYPE
         val hasBlock = prohibitions.any { !anyOfType || it.objectId == null }
         val hasAllowance = matching.any { rule ->
             rule.effect == Effect.ALLOWANCE && (!anyOfType || prohibitions.none { it.objectId == rule.objectId })
         }
-        // Ein Attribut ohne Festlegung fehlt im Abruf (HIDE); DENY verweigerte den ganzen Abruf (SPEC-382 Nr. 9 d)).
-        val outcome = when {
+        return when {
             (hasBlock || !hasAllowance) && request.action == "attribute.read" -> Outcome.HIDE
             hasBlock || !hasAllowance -> Outcome.DENY
             else -> Outcome.ALLOW
         }
-        return PolicyDecision(outcome, model = model)
     }
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> =
