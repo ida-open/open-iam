@@ -165,7 +165,8 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| neue Klasse in `blf-model` neben `TenantRun.kt` | neu | Kennzeichnung je Aufruf am Faden, Sperre je Arbeit im Replikat, Rückruf einmal je Worker, Zeile, Momentwert |
+| `WorkFailure.kt`, `WorkerErrors.kt` in `blf-model` und `TenantRun.kt` | ergänzen / neu | Kennzeichnung je Aufruf am Faden, Sperre je Arbeit im Replikat, Rückruf einmal je Worker, Zeile, Momentwert |
+| `WorkFailureTest.kt`, `TenantFailureChecks.kt`, `WorkerSignals.kt`, `IamBackgroundWorkPortTest.kt` | ergänzen / neu | Zählung je Aufruf und W13 an den Arbeitseingängen. |
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
 | `ExpiredLeaseSlot.kt` in `blf-model`, `ProcessClaimGroup.kt` im Prozesskern | neu | Platz mit Frist und Freigabe über die Transaktionsgrenze, Auswahl in Fälligkeitsfolge vor den Paketsperren |
 | `RecalculationClaimWindowTest.kt`, `RecalculationRunnerClaimTest.kt`, `RecalculationWorkFixture.kt`, `ProcessUnavailableStandTest.kt`, neue `RecalculationLeaseTest.kt`, `ProcessLeaseTest.kt` und `ExpiredLeaseSlotTest.kt` | ergänzen / neu | W4, W5, W14 und W15 an den Übernahmen, gesonderte Kontrolle der Platzfrist |
@@ -403,7 +404,9 @@ in `PseudonymizationGroups.kt` an `perform(scope, claim)`. In `run` beginnt sie 
 der Übernahme und endet vor dem Lesen des Rests. Bei unmittelbarer Quarantäne entfällt sie.
 Die beiden genannten Prozessfälle betreffen die Fortsetzung der übergebenen Arbeit. Der erneute
 Abgleich der Pläne, Zweigdiffs und Arbeitsbäume einschließlich 642 und der Prüfbäume ergibt für
-diese Pfade keine Überschneidung.
+diese Pfade keine Überschneidung. Die Koordination übergibt für W13 auch die Störungen in
+`TenantFailureChecks.kt`, `ProcessUnavailableStandTest.kt` und `IamBackgroundWorkPortTest.kt`.
+Die späteren Testpfade von 791 und 799 sind getrennt.
 
 **Übergabe beider Kompositionen.** Bis zur Übergabe bleiben `Basiskomposition.kt` und
 `BlfModelComposition.kt` samt Fällen aus 572 B für diese Arbeit gesperrt. Erst nach 572 und 799 in
