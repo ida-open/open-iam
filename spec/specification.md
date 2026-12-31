@@ -14459,8 +14459,9 @@ jeder Stelle. Auf oberster Ebene führt die Konfiguration allein `version`, `lan
 `coverage`, `layers`, `edges`, `forbidden_constructs`, `qualified_names`, `allowed_imports`, `tech`, `constructs`,
 `shapes`, `resolution` und `rule_ids` (geschlossene Menge, SPEC-121 Nr. 1); jeder andere Schlüssel dort endet ebenso mit
 Exit `2`, auch wenn a-check ihn kennt. Der Aufruf übergibt a-check keinen Schalter, der einen Befund aus der Ausgabe
-oder dem Exit nimmt oder den Stichtag einer Ausnahme setzt. Einen anderen Schlüssel unterhalb der obersten Ebene, der
-etwas aus der Prüfung nimmt, hält das Review.
+oder dem Exit nimmt oder den Stichtag einer Ausnahme setzt. Das Review hält, was darüber hinaus etwas aus der Prüfung
+nimmt: die Werte der zugelassenen Schlüssel, etwa ein enger Glob unter `exclude`, `composition_root` oder `languages`,
+und einen anderen Schlüssel unterhalb der obersten Ebene.
 
 **Auflösender Slice:** Eine Ausnahme gilt nur vorübergehend. `reviewIssue` nennt mit seiner Kennung den einen Slice,
 der sie auflöst. Offen ist er, wenn sein Plan unmittelbar in `open/`, `next/` oder `in-progress/` unter
@@ -14761,7 +14762,8 @@ sie gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleic
 Beispielbaum und darf keinen Befund erzeugen.
 Im selben Lauf endet `architecture-check` bei einer Konfiguration, die einen der fünf in SPEC-080 abgewiesenen Schlüssel
 in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`, ebenso bei einem Schlüssel oberster Ebene,
-den a-check annimmt und die Liste nach SPEC-080 nicht führt. `ARCH-NEG-06` belegt den
+den a-check annimmt und die Liste nach SPEC-080 nicht führt, auch in einer eingerückten Konfiguration und in einem
+Flow-Mapping. Der Lauf verlangt je Form die Meldung der Prüfung, die sie belegt. `ARCH-NEG-06` belegt den
 Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel `SOLID-ZEIT-01`. Die Prüfung von `ARCH-NEG-41` und
 `ARCH-NEG-42` in `make test` vergleicht die vollständige
 neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach der Zeilenform
@@ -15015,14 +15017,16 @@ Outbound Port.
    Die Kennung adressiert die Regel; jeder Befund von `architecture-check` trägt neben dem Regelnamen von a-check genau
    eine (SPEC-075). Es gilt der erste zutreffende Punkt:
    - Treffer eines Textmusters: die Kennung der Regel, die das Muster hält, `HEX-05` für Port-Namen, `HEX-03` für
-     `ProcessStepPort`, `HEX-02` für Namen der JDK-Technik, `HEX-01` für eine Nennung eines Pakets der zweiten Rolle,
-     `SPEC-279.2` für die Deklaration eines solchen Pakets außerhalb der Module nach Nr. 2 b), `SPEC-076.d` für die
-     Sperrliste der Typmodule, `SPEC-076.i` für Reflection; hat die Regel keine solche Kennung, die des Falls in
+     `ProcessStepPort`, `HEX-02` für Namen der JDK-Technik, `HEX-01` für die Nennung eines Pakets der zweiten Rolle
+     und für seine Deklaration außerhalb der Module nach Nr. 2 b), `SPEC-076.d` für die Sperrliste der Typmodule,
+     `SPEC-076.i` für Reflection; hat die Regel keine solche Kennung, die des Falls in
      SPEC-082, der sie führt (`ARCH-NEG-<nn>`).
-   - Abweichung einer Build-Datei von ihrer Allowlist oder Sollform: `SPEC-076`. Welche Regel die Anweisung verletzt,
-     sagt die gemeldete Anweisung.
-   - Quelldatei ohne Schicht: `SPEC-279.2`.
-   - Datei eines Typmoduls: `SPEC-076.d`.
+   - Datei eines Typmoduls, auch seine Build-Datei: `SPEC-076.d`.
+   - Nicht erlaubte Anweisung in der Build-Datei eines Testkit-Moduls: `SPEC-076.h`, in der von `open-iam-domain`:
+     `SPEC-076.g`.
+   - Jede andere Abweichung einer Build-Datei von ihrer Allowlist oder Sollform: `SPEC-076`. Welche Regel die Anweisung
+     verletzt, sagt die gemeldete Anweisung.
+   - Quelldatei ohne Schicht: `SPEC-279.2` (Nr. 2).
    - Driven Port in einem Paket `adapter.driving` (Nr. 2 d)): `HEX-03`.
    - Kante von `open-iam-domain` gegen die erlaubte Richtung, außer zu einem Adapter: `SPEC-076.g`.
    - Datei eines Driven Adapters: `HEX-04`; Datei eines Driving Adapters: `HEX-03`.

@@ -8,17 +8,20 @@ Kopie des Stands `b70f1665f` mit dem Beispielbaum darüber.
 
 Ein `id` am Eintrag geht `rule_ids` vor, darin gilt der erste passende Eintrag. Jeder der 15 Einträge unter
 `constructs` trägt ein `id`: Port-Namen `HEX-05`, `AuditChainStore` `ARCH-NEG-29`, `AuditLog` `ARCH-NEG-30`,
-Pseudonym-Schlüssel und Aufruf von `keys` `ARCH-NEG-11`, `ProcessStepPort` `HEX-03`, Deklaration eines Pakets der
-zweiten Rolle `SPEC-279.2`, Nennung `HEX-01`, die vier Namen der JDK-Technik `HEX-02`, die zwei Sperrlisten der
+Pseudonym-Schlüssel und Aufruf von `keys` `ARCH-NEG-11`, `ProcessStepPort` `HEX-03`, Deklaration und Nennung
+eines Pakets der zweiten Rolle `HEX-01`, die vier Namen der JDK-Technik `HEX-02`, die zwei Sperrlisten der
 Typmodule `SPEC-076.d`, Abgabe an einen Thread `ARCH-NEG-40`. Dazu:
 
 ```yaml
 rule_ids:
+  - {from: iam-types, id: SPEC-076.d}
+  - {from: werkzeug, rule: shape-unlisted, id: SPEC-076.h}
+  - {from: iam-werkzeug, rule: shape-unlisted, id: SPEC-076.h}
+  - {from: iam-domain, rule: shape-unlisted, id: SPEC-076.g}
   - {rule: shape-unlisted, id: SPEC-076}
   - {rule: shape-differs, id: SPEC-076}
   - {rule: shape-unused, id: SPEC-076}
   - {rule: layer-unassigned, id: SPEC-279.2}
-  - {from: iam-types, id: SPEC-076.d}
   - {rule: forbidden-construct, id: HEX-03}
   - {from: iam-domain, rule: wrong-direction, id: SPEC-076.g}
   - {from: driven, id: HEX-04}
@@ -36,8 +39,12 @@ Die letzten beiden Einträge fangen die Regeln, die heute kein Beispiel auslöst
 
 ## Ergebnis
 
-107 Befunde, alle mit Kennung, Exit 1; die Multimenge `pfad:zeile: regel` ist die ohne Kennungen (ausgenommen die
-Zeilennummer von B39, die auf die Regelzeile in `.a-check.yml` zeigt). Der Baum ohne Beispiele: 0 Befunde, Exit 0.
+107 Befunde, alle mit Kennung (61 Regel, 38 Fall, 8 allein `SPEC-076`), Exit 1; die Multimenge `pfad:zeile: regel` ist
+die ohne Kennungen (ausgenommen die Zeilennummer von B39, die auf die Regelzeile in `.a-check.yml` zeigt). Der Baum
+ohne Beispiele: 0 Befunde, Exit 0.
+
+Probe für die Deklaration: Eine Klasse im Paket `io.github.pt9912.openiam.blf.policy.adapter.driving` in `blf-policy`
+ist `construct-leak` mit `HEX-01`. Bei Build-Dateien steht das Modul statt des Beispiels.
 
 | Befunde | Beispiel | Regel | Kennung |
 |---|---|---|---|
@@ -80,8 +87,18 @@ Zeilennummer von B39, die auf die Regelzeile in `.a-check.yml` zeigt). Der Baum 
 | 5 | B44 | `import-unlisted` | `SPEC-076.d` |
 | 2 | B45 | `layer-unassigned` | `SPEC-279.2` |
 | 20 | B47 | `construct-leak` | `ARCH-NEG-11` |
-| 1 | Build-Dateien | `shape-differs` | `SPEC-076` |
-| 12 | Build-Dateien | `shape-unlisted` | `SPEC-076` |
+| 1 | blf-api | `shape-unlisted` | `SPEC-076` |
+| 1 | blf-archive-postgresql | `shape-unlisted` | `SPEC-076` |
+| 1 | blf-catalog | `shape-unlisted` | `SPEC-076` |
+| 2 | blf-testing | `shape-unlisted` | `SPEC-076.h` |
+| 1 | open-iam-access | `shape-unlisted` | `SPEC-076` |
+| 1 | open-iam-access-types | `shape-unlisted` | `SPEC-076.d` |
+| 1 | open-iam-governance | `shape-unlisted` | `SPEC-076` |
+| 1 | open-iam-identity-types | `shape-unlisted` | `SPEC-076.d` |
+| 1 | open-iam-provisioning | `shape-unlisted` | `SPEC-076` |
+| 1 | open-iam-provisioning-types | `shape-unlisted` | `SPEC-076.d` |
+| 1 | open-iam-testing | `shape-unlisted` | `SPEC-076.h` |
+| 1 | referenzanwendung | `shape-differs` | `SPEC-076` |
 
 ## Dauer und Berichtsform
 

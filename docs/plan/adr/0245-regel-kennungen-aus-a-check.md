@@ -37,16 +37,18 @@ eines der Issues #13, #17, #18 oder #19 Teil 2 liefert. a-check v0.28.0 liefert 
 offen.
 
 Heute nennt ein Befund allein den Regelnamen von a-check. Derselbe Name steht für mehrere Regeln dieses Repositories:
-`app-impurity` ist eine Technik im Hexagon (`HEX-02`) oder eine Kante zu einem Adapter (`HEX-01`), `lateral-adapter` ist
-`HEX-03` oder `HEX-04`, und ein `construct-leak` nennt ein Muster, dessen Regel nur der Kommentar in `.a-check.yml`
-sagt. [`SPEC-075`](../../../spec/specification.md#spec-075--architecture-rule-record) verlangt von jedem anderen
-Werkzeug eine Regel-ID und nimmt `architecture-check` aus, weil a-check keine kannte.
+`app-impurity` ist eine Technik im Hexagon (`HEX-02`) oder eine Kante zu einem Adapter (`HEX-01`), `lateral-adapter`
+ist `HEX-03` oder `HEX-04`, und ein `construct-leak` nennt ein Muster ohne seine Regel. Die Zuordnung steht in der
+Sensor-Beschreibung und im Kommentar von `.a-check.yml`, nicht im Befund.
+[`SPEC-075`](../../../spec/specification.md#spec-075--architecture-rule-record) verlangt von jedem anderen Werkzeug
+eine Regel-ID und nimmt `architecture-check` aus, weil a-check keine kannte.
 
-Gemessen mit v0.29.1 ([`belege/0245/`](belege/0245/README.md)): Mit 16 Einträgen unter `rule_ids` und einem `id` an
-jedem der 15 Einträge unter `constructs` trägt jeder der 107 Befunde der Beispiele eine Kennung. Sie stimmt mit der
-Regel überein, die [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) und
-[`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) zum Fall nennen, mit zwei
-Grenzen (§Konsequenzen). Befunde, Exit und Dauer ändern sich nicht. Eigener Code zur Abbildung ist nicht nötig.
+Gemessen mit v0.29.1 ([`belege/0245/`](belege/0245/README.md)): Mit 19 Einträgen unter `rule_ids` und einem `id` an
+jedem der 15 Einträge unter `constructs` trägt jeder der 107 Befunde der Beispiele eine Kennung: 61 die ihrer Regel,
+38 die des Falls in SPEC-082, der ihre Regel führt, und 8 allein `SPEC-076`. Sie widerspricht keiner Regel, die
+[`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) und
+[`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) zum Fall nennen (Grenzen in
+§Konsequenzen). Befunde, Exit und Dauer ändern sich nicht. Eigener Code zur Abbildung ist nicht nötig.
 
 Die Berichte in JSON und JUnit sind eigene Dokumente auf stdout, je Lauf genau eine Form; ein Lauf dauert 6 bis 7 s. Das
 JSON hat nicht die Form nach [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports) (`gate`,
@@ -57,7 +59,11 @@ kein gepinntes Werkzeug.
 
 ## Entscheidung
 
-Wir übernehmen **die Regel-Kennungen und lassen Berichtsform und Ausnahmen, wie sie sind** (Option B).
+Wir übernehmen **die Regel-Kennungen und lassen Berichtsform und Ausnahmen, wie sie sind** (Option B). Der Vorsprung vor
+Option A ist klein: Das Lastenheft verlangt die Kennung nicht, und wer die Zuordnung sucht, findet sie auch heute. Für B
+spricht, dass der Grund für die Ausnahme in SPEC-075 entfallen ist und ein roter Lauf ohne Nachschlagen die Regel nennt,
+wo ein Regelname von a-check für mehrere steht. Der Preis ist einmalig ein kleiner Slice, danach eine Kennung je neuem
+Muster.
 
 1. **Kennung je Befund (#18).** `.a-check.yml` führt `rule_ids` und ein `id` an jedem Eintrag unter `constructs`; an
    `tech` und `shapes` steht keines. Jeder Befund trägt genau eine Kennung nach
@@ -79,11 +85,12 @@ Wir übernehmen **die Regel-Kennungen und lassen Berichtsform und Ausnahmen, wie
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nichts übernehmen | Kein Aufwand; Datei, Zeile und Import erfüllen das Lastenheft | Die verletzte Regel steht nur im Kommentar der Konfiguration; der Sonderfall in SPEC-075 bleibt, obwohl sein Grund entfallen ist |
-| **B — Kennungen, Text bleibt (gewählt)** | Der Befund nennt die Regel der Spezifikation; allein Konfiguration, kein eigener Code, keine zusätzliche Laufzeit; die Beispiele prüfen die Zuordnung mit | Rund 30 Angaben mehr in `.a-check.yml`; längere Befundzeile; Build-Dateien nur grob zugeordnet |
+| A — Nichts übernehmen | Kein Aufwand, keine Pflege; Datei, Zeile und Import erfüllen das Lastenheft; die Sensor-Beschreibung ordnet die Prüfungen den Regeln zu | Die verletzte Regel steht in der Sensor-Beschreibung und im Kommentar, nicht im Befund; der Sonderfall in SPEC-075 bleibt, obwohl sein Grund entfallen ist |
+| **B — Kennungen, Text bleibt (gewählt)** | Der Befund nennt die Regel der Spezifikation; allein Konfiguration, kein eigener Code, keine zusätzliche Laufzeit; die Beispiele prüfen die Zuordnung mit | 34 Angaben mehr in `.a-check.yml`; längere Befundzeile; 8 von 107 Befunden nur grob zugeordnet, 38 mit der Kennung eines Falls |
 | C — B und JSON und JUnit von a-check als zusätzliche Dateien | Maschinenlesbarer Bericht ohne eigenen Code | Je Form ein weiterer Lauf von 6 bis 7 s, die Grenze von 3 s aus [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) ist schon überschritten; heute kein Leser |
 | D — B, ein Lauf mit JSON, Text und SPEC-081-Form daraus erzeugt | Ein Lauf, eine Form mit den anderen Gates | Der Überführungsschritt kehrt zurück, den [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) abgeschafft hat; `jq` als neues gepinntes Werkzeug |
 | E — B und befristete Ausnahmen über `exceptions` | a-check führt Kennung, Owner, Begründung, Genehmigung, Geltungsbereich und Ablauf | Lockerung ohne Fall; dass `reviewIssue` einen offenen Slice nennt, prüft a-check nicht, das bliebe eigener Code |
+| F — B, ein Lauf mit JSON als alleinigem Bericht | Kein zusätzlicher Lauf, keine Überführung; alle Felder maschinenlesbar | Nicht die Form nach SPEC-081; ein roter Lauf zeigt statt einer Zeile je Befund ein Dokument von gut tausend Zeilen (Beispiele); die Auswertung der Beispiele bräuchte einen JSON-Leser, also `jq` oder eigenen Code |
 
 ## Umfang der Ablösung
 
@@ -95,20 +102,29 @@ Wir übernehmen **die Regel-Kennungen und lassen Berichtsform und Ausnahmen, wie
 | [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 4, „#13, #17, #18 … nicht geliefert“ | beantwortet durch Nr. 1, 3 und 4; #19 Teil 2 bleibt offen |
 | ADR-0074 Nr. 5, „vier Schlüssel“, und §Konsequenzen, „Die Prüfung des Aufrufs nennt vier Schlüssel; ein künftiger Schlüssel … fällt erst im Review auf“ | abgelöst durch Nr. 5; unterhalb der obersten Ebene gilt das Negativ weiter |
 | ADR-0074 §Re-Evaluierungs-Trigger, erster Punkt | beantwortet; für #19 Teil 2 gilt er weiter |
+| ADR-0074 §Re-Evaluierungs-Trigger, vierter Punkt, „einen neuen Schlüssel von a-check, der etwas aus der Prüfung nimmt“ | für die oberste Ebene beantwortet durch Nr. 5; darunter gilt er weiter |
 
 ## Konsequenzen
 
 - Positiv: Wer einen roten Lauf liest, findet die Regel in der Spezifikation ohne Umweg über `.a-check.yml`.
-- Negativ, akzeptiert (Build-Dateien): Ein Befund `shape-*` trägt allein `SPEC-076`, auch wo eine engere Regel gilt
-  (etwa `SPEC-076.e` in Beispiel 14). a-check kennt ein `id` je Datei, nicht je Anweisung; die Meldung nennt die
-  Anweisung. Trigger: a-check liefert eine Kennung je Anweisung (Release-Notes beim Wechsel des Pins).
+- Negativ, akzeptiert (Build-Dateien): 8 der 14 Befunde `shape-*` tragen allein `SPEC-076`, auch wo eine engere Regel
+  gilt (etwa `SPEC-076.e` in Beispiel 14). Typmodule, Testkit und `open-iam-domain` haben je eine Regel für die ganze
+  Datei und tragen deren Kennung; in den übrigen Dateien gelten mehrere, und a-check kennt ein `id` je Datei, nicht je
+  Anweisung. Die Meldung nennt die Anweisung. Trigger: a-check liefert eine Kennung je Anweisung (Release-Notes beim
+  Wechsel des Pins).
 - Negativ, akzeptiert (Fall statt Regel): Für `AuditChainStore`, `AuditLog`, den Pseudonym-Schlüssel und die Abgabe an
-  einen Thread führt allein der Fall in SPEC-082 die Regel; die Kennung ist `ARCH-NEG-<nn>`.
-- Negativ, akzeptiert (Zuordnung ohne Beispiel): Die Einträge für `port-impurity` und die Rückfalleinträge für die
-  Rollen `app` und `port` löst kein Beispiel aus. Ein falscher Eintrag dort gibt eine falsche Kennung, keinen anderen
-  Exit.
+  einen Thread führt allein der Fall in SPEC-082 die Regel; die Kennung ist `ARCH-NEG-<nn>`. Das sind 5 der 15 Muster
+  und 38 der 107 Befunde, 28 davon zu `ARCH-NEG-11`. Eigene Regelbuchstaben unter SPEC-076 höben die Zahl, führten den
+  Leser aber über eine Zwischenstelle zum selben Fall.
+- Negativ, akzeptiert (Zuordnung ohne Beispiel): Die Einträge für `port-impurity`, für die Build-Datei von
+  `open-iam-domain` und die Rückfalleinträge für die Rollen `app` und `port` löst kein Beispiel aus. Ein falscher
+  Eintrag dort gibt eine falsche Kennung, keinen anderen Exit.
 - `ARCH-NEG-09` steht im Nachweis bei `HEX-01` statt `HEX-05`: Der Import eines IAM-Moduls im Kern verletzt die
   Richtung, nicht den Ort eines Ports.
+- Folgepflicht (bei Annahme): Der ADR-Index vermerkt bei
+  [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) und
+  [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md) „teils abgelöst“ auch durch diese ADR; die
+  Spezifikation bekommt ihre Historie-Zeile.
 - Folgepflicht (Umsetzung nach Annahme, ein Slice): `.a-check.yml`, `tools/repo/architecture-check.sh` (Liste der
   Schlüssel), `tools/repo/architecture-fixtures.sh` (Auswertung und Vergleich), `erwartet.txt`,
   `harness/sensors/architecture-check.md`, die Zeilen in `harness/README.md` §Sensors und danach die Stempel aus dem
