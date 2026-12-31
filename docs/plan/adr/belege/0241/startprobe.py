@@ -336,6 +336,7 @@ class Geltung(unittest.TestCase):
         for name in ("KeycloakDurchstichTest", "GanzerWegTest", "RuleActivationProcessTest",
                      "AuftragsdurchsatzMessung"):
             self.change(QUELLSATZ + name + ".kt")
+        self.change(QUELLSATZ + "GanzerWegTest.kt", '@Tag("ganzer-weg")', '@Tag("ganzer-weg") // "docker"')
         self.choose(TWO)
 
     def test_bound_files(self):
@@ -394,7 +395,7 @@ class Erloeschen(unittest.TestCase):
         self.enterContext(patch.object(embedded, "cases", return_value=["fall"]))
         self.enterContext(patch.object(embedded, "check_samples"))
         self.enterContext(patch.object(embedded, "scope_of", side_effect=self.scope_of))
-        self.sleep = self.enterContext(patch.object(embedded.time, "sleep", side_effect=AssertionError("Warten")))
+        self.sleep = self.enterContext(patch.object(embedded.time, "sleep", side_effect=self.no_queue))
         self.popen = subprocess.Popen
         self.enterContext(patch.object(embedded.sp, "Popen", side_effect=self.start))
         self.release = self.enterContext(patch.object(embedded, "reserve", side_effect=self.released))
@@ -403,11 +404,17 @@ class Erloeschen(unittest.TestCase):
         self.cgroup("steuerung", embedded.CONTROL)
         self.count = 0
 
+    @staticmethod
+    def no_queue(seconds):
+        """Nur der Abbau darf kurz warten. Warten auf den Platz ist hier ein Fehler."""
+        if seconds != 0.1:
+            raise AssertionError("Warten")
+
     def docker(self, *args):
         if args[1] == "inspect" and len(args[2]) == 64:
             self.cgroup(args[2], embedded.GENERATOR, self.case.get("schema_oom", 0))
             return json.dumps([{"Config": {"Labels": {"openiam.embedded": "openiam-durchstich-1-1"}},
-                                "State": {"Pid": args[2], "OOMKilled": False}}])
+                                "State": {"Pid": args[2], "OOMKilled": self.case.get("generator_killed", False)}}])
         if args[1] == "inspect":
             return json.dumps(self.rows)
         if args[1:3] == ("container", "ls"):
@@ -446,6 +453,8 @@ class Erloeschen(unittest.TestCase):
         parts = TWO if "OPENIAM_EMBEDDED_SLOT" in env else ONE
         self.runs.append(parts)
         self.cgroup(name + ".scope", case.get("limits", parts[0]), case.get("oom", 0))
+        if case.get("populated"):
+            (self.state / (name + ".scope") / "cgroup.events").write_text("populated 1\n")
         work = self.state / (name + ".verzeichnis")
         work.mkdir()
         (self.state / (name + ".work")).write_text(str(work))
@@ -479,6 +488,16 @@ exit {case.get('exit', 0)}"""
         proc = self.popen(["bash", "-c", script], stdout=subprocess.PIPE, start_new_session=True)
         proc.stdout.readline()
         proc.stdout.close()
+        if case.get("stuck"):
+            wait = proc.wait
+            self.addCleanup(wait)
+
+            def stuck(timeout=None):
+                if timeout == 45:
+                    raise subprocess.TimeoutExpired("target", timeout)
+                return wait(timeout)
+
+            proc.wait = stuck
         return proc
 
     def run_case(self, error=None, mode="auto", **case):
@@ -506,9 +525,12 @@ exit {case.get('exit', 0)}"""
             self.service("openiam-durchstich-1-1-postgres-1")
             self.rows[0]["State"]["OOMKilled"] = True
 
+        kept = ("rest", "container", "stuck", "populated")
         rows = dict(port=port, limits=limits, surplus=surplus, killed=killed)
         for name, case in dict(port={}, limits={}, surplus={}, killed={}, scope=dict(limits=(600, GIB)),
                                generators=dict(generators=3), generator=dict(generators=1, schema_oom=1),
+                               generator_killed=dict(generators=1, generator_killed=True),
+                               stuck=dict(term=True, stuck=True), populated=dict(populated=True),
                                before=dict(oom=1, begin=False), during=dict(oom=1), rest=dict(rest=True),
                                container=dict(container="openiam-durchstich-1-1-g2")).items():
             with self.subTest(name=name):
@@ -520,7 +542,7 @@ exit {case.get('exit', 0)}"""
                 self.assertIs(self.run_case(embedded.Violation, **case), TWO)
                 self.assertState(False, False)
                 # Nach unvollständigem Abbau bleibt der Platz belegt.
-                self.assertEqual(self.at_release, None if name in ("rest", "container") else (False, False))
+                self.assertEqual(self.at_release, None if name in kept else (False, False))
                 for slot in self.state.glob("*.json"):
                     slot.unlink()
 
@@ -535,6 +557,12 @@ exit {case.get('exit', 0)}"""
         self.assertIn("Profil Kontrolle nach rotem Lauf [(", self.output.getvalue())
         self.assertState(False, False)
         self.assertEqual(self.at_release, (False, False))
+
+    def test_serial_mode_is_control(self):
+        self.run_case(RuntimeError, exit=1)
+        self.assertIs(self.run_case(mode="serial"), ONE)
+        self.assertIn("Profil Kontrolle nach rotem Lauf [(", self.output.getvalue())
+        self.assertState(False, False)
 
     def test_other_digest(self):
         self.run_case(RuntimeError, exit=1)
@@ -567,9 +595,10 @@ exit {case.get('exit', 0)}"""
     def test_without_effect(self):
         for name, error, case in (("before", RuntimeError, dict(exit=2, begin=False)),
                                   ("term", SystemExit, dict(term=True)),
-                                  ("serial", RuntimeError, dict(exit=1, mode="serial"))):
+                                  ("serial", RuntimeError, dict(exit=1, mode="serial")),
+                                  ("violation", embedded.Violation, dict(oom=1, mode="serial"))):
             with self.subTest(name=name):
-                self.assertIs(self.run_case(error, **case), ONE if name == "serial" else TWO)
+                self.assertIs(self.run_case(error, **case), ONE if case.get("mode") == "serial" else TWO)
                 self.assertState(True, False)
 
     def test_end_while_waiting(self):
