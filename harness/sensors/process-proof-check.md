@@ -13,7 +13,8 @@ Der Konstruktor der Basiskomposition bindet die Schreibsitzung, reicht die Manda
 an die Objektkomponente und übergibt die Bereitschaft an
 den Empfänger der Betreiberübergabe. Der Lauf hält auch die Abfrage der
 Bereitschaft vor der Aktivierung im Regelkatalog und den Modulausschluss vor der Tabellensperre für
-die Prozessaktivierung. Zur Java-Methode gehört die Quellform ihrer Datei je gepinntem JDK.
+die Prozessaktivierung. Im selben Konstruktor hält er, dass Schreibsitzung, Lesestand der Rechte und schreibfreies
+Lesebild aus einer Transaktionsführung entstehen. Zur Java-Methode gehört die Quellform ihrer Datei je gepinntem JDK.
 
 Die Sollform umfasst die Übergabe der früheren Regelschritte beim Lesen von Befehlsfeldern, die
 Typentscheidung für `result`, die Behandlung im Modell und die Eingaben der Ereignisgrundlage
