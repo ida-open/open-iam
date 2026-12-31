@@ -785,5 +785,5 @@ Rechtezähler. Nach der Aufhebung nennt der Mitschnitt Modell und Objekttabelle.
 der einer nicht vorhandenen, dazu Bestand und Audit des anderen Mandanten, den eindeutigen Wert je Mandant und die
 Audit-Ketten.
 `ObjectReadRightsPostgresTest` fährt die Rollenmatrix aus `SEC-29` (a) bis (e) und sucht den Canary in Antworten,
-Abweisungen, Ereignissen, Audit und Ausgaben. Den Fall ohne Festlegung für das geschützte Attribut aus (a) prüft er
-nicht. · seit slice-798
+Abweisungen, Ereignissen, Audit und Ausgaben. Das Modell nennt das geschützte Attribut dabei in
+`protectedAttributes`; (a) und (b) ohne Festlegung prüft er nicht. · seit slice-798

@@ -33,7 +33,8 @@ import java.util.UUID
  * Rollenmatrix zu `SEC-29` am Objektport der Basiskomposition: (1) und (5) lesen jedes Objekt des Typs, (2) eine
  * Teilmenge mit O, (3) keines, (4) allein O ohne das geschützte Attribut A.
  *
- * O trägt den Canary allein, solange ein Principal ohne Leserecht an A handelt. Jeder Fall sammelt Antworten, Text der
+ * O trägt den Canary allein, solange ein Principal ohne Leserecht an A handelt. Jeder Fall aktiviert sein Modell mit
+ * eigener `version`, sammelt Antworten, Text der
  * Abweisungen und Ausgaben und vergleicht bei jeder Abweisung alle Tabellen außerhalb des Audits.
  */
 @ExtendWith(ReferenzStartarchiv::class)
@@ -55,7 +56,7 @@ class ObjectReadRightsPostgresTest {
     }
 
     /**
-     * Der Fall ohne Festlegung für A ist hier nicht belegt.
+     * Grenze: Das Modell nennt A stets in `protectedAttributes`; ein Verbot ohne Eintrag prüft der Fall nicht.
      * @spec SEC-29 (a) HIDE und DENY für das geschützte Attribut
      * @spec SPEC-126 HIDE und DENY beim Lesen
      * @spec SPEC-385 Nr. 7 a) onDenied beim Lesen
@@ -81,11 +82,13 @@ class ObjectReadRightsPostgresTest {
     }
 
     /**
+     * Grenze: Das Modell nennt A in `protectedAttributes`; ein Verbot ohne Eintrag prüft der Fall nicht.
      * @spec SEC-29 (b) geschütztes Attribut allein, zusammen mit einem erlaubten und erlaubtes Attribut allein
      * @spec SPEC-385 Nr. 7 a) Schreiben ohne Erlaubnis für das Attribut
      */
     @Test
     fun `ohne Erlaubnis bleibt das geschützte Attribut unverändert`() = withoutCanary {
+        test.activate(A, TenantIsolationModel.policy("4"))
         for (number in PRINCIPALS) {
             val version = version()
             assertDenied { change(number, version, SECRET to WRITTEN) }
@@ -100,6 +103,7 @@ class ObjectReadRightsPostgresTest {
     /** @spec SEC-29 (c) Objekt eines Typs ohne Regel im Modell */
     @Test
     fun `ein Typ ohne Regel ist für niemanden lesbar`() = withoutCanary {
+        test.activate(A, TenantIsolationModel.policy("5"))
         val unruled = test.seed(A, UNRULED, mapOf("title" to CANARY))
         for (number in PRINCIPALS) assertDenied { read(number, UNRULED, unruled) }
     }
@@ -110,6 +114,7 @@ class ObjectReadRightsPostgresTest {
      */
     @Test
     fun `allein wer den Typ lesen darf erfährt vom fehlenden Objekt`() = withoutCanary {
+        test.activate(A, TenantIsolationModel.policy("6"))
         val hidden = test.seed(A, ITEM, mapOf("title" to CANARY, "area" to "Y"))
         val closed = test.seed(A, CLOSED, mapOf("title" to CANARY))
         for (number in listOf(1, 5)) {
@@ -129,6 +134,7 @@ class ObjectReadRightsPostgresTest {
      */
     @Test
     fun `verborgene Enden ändern weder Code noch Text der Abweisung`() = withoutCanary {
+        test.activate(A, TenantIsolationModel.policy("7"))
         for (number in PRINCIPALS) {
             val source = open(SOURCE)
             val hiddenSource = hidden(SOURCE)
