@@ -9,7 +9,8 @@ Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich
 Jede Switch-Zielzuordnung enthält den Default, und jede dynamische Aufrufstelle trägt das tatsächliche
 Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
-Der Konstruktor der Basiskomposition bindet die Schreibsitzung. Der Lauf hält auch die Abfrage der
+Der Konstruktor der Basiskomposition bindet die Schreibsitzung und übergibt die Bereitschaft an
+den Empfänger der Betreiberübergabe. Der Lauf hält auch die Abfrage der
 Bereitschaft vor der Aktivierung im Regelkatalog und den Modulausschluss vor der Tabellensperre für
 die Prozessaktivierung. Zur Java-Methode gehört die Quellform ihrer Datei je gepinntem JDK.
 
