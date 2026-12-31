@@ -210,6 +210,21 @@ hängt an der Reihenfolge.
 **Einzelläufe.** Über `make` läuft nur der volle Satz. Die neuen Klassen laufen einzeln in einer Wegwerfkopie mit
 ergänztem Testfilter, dort auch die Mutationen.
 
+**Prüfstand B vom 2026-12-31.** Gebaut sind M1, M3 bis M7, T1 bis T5 und S1 bis S6, S1 und S2 auch ohne Festlegung.
+Die drei Klassen bestanden als Einzellauf in der Wegwerfkopie auf `83cc988bb`, auch in drei zufälligen Folgen der
+Testmethoden. `f3ecb3a83` setzt danach allein Kennungen im KDoc um. Jede Mutation aus der Matrix ließ mindestens
+einen Fall ihrer Zelle scheitern: M1, M3 bis M7, T3, T5 sowie der eigene Code zu T1 und T2 auf `d7e00e98b`, T1 ohne
+Mandanten, T4 und S1 bis S6 auf `83cc988bb`. Zwischen beiden Ständen ändern sich im Code allein
+`TenantIsolationModel.kt` und `ObjectReadRightsPostgresTest.kt`.
+
+- T2: Liest allein der Objektspeicher das Ziel ohne Mandanten, bleibt der Fall grün. Der Fremdschlüssel mit
+  `tenant_id` weist dann mit demselben Code und Text ab. Rot wird die Mutation, wenn auch er fehlt.
+- T4: Die Ableitung des Schemas weist einen eindeutigen Index ohne `tenant_id` schon ab. Die Mutation ersetzt deshalb
+  die Eindeutigkeitsregel in der eingerichteten Datenbank.
+- S7: Auf `83cc988bb` bestanden Double und Kern auf JDK 21 und 25. Ohne die Prüfung der lesbaren bzw. der verborgenen
+  Kennung scheiterte genau der zugehörige Verletzungsfall, mit Typ oder Anzahl in der Meldung genau der Unit-Fall zum
+  Standardtext.
+
 **Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren
 Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die Closure `make integration-test` (§2).
 
