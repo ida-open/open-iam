@@ -15,7 +15,7 @@ limits=()
 generation=()
 migration=()
 if [ -n "${OPENIAM_EMBEDDED_PROJECT:-}" ]; then
-    limits=(--memory 1g --cpus 1 --label "openiam.embedded=$OPENIAM_EMBEDDED_PROJECT")
+    limits=(--memory 384m --cpus 1 --label "openiam.embedded=$OPENIAM_EMBEDDED_PROJECT")
     generation=(--cidfile "${OPENIAM_EMBEDDED_GENERATORS:?}/generate")
     migration=(--cidfile "${OPENIAM_EMBEDDED_GENERATORS:?}/migrate")
 fi

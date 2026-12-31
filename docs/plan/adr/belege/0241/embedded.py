@@ -14,12 +14,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "0239"))
 from budget import EMBEDDED, GIB, admit, capacity, demand, owner, read_slot, reserve
 
 CONTROL = (100, GIB // 4)
-ONE = [(300, 4 * GIB), *EMBEDDED[1:], (100, GIB), CONTROL]
-TWO = [(600, 8 * GIB), *EMBEDDED[1:], *EMBEDDED[1:], (100, GIB), (100, GIB), CONTROL]
+# Kopplung: --memory und --cpus in tools/repo/durchstich-schema.sh und DerivedSchemaProbe.kt.
+GENERATOR = (100, 3 * GIB // 8)
+ONE = [(300, 3 * GIB), *EMBEDDED[1:], GENERATOR, CONTROL]
+TWO = [(600, 3 * GIB), *EMBEDDED[1:], *EMBEDDED[1:], GENERATOR, GENERATOR, CONTROL]
 ROOT = Path(__file__).resolve().parents[5]
 STATE = Path(os.environ["XDG_RUNTIME_DIR"]) / "adr239-host"
 REPORT = ROOT / "build/e2e/embedded/durchstichTest"
 PROFILE = STATE / "embedded.proof"
+SOURCES = "referenzanwendung/src/durchstich"
+KOTLIN = "kotlin/io/github/pt9912/openiam/referenzanwendung/"
+# Dateien, die den Lauf starten, seine Dienste beschreiben oder ihn überwachen.
+BOUND = ("tools/repo/durchstich.sh", "tools/repo/durchstich-schema.sh", "tools/repo/e2e-lauf.sh",
+         "tools/repo/gradle.sh", "gradle.properties", "build-logic/src/main/kotlin/openiam.library.gradle.kts",
+         "referenzanwendung/build.gradle.kts", "referenzanwendung/compose.yaml",
+         "referenzanwendung/compose-archive.yaml", SOURCES + "/" + KOTLIN + "EmbeddedInventory.kt",
+         "referenzanwendung/src/test/" + KOTLIN + "EmbeddedResultCheck.kt",
+         "docs/plan/adr/belege/0239/budget.py", "docs/plan/adr/belege/0241/embedded.py")
+# Merkmale einer Datei des Quellsatzes, die einen Dienst startet oder die Gruppe einrichtet.
+MARKS = ('"docker"', "openiam.embedded")
+# Kopplung: excludeTags von durchstichTest in referenzanwendung/build.gradle.kts.
+EXCLUDED = ('@Tag("keycloak")', '@Tag("ganzer-weg")')
+
+
+class Violation(RuntimeError):
+    """Verstoß gegen Isolation, Grenzen, Speicher oder Abbau. Im Lauf mit zwei Gruppen erlischt damit die Freigabe."""
 
 
 def call(*args):
@@ -45,21 +64,49 @@ def clean():
     return not call("git", "status", "--porcelain", "--", ".", ":(exclude)stempel")
 
 
+def digest():
+    script = "tools/harness/working-tree-hash.sh"
+    return "sha256:" + sp.check_output(["bash", script], timeout=600, text=True, cwd=ROOT).strip()
+
+
 def profile(cpu, ram):
-    files = ("tools/repo/durchstich.sh", "tools/repo/durchstich-schema.sh", "tools/repo/e2e-lauf.sh",
-             "tools/repo/gradle.sh", "repo.mk", "referenzanwendung/build.gradle.kts",
-             "referenzanwendung/compose.yaml", "referenzanwendung/compose-archive.yaml",
-             "referenzanwendung/src/durchstich", "docs/plan/adr/belege/0239/budget.py",
-             "docs/plan/adr/belege/0241/embedded.py")
+    """Eingänge der Freigabe, je Datei ihre Git-Objektkennung an HEAD."""
+    patterns = [part for mark in MARKS for part in ("-e", mark)]
+    found = [row.split(":", 1)[1] for row in
+             call("git", "grep", "-lF", *patterns, "HEAD", "--", SOURCES).splitlines()]
+    services = [path for path in found if not any(tag in call("git", "show", "HEAD:" + path) for tag in EXCLUDED)]
+    rows = [row.split("\t", 1) for row in call("git", "ls-tree", "HEAD", "--", *BOUND, *services).splitlines()]
     return dict(cpu=cpu, ram=ram, parts=[list(part) for part in TWO], boot=owner(os.getpid())[2],
-                inputs=call("git", "ls-tree", "HEAD", "--", *files))
+                target=call("make", "-n", "--no-print-directory", "e2e-embedded"),
+                **{path: entry for entry, path in rows})
 
 
-def book(name, mode, closure):
+def deviations(cpu, ram):
+    """Abweichungen vom Stand der Freigabe. Eine leere Liste heißt: Die Freigabe gilt."""
+    if not PROFILE.exists():
+        return ["kein Freigabelauf"]
+    proof, current = json.loads(PROFILE.read_text()), profile(cpu, ram)
+    changed = [key for key in sorted(proof.keys() | current.keys()) if proof.get(key) != current.get(key)]
+    return changed + ([] if clean() else ["geänderter Arbeitsbaum"])
+
+
+def waiting(held, slots, total, available, trial, busy):
+    """Art und Text des Grundes beim Warten."""
+    if busy:
+        return "Platz", "belegter Platz " + ", ".join(sorted(path.stem for path in slots))
+    needed = demand(TWO if trial else ONE)[1]
+    free = min(available, total - sum(row[1] for row in held)) - 2 * GIB
+    if free < needed:
+        return "Speicher", f"zu wenig Speicher, Bedarf {needed} Bytes, Bestand nach Reserve {free} Bytes"
+    return "Vorrang", "vorrangiger Abschluss"
+
+
+def book(name, mode, closure, control=False):
     trial = mode in ("trial", "abort")
     queue = STATE / (name + ".waiting")
     identity = owner(os.getpid())
     started = time.monotonic()
+    shown = None
     try:
         while True:
             with (STATE / "lock").open("a") as lock:
@@ -82,17 +129,22 @@ def book(name, mode, closure):
                 held = [read_slot(path) for path in slots]
                 busy = any(json.loads(path.read_text()).get("kind") != "check" for path in slots)
                 cpu, ram, available = capacity()
-                approved = PROFILE.exists() and json.loads(PROFILE.read_text()) == profile(cpu, ram) and clean()
-                parallel = trial or (mode == "auto" and approved)
+                changed = deviations(cpu, ram)
+                parallel = trial or (mode == "auto" and not control and not changed)
                 parts = select(held, ram, available, parallel, trial, busy or (pending and not closure))
                 if parts:
                     with (STATE / (name + ".json")).open("x") as stream:
                         json.dump(dict(owner=identity, limits=demand(parts), kind="embedded"), stream)
                     reason = ("Versuch" if trial else "Freigabe" if parts == TWO else
-                              "Kontrolle" if mode == "serial" else "RAM" if approved else "keine Freigabe")
+                              "Kontrolle nach rotem Lauf" if control else "Kontrolle" if mode == "serial" else
+                              "keine Freigabe: " + ", ".join(changed) if changed else "RAM")
                     print("Profil", reason, parts, "Wartezeit_s", round(time.monotonic() - started, 3),
                           "RAM", ram, "verfügbar", available, "belegt", held, flush=True)
                     return parts
+                kind, text = waiting(held, slots, ram, available, trial, busy)
+                if kind != shown:
+                    print("WARTEN:", text, flush=True)
+                    shown = kind
             time.sleep(3)
     finally:
         with (STATE / "lock").open("a") as lock:
@@ -114,13 +166,14 @@ def scope_of(pid):
 
 def sample(path, limits):
     cpu, ram = limits
-    quota, period = map(int, (path / "cpu.max").read_text().split())
-    if int((path / "memory.max").read_text()) != ram or quota * 100 != cpu * period:
-        raise RuntimeError(f"Abweichendes Limit für {path}")
+    quota, period = (path / "cpu.max").read_text().split()
+    if ((path / "memory.max").read_text().strip() != str(ram) or quota == "max"
+            or int(quota) * 100 != cpu * int(period)):
+        raise Violation(f"Abweichendes Limit für {path}")
     stat = dict(line.split() for line in (path / "cpu.stat").read_text().splitlines())
     events = dict(line.split() for line in (path / "memory.events").read_text().splitlines())
     if int(events["oom_kill"]):
-        raise RuntimeError(f"Speicherabbruch in {path}")
+        raise Violation(f"Speicherabbruch in {path}")
     return dict(peak=int((path / "memory.peak").read_text()), cpu_us=int(stat["usage_usec"]),
                 throttle_us=int(stat["throttled_usec"]))
 
@@ -162,14 +215,14 @@ def inspect_generators(run, groups, stats, finished):
             pid = item["State"]["Pid"]
             if pid:
                 active += 1
-                stats["schema-" + generator] = sample(scope_of(pid), (100, GIB))
+                stats["schema-" + generator] = sample(scope_of(pid), GENERATOR)
             if item["State"]["OOMKilled"]:
-                raise RuntimeError("Speicherabbruch " + generator)
+                raise Violation("Speicherabbruch " + generator)
         except (FileNotFoundError, sp.CalledProcessError):
             if generator not in call("docker", "ps", "-q", "--no-trunc").split():
                 finished.add(generator)
     if active > groups:
-        raise RuntimeError("Zu viele gleichzeitige Generatoren")
+        raise Violation("Zu viele gleichzeitige Generatoren")
 
 
 def inspect_services(run, groups, stats):
@@ -189,9 +242,11 @@ def inspect_services(run, groups, stats):
         group = int(project.startswith(run + "-g2"))
         host = row["HostConfig"]
         limits = (host["NanoCpus"] // 10_000_000, host["Memory"])
+        if limits not in allocations[group]:
+            raise Violation(f"Dienst mit fremden Grenzen oder über der vorgesehenen Zahl: {row['Name']} {limits}")
         allocations[group].remove(limits)
         if row["State"]["OOMKilled"]:
-            raise RuntimeError("Speicherabbruch " + row["Name"])
+            raise Violation("Speicherabbruch " + row["Name"])
         try:
             stats[row["Name"]] = sample(scope_of(row["State"]["Pid"]), limits)
         except FileNotFoundError:
@@ -201,13 +256,16 @@ def inspect_services(run, groups, stats):
         current[group].update(("net", n["NetworkID"]) for n in net["Networks"].values() if n["NetworkID"])
         current[group].update(("port", b["HostPort"]) for items in net["Ports"].values() for b in items or [])
     if groups == 2 and current[0] & current[1]:
-        raise RuntimeError("Gemeinsam genutzte Testressource")
+        raise Violation("Gemeinsam genutzte Testressource")
 
 
 def stop(proc):
     if proc.poll() is None:
         os.killpg(proc.pid, signal.SIGTERM)
-        proc.wait(timeout=45)
+        try:
+            proc.wait(timeout=45)
+        except sp.TimeoutExpired as error:
+            raise Violation("Target endet nach dem Stopp nicht") from error
 
 
 def check_samples(stats, run, groups):
@@ -225,7 +283,8 @@ def check_samples(stats, run, groups):
         raise RuntimeError("Messung des Archivs fehlt")
 
 
-def monitor(proc, unit, parts, previous, mode):
+def monitor(proc, unit, parts, previous, mode, begun):
+    """Überwacht das Target. [begun] erhält einen Eintrag, sobald die Einrichtung der zweiten Umgebung beginnt."""
     run, stats = None, {}
     finished = set()
     next_check = 0
@@ -236,6 +295,9 @@ def monitor(proc, unit, parts, previous, mode):
     control = scope_of("self")
     path = control.parent / (unit + ".scope")
     while proc.poll() is None:
+        work = STATE / (unit + ".work")
+        if not begun and work.exists() and (Path(work.read_text().strip() or "/dev/null") / "2" / "project").exists():
+            begun.append(unit)
         try:
             stats["build"] = sample(path, parts[0])
         except FileNotFoundError:
@@ -311,11 +373,11 @@ def check_cleanup(name, current, previous):
             break
         time.sleep(0.1)
     else:
-        raise RuntimeError("Scope belegt, Reservierung bleibt bestehen: " + name)
+        raise Violation("Scope belegt, Reservierung bleibt bestehen: " + name)
     if work.exists() and Path(work.read_text().strip()).exists():
-        raise RuntimeError("Arbeitsverzeichnis belegt, Reservierung bleibt bestehen: " + name)
+        raise Violation("Arbeitsverzeichnis belegt, Reservierung bleibt bestehen: " + name)
     if current and current != previous and resources(current):
-        raise RuntimeError("Reste der Testumgebung, Reservierung bleibt bestehen: " + name)
+        raise Violation("Reste der Testumgebung, Reservierung bleibt bestehen: " + name)
     work.unlink(missing_ok=True)
 
 
@@ -329,22 +391,52 @@ def publish(result):
 
 def run(mode, closure):
     sample(scope_of("self"), CONTROL)
-    try:
-        return execute(mode, closure)
-    except BaseException:
+    return execute(mode, closure)
+
+
+def require_control(state):
+    """Vermerkt am Laufnachweis, dass der nächste Aufruf an diesem Stand die serielle Kontrolle ist."""
+    current = metadata().get("artifactDigest")
+    if current not in (None, state):
+        return
+    REPORT.mkdir(parents=True, exist_ok=True)
+    with (REPORT / "lauf.tsv").open("a") as stream:
+        stream.write(("" if current else f"artifactDigest\t{state}\n") + "kontrolle\toffen\n")
+
+
+def settle(parts, control, failures, begun):
+    """Entscheidet über Freigabe und Kontrolle, solange der Platz noch belegt ist."""
+    if control:
+        if failures:
+            require_control(control)
+        elif metadata().get("artifactDigest") == control:
+            PROFILE.unlink(missing_ok=True)
+            print("Freigabe erloschen: Fehler nur im Parallelbetrieb", flush=True)
+    elif parts == TWO and any(isinstance(error, Violation) for error in failures):
         PROFILE.unlink(missing_ok=True)
-        raise
+        print("Freigabe erloschen:", *failures, flush=True)
+    elif parts == TWO and begun and failures and all(isinstance(error, Exception) for error in failures):
+        require_control(metadata()["artifactDigest"])
+        print("Der nächste Aufruf an diesem Stand ist die serielle Kontrolle", flush=True)
 
 
 def execute(mode, closure):
     name = f"embedded-{os.getpid()}-{time.monotonic_ns()}"
-    previous = metadata().get("runId")
+    before = metadata()
+    previous = before.get("runId")
+    control = None
+    if mode in ("auto", "serial") and "kontrolle" in before and before.get("artifactDigest") == digest():
+        control = before["artifactDigest"]
     grant = STATE / (name + ".grant")
     used = STATE / (name + ".used")
-    parts = book(name, mode, closure)
+    parts = book(name, mode, closure, control is not None)
     started = time.monotonic()
     proc = None
+    begun, failures = [], []
     try:
+        if mode == "abort":
+            # Der neue Freigabelauf ersetzt die vorige Freigabe.
+            PROFILE.unlink(missing_ok=True)
         (REPORT / "lauf.tsv").unlink(missing_ok=True)
         env = os.environ.copy()
         env.pop("OPENIAM_EMBEDDED_SLOT", None)
@@ -358,7 +450,7 @@ def execute(mode, closure):
                          "-p", f"CPUQuota={cpu}%", "-p", f"MemoryMax={ram}", "-p", "MemorySwapMax=0",
                          "timeout", "-k", "30s", "5400", "make", "e2e-embedded"],
                         cwd=ROOT, env=env, start_new_session=True)
-        result = monitor(proc, name, parts, previous, mode)
+        result = monitor(proc, name, parts, previous, mode, begun)
         if parts == TWO and not used.exists():
             raise RuntimeError("Gruppenfreigabe nicht eingelöst")
         if mode != "abort":
@@ -366,10 +458,19 @@ def execute(mode, closure):
             result["groups"] = len(list(REPORT.glob("group-*.tsv")))
             if result["groups"] != (2 if parts == TWO else 1):
                 raise RuntimeError("Fehlender Gruppenbeleg")
+    except BaseException as error:
+        failures.append(error)
+        raise
     finally:
-        if proc:
-            stop(proc)
-        check_cleanup(name, metadata().get("runId"), previous)
+        try:
+            if proc:
+                stop(proc)
+            check_cleanup(name, metadata().get("runId"), previous)
+        except BaseException as error:
+            failures.append(error)
+            raise
+        finally:
+            settle(parts, control, failures, begun)
         grant.unlink(missing_ok=True)
         if used.exists():
             used.rmdir()
@@ -405,7 +506,6 @@ def cases(report):
 
 
 def qualify():
-    PROFILE.unlink(missing_ok=True)
     before = profile(*capacity()[:2])
     if not clean():
         raise RuntimeError("Geänderter Stand")

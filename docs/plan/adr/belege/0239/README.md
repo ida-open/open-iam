@@ -18,11 +18,11 @@ der Commit `c783a9ad1`. Die geänderte Startentscheidung allein ersetzt keinen P
   blockiert auch dann, wenn noch genug Budget für den nächsten Lauf frei wäre.
 - Der Gradle-Scope umfasst alle Kindprozesse und erhält 300 % CPU, 3 GiB und keinen Swap.
   PostgreSQL erhält 200 % und 1 GiB.
-  Je Archiv sind 100 % und 512 MiB angesetzt.
+  Je Archiv sind 100 % und 256 MiB angesetzt.
   Embedded berücksichtigt vier Archivplätze (Anwendung und bis zu drei Fixtures).
-  Ein Embedded-Lauf reserviert 6 GiB, zwei Läufe reservieren 12 GiB vor der Hostreserve.
+  Ein Embedded-Lauf reserviert 5 GiB, zwei Läufe reservieren 10 GiB vor der Hostreserve.
   Keycloak reserviert zwei Archivplätze sowie 200 % und 1,5 GiB für Keycloak selbst.
-  Ein Keycloak-Lauf reserviert 6,5 GiB. Zusammen mit Embedded und 2 GiB Hostreserve sind es 14,5 GiB.
+  Ein Keycloak-Lauf reserviert 6 GiB. Zusammen mit Embedded und 2 GiB Hostreserve sind es 13 GiB.
   Die CPU-Kapazität und die Hostreserve von 200 % beschreiben den Messrechner. Der erste Wert in `limits`
   einer Platzdatei dokumentiert die CPU-Limits. Nur der zweite Wert belegt RAM im gemeinsamen Budget.
   Der Treiber prüft die tatsächlichen Grenzen von Scope und Diensten weiterhin gegen das jeweilige Profil.
