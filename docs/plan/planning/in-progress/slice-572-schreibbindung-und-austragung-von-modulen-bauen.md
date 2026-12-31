@@ -296,7 +296,10 @@ zulässig. Erst ihr bestätigter Commit gibt weitere Schreibvorgänge frei.
   SQL-Text durch Ausführung. Ein Schemawechsel im Migrationsskript darf keinen
   abweichenden Stand veröffentlichen.
 
-**Abgleich mit ADR-0144 und ADR-0147 am 2026-12-31.** In den übergebenen Pfaden von K4
+**Abgleich am 2026-12-31 mit
+[ADR-0144](../../adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md)
+und [ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md).**
+In den übergebenen Pfaden von K4
 gilt die Identität des Verzeichnisses auch für die Belegungsprüfung nach H13 von
 slice-771. Die Übernahme liest das bestehende Verzeichnis in derselben offenen Transaktion
 über den dedizierten Zugang unter gemeinsamem Schlüssel vor der exklusiven Tabellensperre
