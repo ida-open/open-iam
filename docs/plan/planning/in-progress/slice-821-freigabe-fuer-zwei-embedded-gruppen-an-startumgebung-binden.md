@@ -83,6 +83,7 @@ Bindung an Tests. Sie legen keine Speichergrenze der Gruppen fest.
 | `docs/plan/adr/belege/0239/README.md` | update | Archivgrenze und Summen des Paartreibers |
 | `referenzanwendung/compose-archive.yaml` | update | C: `mem_limit: 256m` |
 | `tools/repo/durchstich-schema.sh`, `DerivedSchemaProbe.kt` | update | C: `--memory 384m` |
+| `tools/repo/durchstich.sh` | update | C: Abbau findet Archivprojekte auch ohne Container (unten) |
 | `referenzanwendung/build.gradle.kts` | update | C: getrennte Übersetzung |
 | `tools/repo/architecture-referenzanwendung.gradle.kts`, `build.gradle.kts` im Baum der Architektur-Beispiele | update | Sollform und Beispiel zur Build-Datei |
 | `docs/plan/adr/belege/0241/messbericht.md` | update | C: neuer Abschnitt zum Freigabelauf, ältere bleiben |
@@ -147,6 +148,12 @@ die Kontrolle besteht. Ihr Exit 0 ist kein Abschlussbeleg.
 - **Beleg der Übersetzung:** Der Freigabelauf fährt in einem frischen Arbeitsbaum ohne `build/`. Seine Abbruchprobe
   übersetzt damit alles im Scope mit 3 GiB.
 
+**Abbau nach Abbruch.** Der erste Freigabelauf am 31.12.2026 (`21bd87d90`) endete in der Abbruchprobe mit Exit 1, ohne
+Speicherabbruch. Der Stopp traf das `docker compose down` eines Archivs der zweiten Gruppe, nachdem der Container
+entfernt war. Netz und Volume blieben. `durchstich.sh` sucht die Archivprojekte allein über Container und fand das
+Projekt deshalb nicht. Der Abbau sucht sie künftig über Container, Netze und Volumes. Sonst löscht jeder Abbruch in
+diesem Augenblick die Freigabe nach `SPEC-542` b) und lässt den Platz belegt.
+
 **Speicherabbruch.** Bricht der Freigabelauf wegen Speicher ab, entsteht keine Freigabe. Liegt es an der Übersetzung,
 bekommt Gradle in `gradle.sh` kleinere Grenzen für Heap und Metaspace. Das macht alle Stempel der Test- und
 Integrationseinheiten einmal ungültig: `make gates` und `make integration-test` fahren, Stempel einchecken, dann
@@ -170,6 +177,7 @@ an den Auftraggeber.
 | B. Grund beim Warten | Zu wenig Speicher, belegter Platz, wartender Abschluss, dann Wechsel. Je Wechsel eine Zeile, Speicher mit Bedarf und Bestand | Ausgabe entfernt. Zeile bei jeder Abfrage |
 | C. Gleiche Grenzen | Werte aus Compose-Dateien, Skript und `DerivedSchemaProbe.kt` gleich den Profilen, `demand(TWO)` = 8 GiB, `demand(ONE)` = 5.760 MiB | Ein Wert auf den alten Stand |
 | C. Getrennte Übersetzung | Im Freigabelauf ohne Vorstand melden alle `compile*` des Testaufrufs `UP-TO-DATE` | Abhängigkeit von `referenzschema` entfernt |
+| C. Abbau ohne Container | `cleanup_group` mit Docker an einem Archivprojekt, von dem nur Netz und Volume stehen. Danach kein Rest | Suche allein über Container |
 | C. Abbruch verhindert Freigabe | `startprobe.py`: `oom_kill` in einer der drei Stufen von `qualify` gestellt. Keine Freigabe | Prüfung in `sample` entfernt |
 | C. Freigabelauf | `qualify` mit Exit 0, gleiche Fälle, `oom_kill` 0 und Spitze je Einheit im Messbericht, die Übersetzung getrennt | entfällt, Messung |
 
