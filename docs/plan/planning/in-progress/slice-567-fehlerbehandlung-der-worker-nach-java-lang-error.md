@@ -620,6 +620,7 @@ Lieferstand nicht mehr. Rechner und Limits sind dieselben wie dort. Zeiten in ME
 | `make stempel-check`, danach `make spec-abdeckung` | `bd9b55a5d` mit den neuen Stempeln | Exit 0. Kein ungültiger Integrationsstempel. Matrix und Stempel stehen in `3881a0215`. |
 | `make e2e-embedded`, 17:06:00 bis 17:39:02 | `3881a0215` | Exit 0. 478 Fälle bestanden, keiner übersprungen. Wartezeit 0,1 s, Laufzeit 1.982 s. |
 | `make keycloak-e2e-embedded`, 17:39:02 bis 17:42:07 | `3881a0215` | Exit 0. 14 Fälle und ein Fall bestanden, keiner übersprungen. Wartezeit 0,1 s, Laufzeit 185 s. |
+| `make gates` auf dem Endstand, 17:42:54 bis 17:45:45 | `7ec88419e` | Exit 0. Seit `3881a0215` ändert sich allein dieser Plan. |
 
 - **Stand:** `3881a02157917b4a61e537641c7977ee06a9f7bc` enthält `main` mit `a28437292`. Alle drei Laufnachweise nennen
   diesen Commit, einen sauberen Baum und
