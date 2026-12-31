@@ -163,6 +163,42 @@ internal class CheckedStoresTest {
         assertEquals(versions, reads.versions(tx, own, "note", START))
     }
 
+    /**
+     * Ein Objekt nach Kennung und die Versionen eines Objekts an beiden Eingängen der Hülle: Eine fremde Zeile fehlt
+     * mit einer Meldung, allein, mit anderer Kennung und neben eigenen.
+     *
+     * @spec SPEC-300 Nr. 5 Objekt nach Kennung und Versionen
+     */
+    @Test
+    fun `fremde Objekte und Versionen sind verworfen`() {
+        fun row(number: Long, tenant: TenantId = own, id: UUID = START) =
+            ObjectInstance(tenant, id, "note", "", number, emptyMap())
+        var found: ObjectInstance? = null
+        var versions = emptyList<ObjectInstance>()
+        val unchecked = object : ObjectStore by InMemoryObjects(InMemoryState()) {
+            override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+                found
+
+            override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) = versions
+        }
+        for (reads in listOf(unchecked.checked(), (unchecked as ObjectStoreReads).checked())) {
+            for (strange in listOf(row(1, stranger), row(1, stranger, END))) {
+                found = strange
+                assertEquals(listOf(StoreAnswers.FOREIGN_ROW), storeLog {
+                    assertEquals(null, reads.find(tx, own, "note", START, false))
+                })
+                for (kept in listOf(emptyList(), listOf(row(1), row(3)))) {
+                    versions = listOf(strange) + kept + strange.copy(version = 2)
+                    assertEquals(listOf(StoreAnswers.FOREIGN_ROW), storeLog {
+                        assertEquals(kept, reads.versions(tx, own, "note", START))
+                    })
+                }
+            }
+            found = row(1)
+            assertEquals(found, reads.find(tx, own, "note", START, false))
+        }
+    }
+
     /** Ein geprüfter Speicher bleibt derselbe; keine Zeile durchläuft die Prüfung zweimal. */
     @Test
     fun `ein geprüfter Speicher wird nicht erneut umhuellt`() {
