@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.referenzanwendung.TenantIsolationModel.SECRET
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationModel.SHARED_CODE
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -33,8 +34,7 @@ import java.util.UUID
  * Rollenmatrix zu `SEC-29` am Objektport der Basiskomposition: (1) und (5) lesen jedes Objekt des Typs, (2) eine
  * Teilmenge mit O, (3) keines, (4) allein O ohne das geschützte Attribut A.
  *
- * O trägt den Canary allein, solange ein Principal ohne Leserecht an A handelt. Jeder Fall aktiviert sein Modell mit
- * eigener `version`, sammelt Antworten, Text der
+ * O trägt den Canary in A. Jeder Fall aktiviert sein Modell mit eigener `version`, sammelt Antworten, Text der
  * Abweisungen und Ausgaben und vergleicht bei jeder Abweisung alle Tabellen außerhalb des Audits.
  */
 @ExtendWith(ReferenzStartarchiv::class)
@@ -56,7 +56,6 @@ class ObjectReadRightsPostgresTest {
     }
 
     /**
-     * Grenze: Das Modell nennt A stets in `protectedAttributes`; ein Verbot ohne Eintrag prüft der Fall nicht.
      * @spec SEC-29 (a) HIDE und DENY für das geschützte Attribut
      * @spec SPEC-126 HIDE und DENY beim Lesen
      * @spec SPEC-385 Nr. 7 a) onDenied beim Lesen
@@ -65,45 +64,71 @@ class ObjectReadRightsPostgresTest {
     fun `das geschützte Attribut fehlt oder verweigert je nach Festlegung`() = withoutCanary {
         for ((version, onDenied) in listOf("2" to "HIDE", "3" to "DENY")) {
             test.activate(A, TenantIsolationModel.policy(version, onDenied))
-            write(SECRET to CANARY)
-            assertRestricted(onDenied)
-            write(SECRET to RELEASED)
-            assertRestricted(onDenied)
-            val complete = sharedValues + (SECRET to RELEASED)
-            for (number in listOf(1, 2, 5)) assertEquals(complete, read(number, ITEM, shared))
+            for (number in listOf(1, 2, 5)) assertComplete(number)
+            assertDenied { read(3, ITEM, shared) }
+            if (onDenied == "HIDE") assertEquals(sharedValues, read(4, ITEM, shared))
+            else assertDenied { read(4, ITEM, shared) }
         }
-        write(SECRET to CANARY)
-    }
-
-    private fun assertRestricted(onDenied: String) {
-        assertDenied { read(3, ITEM, shared) }
-        if (onDenied == "HIDE") assertEquals(sharedValues, read(4, ITEM, shared))
-        else assertDenied { read(4, ITEM, shared) }
     }
 
     /**
-     * Grenze: Das Modell nennt A in `protectedAttributes`; ein Verbot ohne Eintrag prüft der Fall nicht.
-     * @spec SEC-29 (b) geschütztes Attribut allein, zusammen mit einem erlaubten und erlaubtes Attribut allein
-     * @spec SPEC-385 Nr. 7 a) Schreiben ohne Erlaubnis für das Attribut
+     * Das zweite Modell unterscheidet sich allein durch das fehlende Verbot: (4) erhält dann auch A.
+     * @spec SEC-29 (a) Attribut ohne Festlegung mit einem Leseverbot
+     * @spec SPEC-385 Nr. 7 b) Verbot für ein nicht geschütztes Attribut beim Lesen
      */
     @Test
+    fun `ohne Festlegung lässt ein Leseverbot das Attribut weg`() = withoutCanary {
+        test.activate(A, TenantIsolationModel.unprotected("4", TenantIsolationModel.readProhibition()))
+        for (number in listOf(1, 2, 5)) assertComplete(number)
+        assertDenied { read(3, ITEM, shared) }
+        assertEquals(sharedValues, read(4, ITEM, shared))
+
+        test.activate(A, TenantIsolationModel.unprotected("5"))
+        assertDenied { read(3, ITEM, shared) }
+        for (number in listOf(1, 2, 4, 5)) assertComplete(number)
+    }
+
+    /** @spec SPEC-385 Nr. 7 a) Schreiben ohne Erlaubnis für das geschützte Attribut */
+    @Test
     fun `ohne Erlaubnis bleibt das geschützte Attribut unverändert`() = withoutCanary {
-        test.activate(A, TenantIsolationModel.policy("4"))
+        test.activate(A, TenantIsolationModel.policy("6"))
+        for (number in PRINCIPALS) assertSecretUnchanged(number)
+        write("title" to sharedValues.getValue("title"))
+    }
+
+    /**
+     * Das zweite Modell unterscheidet sich allein durch das fehlende Verbot: Jeder schreibt dann A.
+     * @spec SEC-29 (b) Attribut ohne Festlegung allein, zusammen mit einem erlaubten und erlaubtes Attribut allein
+     * @spec SPEC-385 Nr. 7 b) Verbot für ein nicht geschütztes Attribut beim Schreiben
+     */
+    @Test
+    fun `ohne Festlegung verweigert ein Schreibverbot die Änderung`() = withoutCanary {
+        test.activate(A, TenantIsolationModel.unprotected("7", TenantIsolationModel.writeProhibition()))
+        for (number in PRINCIPALS) assertSecretUnchanged(number)
+
+        test.activate(A, TenantIsolationModel.unprotected("8"))
         for (number in PRINCIPALS) {
             val version = version()
-            assertDenied { change(number, version, SECRET to WRITTEN) }
-            assertDenied { change(number, version, SECRET to WRITTEN, "title" to "verworfen") }
-            assertEquals(version, version())
-            assertEquals(version + 1, change(number, version, "title" to "von $number"))
-            assertEquals(CANARY to "von $number", values(stored()).let { it[SECRET] to it["title"] })
+            assertEquals(version + 1, change(number, version, SECRET to "$WRITTEN-$number"))
+            assertEquals("$WRITTEN-$number", values(stored())[SECRET])
         }
+        write(SECRET to CANARY)
         write("title" to sharedValues.getValue("title"))
+    }
+
+    private fun assertSecretUnchanged(number: Int) {
+        val version = version()
+        assertDenied { change(number, version, SECRET to WRITTEN) }
+        assertDenied { change(number, version, SECRET to WRITTEN, "title" to "verworfen") }
+        assertEquals(version, version())
+        assertEquals(version + 1, change(number, version, "title" to "von $number"))
+        assertEquals(CANARY to "von $number", values(stored()).let { it[SECRET] to it["title"] })
     }
 
     /** @spec SEC-29 (c) Objekt eines Typs ohne Regel im Modell */
     @Test
     fun `ein Typ ohne Regel ist für niemanden lesbar`() = withoutCanary {
-        test.activate(A, TenantIsolationModel.policy("5"))
+        test.activate(A, TenantIsolationModel.policy("9"))
         val unruled = test.seed(A, UNRULED, mapOf("title" to CANARY))
         for (number in PRINCIPALS) assertDenied { read(number, UNRULED, unruled) }
     }
@@ -114,8 +139,8 @@ class ObjectReadRightsPostgresTest {
      */
     @Test
     fun `allein wer den Typ lesen darf erfährt vom fehlenden Objekt`() = withoutCanary {
-        test.activate(A, TenantIsolationModel.policy("6"))
-        val hidden = test.seed(A, ITEM, mapOf("title" to CANARY, "area" to "Y"))
+        test.activate(A, TenantIsolationModel.policy("10"))
+        val hidden = test.seed(A, ITEM, mapOf("title" to CANARY, "area" to "Y", SECRET to CANARY))
         val closed = test.seed(A, CLOSED, mapOf("title" to CANARY))
         for (number in listOf(1, 5)) {
             assertEquals(ErrorCode.OBJECT_NOT_FOUND, rejected { read(number, ITEM, UUID.randomUUID()) }.code)
@@ -134,7 +159,7 @@ class ObjectReadRightsPostgresTest {
      */
     @Test
     fun `verborgene Enden ändern weder Code noch Text der Abweisung`() = withoutCanary {
-        test.activate(A, TenantIsolationModel.policy("7"))
+        test.activate(A, TenantIsolationModel.policy("11"))
         for (number in PRINCIPALS) {
             val source = open(SOURCE)
             val hiddenSource = hidden(SOURCE)
@@ -174,6 +199,13 @@ class ObjectReadRightsPostgresTest {
     private fun read(number: Int, type: String, id: UUID): Map<String, String> =
         values(test.app.queries.get(caller(number), type, id)).also { answers += it.toString() }
 
+    /** Der gelieferte Wert von [SECRET] ist die Ausnahme aus SEC-29 (g); die übrige Antwort gehört zu [answers]. */
+    private fun assertComplete(number: Int) {
+        val found = values(test.app.queries.get(caller(number), ITEM, shared))
+        assertEquals(sharedValues + (SECRET to CANARY), found)
+        answers += (found - SECRET).toString()
+    }
+
     private fun change(number: Int, version: Long, vararg values: Pair<String, String>): Long = answered(
         test.app.commands.update(caller(number), update(version, *values)),
     ).version
@@ -204,13 +236,14 @@ class ObjectReadRightsPostgresTest {
         val before = test.rows()
         val rejection = TenantIsolationFixture.rejection(call)
         assertEquals(before, test.rows())
+        assertFalse(CANARY in rejection.toString(), rejection.toString())
         answers += rejection.toString()
         return rejection
     }
 
     /**
-     * Antworten, Abweisungen, Ereignisse, Audit und Ausgaben von [work] nennen den Canary nicht.
-     * @spec SEC-29 (g) Antworten, Ereignisse, Fehlermeldungen und Ausgaben ohne Canary, keine Wirkung einer Abweisung
+     * Antworten, Ereignisse, Audit und Ausgaben von [work] nennen den Canary nicht. Abweisungen prüft [rejected].
+     * @spec SEC-29 (g) Canary allein als erlaubter Wert einer Leseantwort, keine Wirkung einer Abweisung
      */
     private fun withoutCanary(work: () -> Unit) {
         answers.clear()
@@ -226,7 +259,6 @@ class ObjectReadRightsPostgresTest {
         val PRINCIPALS = 1..5
         const val CANARY = "canary-798"
         const val WRITTEN = "$CANARY-geschrieben"
-        const val RELEASED = "freigegeben"
         val sharedValues = mapOf("title" to "O", "area" to OPEN_AREA, "code" to SHARED_CODE)
     }
 }

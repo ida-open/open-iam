@@ -26,14 +26,24 @@ internal object TenantIsolationModel {
 
     fun query(number: Int) = "query-$number"
 
-    /** [onDenied] ist die Festlegung für [SECRET]. */
-    fun policy(version: String, onDenied: String = "HIDE"): ByteArray = content("grenzmodell", version,
-        "policyModel" to mapOf(
-            "rules" to setupRules() + itemRules() + relationRules(),
+    /** [onDenied] ist die Festlegung für [SECRET]. Eine Erlaubnis zum Lesen von [SECRET] trifft `query-4` nicht. */
+    fun policy(version: String, onDenied: String = "HIDE"): ByteArray = model(version, secretRules(),
+        listOf(mapOf("typeId" to ITEM, "attributeId" to SECRET, "onDenied" to onDenied)))
+
+    /** Modell ohne Festlegung für [SECRET]: Das Attribut folgt dem Objekt, soweit [prohibitions] es nicht sperren. */
+    fun unprotected(version: String, vararg prohibitions: Map<String, Any>): ByteArray =
+        model(version, prohibitions.toList(), emptyList())
+
+    fun readProhibition() = prohibition("forbid_read", "attribute.read", permitted(4))
+
+    fun writeProhibition() = prohibition("forbid_write", "attribute.write", permitted(1, 2, 3, 4, 5))
+
+    private fun model(version: String, secret: List<Map<String, Any>>, protected: List<Map<String, Any>>): ByteArray =
+        content("grenzmodell", version, "policyModel" to mapOf(
+            "rules" to setupRules() + itemRules() + secret + relationRules(),
             "testCases" to listOf(updateCase()),
-            "protectedAttributes" to listOf(mapOf("typeId" to ITEM, "attributeId" to SECRET, "onDenied" to onDenied)),
-        ),
-    )
+            "protectedAttributes" to protected,
+        ))
 
     /** Regelpaket mit einer Entscheidung ohne Bezug zum Mandanten. */
     fun rules(): ByteArray = content("grenzregeln", "1",
@@ -48,16 +58,23 @@ internal object TenantIsolationModel {
         val writes = listOf("object.create", "object.read", "object.update", "object.delete")
         return listOf(rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT", setup)) +
             listOf(ITEM, SOURCE, TARGET, CLOSED).map { rule("setup_$it", writes, type(it), setup) } +
-            (rule("setup_secret", listOf("attribute.read", "attribute.write"), type(ITEM), setup) + secretOnly()) +
             (rule("setup_link", listOf("relation.create", "relation.delete"), type(SOURCE), setup) + anyTarget())
     }
 
-    /** Lesen und Ändern von [ITEM]. Keine Regel nennt [SECRET] mit `attribute.write` für einen der fünf Principals. */
+    /** Erlaubnisse für das geschützte [SECRET]. Zum Schreiben hat sie allein [SETUP]. */
+    private fun secretRules(): List<Map<String, Any>> = listOf(
+        rule("setup_secret", listOf("attribute.read", "attribute.write"), type(ITEM), permitted(SETUP)) + secretOnly(),
+        rule("read_secret", listOf("attribute.read"), type(ITEM), permitted(1, 2, 5)) + secretOnly(),
+    )
+
+    private fun prohibition(id: String, action: String, condition: Any): Map<String, Any> =
+        rule(id, listOf(action), type(ITEM), condition) + secretOnly() + ("effect" to "PROHIBITION")
+
+    /** Lesen und Ändern von [ITEM]. */
     private fun itemRules(): List<Map<String, Any>> = listOf(
         rule("read_all", listOf("object.read"), type(ITEM), permitted(1, 5)),
         rule("read_area", listOf("object.read"), type(ITEM), both(permitted(2), equal("area", OPEN_AREA))),
         rule("read_one", listOf("object.read"), type(ITEM), both(permitted(4), equal("code", SHARED_CODE))),
-        rule("read_secret", listOf("attribute.read"), type(ITEM), permitted(1, 2, 5)) + secretOnly(),
         rule("update_all", listOf("object.update"), type(ITEM), permitted(1, 2, 3, 4, 5)),
     )
 
