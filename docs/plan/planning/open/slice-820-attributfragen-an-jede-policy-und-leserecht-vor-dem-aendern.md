@@ -1,0 +1,443 @@
+# Slice slice-820: Attributrechte bei jeder Policy fragen und Leserecht vor dem Ändern verlangen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:**
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ·
+[ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) ·
+[ADR-0244](../../adr/0244-leserecht-vor-dem-aendern.md) ·
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md)
+
+**Berührte Spec-Stellen:** `SPEC-126` · `SPEC-238` Nr. 3 c) · `SPEC-382` Nr. 5, Nr. 8 und Nr. 9 · `SPEC-383` Nr. 3 und
+Nr. 4 · `SPEC-385` Nr. 7 · `SPEC-387` Nr. 3 · `SPEC-440` Nr. 4 und Nr. 5 · `SPEC-443` Nr. 3 und Nr. 4 · `SPEC-456`
+Nr. 6 a) · `SPEC-057` (`SEC-29`, `SEC-79`, `SEC-103`, `SEC-130`, `SEC-131`) — die Texte liegen angenommen auf dem
+Zweig; der Slice baut sie und ändert sie nicht.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-31.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Ein Attributverbot wirkt an Objektport, Gleichheitsauswahl und Laufzeit bei jeder Umsetzung der Policy, und
+über die Objekt- und Relationsports ändert, löscht oder verknüpft allein, wer das Betroffene lesen darf.
+
+**Schnitt.** Beide Entscheidungen gehen in einen Slice:
+
+- Sie bestimmen dieselbe Fragefolge (`SPEC-383` Nr. 4 a), `SPEC-385` Nr. 7 d)) an denselben Stellen:
+  `ObjectComponent`, `ObjectRelationWriter`, `ObjectCommandLedger`. `SEC-130` prüft an einem `update` beides.
+- Ein Teil allein auf `main` ließe Spezifikation und Code auseinanderlaufen oder nennt eine Lücke, bevor sie
+  geschlossen ist. Zwei Slices müssten deshalb ohnehin gemeinsam übernommen werden.
+
+Innerhalb des Slice bleiben die Teile getrennte Commits (§3, Reihenfolge).
+
+**Bestand** am Stand `6ede1d4dd`:
+
+- `ObjectComponent` fragt `attribute.read` und `attribute.write` nur mit `modelAttributeChecks`; die Voreinstellung ist
+  falsch. `Basiskomposition` setzt den Schalter auf `modelPolicyBound`. Mit einer eigenen Policy oder der festen
+  Zuteilung fragt der Objektport also kein Attribut. Gleichheitsauswahl und Laufzeit fragen mit eigener Policy, mit der
+  festen Zuteilung nicht.
+- `update`, `delete`, `createRelation` und `deleteRelation` fragen kein `object.read` am Objekt bzw. an der Quelle.
+- Ein nicht lesbares Ziel ist beim Entfernen einer Relation `RELATION_INVALID`. Bei unbekannter `relationId` fragen
+  `getRelation` und das Entfernen allein den Typ der Quelle.
+- Die Wiederholung prüft allein die aufgezeichneten Fragen; ein abgewiesenes `object.read` wird dabei
+  `RELATION_INVALID`.
+- Das Double der Policy antwortet ohne Festlegung und ohne `explicit` mit `DENY` statt `HIDE`.
+- Ohne Befund gelesen: Die Modellauswertung (`ModelEvaluation`) erfüllt `SPEC-385` Nr. 7 bei Verbot und fehlender
+  Festlegung. `ProcessInstanceQueries` liefert keine Attributwerte. Die Rückführung (`GrantRights`) fragt schon jedes
+  Attribut.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Ports mit eigener Aktion (Organisation, Zuweisungen, Lebenszyklus): Ob sie ein Leserecht verlangen, lässt
+  [ADR-0244](../../adr/0244-leserecht-vor-dem-aendern.md) Nr. 6 offen. Das ist eine Entscheidung, kein Bau.
+- Kein Bestellkatalog: [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) Nr. 6 nimmt ihn aus; seine Felder
+  bleiben ohne Attributfrage. Allein der Hinweis in der Betreiberanleitung gehört hierher.
+- Keine Berichte (`GOV-E2E-051`): Sie sind nicht gebaut. Den Bau trägt
+  [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md), den Fall
+  [slice-757](slice-757-funktionstrennung-rezertifizierung-und-berichte-im-e2e-belegen.md).
+- Keine führenden Quellen und keine Bestandsaufnahme (`QUE-E2E-009`, `QUE-E2E-022`, `BES-E2E-011`, `BES-E2E-013`,
+  `SEC-43`, `SEC-44`): Die Verfahren fehlen noch; die Träger stehen in der Falltabelle. Die Rangfolge aus
+  `QUE-E2E-009` prüft hier L13 am Kern.
+- Kein `UndeterminedValuePort` und keine Vorlage von Ständen mit unbekannten Urhebern: Die Ports bauen
+  [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
+  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md), gleich nach dem neuen Text.
+- Keine weitere Komposition: `SEC-29`, `SEC-130` und `SEC-131` laufen dort mit
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Kein Entfernen der festen Zuteilung: Das trägt
+  [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md). Bis dahin beantwortet
+  sie die neuen Fragen (P11).
+- Keine Frage für Wege ohne Frage an den Port (Prozessbefehle, Neuberechnung, Systemläufe): `SPEC-382` Nr. 5 und
+  `SPEC-383` Nr. 4 e) nehmen sie aus. L6 belegt das.
+- Keine Angleichung der Antwortzeit und keine Änderung an `UNIQUENESS_VIOLATED`: `THR-048` benennt beides als Rest.
+- Keine Änderung an den Signaturen in `blf-api`: Der Vertrag ändert Antworten, keine Typen.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Attributfragen:** Objektport, Gleichheitsauswahl und Laufzeit fragen bei jeder Umsetzung der Policy je
+      Attribut. Kein Schalter der Komposition nimmt die Fragen weg (P1 bis P11).
+- [ ] **Leserecht vor dem Ändern:** `update`, `delete`, `createRelation` und `deleteRelation` stellen alle Leserechte in
+      der festgelegten Folge zuerst, auch bei einer Wiederholung und bei nicht vorhandenen Kennungen (L1 bis L18).
+- [ ] **Vertrag für eigene Umsetzungen:** `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-14` und
+      `OQP-SC-05` prüfen das neue Verhalten an Double und Kern, und die Anleitungen nennen, was eine eigene Policy und
+      ein Dienst ohne Leserecht ändern müssen (V1 bis V8).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter jeder ihrer Mutationen rot; die
+      Satztabelle in §3 stimmt mit dem gebauten Stand überein. Die Mutationen laufen in Wegwerfkopien des committeten
+      Stands. Der Beleg nennt je Mutation den Fall und die Meldung.
+- [ ] `SEC-130`, `SEC-131` und `SEC-79` laufen vollständig in `make e2e-embedded`, die geänderten Teile von `SEC-29`
+      (b) und (e) ebenso. Jeder Teilfall des Wortlauts hat einen Fall.
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review, weil sich die Verdrahtung der
+      Komposition ändert.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make process-proof-check` ist grün. Die Differenz der Sollstände unter `tools/repo/process-proof/` ist im Review
+      gelesen und allein durch die geänderte Verdrahtung erklärt.
+- [ ] `make port-signaturen-check` ist ohne neuen Stand grün.
+- [ ] Die Messung nach §3 ist gefahren; §7 nennt Aufbau, Werte und Grenze.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
+- [ ] Die Closure fährt jedes E2E-Target nach `SPEC-542` Anm. 10 Nr. 7 einmal, nacheinander, auf dem Stand, der nach
+      `main` geht. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit ab erster
+      Anfrage und Laufzeit ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md),
+      [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md),
+      [ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md)).
+- [ ] Lastenheft, Spezifikation, beide ADRs, Reviews, dieser Plan und der Code gehen in einem Push auf `main`.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation
+      belegt die DoD.
+- [ ] Doku-Update nach §3 (V7, V8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+`engine/` steht für `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`, `testing/` für
+`blf/testing/blf-testing/src/`, `ref/` für `referenzanwendung/src/`.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `engine/ObjectComponent.kt` | ändern | Attributfragen ohne Schalter; Leserechtsfolge in `update` und `delete`; `HIDE` beim Setzen wird `ACCESS_DENIED` |
+| `engine/ObjectRelationWriter.kt` | ändern | Quelle zuerst; entferntes Ziel `ACCESS_DENIED`; unbekannte `relationId` fragt beide Typen, `relation.delete` entfällt |
+| `engine/ObjectCommandLedger.kt` | ändern | Wiederholung verlangt die Leserechte auch, wenn die Aufzeichnung sie nicht führt; Ziel einer Anlage bleibt `RELATION_INVALID` |
+| `engine/ObjectListings.kt` | ändern | `getRelation` fragt bei unbekannter `relationId` auch den Zieltyp |
+| `engine/AttributeSelection.kt`, `RuntimeAccess.kt`, `RuleRuntime.kt` | ändern | Schalter für Attributfragen entfällt; die Fragen bleiben |
+| `engine/ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt` | prüfen | teilen Bausteine mit dem Port und dürfen keine Frage erben (L6) |
+| `blf/core/blf-policy/…/GrantPolicy.kt` | ändern | beantwortet `attribute.read` aus `object.read`, `attribute.write` aus `object.update`, bei `NEW` aus `object.create`; mit `explicit` keine Erlaubnis |
+| `ref/main/…/komposition/Basiskomposition.kt`, `BlfModelComposition.kt`, `NoPolicyData.kt` | ändern | Verdrahtung ohne Schalter; Kommentare nach dem Stand |
+| `tools/repo/process-proof/soll*.tsv` | nachführen | Sollstand der geänderten Komposition |
+| `testing/main/…/ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectCommandRuleScenarios.kt`, `RelationQueryScenarios.kt` | ändern | V2 bis V5; übrige Szenarien auf Principals ohne Leserecht prüfen |
+| `testing/main/…/ObjectPortFixture.kt` | ergänzen | `ObjectRights` braucht nicht lesbare Attribute, mit Voreinstellung |
+| `testing/main/…/PolicyContract.kt`, `Policy*Cases.kt` | ergänzen | `POL-CT-26` (V1) |
+| `testing/testFixtures/…/memory/` (`MemoryPolicy`, `MemoryObjectCommands`, `MemoryObjectQueries`, `ObjectWorld`, `MemoryRuntime`, `ObjectPortDefect`, `PolicyDefect`) | ändern | Double nach dem neuen Text; je Mutation der Fitness Function eine Verletzung |
+| `testing/test/…/ObjectPortViolationTest.kt`, Policy-Verletzungen, Kern-Verträge | ergänzen | genaue Zuordnung der Verletzungen (V6) |
+| `blf/testing/blf-testing/verbraucher/…/BeispielPolicy.kt` | ändern | `HIDE` statt `DENY` beim Lesen; Muster für eigene Umsetzungen |
+| `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`, neue Klasse zur Leserechtsfolge) | ändern, neu | P1 bis P9, L1 bis L18 als Unit; die beiden Fälle „ohne aktives Modell fragt es keines“ widersprechen dem Text und kehren sich um |
+| `iam/application/open-iam-provisioning/src/test/…/KontoEigentumTest.kt` | prüfen | trägt `SEC-103`; der Implementer sucht die Fälle zu den Principals `P1` und `P2` und gibt ihnen die Rechte des neuen Aufbaus |
+| `ref/durchstich/…` (je eine Klasse zu `SEC-130` und `SEC-131`, Fixture mit aufzeichnender Policy) | neu | P1 bis P8, L1 bis L10 im E2E |
+| `ref/durchstich/…/ObjectReadRightsPostgresTest.kt`, `TenantIsolationModel.kt` | ändern | `SEC-29` nach dem neuen Text (L14, L15); die Dateien stammen aus [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
+| `ref/test/`, `ref/durchstich/`, `iam/**/src/test/` mit eigener Policy oder eigenen Zuteilungen | ändern | Principals erhalten das Leserecht, das ihr Fall braucht; keine Erwartung ändert sich |
+| `docs/user/autorisierung-einrichten.md`, `docs/user/eigenen-adapter-schreiben.md`, `docs/user/komposition.md` | ändern | V7, V8 |
+| `harness/README.md` §Sensors, `harness/sensors/{test,contract-test,durchstich,process-proof-check}.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | nachführen | neue Fälle; Stempel schreibt allein der Lauf |
+
+**Umfang.** `git ls-files '*.kt' | xargs grep -lE 'PolicyPort|GrantPolicy|Grant\(|modelAttributeChecks|MemoryPolicy'`
+nennt am Stand `6ede1d4dd` die Dateien, an denen eine Policy oder eine Zuteilung hängt (159). Nicht jede ändert sich:
+Allein ein Principal, der ohne Leserecht ändert, oder eine Policy, die `attribute.*` mit `DENY` beantwortet, fällt auf.
+Der Implementer hält je geänderter Testklasse fest, welches Recht fehlte.
+
+**Reihenfolge:**
+
+1. `main` mit slice-567 und slice-798 in den Zweig übernehmen; Bestand oben und Überschneidungen neu prüfen.
+2. Vertragsfälle, Double und Verletzungen; das Kern-Modul ist danach an den neuen Fällen rot.
+3. `GrantPolicy` und `BeispielPolicy`, vor dem Entfernen des Schalters.
+4. Attributfragen ohne Schalter; Komposition; Prozessnachweis.
+5. Leserechtsfolge, Relationen, Wiederholung.
+6. Unit-Fälle zu `SEC-79`, `SEC-130`, `SEC-131`; Anpassen der Bestandsfälle.
+7. E2E-Fälle, `SEC-29`; Messung; Anleitungen und Sensoren.
+8. `make gates`, zusätzlicher Lauf von `make e2e-embedded`, Review, Verifikation, Closure, gemeinsamer Push.
+
+**Fachliche Bindungen für den Bau:**
+
+- An der ersten Antwort ohne `ALLOW` endet die Folge ohne weitere Frage. Die Leserechte vor dem Ändern gehen deshalb
+  einzeln an den Autorisierungsschritt, nicht als Stapel. `HIDE` kommt von dort ohne Ausnahme zurück und wird an dieser
+  Stelle `ACCESS_DENIED`.
+- Die Wiederholung bestimmt Objekt, Quelle, Attribute und Ziele aus Befehlsinhalt und Aufzeichnung. Eine ältere
+  Aufzeichnung ohne die neuen Fragen gilt nie als Erlaubnis. Fehlt ihr eine Angabe, meldet der Implementer das.
+- Aufrufe ohne Leserecht enden, bevor der Port Existenz, Version, Schema, Eindeutigkeit oder einen `MutationGuard`
+  auswertet. Sperren dürfen davor liegen (`SPEC-440` Nr. 5 d)).
+
+**Messung.** `make skalierungsmessung` misst die Neuberechnung; sie stellt keine Frage an die Policy und zeigt die
+Folge dieses Slice nicht. Deshalb misst der Implementer einmal gegen PostgreSQL, auf dem Stand von `main` vor der
+Übernahme und auf dem Zweig, auf demselben Rechner ohne Fremdlast:
+
+- Aufrufe: `get`, `update` mit einem und mit allen Attributen, Entfernen von zehn Relationen; Objekte mit 5 und mit 50
+  Attributen.
+- Umsetzungen: Modell der Installation und eine eigene Policy, die alles erlaubt.
+- Werte: Fragen an `PolicyPort`, Lesesichten und SQL-Anweisungen je Aufruf; Zeit je Aufruf als Median und 95. Perzentil
+  nach einer Aufwärmphase.
+
+Das Lastenheft nennt für diese Aufrufe kein Zeitziel; der Beleg urteilt deshalb nicht über eine Schwelle. Wächst die
+Zahl der SQL-Anweisungen je Attribut, hält der Implementer an und legt den Befund vor dem Review dem Architect vor. Das
+Messprogramm bleibt außerhalb des Repos; §7 nennt Aufruf und Werte.
+
+### Matrix: Attributfragen
+
+`SEC-130` hat fünf Läufe für das Attribut A: (a) Lesen `HIDE`, Schreiben `DENY`; (b) beides `DENY`; (c) beides `ALLOW`;
+(d) Lesen `ALLOW`, Schreiben `DENY`; (e) Lesen `HIDE`, Schreiben `ALLOW`. T ist immer erlaubt.
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| P1 | `get`, (a) bis (e) | (a), (e) T ohne A; (b) `ACCESS_DENIED`; (c), (d) beide | Unit, E2E | Frage entfällt für ein ungeschütztes Attribut |
+| P2 | `update` mit gespeichertem und mit neuem Wert für A, (a) bis (e) | nur (c) gelingt, sonst `ACCESS_DENIED` | Unit, E2E | `attribute.read` entfällt vor dem Setzen; `HIDE` lässt das Setzen zu; gleicher Wert überspringt die Frage |
+| P3 | `update`, das A entfernt, (a) bis (e) | wie P2 | Unit, E2E | Entfernen fragt nur nach gesetzten Attributen |
+| P4 | Anlage mit A, (a) bis (e) | (c), (e) gelingt, sonst `ACCESS_DENIED` ohne neues Objekt | Unit, E2E | das Anlegen fragt `attribute.read`; `attribute.write` entfällt |
+| P5 | `evaluate` mit Regel über A, (a) bis (e) | (c), (d) gelingt, sonst `ACCESS_DENIED` | Unit, E2E | Schalter der Laufzeit bleibt für eine Umsetzung aus |
+| P6 | Gleichheitsauswahl über A, (a) bis (e) | (c), (d) gelingt, sonst `ACCESS_DENIED` | Unit, E2E | Schalter der Auswahl bleibt für eine Umsetzung aus |
+| P7 | Aufzeichnung der Policy in jedem Lauf | `get` und jedes `update`: `attribute.read` für A; danach `attribute.write` nur in (c), (d); Anlage: allein `attribute.write`; nie `explicit` | Unit, E2E | `attribute.write` vor `attribute.read`; Frage trägt `explicit` |
+| P8 | Bestand, Antwort, Log und Trace nach jeder Abweisung | O unverändert, (a), (b), (d) kein neues Objekt; in (a), (b), (e) kein Canary | E2E | Fehlermeldung nennt den Wert |
+| P9 | `SEC-79`: `validate` und `evaluate` mit und ohne `simulate`, Verbot an einem ungeschützten Attribut, zwei gespeicherte Werte | `ACCESS_DENIED` ohne Regelkennung und Trace, bei beiden Werten gleich | Unit, E2E | die Auswertung fragt nur geschützte Attribute |
+| P10 | Ausgelieferte Policy (`SPEC-385` Nr. 7): ungeschützt ohne Regel, Verbot, geschützt ohne Regel, je Lesen und Schreiben | `ALLOW`; `HIDE` bzw. `DENY`; Eintrag des Modells bzw. `DENY` | Unit | Verbot an einem ungeschützten Attribut antwortet beim Lesen `DENY` |
+| P11 | Feste Zuteilung: Attributfrage mit und ohne Recht am Objekt, mit `explicit`, mit `NEW` | aus dem Recht am Objekt abgeleitet; mit `explicit` `HIDE` bzw. `DENY` | Unit; Bestand im E2E | leitet `attribute.write` aus `object.read` ab; erlaubt mit `explicit` |
+
+### Matrix: Leserecht vor dem Ändern
+
+Principals P, Q, R, S und T nach `SEC-131`. „Ohne Wirkung“ heißt: keine Mutation, kein Ereignis, kein Auftrag.
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| L1 | (a) P: `update` und `delete`, je mit passender Version, veralteter Version, eingehender Referenz, nicht vorhandener Kennung; dazu ein verwalteter Typ | stets `ACCESS_DENIED`, gleich bis auf `correlationId`, einzige Frage `object.read`, ohne Wirkung | Unit, E2E | Frage entfällt je Operation; `object.read` steht nach `object.update` bzw. `object.delete` |
+| L2 | (a) P: `createRelation` und `deleteRelation` an O, mit nicht vorhandener Quelle bzw. `relationId` | wie L1 | Unit, E2E | Frage an der Quelle entfällt je Operation; Existenz der Quelle vor dem Recht |
+| L3 | (b) R: `update` und `delete` an einem anderen vorhandenen Objekt und an einer nicht vorhandenen Kennung | wie L1 | Unit, E2E | nicht vorhandene Kennung fragt `ANY_OF_TYPE` |
+| L4 | (c) Q verliert `object.read`: Wiederholung mit gleichem Inhalt, mit Aufzeichnung ohne diese Frage, mit anderem Inhalt | `ACCESS_DENIED` ohne gespeichertes Ergebnis, ebenso; `COMMAND_ID_CONFLICT` ohne Stand | Unit, E2E | Frage fehlt bei der Wiederholung; Aufzeichnung ohne Frage gilt als Erlaubnis; Recht vor dem Inhaltsvergleich |
+| L5 | (d) Q: die Aufrufe aus L1 und L2 | Erfolg, `OBJECT_VERSION_CONFLICT`, `OBJECT_REFERENCED`, `OBJECT_NOT_FOUND` | Unit, E2E | jeder Aufruf mit Leserecht wird abgewiesen |
+| L6 | (d) P legt ein Objekt an; ein Prozess aus einer Handlung von Q ändert ein für Q nicht lesbares Objekt | beides gelingt; der Prozess stellt keine Leserechtsfrage | Unit, E2E | die Frage steht auch vor einem Prozessbefehl; das Anlegen fragt `object.read` |
+| L7 | (e) S: `getRelation`, `deleteRelation`, `removeRelations` für eine bestehende und eine unbekannte Relation; Entfernen zusammen mit Anlage zu nicht vorhandenem Ziel; Q an der unbekannten | S stets `ACCESS_DENIED`, je Operation gleich, ohne Wirkung; Q `OBJECT_NOT_FOUND` | Unit, E2E | Existenz hängt allein am Typ der Quelle; `RELATION_INVALID` steht vor dem Leserecht; `relation.delete` wird bei unbekannter Relation gefragt |
+| L8 | (f) T, je mit `HIDE` und `DENY`: A gleich, A anders, A entfernen, A mit fremdem eindeutigem Wert, A mit veralteter Version, A mit Relation zu nicht vorhandenem Ziel | stets `ACCESS_DENIED`, bei `HIDE` und `DENY` gleich, ohne `attribute.write` für A, ohne Wirkung | Unit, E2E | gleicher Wert gelingt ohne `attribute.read`; Eindeutigkeit, Version oder `RELATION_INVALID` vor dem Leserecht |
+| L9 | (f) Q setzt A, verliert `attribute.read` für A, wiederholt; auch mit Aufzeichnung ohne diese Frage | `ACCESS_DENIED` | Unit, E2E | Wiederholung prüft allein `object.read` |
+| L10 | (f) T ändert allein ein anderes Attribut; T legt ein Objekt mit A an | beides gelingt | Unit, E2E | jedes Attribut des Objekts wird gefragt statt der genannten |
+| L11 | `update` mit drei Attributen und zwei entfernten Relationen, Kennungen gegen die Eingabereihenfolge; je Platz einmal keine Erlaubnis | Folge: Objekt, Attribute nach `attributeId`, Ziele nach `relationId` in der Bytefolge der Textform; Ende an der ersten Antwort ohne `ALLOW` | Unit | Eingabereihenfolge; vorzeichenbehafteter Vergleich der UUID; Fragen als Stapel gestellt |
+| L12 | `FAILED` je Platz der Folge | `POLICY_UNAVAILABLE` bzw. `POLICY_LIMIT_EXCEEDED` | Unit | `FAILED` wird `ACCESS_DENIED` |
+| L13 | Test-`MutationGuard`, der ein geführtes Attribut abweist; ohne und mit Leserecht, gleicher und anderer Wert | ohne: beide Male `ACCESS_DENIED`, Guard nicht gerufen; mit: der Guard entscheidet | Unit | Prüfung geführter Attribute vor dem Leserecht |
+| L14 | `SEC-29` (b), Zelle S2: A allein, A mit erlaubtem Attribut, nur das erlaubte | (3) dreimal `ACCESS_DENIED` am Objekt; (4) endet für A an `attribute.read`; das erlaubte ändern alle außer (3) | E2E | Leserecht wird beim Ändern nicht gefragt |
+| L15 | `SEC-29` (e), Zelle S5: Relation auf fehlendes, verborgenes, lesbares Ziel; Löschen eines referenzierten Objekts | (3) `ACCESS_DENIED` in jedem Fall; die übrigen wie bisher | E2E | Leserecht wird beim Ändern nicht gefragt |
+| L16 | Wiederholung mit pseudonymisiertem Wert, Schlüssel für den Vergleich nicht nutzbar, ohne Leserecht | `PSEUDONYMIZATION_UNAVAILABLE` | Unit | Leserecht vor dem Vergleich |
+| L17 | Pseudonymisiertes Attribut mit Leserecht ohne `pseudonym.query`; Eingabe eines berechneten Attributs, das der Principal nicht lesen darf | beides gelingt | Unit | `pseudonym.query` wird verlangt; abhängige Attribute werden gefragt |
+| L18 | `HIDE` auf `object.read` am Objekt, an der Quelle und am entfernten Ziel | `ACCESS_DENIED` | Unit | `HIDE` gilt als Erlaubnis |
+
+Zu L14: Ist das zweite Attribut aus S2 das Attribut B, liegt O für Principal (5) in Abteilung X. Der Fall belegt je
+Principal vorab die Lesbarkeit über `get`.
+
+### Matrix: Vertrag und Anleitung
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| V1 | `POL-CT-26` gegen Double, ausgelieferte Policy, feste Zuteilung und `BeispielPolicy` | ohne `explicit` `ALLOW` oder `HIDE`, mit `explicit` `HIDE` | Unit, `make contract-test` | antwortet ohne Festlegung `DENY`; erlaubt mit `explicit` |
+| V2 | `OCP-SC-05`: `removeRelations` mit verborgenem Ziel, auch neben ungültiger Anlage | `ACCESS_DENIED` | Unit, `make contract-test` | Entfernen antwortet `RELATION_INVALID` |
+| V3 | `OCP-SC-09`: `deleteRelation` mit verborgenem Ziel, unbekannte Relation mit einem und mit beiden Typrechten | `ACCESS_DENIED`; `ACCESS_DENIED`; `OBJECT_NOT_FOUND` | Unit, `make contract-test` | Entfernen antwortet `RELATION_INVALID`; allein der Quelltyp zählt |
+| V4 | `OCP-SC-11`: alle Rechte außer `object.read`, alle außer `attribute.read` | vier Operationen bzw. das Setzen `ACCESS_DENIED`; `create` gelingt | Unit, `make contract-test` | je Operation: die Frage fehlt |
+| V5 | `OQP-SC-05` und `OCP-SC-14`: `getRelation` mit einem Typrecht; Wiederholung nach Entzug des Leserechts | `ACCESS_DENIED` | Unit, `make contract-test` | allein der Quelltyp zählt; Wiederholung ohne Frage |
+| V6 | Verletzungen am Double zu V1 bis V5 | jede bricht genau die zugeordneten Fälle | Unit | Zuordnung nennt einen Fall zu viel oder zu wenig |
+| V7 | Anleitung für eigene Policy und Adapter | nennt: Fragen je Attribut, Antwort ohne Festlegung, Folge von `DENY`, Muster der `BeispielPolicy` | Review; `make docs-check-host` | Textlesung, keine Mutation |
+| V8 | Anleitung für Betreiber | nennt: Dienste brauchen das Leserecht am Objekt, an geänderten Attributen und am entfernten Ziel; Katalogfelder tragen keine vertraulichen Angaben | Review; `make docs-check-host` | Textlesung, keine Mutation |
+
+**Verträglichkeit des Testkits.** Eine fremde Umsetzung des Policy-Ports oder der Objektports, die das Testkit bisher
+bestand, kann an V1 bis V5 scheitern. Das ist die Absicht. Das neue Feld in `ObjectRights` hat eine Voreinstellung;
+Quelltext bleibt gültig, übersetzte Verbraucher müssen neu übersetzt werden. `verbraucher/` belegt den Weg.
+
+### Falltabelle
+
+| Fall | Träger |
+|---|---|
+| `SEC-130`, `SEC-131`, `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OQP-SC-05` | dieser Slice, Basiskomposition; weitere Komposition [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SEC-29` (b), (e); `SEC-79` | dieser Slice (L14, L15; P9) |
+| `SEC-103` | dieser Slice für die Rechte im vorhandenen Aufbau (`KontoEigentumTest`) |
+| `SEC-43` | [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), Teilfälle zu Sperren [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
+| `SEC-44`, `BES-E2E-011`, `BES-E2E-013` | [slice-761](slice-761-bestandsaufnahme-im-e2e-belegen.md) |
+| `E2E-055` | [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), Zelle B2 |
+| `GOV-E2E-022` | [slice-758](slice-758-personenregeln-ueber-alle-handlungen-im-e2e-belegen.md), S5 |
+| `GOV-E2E-051` | [slice-757](slice-757-funktionstrennung-rezertifizierung-und-berichte-im-e2e-belegen.md), S9 |
+| `QUE-E2E-009`, `QUE-E2E-022` | [slice-760](slice-760-freigabe-und-schutz-der-quellen-im-e2e-belegen.md), S9 und S10; Rangfolge am Kern L13 |
+| `POL-E2E-010` | [slice-710](slice-710-policy-und-provisionierung-im-e2e-belegen.md), E7 |
+| `POL-E2E-031` | [slice-461](slice-461-organisationsport-mit-zaehlern-anbinden.md) |
+| `SPEC-403` Nr. 2; `SPEC-994` Nr. 4 | [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md); [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
+
+### Satztabelle
+
+| Satz | Ausgang |
+|---|---|
+| Liefer-Punkt Attributfragen: je Umsetzung an drei Eingängen; kein Schalter | P1 bis P11; Unit und E2E |
+| Liefer-Punkt Leserecht: Folge, Wiederholung, nicht vorhandene Kennungen | L1 bis L18; Unit und E2E |
+| Liefer-Punkt Vertrag: Fälle an Double und Kern; Anleitungen | V1 bis V8 |
+| [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o), Happy Path und „Negative (Ändern ohne Leserecht)“ | L1 bis L10 |
+| `SPEC-382` Nr. 9 a) Lesen je Eingang | P1, P5, P6, P9; Vorschau nach `SPEC-994` und Berichte: Ausnahme, Träger in der Falltabelle |
+| Nr. 9 b) Schreiben; c) gleich ob geschützt; d) Antwort der Umsetzung | P2 bis P4, P7; P1, P10; V1, P11 |
+| Nr. 9 e) Berichte; f) ohne Fragen | Ausnahme: slice-757; L6, Bestellkatalog nicht gebaut |
+| `SPEC-383` Nr. 3 Ziel beim Anlegen und Entfernen | L2, L7, V2, V3 |
+| Nr. 4 a) Folge, erste Antwort, Rang vor jeder Aussage, `FAILED` | L1, L2, L8, L11, L12, L18 |
+| Nr. 4 b) nicht vorhanden | L1 bis L3, L7, V3 |
+| Nr. 4 c) Wiederholung | L4, L9, L16, V5 |
+| Nr. 4 d) Attribute mit (1), (2), (3) | P2, P3, L8, L13; L17; `UNIQUENESS_VIOLATED` mit Leserecht: vorhandener Fall, im Bau benennen |
+| Nr. 4 e) nicht betroffen | L6, L10, P4 |
+| `SPEC-385` Nr. 7 b), d) | P10; P7, L11 |
+| `SPEC-440` Nr. 4 a), e); Nr. 5 e) | P1; L7, V5; L1, L11 |
+| `SPEC-443` Nr. 4 | L4, L9 |
+| `SPEC-456` Nr. 6 a) | P5, P9 |
+| `SPEC-387` Nr. 3 | Ausnahme: beschreibt die Antwort der Berechtigungsabfrage; der Implementer prüft den vorhandenen Fall gegen den geänderten Satz |
+| Fitness Function [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md): `POL-CT-26` | V1, V6; `make contract-test` |
+| ebenda `SEC-130` | P1 bis P8; `make test`, `make e2e-embedded` |
+| ebenda `GOV-E2E-051` | Ausnahme: Berichte nicht gebaut; slice-757, S9, `make e2e-embedded` |
+| ebenda `SEC-79` | P9; `make test`, `make e2e-embedded` |
+| Fitness Function [ADR-0244](../../adr/0244-leserecht-vor-dem-aendern.md): `SEC-131` | L1 bis L10, je genannte Mutation eine Zelle; `make test`, `make e2e-embedded` |
+| ebenda `SEC-130` | P2, P4, P7; `make test`, `make e2e-embedded` |
+| ebenda `SEC-29` (b), (e) | L14, L15; `make e2e-embedded` |
+| ebenda `QUE-E2E-009` | Ausnahme: Quellen nicht gebaut; slice-760, S9, `make e2e-embedded`; Rangfolge vorab L13 |
+| ebenda `OCP-SC-05`, `OCP-SC-09`; `OCP-SC-11` | V2, V3; V4; `make contract-test` |
+| Konsequenzen beider ADRs: Bruch für eigene Umsetzungen und Dienste, Katalogfelder | V7, V8 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`), alle vier:
+
+- [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und
+  [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegen auf `main` in
+  `done/`. slice-798 schließt nach dem Text ab, der auf `main` gilt.
+- Der Zweig `attributrechte-entwurf` enthält diesen Stand von `main`; der Implementer nennt hier den Commit und das
+  Ergebnis des Abgleichs mit den laufenden Zweigen, darunter slice-568 und slice-642.
+- Die Antwort des Architects zu nicht deklarierten Relationsarten (§6) steht im Zweig.
+- Ein Planreview hat §2 und §3 geprüft.
+
+**Ort des Anspruchs.** Üblich steht der Übergang nach `in-progress/` vor der Arbeit auf `main`. Für diesen Slice steht
+er allein auf dem Zweig: Texte und Code sollen zusammen veröffentlicht werden, und das Repo ist öffentlich. Bis dahin
+bleibt der Zweig lokal; auch Roadmap und Wellenplan auf `main` nennen den Slice nicht. Den Anspruch macht die
+Koordination den laufenden Slices bekannt. Mit dem gemeinsamen Push endet die Abweichung.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Reviewer hält im Report fest, dass der
+  Diff nicht mehr in einem Review lesbar ist. Geteilt wird dann auf demselben lokalen Zweig, mit gemeinsamem Push.
+- `in-progress` → `open` (blockiert): Die Spezifikation trägt eine Zelle aus §3 nicht, oder die Messung zeigt den
+  Befund aus §3. Der Slice wartet auf den Architect.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, Review und Verifikation liegen vor, und `make gates` sowie alle E2E-Targets sind auf dem
+Stand grün, der nach `main` geht. Texte und Code liegen mit einem Push auf `main`, und die Closure-Notiz nennt den
+Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Nennt `deleteRelation` oder `removeRelations` eine `relationTypeId`, die kein Typ deklariert, stehen Quell- und
+  Zieltyp nicht fest. Welche Typfragen dann gelten, sagt `SPEC-383` Nr. 4 b) nicht. Der Architect entscheidet vor dem
+  Start — **Ausgang:** bei der Closure.
+- Der Re-Evaluierungs-Trigger von [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) hängt an einer Messung,
+  die keine Attributfrage stellt. Er kann so nicht eintreten. Die einmalige Messung aus §3 ersetzt ihn nicht dauerhaft;
+  der Architect entscheidet über Ort und Form — **Ausgang:** bei der Closure.
+- Einzeln gestellte Leserechte erhöhen Lesesichten und Anweisungen je Aufruf. Die Messung aus §3 zeigt den Aufschlag —
+  **Ausgang:** bei der Closure.
+- Bestandsfälle ändern Objekte ohne Leserecht. Wer dort pauschal Rechte vergibt, kann einen Negativfall entwerten, etwa
+  in der Rückführung (`ProtectedValuesFixture`). Der Reviewer liest je geändertem Negativfall, ob er weiter an der
+  gemeinten Prüfung endet — **Ausgang:** bei der Closure.
+- Mehrere Prüfungen antworten mit `ACCESS_DENIED`. Ohne die Aufzeichnung der Fragen bliebe ein Fall grün, wenn die
+  gemeinte fehlt; L1 bis L10 prüfen deshalb auch die gestellten Fragen — **Ausgang:** bei der Closure.
+- Der Zweig bleibt lange lokal. `main` kann dieselben Dateien ändern, und Slice-, ADR- oder Lastenheft-Stände können
+  doppelt vergeben werden. Vor jeder Übernahme von `main` prüft der Implementer die Kennungen 820, 0243 und 0244 und
+  den Stand des Lastenhefts — **Ausgang:** bei der Closure.
+- Die Hinweise zur Version, die [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) verlangt, haben im Repo
+  keinen Ort: Es gibt noch keine Veröffentlichung. Bis zur Entscheidung des Nutzers tragen V7 und V8 die Folgen —
+  **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert Kern, Testkit,
+Referenzanwendung und Anleitungen darin.
+
+**Vorgelagert — offene Beobachtungen sichten:** [Register](../observations/README.md) am 2026-12-31 durchgegangen.
+Treffer in `*`, Zähler aus den Belegen: `BEO-ALL/verborgener-wert-bestimmt-die-antwort` (1×; L1, L8, P9),
+`BEO-ALL/eingabepruefung-vor-berechtigung` (2×; L1, L7, L8),
+`BEO-ALL/orakel-trennt-abweisungswege-mit-gleichem-code-nicht` (1×; §6),
+`BEO-ALL/neuer-e2e-fall-vor-dem-vollen-lauf-nur-uebersetzt` (1×; zusätzlicher Lauf in §2). Die schon verkörperten
+Regeln zu `BEO-ALL/messung-unter-fremdlast` (8×) und `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (9×) gelten für die
+Messung und V1 bis V6.
+
+Alle berührten Sub-Areas GF.

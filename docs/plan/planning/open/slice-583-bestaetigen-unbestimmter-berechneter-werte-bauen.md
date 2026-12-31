@@ -127,6 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 | B3 | Nach dem Bestätigen: Berechnungsstand des Attributs; Eintrag des Attributs | Stand mit der `sequence` von `ruleStand`; Beiträge des Vermerks, jeder zusätzlich mit den Bestätigenden | Bestätigen hält keinen Berechnungsstand fest; der Eintrag nennt allein die Bestätigenden | `make test` |
 | B4 | Ergebnis der Regel unbestimmt; kein Vermerk | `UNDETERMINED_CONFIRMATION_INVALID` in Vorschau und Bestätigung; `list` nennt den Wert im ersten Fall | bestätigt wird auch ohne bestimmten Wert | `make test` |
 | B5 | `unknown` in einem Beitrag: Stände bestätigt; ein gelesener Stand oder der Stand der Stelle noch mit `unknown` | gelingt mit dritter Person; `FOUR_EYES_VIOLATION` | allein die Position selbst geprüft | `make test` |
+| B6 | `confirm` und `preview` ohne Leserecht am Objekt bzw. am Attribut, je `HIDE` und `DENY`, auch an einem ungeschützten Attribut (`SPEC-403` Nr. 2) | `ACCESS_DENIED`, Vermerk bleibt | `calculated.value.confirm` genügt; allein geschützte Attribute gefragt | `make test` |
 
 Diese Zellen verlangen
 [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) und

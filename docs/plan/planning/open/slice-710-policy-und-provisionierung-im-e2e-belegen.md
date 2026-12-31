@@ -126,7 +126,7 @@ Skript). V: Versuch (letzter gelingt, letzter scheitert); zwei Konten × (Entzug
 | E4 | `POL-E2E-007`: beliebige `permissions`, an die nichts knüpft | jede Anfrage `ACCESS_DENIED` ohne Änderung | E2E, `make e2e-embedded` | `permissions` erlauben unmittelbar |
 | E5 | `POL-E2E-007`: Identität `PLANNED`, `DISABLED` je Grund, `DELETED`, mit fälligem Austritt, je mit Rollen, Beziehungen und `permissions` | wie E4 | E2E, `make e2e-embedded` | je Zustand: gilt als aktiv |
 | E6 | `POL-E2E-007`: Zuordnung auf eine nicht vorhandene Identität | wie E4 | E2E, `make e2e-embedded` | fehlende Identität gilt als „ohne Identität“ |
-| E7 | `POL-E2E-010`: rechterelevante Beziehung ohne Erlaubnis ändern, für sich und für andere | je `ACCESS_DENIED`, auditiert; Beziehung und Recht unverändert | E2E, `make e2e-embedded` | Prüfung allein am Objekt, nicht an der Beziehung |
+| E7 | `POL-E2E-010`: rechterelevante Beziehung eines lesbaren Objekts ohne Erlaubnis ändern, für sich und für andere | je `ACCESS_DENIED`, auditiert; Beziehung und Recht unverändert | E2E, `make e2e-embedded` | Prüfung allein am Objekt, nicht an der Beziehung |
 | E8 | `POL-E2E-008`: Modell ohne Freigabe | `RULE_PACKAGE_NOT_APPROVED`, auditiert; der bisherige Stand entscheidet | E2E, `make e2e-embedded` | Aktivierung ohne Freigabe |
 | E9 | `POL-E2E-008`: Modell mit Skript | `RULE_PACKAGE_REJECTED`, auditiert; der bisherige Stand entscheidet | E2E, `make e2e-embedded` | Text wird als Ausdruck angenommen |
 | V1 | `PROV-E2E-001`: Versuch Nr. `PROVISIONING_MAX_ATTEMPTS` gelingt | `VERIFIED` ohne Quarantäne | E2E, `make keycloak-e2e-embedded` | Quarantäne vor dem letzten Versuch |
