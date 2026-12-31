@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)
 
 **Berührte Spec-Stellen:** `SPEC-300` Nr. 5 bis 7 · `SPEC-441` Nr. 1 a) und b), Nr. 4 a), c) und f),
-Nr. 7 a) und Nr. 8 · `SPEC-443` Nr. 2 · `SPEC-480` Nr. 6 f) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
+Nr. 7 a) und Nr. 8 · `SPEC-443` Nr. 2 und 6 · `SPEC-480` Nr. 6 f) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-791)
 
@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei | Art | Aufgabe |
 |---|---|---|
 | `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/DefaultCommandLedger.kt` | ändern | S1 in `lookup` unmittelbar nach `lock`, vor Frist, Digest und Wiedergabe |
-| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/AuditIssuerKeyRecord.kt` | ändern | S2 in `search`. Zuerst Größe der gelieferten Seite und Fortschritt über alle bisher gelesenen Seiten prüfen, dann vor `matches` auf die angeforderte Kette filtern und jede ihrer Kennungen auf Wiederholung prüfen. |
+| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/AuditIssuerKeyRecord.kt` | ändern | S2 in `search`. Zuerst Größe der gelieferten Seite und Fortschritt über alle bisher gelesenen Seiten prüfen, dann vor `matches` auf die angeforderte Kette filtern und jede ihrer Kennungen gegen eigene Ereignisse und alle verwendeten Cursor prüfen. |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ForeignCommandRecordTest.kt` | neu | S1 am echten Ledger über `MemoryUnitOfWork` und `MemoryCommandStore` | <!-- d-check:ignore (geplanter Test) -->
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditIssuerKeyRecordTest.kt` | ergänzen | S2 an `isRecorded` mit der vorhandenen Seitenprobe und der gebundenen Kette `MemoryAuditChainStore` |
 | `harness/README.md` §Sensors und `harness/sensors/test.md` | ergänzen | Nur die eigenen S1- und S2-Angaben bei `make test` im Fall-Commit |
@@ -130,6 +130,11 @@ den Mandanten des Eintrags tauschen. Der interne Lesezeiger kann so hinter der g
 fortfahren. Die gefilterte Länge entscheidet nicht über das Ende. Die Suche liefert ein Boolean.
 Das Log meldet den Verstoß ohne Werte oder Kennungen. Die Prüfung bleibt am jeweiligen Leser, bis
 B den gemeinsamen Helfer zugänglich macht. Die Kette bleibt in `audit/chain/`.
+
+Gelesen wurden für den Aufbau der Systemanfragen `SPEC-401` Nr. 3 c) und `SPEC-359` Nr. 7.
+S1a bildet die Prozesskennung aus Instanz, Schritt und Wegwechselzahl zur Operation `ProcessCommands.execute`.
+Die Kennung der Quelle besteht im Test aus Lauf, Eintrag und Phase. Der Test prüft die Antwort des Ledgers.
+Die Bildung der Schlüssel durch die aufrufenden Module liegt außerhalb dieser Probe.
 
 A belegt S1 und S2 mit `make test` im Bericht von `blf-testing` und roten Mutationen in Wegwerfkopien
 des committeten Stands. Die Erzeugnisse bleiben dort. In B laufen die Fälle nach der Bindung an
@@ -167,11 +172,11 @@ eigenen, volle Seite fremder).
 | V3 | gespeicherte Eingabe verweist auf eine Position, die Lesung liefert eine fremde Version | nicht lesbar, wie bei einem gelöschten Objekt | Unit | fremder Wert geht in die Auswertung ein |
 | V4 | `EMIT_EVENT`: Die Lesung des Subjekts liefert ein fremdes Objekt | Ereignis wie ohne vorhandenes Objekt; weder Typ noch Version des fremden | Unit | `aggregateVersion` aus der fremden Zeile |
 | S1 | Kommando-Aufzeichnung a) eines anderen Mandanten zur selben Kennung, b) desselben Mandanten mit anderem Aufrufer, anderer Operation oder anderer Kennung | a) keine Wiedergabe, das Kommando läuft als neues; b) `PERSISTENCE_UNAVAILABLE` | Unit | fremde Antwort wiedergegeben; nur der Mandant verglichen |
-| S1a | Principal, Prozess und Quellenlauf. Fremder Mandant auch mit zusätzlich falscher Kennung. Eigener Schlüssel als wertgleiche Kopie. | Fremd wie fehlend, kein Digest-Aufruf. Eigene gültige Aufzeichnung gibt die Antwort wieder. | Unit | Nur Hauptaufrufer prüfen, Kennung vor Mandant prüfen, Schlüssel nach Referenz vergleichen, Bestand immer verwerfen |
+| S1a | Principal, Prozess mit und ohne Wegwechsel und Quellenlauf in APPLY und MANAGER. Fremder Mandant auch mit zusätzlich falscher Kennung. Eigener Schlüssel als wertgleiche Kopie. | Fremd wie fehlend, kein Digest-Aufruf. Eigene gültige Aufzeichnung gibt die Antwort wieder, für Systemaufrufer ohne Digest. | Unit | Mandantenprüfung je Systemschlüssel auslassen, Kennung vor Mandant prüfen, Schlüssel nach Referenz vergleichen, Bestand immer verwerfen, Digest beim Systemaufrufer verlangen |
 | S2 | a) Der einzige passende Eintrag trägt einen anderen Mandanten. b) Volle Seite mit einem fremden Eintrag, passender eigener auf der nächsten. c) Ganze Seite fremd, letzter Eintrag fremd, weiterer eigener Treffer bzw. kein Treffer. | a) Nicht aufgezeichnet. b) und c) Suche über die Seitengrenze bis Treffer oder Ende, allein eigener Treffer zählt. | Unit | Fremden als Treffer zählen, gefilterte Länge oder letzte eigene Zeile als Fortschritt verwenden, nach voller fremder Seite abbrechen |
 | S2b | Volle fremde Seiten mit direkter Wiederholung A → A sowie im Kreis A → B → A → B mit verschiedenen Endkennungen von A und B. Auch eine kurze Folgeseite mit eigenem Treffer vor der wiederholten Endkennung. Die Probe lässt den Zugriff nach der ersten Wiederkehr sofort rot werden. | Bei Wiederkehr des Cursors von A `PERSISTENCE_UNAVAILABLE` nach zwei bzw. drei Lesungen, kein weiterer Zugriff | Unit | Fortschrittsprüfung entfernen, nur mit dem letzten Cursor vergleichen oder erst nach dem Treffer prüfen |
 | S2c | Die erste Seite enthält genau `PAGE_SIZE` bzw. `PAGE_SIZE + 1` Einträge, jeweils einen fremden und einen eigenen Treffer vor der Seitengrenze. | Innerhalb der Grenze zählt der eigene Treffer. Bei Überlänge `PERSISTENCE_UNAVAILABLE` ohne Treffer und ohne weitere Lesung. | Unit | Grenze weglassen, Gleichheit abweisen, erst nach Filterung oder Treffer prüfen |
-| S2d | Doppelte eigene Kennung innerhalb einer Seite, letzter eigener Cursor am Anfang der folgenden Seite und frühere Innenposition auf einer späteren Seite. Gleiche Kennung bei eigenem und fremdem Ereignis. | Bei Wiederholung in der eigenen Kette `PERSISTENCE_UNAVAILABLE` auch mit frühem oder späterem Treffer. Die Kennung eines fremden Eintrags sperrt keinen eigenen Treffer. | Unit | Nur Endpositionen, nur die aktuelle Seite oder erst nach dem Treffer prüfen. Fremde Kennungen mitzählen. |
+| S2d | Doppelte eigene Kennung innerhalb einer Seite, eigener Cursor auf der Folgeseite und frühere Innenposition auf einer späteren Seite. Als `after` verwendete Kennung einer fremden Zeile kehrt als eigene vor, nach oder als Treffer auf der zweiten oder dritten Seite wieder. Gleiche Kennung bei eigenem und fremdem Ereignis ohne Cursorbezug. | Bei eigener Wiederholung oder Wiederkehr eines Cursors als eigenes Ereignis `PERSISTENCE_UNAVAILABLE` auch mit frühem oder späterem Treffer. Andere fremde Kennungen sperren keinen eigenen Treffer. | Unit | Nur Endpositionen, nur die aktuelle Seite, nur den letzten Cursor oder erst nach dem Treffer prüfen. Bei `after` nur eigene Zeilen berücksichtigen. Alle fremden Kennungen mitzählen. |
 | S1b und S2a | Verstoß mit Prüfwerten für Kennung, Mandant und Nutzdaten | Meldung ohne diese Werte und ohne Kennungen | Unit | Meldung weglassen, Schlüssel oder Eintrag ausgeben |
 | S3 | `GrantRights` erhält in `request`, `replay`, `approve` und `read` jeweils fremdes, fehlendes oder eigenes Objekt | Fragen und Wirkung bei fremdem Objekt wie bei fehlendem, kein fremder Wert. Eigenes Objekt bleibt Gegenstand der Prüfung. | Unit | Einen der vier Zugänge ungeprüft lassen |
 | S4 | `RekeyVault.migrate` erhält fremde Version allein und neben eigenen | Verlauf wie ohne fremde Version, kein Tresorzugriff und keine Änderung der Zählung aus der fremden Zeile | Unit | Fremde Version zur Tokenwahl verwenden, mit der fremden auch eigene Versionen verwerfen |
@@ -212,7 +217,7 @@ eigenen, volle Seite fremder).
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
 | `SPEC-441` Nr. 1 a): vertragswidrige Antwort | H1, H2, S1, S2b bis S2d |
 | `SPEC-441` Nr. 1 b): Relation ohne Ende | Ausnahme: [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
-| `SPEC-441` Nr. 8 und `SPEC-443` Nr. 2, Schlüssel | S1 und S1a |
+| `SPEC-441` Nr. 8 und `SPEC-443` Nr. 2 und 6, Schlüssel und Wiedergabe ohne Inhaltsvergleich für Systemaufrufer | S1 und S1a |
 | `SPEC-441` Nr. 7 a) und `SPEC-480` Nr. 6 f), Kette des genannten Mandanten | S2 und S2a bis S2d |
 | DoD Eine Prüfung / Prozess und Sicherheit | H1, H2 / V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2d |
 | Fitness Function [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | Unit ohne Docker und Schemaableitung mit `make test`, Adapterkanten mit `make architecture-check`, Klassenpfad, DDL und Fallmenge der Integration gegen den Vertragsbericht in den bestehenden Integrationseinheiten. Stempelprüfung und E2E samt Matrix nach §2. Stufenzuordnung im Review, Belege der Slice-Closure in der Verifikation, Wellenprüfung bei der Wellen-Closure. |
@@ -317,7 +322,8 @@ dasteht.
   des Adapters ab. S2 prüft volle fremde Seiten und den Übergang zum eigenen Treffer oder Ende.
   S2b prüft direkte Wiederholung und Wechsel zweier Endkennungen.
   S2c hält die Grenze an der gelieferten Seite vor der Filterung.
-  S2d prüft jede eigene Ereigniskennung. Der Speicherbedarf wächst mit der Zahl der gelesenen eigenen Ereignisse.
+  S2d prüft jede eigene Ereigniskennung gegen eigene Ereignisse und verwendete Cursor.
+  Der Speicherbedarf wächst mit der Zahl der gelesenen eigenen Ereignisse und Seiten.
   **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
