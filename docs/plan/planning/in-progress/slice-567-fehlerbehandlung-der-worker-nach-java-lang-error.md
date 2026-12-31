@@ -184,7 +184,8 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `ProcessStepDeferralErrorTest.kt` in `blf-testing` | neu | W13e nach Rückgabe des Versuchs mit der vorhandenen `ProcessDeferralWorld`, auch am Worker. |
 | `PseudonymizationGroups.kt` in `blf-security` | ergänzen | Bei W2 allein `perform(scope, claim)` als gezählt kennzeichnen. Fehler der Übernahme davor oder der Restprüfung danach fallen unter W3. Die Gruppen bleiben unverändert. |
 | `ProcessLifecycleTest.kt` | ergänzen | Nach dem Abschalten die weitere Instanz im Folgeaufruf prüfen. |
-| `ProcessEmitEventTest.kt`, `RecalculationRunnerClaimTest.kt` | unverändert | Die Fälle zur erschöpften Lease vor einer weiteren fälligen Einheit gelten nach W14a in ihrer Fassung vor diesem Slice. |
+| `ProcessEmitEventTest.kt` | ergänzen | Nach W14a beendet ein Aufruf die erschöpfte Instanz und führt die später fällige aus. Der Fall legt die Folge der Fälligkeit fest. |
+| `RecalculationRunnerClaimTest.kt` | unverändert | Der Fall zur erschöpften Lease gilt nach W14a in seiner Fassung vor diesem Slice. |
 | `PseudonymizationRunWorker.kt`, `PseudonymKeyWork.kt`, `IssuerRejectionWorker.kt` | update | Kennzeichnung am Lauf mit Lease und am Abgleich auseinanderhalten, Fehlerbehandlung beider Worker. Bei `ALL_TENANTS` überlässt `PseudonymKeyWork` die Fehlerfolge `TenantRun` aus A (W13d). |
 | `PseudonymizationRunWorkerTest.kt`, `PurgeGroupsTest.kt`, `PseudonymKeyWorkTest.kt`, `IssuerRejectionWorkerTest.kt`, `ProcessWorkerThreadsTest.kt` | prüfen und ergänzen | B17 bis B19 aus 739, W1 bis W3, W6, W7, W9, W11 bis W13 je betroffener Arbeit |
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
