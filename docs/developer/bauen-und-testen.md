@@ -71,11 +71,28 @@ Den Runner von der Wurzel des Arbeitsbaums aus unter einem eigenen Speicher- und
 
 ```bash
 systemd-run --user --scope -p MemoryMax=256M -p CPUQuota=100% \
-  timeout -k 60s 6000 python3 -IB docs/plan/adr/belege/0241/embedded.py auto --closure
+  timeout -k 60s 18000 python3 -IB docs/plan/adr/belege/0241/embedded.py auto --closure
 ```
 
-Für einen Vorlauf entfällt `--closure`. Vor der ersten parallelen Nutzung am Rechner mit `qualify` anstelle
-von `auto --closure` und 18000 Sekunden Zeitgrenze den Abbruch, die beiden Gruppen und die serielle Kontrolle
+Mit `--closure` laufen die Abschlussläufe eines Slice und einer Welle. Sie haben beim Warten Vorrang.
+Für einen Vorlauf, auch den vor dem Review, entfällt `--closure`. Die Ausgabezeile `Profil` nennt den Grund
+für die gewählte Betriebsart, die Limits und die Wartezeit. `Freigabe` bedeutet zwei Gruppen. `RAM`,
+`keine Freigabe`, `Kontrolle` und `Kontrolle nach rotem Lauf` bedeuten eine. Hinter `keine Freigabe` stehen die
+Abweichungen: Dateien, `target` für den Befehl des Targets, `parts` für die Grenzen, `cpu`, `ram` und `boot` für den
+Rechner und seinen Start.
+
+Zwei Gruppen reservieren 8 GiB, eine Gruppe 5,625 GiB. Mit der Reserve von 2 GiB genügen 10 GiB beziehungsweise
+7,625 GiB verfügbarer RAM.
+
+Die Zeitgrenze von 18000 Sekunden schließt die Wartezeit auf den Platz ein. Während des Wartens nennt der Runner in
+einer Zeile `WARTEN` den Grund: zu wenig Speicher mit Bedarf und Bestand, den belegten Platz oder einen vorrangigen
+Abschluss. Eine weitere Zeile erscheint, wenn der Grund wechselt. Exit 124 des Aufrufs meldet den Ablauf dieser
+Grenze und belegt keinen roten Test. Dann das Protokoll lesen: Steht darin eine Zeile `Profil`, hatte der Lauf
+begonnen, sonst wartete er noch. In beiden Fällen fehlt der Nachweis.
+Den Lauf wiederholen, den Slice nicht an den Implementer zurückgeben.
+
+Vor der ersten parallelen Nutzung am Rechner mit `qualify` anstelle
+von `auto --closure` und derselben Zeitgrenze den Abbruch, die beiden Gruppen und die serielle Kontrolle
 am selben sauberen Stand prüfen. Die Messdaten liegen unter `build/embedded-profile/`. Nach einer Freigabe
 wählt `auto` die Gruppen nach verfügbarem RAM. Bei Platz für nur eine Gruppe, fehlendem Nachweis oder im
 Modus `serial` laufen alle Klassen in einem Prozess. Die erste Gruppe verwendet den Projektnamen des
@@ -84,14 +101,38 @@ arbeitet seriell. Die Messung unter `make durchstich-abdeckung` bleibt ein serie
 Die Freigabe betrifft nur Gruppen innerhalb eines Targets. Für überlappende Aufrufe verschiedener Slices
 gilt weiterhin der Nachweis für das Paar der benutzten Profile.
 Die Startsperre behandelt nur Reservierungen mit dem Feld `"kind": "check"` als sonstige Prüfungen.
-Eine fehlende Kennzeichnung sperrt die Überschneidung. Die Freigabe erlischt beim Neustart des Rechners.
-Ein geänderter Quellsatz `durchstich` oder ein geändertes Startprofil erfordert eine neue Messung.
+Eine fehlende Kennzeichnung sperrt die Überschneidung.
+
+**Geltung der Freigabe.** Neue und geänderte Tests heben sie nicht auf. Sie gilt am Rechner für jeden Arbeitsbaum mit
+gleichen Eingängen bis zum nächsten Systemstart. Eingänge sind die Dateien in `BOUND` des Runners, der Befehl des
+Targets, die Grenzen und die Dateien des Quellsatzes `durchstich`, die einen Dienst starten oder die Gruppe
+einrichten. Ändert sich einer davon, braucht es einen neuen Lauf mit `qualify`. Der Arbeitsbaum muss dafür
+außerhalb von `stempel/` ohne Änderung sein. Dieser Freigabelauf ersetzt die vorige Freigabe, sobald er seinen
+Platz gebucht hat, auch wenn er danach scheitert oder abbricht. Bis zur Buchung bleibt sie bestehen.
+Er fährt in einem frischen Arbeitsbaum ohne `build/`, damit er auch den Speicher der vollständigen Übersetzung
+misst. Vorher läuft dort kein `make build-fetch`, weil es übersetzt.
+
+**Nach einem roten Lauf mit zwei Gruppen.** Die Freigabe erlischt sofort bei einer gemeinsam genutzten Ressource,
+fremden Grenzen, einem überzähligen Dienst, unvollständigem Abbau oder Speicherabbruch. Bei jedem anderen Fehler,
+etwa einem roten Test, bleibt sie, und der nächste Aufruf des Runners im selben Arbeitsbaum ist die Kontrolle:
+
+1. Den Stand unverändert lassen und den Runner erneut aufrufen. Er läuft seriell und meldet
+   `Kontrolle nach rotem Lauf`. Besteht die Kontrolle, trat der Fehler nur im Parallelbetrieb auf, und die Freigabe
+   erlischt.
+2. Danach geht der Slice nach
+   [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 2 an den Implementer
+   zurück, auch wenn die Kontrolle besteht. Ihr Exit 0 ist kein Abschlussbeleg.
+
+Eine rote oder abgebrochene Kontrolle bleibt offen. Ein geänderter Stand oder ein direkter Aufruf von
+`make e2e-embedded` lässt sie entfallen. Ein Ende beim Warten, vor Beginn der Gruppen oder durch den Aufrufer
+verändert die Freigabe nicht. Ausgenommen ist ein Freigabelauf mit `qualify` ab seiner Buchung.
 
 ## Targets
 
 | Target | Wirkung | Netz |
 |---|---|---|
 | `make build-tools-verify` | vergleicht jedes Werkzeug aus `tools/repo/tool-pins.txt` und Gradle mit dem Pin; übernimmt das letzte grüne Ergebnis, solange sich nichts daran ändert ([Sensor](../../harness/sensors/environment-check.md#lokaler-stempel)); läuft vor jedem inhaltlichen Check | nein |
+| `make a-check-verify` | verlangt das Image von a-check unter dem Digest aus `a-check.mk` und die dort gepinnte Version in der Ausgabe von `--version`; läuft vor jedem inhaltlichen Check, wenn der Aufruf `make architecture-check` oder `make architecture-fixtures` umfasst ([Sensor](../../harness/sensors/environment-check.md)) | nein |
 | `make test` | übersetzt alle Artefakte samt Quellsätzen `integration` und fährt die Tests ohne Docker (`PATH` ohne `docker`, `DOCKER_HOST` ins Leere), übernimmt gestempelte (unten); Teil von `make gates` | nein |
 | `make stempel-check` | Selbstprobe der Hash-Funktion, prüft jeden Stempel unter `stempel/`; fährt vorher `make test` und `make architecture-fixtures`; Teil von `make gates` | nein |
 | `make stempel-probe` | fährt in jedem Lauf die Kernprobe `tools/repo/stempel-kernprobe.sh` (Vergleich und roter Ausgang von `stempel.sh satz`), danach als drei Fixture-Sätze die Berichts- und Satz-Zweige von `tools/repo/stempel.sh` gegen gestellte Läufe in einem temporären Baum (Übernahme, Ablage, Vergleich der Stichprobe, Prüfung der Berichtsdateien), die Fälle des Rahmens der Integrationsstufe ([Beispiele](../../harness/sensors/integration-test.md#beispiele)) und die der lokalen Stempel von `make docs-check-host` und `make build-tools-verify` samt der Prüfung der Ausnahmen davor; ohne Docker; übernimmt bei passendem Stempel; Teil von `make gates` | nein |

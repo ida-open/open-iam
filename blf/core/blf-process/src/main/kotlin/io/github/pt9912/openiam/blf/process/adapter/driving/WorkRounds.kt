@@ -19,6 +19,7 @@ import java.time.Duration
 internal class WorkRounds(
     intervals: Map<BackgroundWork, Duration>,
     private val parallel: Set<BackgroundWork>,
+    private val allowed: (BackgroundWork) -> Boolean = { true },
     private val backoff: (Long) -> Duration,
 ) {
     /** Ein begonnener Aufruf; [sequence] ordnet ihn unter allen begonnenen. */
@@ -27,6 +28,7 @@ internal class WorkRounds(
     private class Pace(val interval: Duration) {
         /** Zeitpunkt der nächsten Fälligkeit; `null` vor dem ersten Aufruf. */
         var due: Long? = null
+        var replacement: Long? = null
         var running = 0
         var lastCall = 0L
         var failures = 0L
@@ -44,6 +46,7 @@ internal class WorkRounds(
     fun begin(now: Long): Call? {
         val (work, pace) = paces.entries.filter { free(it.key, it.value) && it.value.left(now) <= 0 }
             .minByOrNull { it.value.lastCall } ?: return null
+        pace.replacement = null
         pace.running++
         pace.lastCall = ++sequence
         pace.due = now + pace.interval.toNanos()
@@ -51,14 +54,16 @@ internal class WorkRounds(
     }
 
     /** Bucht das Ende von [call] zum Zeitpunkt [now]: ob ein Rest bleibt, `null` nach einem gescheiterten Aufruf. */
-    fun finish(call: Call, rest: Boolean?, now: Long) {
+    fun finish(call: Call, rest: Boolean?, now: Long, replace: Boolean = false) {
         val pace = paces.getValue(call.work)
         pace.running--
         val sinceFailure = call.sequence > pace.begunAtFailure
         if (rest == null) {
             if (sinceFailure) pace.failures++
             pace.begunAtFailure = sequence
-            pace.due = now + minOf(backoff(pace.failures), pace.interval).toNanos()
+            val delay = if (replace) pace.interval else minOf(backoff(pace.failures), pace.interval)
+            if (replace) pace.replacement = now + pace.interval.toNanos()
+            pace.due = now + maxOf(delay.toNanos(), pace.replacement?.minus(now) ?: 0L)
         } else if (sinceFailure) {
             pace.failures = 0
             if (rest) pace.due = now
@@ -69,5 +74,5 @@ internal class WorkRounds(
     fun wait(now: Long): Long =
         paces.entries.filter { free(it.key, it.value) }.minOfOrNull { it.value.left(now) } ?: Long.MAX_VALUE
 
-    private fun free(work: BackgroundWork, pace: Pace) = pace.running == 0 || work in parallel
+    private fun free(work: BackgroundWork, pace: Pace) = allowed(work) && (pace.running == 0 || work in parallel)
 }

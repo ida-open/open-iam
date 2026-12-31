@@ -39,10 +39,18 @@ Disziplin.
      im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
 
 **In diesem Repo:** Die Verifikation fährt die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help`
-nennt sie) nicht und verlangt keinen Beleg von ihnen; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je
+nennt sie) nicht und verlangt keinen Beleg von ihnen, ausgenommen den Lauf vor dem Review nach dem nächsten Absatz; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je
 Slice einmal an der Closure auf dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
 [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Das geht der Regel vor,
 Sensoren selbst zu fahren. Durchsetzung: Review; permanent. · seit slice-330
+
+Verlangt die DoD den zusätzlichen Lauf von `make e2e-embedded` vor dem Review, liest die Verifikation dessen Beleg im
+Bericht des Implementers: Er nennt den Start über den [Budget-Runner](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen),
+die Betriebsart (eine oder zwei Gruppen) und den Grund, den der Runner ausgibt. Ein serieller Lauf ohne diesen Grund
+ist ein Befund. Den Beleg des Abschlusslaufs führt die Closure in §7. Durchsetzung: Verifikation; Auflösungs-Trigger:
+[ADR-0241](../../docs/plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) wird abgelöst oder
+`Deprecated`. · seit slice-567
+
 An jeder Slice-Closure bestätigt die Verifikation ohne Docker, dass `make stempel-check` keine Integrations- oder
 Generator-Einheit ohne gültigen Stempel nennt; nennt es eine, ist das ein Befund ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 Durchsetzung: Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder `Deprecated`. · seit slice-384

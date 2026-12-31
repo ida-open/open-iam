@@ -189,7 +189,13 @@ enum class ObjectPortDefect {
     /** Die ausgehenden Relationen entfallen, bevor eine eingehende Referenz abweist. */
     CMD_DELETE_REMOVES_OUTGOING_BEFORE_CHECK,
 
-    /** `OBJECT_REFERENCED` nennt auch Kennungen nicht lesbarer Referenzierer. */
+    /** `OBJECT_REFERENCED` nennt die Kennungen der lesbaren Quellen. */
+    CMD_DELETE_REFERENCED_NAMES_READABLE,
+
+    /** `OBJECT_REFERENCED` nennt die Kennungen der verborgenen Quellen. */
+    CMD_DELETE_REFERENCED_NAMES_HIDDEN,
+
+    /** `OBJECT_REFERENCED` nennt die Kennungen aller Quellen. */
     CMD_DELETE_REFERENCED_NAMES_ALL,
 
     /** Eine angelegte Relation hat die `version` 0. */

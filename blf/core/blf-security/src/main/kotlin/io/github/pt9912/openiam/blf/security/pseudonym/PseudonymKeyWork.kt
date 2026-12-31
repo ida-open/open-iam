@@ -115,26 +115,9 @@ class PseudonymKeyWork(
         val open = execute(TransactionScope.Installation) { tenants.list(it, null) }.filter { it.reconcilable() }
         val byId = open.associateBy(Tenant::tenantId)
         reconciledAt.keys.retainAll(byId.keys)
-        // Der erste Error einer Einheit hat Vorrang vor den von TenantRun gemeldeten Ausfällen (SPEC-486 Nr. 1 b)).
-        var firstError: Error? = null
-        val result = try {
-            tenantRun.all("PSEUDONYMIZATION_RUN", byId.keys.toList()) { tenantId ->
-                val tenant = byId.getValue(tenantId)
-                try {
-                    process(tenant)
-                } catch (fatal: VirtualMachineError) {
-                    throw fatal
-                } catch (failure: Error) {
-                    firstError = firstError ?: failure
-                    WorkResult(0, false)
-                }
-            }
-        } catch (failure: BlfException) {
-            if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE || Thread.currentThread().isInterrupted) throw failure
-            throw firstError ?: failure
+        return tenantRun.all("PSEUDONYMIZATION_RUN", byId.keys.toList()) { tenantId ->
+            process(byId.getValue(tenantId))
         }
-        firstError?.let { throw it }
-        return result
     }
 
     /**

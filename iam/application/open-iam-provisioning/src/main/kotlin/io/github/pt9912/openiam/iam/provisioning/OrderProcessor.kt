@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.TenantRun
+import io.github.pt9912.openiam.blf.model.WorkFailure
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
@@ -193,8 +194,10 @@ class OrderProcessor(
         } catch (failure: TransactionFailed) {
             null
         } ?: return false
-        val binding = bindings[claimed.order.tenantId to claimed.order.targetId]
-        if (binding == null) releaseUnbound(claimed.order) else Attempt(claimed, binding).run()
+        WorkFailure.counted {
+            val binding = bindings[claimed.order.tenantId to claimed.order.targetId]
+            if (binding == null) releaseUnbound(claimed.order) else Attempt(claimed, binding).run()
+        }
         return true
     }
 

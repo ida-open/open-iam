@@ -110,13 +110,13 @@ internal class RecalculationClaimWindowTest : RecalculationFixture() {
      */
     @Test
     fun `sechzehn und eins bleiben bei der Grenze von sechzehn`() {
-        val held = deferredLease()
+        val held = deferredLease().let { dueAt(it.copy(attempts = 2, leaseVersion = 2), it.nextRunAt) }
         repeat(15) { newJob("weiter-$it") }
         val early = dueAt(newJob("p"), held.nextRunAt.minusSeconds(2))
         val late = dueAt(newJob("q"), held.nextRunAt.minusSeconds(1))
         val locked = setOf(early.jobId, late.jobId)
         val store = WindowJobs(jobs) { call, list -> if (call == 1) list.filter { it.jobId !in locked } else list }
-        val worker = runner(maxAttempts = 1, claimSize = 16, rights = rights, jobStore = store)
+        val worker = runner(maxAttempts = 2, claimSize = 16, rights = rights, jobStore = store)
 
         assertEquals(WorkResult(16, true), worker.runDue(BackgroundWork.RECALCULATION, scope))
         assertRetried(early.jobId)

@@ -89,6 +89,12 @@ configurations[durchstich.implementationConfigurationName].extendsFrom(configura
 configurations[durchstich.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
 dependencies.add(durchstich.compileOnlyConfigurationName, libs.junit.platform.launcher.get())
 
+// Unter make e2e-embedded übersetzt der Gradle-Aufruf des Schemas auch alles für durchstichTest. Er endet vor dem Start
+// der Testprozesse. Kopplung: tools/repo/durchstich.sh setzt die Variable, die Speichergrenze steht in embedded.py.
+if (providers.environmentVariable("OPENIAM_EMBEDDED_PROJECT").isPresent) {
+    tasks.named("referenzschema") { dependsOn(durchstich.classesTaskName, "auditVerifikationKlassenpfad") }
+}
+
 // Die beiden Hilfen verwenden die Testplattform des Quellsatzes. Die Discovery startet keine Tests.
 val embeddedRun = providers.environmentVariable("OPENIAM_EMBEDDED_RUN").orNull
 val embeddedForks = if (embeddedRun == null) 1 else file("$embeddedRun/groups").readText().trim().toInt()

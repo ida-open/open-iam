@@ -18,7 +18,10 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
         abweisungen.start()
     }
 
-    /** Die letzten Fehler der Worker, für Ihre Überwachung; ein Fehler hält keinen Worker an. */
+    /**
+     * Die letzten Ausnahmen der Worker, für Ihre Überwachung. Nach einer Ausnahme arbeitet der Worker weiter.
+     * Ein `Error` steht hier nicht. Ihn nennt das Protokoll, eine angehaltene Arbeit die Metrik `blf.work.halted`.
+     */
     fun letzteFehler(): List<Throwable> = listOfNotNull(
         neuberechnung.lastFailure.get(), prozesse.lastFailure.get(), schluessel?.lastFailure?.get(),
         abweisungen.lastFailure,

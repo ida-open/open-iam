@@ -67,6 +67,20 @@ class WorkRoundsTest {
         assertEquals(listOf(0L, 2, 6, 11, 16, 18, 23), calls.getValue(BackgroundWork.PROCESS_STEP))
     }
 
+    /** @spec SPEC-486 Nr. 5 b) Das Backoff eines älteren Aufrufs verkürzt die Pause bis zum Fadenwechsel nicht. */
+    @Test
+    fun `der Prozess wartet nach einem gezählten Fehler auch bei einer späteren Ausnahme`() {
+        val work = BackgroundWork.PROCESS_STEP
+        val rounds = shared(mapOf(work to Duration.ofSeconds(60)))
+        val older = checkNotNull(rounds.begin(at(0)))
+        val failing = checkNotNull(rounds.begin(at(60)))
+        rounds.finish(failing, null, at(61), replace = true)
+        rounds.finish(older, null, at(62))
+        assertEquals(Duration.ofSeconds(59).toNanos(), rounds.wait(at(62)))
+        assertNull(rounds.begin(at(121) - 1))
+        assertEquals(work, rounds.begin(at(121))?.work)
+    }
+
     /** @spec SPEC-486 Nr. 1 `more` */
     @Test
     fun `ein Rest ist sofort wieder fällig und ändert den Takt der übrigen nicht`() {

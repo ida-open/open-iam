@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.WorkFailure
 import java.time.Instant
 
 /** Übergänge ohne Lease, mit Frist und einmaligem Ereignisverbrauch. */
@@ -47,7 +48,7 @@ internal fun settleBranches(definition: ProcessDefinition, from: String, matched
     var current = from
     while (current != ProcessDefinition.END) {
         val step = definition.step(current) as? Step.Branch ?: return current
-        current = if (matched[step.on] == true) step.then else step.otherwise
+        current = WorkFailure.uncounted { if (matched[step.on] == true) step.then else step.otherwise }
     }
     return current
 }

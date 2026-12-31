@@ -70,7 +70,17 @@ Ohne Nachweis seriell ausführen.
 
 Der [Budget-Runner](../../docs/plan/adr/belege/0241/embedded.py) startet dasselbe Target bei freigegebenem
 Profil und gemeinsam reserviertem RAM mit zwei Testprozessen. Der direkte Aufruf ohne Gruppenfreigabe und
-die Abdeckungsmessung verwenden einen Prozess. Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+die Abdeckungsmessung verwenden einen Prozess. Der Lauf vor dem Review und die Abschlussläufe von Slice und Welle
+starten über den Runner ([Aufruf](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)).
+Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+Die Freigabe bindet Rechner, Systemstart, Grenzen, Befehl des Targets, Startskripte, Compose-Dateien, Abgleich der
+Fälle und die Dateien des Quellsatzes `durchstich`, die einen Dienst starten oder die Gruppe einrichten. Die übrigen
+Tests gehören nicht dazu. Sie erlischt bei einem Verstoß gegen Trennung, Grenzen, Speicher oder Abbau. Nach einem
+anderen Fehler mit zwei Gruppen ist der nächste Aufruf am selben Stand eine serielle Kontrolle, und nur ihr Bestehen
+löscht die Freigabe ([Weg](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)). Einen Container,
+der weder den Projektnamen noch die Kennzeichnung des Laufs trägt, sieht der Runner nicht. · seit slice-821
+Der Gradle-Aufruf für das Schema übersetzt auch alle Klassen des Testaufrufs und endet vor dem Start der
+Testprozesse. Beide Aufrufe laufen unter der Speichergrenze des Gradle-Scopes.
 Vor dem Gruppenstart vergleicht das Skript die Buchung mit Prozesskennung, Prozessstart, Systemstart
 und den vom Runner übergebenen Gesamtlimits. Der Freigabepfad gehört zum Arbeitsbaum und ist einmal einlösbar.
 Die Testplattform bestimmt vor der Aufteilung Klassen und Methoden des gesamten Quellsatzes mit denselben
@@ -771,3 +781,23 @@ Warnungen, Rückstand und Restore mit und ohne Angabe. Er belegt die Löschung e
 der Vermerke aus `E2E-029`. Den Löschlauf eines Mandanten deckt er nicht ab. Zu `SEC-70` prüft er das Abschalten,
 den Ausfall im Betrieb, die Datenhaltung als Ablage und das Zurücksetzen ohne Angabe. Der Zugriff vor oder während
 der Initialisierung gehört nicht zu diesem Fall.
+
+## Mandantenkontext, Mandantengrenze und Leserechte am Objektport
+
+Zwei Mandanten der Basiskomposition haben je ein aktives Berechtigungsmodell. `StatementRecording` zeichnet an
+der Verbindungsquelle der Komposition die Anweisungen des aufrufenden Fadens mit ihren Werten auf. Anweisungen aus
+anderen Fäden, etwa der Hintergrundarbeit, enthält der Mitschnitt nicht.
+
+`TenantContextPostgresTest` ruft die Objektports ohne `tenantId`, im Verwaltungskontext, mit unbekanntem und mit
+gesperrtem Mandanten auf und gibt dem Nachrichteneingang ein Ereignis ohne `tenantId`. Ohne Mandanten läuft im
+aufrufenden Faden keine Anweisung. Bei unbekanntem und gesperrtem Mandanten lesen die Aufrufe den Mandantensatz,
+lesende dazu höchstens den Rechtezähler. Nach der Aufhebung nennt der Mitschnitt Modell und Objekttabelle.
+`TenantBoundaryPostgresTest` vergleicht jede Abweisung einer Kennung aus dem anderen Mandanten in Code und Text mit
+der einer nicht vorhandenen, dazu Bestand und Audit des anderen Mandanten, den eindeutigen Wert je Mandant und die
+Audit-Ketten.
+`ObjectReadRightsPostgresTest` fährt die Rollenmatrix aus `SEC-29` (a) bis (e) und sucht den Canary in Antworten,
+Abweisungen, Ereignissen, Audit und Ausgaben. Ausgenommen ist allein der Wert im gelieferten Objekt an einen Principal,
+der ihn lesen darf. Ohne Festlegung sperrt allein ein Verbot das Attribut; ein Modell ohne dieses Verbot zeigt, dass es
+sonst dem Objekt folgt. Ein zweites geschütztes Attribut darf (5) allein an Objekten einer Abteilung lesen. An einem
+Objekt der anderen fehlt ihm dieses Attribut, und eine fehlende Kennung bleibt für ihn `OBJECT_NOT_FOUND`.
+· seit slice-798
