@@ -167,10 +167,12 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 |---|---|---|
 | neue Klasse in `blf-model` neben `TenantRun.kt` | neu | Kennzeichnung je Aufruf am Faden, Sperre je Arbeit im Replikat, Rückruf einmal je Worker, Zeile, Momentwert |
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
+| `ExpiredLeaseSlot.kt` in `blf-model`, `ProcessClaimGroup.kt` im Prozesskern | neu | Platz mit Frist und Freigabe über die Transaktionsgrenze, Auswahl in Fälligkeitsfolge vor den Paketsperren |
+| `RecalculationClaimWindowTest.kt`, `RecalculationRunnerClaimTest.kt`, `RecalculationWorkFixture.kt`, `ProcessUnavailableStandTest.kt`, neue `RecalculationLeaseTest.kt`, `ProcessLeaseTest.kt` und `ExpiredLeaseSlotTest.kt` | ergänzen / neu | W4, W5, W14 und W15 an den Übernahmen, gesonderte Kontrolle der Platzfrist |
 | `RecalculationWorker.kt` | update | Behandlung, neuer Faden |
 | `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
 | `ProcessWorker.kt`, `WorkThreads.kt`, `WorkRounds.kt` | update | Behandlung und neuer Faden, die Fäden führt `WorkThreads`; angehaltene Arbeit fällt aus dem Takt |
-| `ProcessKernel.kt` · `claimGroup`, `finishExpiredLease`; `ProcessClaimPlanner.kt` · `verifyExpiredLease` | update | dasselbe; `claimGroup` ordnet heute nach Kennung, die Grenze folgt der Fälligkeit der gelesenen Seite; `more` auch bei Einheiten hinter der Grenze |
+| `ProcessKernel.kt` · `claimGroup`, `finishExpiredLease` und `ProcessClaimPlanner.kt` · `verifyExpiredLease` | update | Grenze der Gruppe und Platz wie bei der Neuberechnung. Die Grenze folgt der Fälligkeit, die Sperrfolge danach der Kennung. `more` erfasst bearbeitbare Einheiten hinter der Grenze. |
 | `StepDeferralSignals.kt` in `blf-process` | update | Bei der Meldung nach dem Commit die Ausnahme des Adapters je Aufruf verwerfen und den `Error` unverändert weitergeben. |
 | `ProcessUnavailableStandTest.kt` in `blf-testing` | ergänzen | W13e bis W13g bei Wiederholung ohne Übernahme, auch mit abgelaufener Lease oder gehaltener Lease einer anderen Instanz derselben Gruppe. |
 | `ProcessStepDeferralErrorTest.kt` in `blf-testing` | neu | W13e nach Rückgabe des Versuchs mit der vorhandenen `ProcessDeferralWorld`, auch am Worker. |
@@ -387,6 +389,12 @@ Fällen aus 562, Pseudonymisierung, Aussteller und Provisionierung sowie die zug
 `RecalculationRunner.kt` geht zuerst an 567, danach an 791. Die beiden Kompositionen mit
 Worker-Fabriken, Konstruktorformen und ihren Tests, `Hintergrundarbeit.kt`, Anleitung und
 gemeinsame Nachweise bleiben bis zur gesonderten Übergabe nach 572 und 799 gesperrt.
+
+**Abgleich nach der Übernahme.** Auf dem integrierten Stand sind §3 und §4 der laufenden Pläne auf
+`main` und den Zweigen, die Zweigdiffs und die Arbeitsbäume von 567, 568, 572, 699, 776, 791, 799
+und 816 abgeglichen. Die Nennungen der Workerpfade in 776 und des Imports in 791 gehören zu späteren
+Übergaben. 568 liest den Läufer. Für die eigenen Fälle werden allein die zugehörigen Sensorangaben
+ergänzt. Die übrigen Sperren gelten weiter.
 
 **Übergabe beider Kompositionen.** Bis zur Übergabe bleiben `Basiskomposition.kt` und
 `BlfModelComposition.kt` samt Fällen aus 572 B für diese Arbeit gesperrt. Erst nach 572 und 799 in
