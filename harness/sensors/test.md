@@ -799,9 +799,10 @@ vor der Übernahme, beim Lesen und nach dem Schreiben. Die Fälle an den Läufer
 des Aufschubs und die Höchstzahl nach Ablauf der Lease auch am Worker. · seit slice-567
 
 `WorkerErrorCompositionTest` in der Referenzanwendung prüft jede Worker-Fabrik beider Kompositionen: den Rückruf mit
-Status 1 samt Logzeile und die Sperre einer angehaltenen Arbeit samt Momentwert über alle Worker des
-Replikats bis zu dessen Ende, auch für die Provisionierung. Ein weiteres Replikat und ein Neustart nehmen die Arbeit an. Die Voreinstellung `Runtime.halt` läuft
-je Komposition in einer eigenen JVM, deren Shutdown-Hook ausbleibt. · seit slice-567
+Status 1 samt Logzeile und die Sperre einer angehaltenen Arbeit samt Momentwert über alle Worker des Replikats bis zu
+dessen Ende, auch für die Provisionierung. Ein weiteres Replikat und ein Neustart nehmen die Arbeit an. Die
+Voreinstellung `Runtime.halt` läuft je Komposition in einer eigenen JVM, deren Shutdown-Hook ausbleibt.
+· seit slice-567
 
 `ProcessWorkerThreadsTest` prüft die ungezählte Verzweigung im Übergang eines Schritts mit Lease.
 Die Zählung pro Aufruf und Mandant hält `WorkFailureTest` auch bei wiederverwendeten Fehlerobjekten fest.

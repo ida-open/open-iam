@@ -568,9 +568,9 @@ Ein schwerer Fehler ist ein `java.lang.Error`. Das Protokoll nennt dazu allein `
   Plattform muss ihn neu starten. Wiederholt sich das, prüfen Sie zuerst den Speicher der JVM.
 - **`ERROR`, ohne dass `work.halted` die Arbeit nennt:** Die Arbeit läuft weiter. Der betroffene Auftrag kommt nach
   Ablauf seiner Übernahme wieder und endet, wenn seine Versuche erschöpft sind.
-- **`ERROR`, und `work.halted` nennt die Arbeit:** Diese Instanz führt sie bis zu ihrem Neustart nicht mehr aus. So lange
-  bleibt auch der Wert 1 stehen; einen Worker zu schließen oder neu zu erzeugen ändert daran nichts. Andere Instanzen
-  arbeiten weiter. Treffen sie auf denselben Fehler, halten sie die Arbeit ebenso an.
+- **`ERROR`, und `work.halted` nennt die Arbeit:** Diese Instanz führt sie bis zu ihrem Neustart nicht mehr aus. So
+  lange bleibt auch der Wert 1 stehen; einen Worker zu schließen oder neu zu erzeugen ändert daran nichts. Andere
+  Instanzen arbeiten weiter. Treffen sie auf denselben Fehler, halten sie die Arbeit ebenso an.
 
 Den Fehlertext und den Stapel schreibt das Framework nicht ins Protokoll. Einzelheiten je Worker stehen unter
 [Alles in einem JVM-Prozess betreiben](komposition.md#alles-in-einem-jvm-prozess-betreiben).
