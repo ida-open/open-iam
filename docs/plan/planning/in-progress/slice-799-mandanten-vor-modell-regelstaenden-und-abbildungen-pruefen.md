@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** `SPEC-300` Nr. 2 b), 3 b), d) und e) · `SPEC-382` Nr. 2 a) und b) · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 5 a) und b) ·
+**Berührte Spec-Stellen:** `SPEC-300` Nr. 2 b), 3 b), d) und e) · `SPEC-382` Nr. 2 a) und b) ·
+`SPEC-386` Nr. 6 · `SPEC-440` Nr. 5 a) und b) ·
 `SPEC-441` Nr. 1 a), 2 a) und 3 · `SPEC-302` · `SPEC-304` Nr. 1 (`ISO-07`) · `SPEC-542` Anm. 10
 — gelesen, nicht geändert.
 
@@ -208,6 +209,9 @@ Operationen weiter. In V12 ersetzt die Gegenprobe gezielt die Antwort von `find`
 Die Belege vergleichen die Reihenfolge der beiden Prüfungen mit Sperrwahl, Zähler und Versionsvergleich.
 Die Reihenfolge innerhalb der Standlesungen und die konkrete Darstellung der Fehlernachricht sind
 keine zusätzliche Vertragszusage.
+Für die Auswertung der Meldung wurde `SPEC-204` Nr. 2 gelesen. Die verwendeten Ausnahmen ohne
+eigene Meldung tragen den Namen ihres Codes. Daran erkennen die Fälle, dass die Meldung keine
+Mandantendaten hinzufügt. Die Wahl der Standardmeldung ist ein Detail der geprüften Stellen.
 
 In `ObjectPortKernelFixture` gehen der vorbereitete Mandant und seine Zustandswechsel in denselben
 Speicher wie die übrigen Daten. Die bisherigen Engine-Tests erhalten die vorhandene `InMemoryTenants`
@@ -279,6 +283,36 @@ endete mit Exit 2. Die Berichte zeigen je JDK 91 Fehlschläge aus 32 Varianten. 
 | Aufbau ohne Registry zulassen oder mit falschem Code ablehnen | V11 |
 | Erst Versionen vergleichen, zweite Prüfung überspringen oder Mandanten vor dem Zähler prüfen, je Autorisierungsweg und Zählermodus | jeweils V5 bis V7 |
 | `resolve` mit `NONE` je Zählermodus | V5 bis V7 |
+
+**Nachweis nach dem Review für V1 bis V12 am 31.12.2026.** Grundlage ist `a822abc44` von
+`main` mit diesem Plan und den Änderungen der Dateitabellen A und B. Die Funktion aus A und die
+Fälle A1 bis A4 sind unverändert. `make test` belegt auf JDK 21 und 25 je fünf Fälle in
+`ObjectCommandTenantTest`, einen in `ObjectMutationBindingTest`, zwei in
+`ObjectMutationSuspensionTest` und vier in `IdentityMutationTenantTest`. V10 wird weiter bei
+V1, V2 und V7 geprüft. V12 hat je einen Fall für die fremde Antwort und für die Gegenprobe mit
+wertgleicher Kennung oder fehlendem Satz.
+
+Beim ersten Lauf nach der Umstellung auf den gemeinsamen Speicher stießen je JDK 30 Fälle der
+Pseudonymisierung und 17 der Validierung bei der Aktivierung auf `CONFLICT`. Die beiden Aufbauten
+prüfen dort nun den vollständigen Startsatz des bereits durch `principal` angelegten Mandanten.
+Alle betroffenen Fälle liefen damit grün.
+
+Im eigenen Prüfbaum blieben ohne zugeschaltete Änderung alle zwölf Fälle grün. Die Gegenproben
+ergaben auf beiden JDKs je 148 erwartete Fehlschläge aus 72 Varianten (`make test`, Exit 2).
+Der Abgleich nach Fallnamen umfasst sämtliche 91 Proben der vorigen Tabelle und die folgenden
+57 für V12. Im lokalen Belegpaket `799B.F875xDFe` enthält `review` den Diff, die XML-Berichte
+und den Abgleich.
+Bei der Auslassung von `verify` fehlt V7 der zweite Abschnitt der Standlesungen. Der Zugriff auf
+diesen Abschnitt der zu kurzen Spur scheitert. Die übrigen 147 Gegenproben scheitern an Assertions.
+
+| Änderung am Aufruf | Rote Proben in V12 je JDK |
+|---|---|
+| Kennung bei einem der vier Zustände ignorieren, je Autorisierungsweg und Zählermodus | 16 |
+| Kennung immer ignorieren, erst bei aktivem Zustand prüfen oder anderen Fehlercode liefern, je Weg und Modus | 12 |
+| Vor der Prüfung Versionen vergleichen, Prüfung auslassen oder vor den Zähler ziehen, je Weg und Modus | 12 |
+| Kennungen per Referenz vergleichen, wertgleiche Kennung ablehnen oder fehlenden Satz wie fremden behandeln, je Weg und Modus | 12 |
+| Den Zähler trotz Abweisung festschreiben, je Fall | 2 |
+| Lesezugang und regulären Zugang einzeln vertauschen oder Vorprüfung mit `SHARED` ausführen | 3 |
 
 **Satztabelle:**
 
