@@ -13202,7 +13202,8 @@ Anm. 10: Teststufen.
      und sie ersetzt ihn nicht als Abschlusslauf.
    - d) **Ohne Wirkung:** Greift b) nicht, lassen ein Ende vor Beginn der Gruppen, auch beim Warten auf Speicher oder
      einen Platz, ein Abbruch durch den Aufrufer und ein serieller Lauf, der keine Kontrolle nach c) ist, die Freigabe
-     bestehen.
+     bestehen. Ausgenommen ist ein neuer Freigabelauf: Er ersetzt die bestehende Freigabe, sobald er seinen Platz
+     gebucht hat, auch wenn er danach scheitert oder abbricht. Bis zur Buchung bleibt sie bestehen.
    - e) **Speicher:** Reserviert ist die Summe der wirksamen Grenzen aller Prozesse und Dienste, die zugleich laufen
      können. Mit zwei Gruppen beträgt sie höchstens 8 GiB; mit der Reserve von 2 GiB genügen 10 GiB verfügbarer RAM.
      Ein Speicherabbruch im Freigabelauf verhindert die Freigabe. Wartet der Runner, nennt er den Grund: fehlenden
