@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-123` · `SPEC-086` · `SPEC-125` · `SPEC-057` (`SEC-29`) · `SPEC-299` Nr. 2 b) und c) ·
 `SPEC-385` Nr. 7 a) · `SPEC-542` Anm. 10 Nr. 1, 5, 6 a) und b) sowie 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** Codex (slice-798)
+**Verantwortlich:** Claude (slice-798)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -187,10 +187,11 @@ der Aufbau und die Bestandskontrolle getrennt davon. Kein Principal wird herausg
 - **S6.** Aufrufe der Schreibkontrollen mit eigener Befehlskennung und getrennt von den Abweisungen
   messen. Ihre erwarteten Änderungen und Ereignisse liegen außerhalb der Vergleiche auf Wirkungslosigkeit.
 
-**Umfang.** Die Matrix zählt 18 Zellen. Auf `7cd0fee43` liefert
-`git ls-files 'referenzanwendung/src/durchstich/**/*.kt'` 127 Dateien und
+**Umfang.** Die Matrix zählt 18 Zellen. Auf `eb244438c` (Stand nach Übernahme von `main`) liefert
+`git ls-files 'referenzanwendung/src/durchstich/**/*.kt'` 131 Dateien und
 `git grep -nE '@spec (E2E-010|E2E-020|SEC-29)\b' -- 'referenzanwendung/src/durchstich/**/*.kt'`
-fünf Tag-Stellen. Vor B den Bestand und die Fälle erneut mit den Zellen abgleichen, einschließlich
+sechs Tag-Stellen in drei Klassen. Sie tragen A2, Q17 und Q18. Vor B den Bestand und die Fälle erneut mit den
+Zellen abgleichen, einschließlich
 der gleichen eindeutigen Werte in zwei Mandanten aus Q18 (`ProtectedValuesFixture.mail`).
 T4 braucht zusätzlich die zweite Anlage in A. `x_email` aus Q17 trägt kein `@Unique`.
 
@@ -305,6 +306,20 @@ Nachweise übernimmt er erst nach ausdrücklicher Übergabe vom integrierten Sta
 S7 läuft mit allen Gegenproben auf dem übernommenen Stand erneut. Die gemeinsame Sensorfassung,
 Matrix und Stempel entstehen auf dem übergebenen Stand.
 
+**Übergabe und Abgleich für B am 2026-12-31.** Die Koordination übergibt auf `main`
+`fc11045b9e44016541c5bc1e4b41c18fd3f20bdd`; 572, 797, 799 und 816 liegen in `done/`. Übergeben sind die
+Mandantenprüfung mit der Registry am Kern und `ObjectPortKernelFixture.kt` zum Lesen und für den erneuten Lauf
+von S7, die Basiskomposition zur Nutzung für M7 und eigene neue Klassen samt Fixture unter
+`referenzanwendung/src/durchstich/`. Nicht übergeben sind Änderungen an `Basiskomposition.kt`,
+`BlfModelComposition.kt`, deren Tests und `Hintergrundarbeit.kt`; sie liegen bei 567 B. Die signierten Modelle
+gehören in die eigene Fixture. Sensorangaben, Matrix und Stempel ändern sich allein für die eigenen Fälle; nach
+der Übernahme von 567 entstehen Matrix und Stempel hier erneut.
+
+`eb244438c` übernimmt diesen Stand in den Zweig. Der erneute Abgleich umfasst §§3 und 4 der Pläne 567, 568, 642,
+776 und 791, ihre Zweigdiffs gegen `main` und die Arbeitsstände einschließlich neuer Dateien. Kein Zweig ändert die
+vier Kotlin-Dateien aus A oder eine der neuen Dateien aus B. Gemeinsam berührt ist die Tabelle in
+`harness/README.md` §Sensors. 642 plant in `ProzessUrheberDurchstichTest.kt` eine eigene Zelle.
+
 Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung meldet der Implementer
 die Sperre vor der Änderung. Die betroffene Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 
@@ -334,7 +349,14 @@ dasteht.
   (`SPEC-385` Nr. 7 a)). Die Objektfrage in `ObjectComponent.readable` setzt im Bestand kein
   `explicit`. Vor B belegen, wie der Schutz in der Basiskomposition wirksam bleibt. Fehlt der
   Zugang, gilt die Rückführung aus §4. Ein ungeschütztes Attribut oder ein weiteres Modell mit
-  festem `HIDE` belegt diesen Fall nicht. **Ausgang** bei der Closure.
+  festem `HIDE` belegt diesen Fall nicht.
+  Befund vom 2026-12-31: Am Objektport gibt es keinen Zugang. `Resource.explicit` (`Authorization.kt` in `blf-api`)
+  hat die Voreinstellung `false`; `ObjectComponent.readable` fragt `attribute.read` ohne das Feld, und kein
+  Hauptcode setzt es. `ModelEvaluation.result` liefert deshalb für ein A ohne Eintrag die Entscheidung am Objekt.
+  `SPEC-385` Nr. 7 nennt als zweite Quelle des Schutzes allein `SPEC-227` Nr. 2 und `SPEC-365` Nr. 4, beide ohne das
+  Lesen gewöhnlicher Attribute am Objektport. Offen ist, wodurch A in `SEC-29` (a) „ohne Festlegung“ geschützt ist.
+  Der Teil „ohne Festlegung“ von S1 bleibt bis zur Antwort ungebaut, `HIDE` und `DENY` laufen.
+  **Ausgang** bei der Closure.
 - Das Double und der Kern können bei der Meldung voneinander abweichen. Ein Fehler mit beiden Kennungen
   erfasst eine fehlende Einzelprüfung nicht. S7 prüft beide getrennt und läuft nach Übergabe der
   Kern-Fixture erneut. **Ausgang** bei der Closure.
