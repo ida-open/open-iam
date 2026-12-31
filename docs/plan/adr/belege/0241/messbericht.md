@@ -211,3 +211,27 @@ Der Gruppenlauf überschnitt sich unter anderem mit den PostgreSQL-Integrationsp
 und den Prüfungen von 567. Während der seriellen Kontrolle begann die Skalierungsmessung des
 geänderten Stands von 572. Der Gruppenlauf dauerte bei dieser unterschiedlichen Hintergrundlast
 rund 13 Minuten und 48 Sekunden weniger als die serielle Kontrolle (38,4 Prozent).
+
+## Freigabelauf mit einer Reserve von 8 GiB für zwei Gruppen am 31.12.2026
+
+Gradle samt Testprozessen hat 3 GiB, je Archiv gelten 256 MiB, je Schemagenerator 384 MiB. PostgreSQL und Steuerung
+behalten 1 GiB und 256 MiB. Zwei Gruppen reservieren 8 GiB, eine Gruppe 5.760 MiB.
+
+**Übersetzung ohne Vorstand.** Der Gradle-Aufruf des Schemas übersetzte am Stand `b1d300b93` in einem frischen
+Arbeitsbaum alle Klassen in 2 min 10 s im Scope mit 3 GiB ohne Swap. Der Scope erreichte seine Grenze, der Kernel gewann
+2.619-mal Speicher zurück, `oom_kill` blieb 0.
+
+**Erster Versuch am Stand `21bd87d90`, ohne Freigabe.** Die Abbruchprobe `openiam-durchstich-3078336-29472` übersetzte
+in 2 min 20 s, die Prozesszeit betrug 186,55 s, die Wartezeit 0,002 s. Alle Übersetzungen des Testaufrufs meldeten
+`UP-TO-DATE`. Nach dem Stopp des ersten Prozesses stieg der zweite von null auf drei bestandene Fälle. Der Lauf
+endete mit Exit 1, weil Netz und Volume eines Archivprojekts der zweiten Gruppe blieben.
+Sein Container war beim Abbau schon entfernt, und der Abbau suchte nur über Container.
+Einen Speicherabbruch gab es nicht. Der Lauf mit zwei Gruppen und die serielle Kontrolle liefen in diesem Versuch nicht.
+
+| Einheit | Spitze in MiB | Grenze in MiB |
+|---|---:|---:|
+| Gradle samt Übersetzung | 3.072,01 | 3.072 |
+| PostgreSQL | 196,44 | 1.024 |
+| Archiv | 94,23 | 256 |
+| Schemagenerator | 124,54 | 384 |
+| Steuerung | 24,10 | 256 |
