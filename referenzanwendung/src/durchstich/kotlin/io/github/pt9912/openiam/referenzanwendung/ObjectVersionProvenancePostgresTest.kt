@@ -158,6 +158,7 @@ class ObjectVersionProvenancePostgresTest {
         val plan = Files.createDirectory(work.resolve("migration"))
         prepareUpgrade(plan, schema, exampleUrl, url)
         assertRollbackOnCatalogMismatch(plan, exampleUrl, unit, first)
+        assertUpgradeExcluded(exampleUrl) { ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(exampleUrl) } }
         ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(exampleUrl) }
         assertThrows<IllegalStateException> {
             ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(exampleUrl) }
@@ -185,6 +186,7 @@ class ObjectVersionProvenancePostgresTest {
         val proof = processProvenance(first)
         unit.execute(TransactionScope.Tenant(tenant)) { tx -> legacy.insertFixture(tx, tenant, first) }
         prepareUpgrade(plan, neutral, oldUrl, targetUrl)
+        assertUpgradeExcluded(oldUrl) { ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(oldUrl) } }
         ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(oldUrl) }
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             assertEquals(listOf(first), legacy.versions(tx, tenant, first.typeId, first.id))
