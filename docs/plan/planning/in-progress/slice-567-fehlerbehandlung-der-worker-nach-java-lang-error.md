@@ -590,6 +590,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 | `make spec-abdeckung`, danach `make stempel-check` | `cf9f81f58` mit den neuen Stempeln | Exit 0. Kein ungültiger Integrationsstempel. Matrix und Stempel stehen in `f65e06ab0`. |
 | `make e2e-embedded`, 15:39:00 bis 16:16:03 | `f65e06ab0` | Exit 0. 478 Fälle bestanden, keiner übersprungen. Wartezeit 0,1 s, Laufzeit 2.223 s. |
 | `make keycloak-e2e-embedded`, 16:16:03 bis 16:19:26 | `f65e06ab0` | Exit 0. `keycloakTest` mit 14 Fällen und `ganzerWegTest` mit einem Fall bestanden, keiner übersprungen. Wartezeit 0,1 s, Laufzeit 203 s. |
+| `make gates`, 16:20:24 bis 16:23:39 | `2cda0fdc4` | Exit 0. Gegenüber `f65e06ab0` ist allein dieser Plan geändert. |
 
 - **Stand:** `f65e06ab0bcc90581767d4ba3cfe1c6ae6690811` enthält `main` mit `a28437292`. Alle drei Laufnachweise nennen
   diesen Commit, einen sauberen Baum und
