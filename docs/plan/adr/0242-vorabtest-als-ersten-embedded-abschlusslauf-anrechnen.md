@@ -1,6 +1,6 @@
 # ADR-0242: Vorabtest als ersten Embedded-Abschlusslauf anrechnen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-31
 
@@ -144,6 +144,7 @@ der Closure-Notiz festhalten und die Anrechnung für den betroffenen Eingang bis
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-31 | Proposed | Wunsch des Auftraggebers, doppelte Embedded-Läufe zu vermeiden |
+| 2026-12-31 | Accepted | Entscheidung des Auftraggebers nach [Design-Review](../../reviews/2026-12-31-adr-0242-design-review.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
