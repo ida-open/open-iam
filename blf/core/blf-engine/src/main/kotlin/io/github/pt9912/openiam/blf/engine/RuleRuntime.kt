@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.api.ValidationResult
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 
 /**

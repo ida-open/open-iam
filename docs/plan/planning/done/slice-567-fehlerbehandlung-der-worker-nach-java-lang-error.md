@@ -461,7 +461,7 @@ Die betroffene Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 **Abgleich am 2026-12-30.** Bei `c329ab525` liegen die Vorgänger einschließlich 735, 785 und 788 in
 `done/`. In den Plänen, Zweigdiffs und Arbeitsbäumen von 562, 699, 572 und 799 sind die beiden
 Kotlin-Pfade aus A frei. `FrameworkLog`, `WorkResult` und die verwendeten Fehlerklassen bleiben gleich.
-[slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) A hat eigene Kotlin-Pfade.
+[slice-791](../done/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) A hat eigene Kotlin-Pfade.
 Die Überschneidung in den Sensoren beschränkt sich auf die eigenen Angaben.
 
 **Abgleich des Implementers vor A.** Auf `main` bei `a56478e38` sind die beiden Kotlin-Pfade und ihre
@@ -703,7 +703,7 @@ Rechner `legion7i16` mit 20 logischen CPUs und 32.580.616 KiB RAM. Zeiten in MEZ
   [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) bindet `EVENT_DELIVERY` an die
   gemeinsame Behandlung, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) nutzt die
   Gruppengrenze. `RecalculationRunner.kt` geht nach der Integration an
-  [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md).
+  [slice-791](../done/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md).
 - **Risiken aus §6:** Alle vier entfallen, Begründung dort. Keines bleibt offen.
 - **Paarungen:** Bei diesem Abschluss geprüft. Beide Zielorte tragen `seit slice-567`, die genannten Folge-Slices liegen
   im Lifecycle, die genannten Kennungen liegen mit Beleg im Register. Das Kästchen in §2 setzt die Wellen-Closure.

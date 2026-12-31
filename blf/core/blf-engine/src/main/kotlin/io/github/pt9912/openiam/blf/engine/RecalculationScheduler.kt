@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.model.checked
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import java.util.UUID
 

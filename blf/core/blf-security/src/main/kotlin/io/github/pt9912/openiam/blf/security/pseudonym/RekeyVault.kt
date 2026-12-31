@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.model.FrameworkLog
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 
 /** Nur die aktive Kennung weicht ab. Die Lease wird ohne gezählten Versuch zurückgegeben (SPEC-241 Nr. 2 b)). */
@@ -32,15 +33,20 @@ internal class GroupProgress(
     val changes: Map<String, RecordValue?>, val completed: Boolean,
 )
 
-/** Der Lauf liest den Umfang ohne Sperren und prüft die Schlüssel für die Gruppe erneut unter der Siegelbindung. */
+/**
+ * Der Lauf liest den Umfang ohne Sperren und prüft die Schlüssel für die Gruppe erneut unter der Siegelbindung. Aus
+ * einer Version eines anderen Mandanten liest er weder Form noch Token (SPEC-300 Nr. 5).
+ */
 internal class RekeyVault(
-    private val objects: ObjectStore,
+    objects: ObjectStore,
     private val vault: PseudonymVault?,
     private val provider: PseudonymKeyProvider,
     private val store: RecordPseudonymKeyStore,
     private val batchSize: Int,
     private val log: FrameworkLog,
 ) {
+    private val objects = objects.checked()
+
     fun count(tx: Transaction, tenant: TenantId, row: Record): Long {
         stock(tx, tenant, LockMode.NONE)
         var count = 0L

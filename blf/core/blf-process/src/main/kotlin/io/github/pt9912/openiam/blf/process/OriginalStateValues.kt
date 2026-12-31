@@ -32,6 +32,8 @@ internal sealed interface RecordedValue {
  * [own], frühere Einträge aus dieser Bildung, Endobjekte eines Pfads in ihrer gespeicherten Version. Relationen und
  * heutige Werte liest er nicht.
  *
+ * Aus [versions] kommt keine Version eines anderen Mandanten; sie fehlt wie die eines gelöschten Objekts.
+ *
  * [RecordedValue.Open] ist ein Eintrag, dessen Eingaben fehlen, selbst offen sind oder nicht je `attr`-Knoten genau
  * einen Eintrag nennen (SPEC-124), und einer, dessen Auswertung mit einem Code aus [FAILED] scheitert. Jeder andere
  * Fehler reicht durch, auch ein fehlender oder nicht nachgewiesener Regelstand (SPEC-401 Nr. 4 a) (5)).

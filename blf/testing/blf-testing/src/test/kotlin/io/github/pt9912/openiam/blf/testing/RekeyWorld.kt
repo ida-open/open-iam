@@ -64,6 +64,10 @@ internal class RekeyWorld(private val batch: Int = 2) {
     val pages = mutableListOf<Pair<Transaction, UUID?>>()
     val reads = mutableListOf<Transaction>()
     var beforeBind: (String) -> Unit = {}
+
+    /** Antwort auf `versions` und `page`, wie der Lauf sie vom Speicher erhält. */
+    var history: (List<ObjectInstance>) -> List<ObjectInstance> = { it }
+    var listed: (List<ObjectEntry>) -> List<ObjectEntry> = { it }
     private val provider = object : PseudonymKeyProvider by keys {
         override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
             queried += tenantId
@@ -95,12 +99,12 @@ internal class RekeyWorld(private val batch: Int = 2) {
     private val tracing = object : ObjectStore by objects {
         override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int): List<ObjectEntry> {
             pages += tx to after
-            return objects.page(tx, tenantId, typeId, after, limit)
+            return listed(objects.page(tx, tenantId, typeId, after, limit))
         }
 
         override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> {
             reads += tx
-            return objects.versions(tx, tenantId, typeId, objectId)
+            return history(objects.versions(tx, tenantId, typeId, objectId))
         }
     }
     private val bound = object : PseudonymVault by vault {
@@ -119,8 +123,9 @@ internal class RekeyWorld(private val batch: Int = 2) {
         }
     }
     private val writer = PseudonymWriteForms(provider, vault, source.store)
+    val unit = ObservedUnitOfWork(db.unit)
     private val work = PseudonymKeyWork(
-        db.unit, db.tenants, db.counters, db.records, emptyList(), provider, db.writer, db.clock, { true },
+        unit, db.tenants, db.counters, db.records, emptyList(), provider, db.writer, db.clock, { true },
         objects = tracing, batchSize = batch, vault = bound,
     )
 
