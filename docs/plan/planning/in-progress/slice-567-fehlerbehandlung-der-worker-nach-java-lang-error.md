@@ -172,6 +172,7 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
 | `ExpiredLeaseSlot.kt` in `blf-model`, `ProcessClaimGroup.kt` im Prozesskern | neu | Platz mit Frist und Freigabe über die Transaktionsgrenze, Auswahl in Fälligkeitsfolge vor den Paketsperren |
 | `RecalculationClaimWindowTest.kt`, `RecalculationRunnerClaimTest.kt`, `RecalculationWorkFixture.kt`, `ProcessUnavailableStandTest.kt`, neue `RecalculationLeaseTest.kt`, `ProcessLeaseTest.kt` und `ExpiredLeaseSlotTest.kt` | ergänzen / neu | W4, W5, W14 und W15 an den Übernahmen, gesonderte Kontrolle der Platzfrist |
+| `WorkRoundsTest.kt`, `RecalculationWorkerTest.kt` | ergänzen | W9 bei überlappenden Fehlern derselben Arbeit mit gestellter Zeit |
 | `RecalculationWorker.kt`, `RetryPace.kt` | update | Behandlung, neuer Faden und gemeinsamer Abstand bis zum nächsten Aufruf der Arbeit nach einem gezählten Fehler. |
 | `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
 | `ProcessWorker.kt`, `WorkThreads.kt`, `WorkRounds.kt` | update | Behandlung und neuer Faden, die Fäden führt `WorkThreads`; angehaltene Arbeit fällt aus dem Takt |
@@ -245,6 +246,22 @@ Für den Worker ohne eigenen Faden gilt W8.
 | W13g | `PROCESS_STEP`, `ALL_TENANTS`, Meldung in `claimDue`. In A trägt a) die nicht ladbare Instanz eine abgelaufene Lease oder b) allein eine andere Instanz derselben Gruppe eine gültige Lease. Je ein `LinkageError` bei `count` bzw. `log`. | Aufschub in A bleibt gebucht. Der Entzug in B wirkt einmal, danach derselbe Fehler. In beiden Fällen hält der Worker `PROCESS_STEP` an (W3), `blf.work.halted` ist dafür 1 (W12). | Unit | In `claimDue` a) jedes gesetzte `leaseUntil` der aufgeschobenen Instanz als gehalten werten oder b) die Lease einer anderen übernommenen Instanz der Gruppe zurechnen |
 | W14 | Grenze der Gruppe: gewöhnliche Einheiten vor, zwischen und hinter einer mit abgelaufener Lease und einer mit letztem Versuch; `maxAttempts` 1; daneben eine unverändert gelassene | die Gruppe endet davor, `more` ist wahr, die einzelne läuft allein, in der Folge der Fälligkeit; die unverändert gelassene hält nichts auf | Unit | Einheit übersprungen statt Grenze; `more` falsch; Reihenfolge nach Kennung |
 | W15 | geordnetes Abschalten, `PROCESS_STEP`, zwei Fäden: A, B und C sind in dieser Folge fällig, C trägt einen Entzug und steht vor dem letzten Versuch; ebenso mit C bei `maxAttempts` 1. A läuft über die Frist, B wartet hinter A; den zweiten Faden hält eine Instanz eines anderen Mandanten an. Danach arbeitet ein neuer Kern nach Ablauf der Leases weiter | beim Abschalten ist C nicht übernommen, `stepAttempts` von C ist vor seinem Lauf unverändert, sein Entzug wirkt; A und B haben je einen Versuch verloren und laufen je allein | Unit | Grenze vor dem letzten Versuch entfällt: C endet beim Abschalten `FAILED` |
+
+**W5 am Beginn der Prüfung und nach ihrem Rollback.** Für Neuberechnung, Prozessgruppe und
+`advance` zwischen Fälligkeitszeitpunkt und Prüfung die Uhr vorstellen. Eine zweite abgelaufene
+Lease bleibt bis unmittelbar vor Ablauf von `ORDER_LEASE_DURATION` ab Prüfungsbeginn liegen und
+ist mit Ablauf der Frist bearbeitbar. Die Prüfung beginnt mit der Leseprobe am ausgewählten
+Kandidaten. Eine echte Übernahme behält ihre eigene Lease. Gegenprobe je Eingang mit Fristbeginn
+bei der Suche. Nach dem Rollback den Mandanten sperren, beim Prozess auch bei gleicher
+`leaseVersion` den Stand ändern. Die weitere Transaktion lässt den Stand unverändert, der gleiche
+Fehler verlässt den Aufruf. Gegenproben ohne Prüfung auf `ACTIVE` und mit bloßem Versionsvergleich.
+
+**W9 mit überlappenden Aufrufen.** Nach einem gezählten Fehler scheitert der früher begonnene
+Aufruf mit einer Ausnahme. Sein kürzeres Backoff verkürzt die Wartezeit des Fadenwechsels nicht.
+Den Zeitpunkt vor und an der Grenze an beiden Taktgebern prüfen. Gegenprobe je Taktgeber mit
+unbedingtem Überschreiben des Termins. Für Unterbrechung und Schließen die Wartephase des
+betroffenen Fadens abwarten. Die Pause reicht über die Frist des Tests hinaus. Die Rückkehr
+erfordert den Abbruch, der Aufruf erhält keinen Nachfolger.
 
 **W13d bis W13g konkretisieren W13 in B.** Jede Variante erhält einen frischen Bestand und eigene Fehlerobjekte.
 Die Reihenfolge folgt den Mandantenkennungen. Zähler und Log für gescheiterte Mandanten bleiben in diesen Fällen
@@ -425,6 +442,11 @@ Kennzeichnung. Die Übernahme des Stands von 572 wahrt diese Trennung. Für
 `ProcessWaitingSteps.kt` hat die Koordination im übergebenen Prozesskern die Kennzeichnung der
 Verzweigung bestätigt. Die übrigen Warteschritte bleiben unverändert. Der Abgleich der laufenden Pläne,
 Zweigdiffs und Arbeitsbäume ergibt dafür keine weitere Belegung.
+
+**Nacharbeit der Worker am 2026-12-31.** Die Koordination übergibt für W9 auch
+`WorkRoundsTest.kt` und `RecalculationWorkerTest.kt`. Der Abgleich der laufenden Pläne auf
+`main` und den Zweigen, der Zweigdiffs und Arbeitsbäume ergibt dafür keine weitere Belegung.
+Die Pfadgrenzen für 572 und die späteren Übergaben an 642, 776 und 791 bleiben erhalten.
 
 **Trennung der Rollen am 2026-12-31.** Die Koordination bestätigt die gemeinsame Steuerung und
 den Start der Fäden in den vorhandenen Workerpaketen aus §3 B. Die geschlossene Menge der Module
