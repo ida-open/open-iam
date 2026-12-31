@@ -65,7 +65,7 @@ Beide Klassen prüfen die Warnung ohne Daten.
 Mandanten fehlt allein und neben eigenen, eine eigene zu anderem Objekt, anderem Typ, außerhalb des Bereichs oder außer
 der Folge ist ein Portausfall. `ProcessForeignRowsTest` in `blf-process` stellt je Lage dieselbe Instanz mit fremder und
 mit fehlender Zeile: am gesperrten Objekt, an jeder Version der Historie und am Endobjekt einer gespeicherten Eingabe.
-`ProcessEmitEventTest` vergleicht das Ereignis bei fremdem Objekt mit dem ohne bestehendes Objekt.
+`ProcessEmitForeignObjectTest` vergleicht das Ereignis bei fremdem Objekt mit dem ohne bestehendes Objekt.
 `ReidentificationKernelContractTest` vergleicht Ergebnis, Fragen und Auflösung der Rückführung bei fremdem, fehlendem
 und eigenem Objekt, `RekeyEntriesTest` Zähler und Tresorzugriffe der Tresorumstellung mit und ohne fremde Version. Jede
 Klasse führt dazu eine eigene Zeile zu anderer Kennung. Grenze: `typeOf` und die Einträge einer Objektseite tragen
