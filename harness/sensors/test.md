@@ -63,8 +63,8 @@ der nächste Aufruf den Mandanten erneut. Nennt die Antwort auf `find` eine ande
 bricht die Vorprüfung in jedem Zustand des gelieferten Satzes mit `PERSISTENCE_UNAVAILABLE`
 ab. Der Lesezugang bleibt geschlossen.
 
-Bei Objekt- und Relationsbefehlen trennt `ObjectCommandTenantTest` Vorprüfung,
-Lesetransaktion und Schreibversuch. Ein abgewiesener Mandant erreicht weder die Sperrwahl
+Bei Objekt- und Relationsbefehlen trennt `ObjectCommandTenantTest` im Testkit Vorprüfung,
+Lesetransaktion und Schreibversuch. Bei Abweisung in der Vorprüfung erreicht der Aufruf weder die Sperrwahl
 noch den Rechtezähler, auch bei Modellfehler. Im aktiven Mandanten liegt die geteilte Prüfung
 bei beiden Zählermodi und Autorisierungswegen vor dem Vergleich der Stände.
 `ObjectMutationSuspensionTest` protokolliert am Speicherdouble eine Sperre nach der Lesetransaktion

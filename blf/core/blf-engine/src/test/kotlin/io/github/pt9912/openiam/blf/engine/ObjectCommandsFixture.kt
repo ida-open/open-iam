@@ -22,7 +22,6 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.MutationVerdict
 import io.github.pt9912.openiam.blf.api.ObjectChange
-import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -45,9 +44,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
-import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -189,11 +186,10 @@ internal abstract class ObjectCommandsFixture {
     protected fun component(
         bound: ObjectMutationRights? = rights, managedType: String? = null, provenance: ObjectVersionProvenanceStore? = null,
         forms: PseudonymVersionForms? = null, validations: ObjectValidations? = null,
-        tenants: TenantRegistry? = state.activeTenants(),
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
-        tenants = tenants,
+        tenants = state.activeTenants(),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
         pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
         standCauses = InMemoryStandCauses(state), pseudonymForms = forms,
@@ -274,10 +270,5 @@ internal abstract class ObjectCommandsFixture {
     }
 }
 
-/** Liest denselben Bestand aktiver Mandanten wie [PermissionAuthorization]. */
-internal fun InMemoryState.activeTenants(): TenantRegistry = object : TenantRegistry by InMemoryTenants(mutableMapOf()) {
-    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
-        requireOwnTenant(tx, tenantId)
-        return if (tenantId in tenants) Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH) else null
-    }
-}
+/** Die vorhandenen Befehlsfälle verwenden den aktiven Bestand aus dem Aufbau ihrer Autorisierung. */
+internal fun InMemoryState.activeTenants() = InMemoryTenants(tenants.associateWithTo(mutableMapOf()) { TenantState.ACTIVE })
