@@ -551,6 +551,53 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
+### Messung
+
+Gemessen am 2026-12-31 mit einem Wegwerfprogramm gegen PostgreSQL aus `referenzanwendung/compose.yaml`: `main` auf
+`7dfc922c7`, der Zweig auf `4136434cd` vor der Übernahme von slice-791, nacheinander auf demselben Rechner ohne eigene
+Läufe daneben. Je Aufruf laufen 100 Durchgänge zum Aufwärmen, danach 300 Messungen (Entfernen: 60). Jede Zelle nennt
+`main` → Zweig, die Zeit als Median / 95. Perzentil in ms.
+
+Modell der Installation; ein Zähler im Port liegt hier nicht. „In Entscheidungen“ zählt ohne
+`set_config('statement_timeout', …)`: Diese Anweisung läuft nur, wenn sich die verbleibende Zeit um eine Millisekunde
+geändert hat, und schwankt zwischen gleichen Aufrufen. Den Wert liefert ein eigener Zähllauf auf denselben Ständen.
+
+| Aufruf | Attribute | Lesesichten | SQL gesamt | SQL in Entscheidungen | Zeit |
+|---|---|---|---|---|---|
+| `get` | 10 | 2 → 2 | 116 → 123 | 55 → 55 | 40,63 / 54,62 → 53,23 / 69,32 |
+| `update`, ein Attribut | 10 | 2 → 4 | 92 → 117 | 28 → 38 | 24,83 / 35,91 → 43,96 / 52,49 |
+| `update`, alle Attribute | 10 | 2 → 13 | 202 → 313 | 73 → 128 | 44,77 / 62,69 → 131,72 / 156,05 |
+| zehn Relationen entfernen | 10 | 22 → 23 | 480 → 484 | 143 → 148 | 108,06 / 141,54 → 128,76 / 162,17 |
+| `get` | 50 | 2 → 2 | 499 → 496 | 255 → 255 | 154,80 / 230,30 → 144,65 / 171,99 |
+| `update`, ein Attribut | 50 | 2 → 4 | 92 → 112 | 28 → 38 | 29,25 / 39,60 → 24,75 / 34,49 |
+| `update`, alle Attribute | 50 | 2 → 53 | 675 → 1130 | 273 → 528 | 202,65 / 294,33 → 472,73 / 703,27 |
+| zehn Relationen entfernen | 50 | 22 → 23 | 479 → 475 | 143 → 148 | 118,24 / 161,29 → 98,22 / 126,90 |
+
+Eigene Policy, die alles erlaubt:
+
+| Aufruf | Attribute | Fragen | SQL gesamt | SQL in Entscheidungen | Zeit |
+|---|---|---|---|---|---|
+| `get` | 10 | 1 → 11 | 12 → 7 | 0 → 0 | 4,77 / 6,72 → 4,29 / 5,00 |
+| `update`, ein Attribut | 10 | 1 → 4 | 37 → 37 | 0 → 0 | 7,78 / 11,12 → 7,81 / 10,45 |
+| `update`, alle Attribute | 10 | 1 → 22 | 64 → 64 | 0 → 0 | 8,53 / 13,51 → 10,22 / 14,78 |
+| zehn Relationen entfernen | 10 | 21 → 22 | 224 → 214 | 0 → 0 | 21,01 / 32,76 → 21,57 / 32,35 |
+| `get` | 50 | 1 → 51 | 12 → 7 | 0 → 0 | 4,06 / 4,90 → 4,30 / 5,66 |
+| `update`, ein Attribut | 50 | 1 → 4 | 37 → 37 | 0 → 0 | 6,38 / 8,60 → 8,10 / 10,94 |
+| `update`, alle Attribute | 50 | 1 → 102 | 184 → 184 | 0 → 0 | 13,45 / 22,85 → 15,47 / 25,33 |
+| zehn Relationen entfernen | 50 | 21 → 22 | 256 → 214 | 0 → 0 | 22,72 / 38,66 → 18,18 / 33,40 |
+
+- **Fragen je Aufruf:** gleich der Folge aus §3 (`get` 1 + n, `update` 2 + 2m, Entfernen 2 + 2r).
+- **Anweisungen je Frage:** Beim Modell kommen je weiterer Frage auf beiden Ständen fünf Anweisungen dazu. Mit den
+  schwankenden `set_config` gezählt waren es bei `get` 8,7 auf `main` und 9,3 auf dem Zweig, in der Wiederholung 8,7
+  und 8,9. Bei der eigenen Policy läuft keine Anweisung in einer Entscheidung.
+- **Zielwert:** `get` und `update` mit einem Attribut bleiben bei 10 Attributen auf beiden Ständen unter 200 ms und
+  500 ms.
+- **Grenze:** Die Messung läuft ohne das Lastprofil und nicht auf dem CI-Runner; sie belegt die Zielwerte nicht.
+  `update` mit allen 50 Attributen braucht beim Modell gut doppelt so lange wie auf `main`; einen Zielwert gibt es
+  dafür nicht.
+
+### Übrige Closure-Notiz
+
 Entsteht bei der Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
