@@ -336,6 +336,13 @@ Adapterfall prüft beide Quellen. Der Startfall prüft die Fehlerform am Empfän
 Die Gegenprobe lässt die erste Einfügung außerhalb der Fehlerbehandlung.
 Auf dem Erfolgspfad bleiben Zahl und Reihenfolge der Datenbankzugriffe gleich.
 
+**K4 beim Abgleich unbekannter Tabellen.** Die Übergabe für `ModuleOriginProof.kt`
+umfasst auch die Auswahl der physischen Tabellen des Installationsschemas. Zusätzlich
+zu den sichtbaren Tabellen prüft die Veröffentlichung sämtliche Tabellen in `public`
+mit Präfix des Frameworks. Ein echter Fall verdeckt eine nicht zugeordnete Tabelle
+mit einer temporären Sicht. Der zweite hält die Abweisung einer sichtbaren fremden
+Tabelle fest. Die Gegenprobe beschränkt den Abgleich auf sichtbare Tabellen.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
