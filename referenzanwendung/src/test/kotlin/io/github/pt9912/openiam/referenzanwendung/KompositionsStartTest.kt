@@ -425,6 +425,18 @@ class KompositionsStartTest {
         assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
     }
 
+    /** @spec SPEC-428 Nr. 4 · K3 Fehlende Schlüsselspalten beim ersten Eintrag verhindern den Start. */
+    @Test
+    fun `fehlende Schlüssel des Verzeichnisses führen zum technischen Startfehler`() {
+        val database = Verbindungsprobe()
+        database.moduleStore.directoryMissing = true
+        val failure = assertThrows<InitializationFailed> { build(database, null) {}.close() }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals("blf_installation_module", failure.parameter)
+        assertTrue(database.moduleStore.artifacts.isEmpty())
+        assertEquals(2, database.closes)
+    }
+
     /** @spec SPEC-428 Nr. 3 c) · K2 Fehler der Sitzung beim Eintragen oder in der folgenden Startarbeit */
     @Test
     fun `eine ausgefallene Bestätigung im Start gibt Vorrat und Bindung frei`() {

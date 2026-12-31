@@ -525,6 +525,35 @@ class ModuleWriteIntegrationTest {
         missingDirectory(db, "blf_installation_module_lock")
     }
 
+    /** @spec SPEC-428 Nr. 4 · K3 Verzeichnis und Sperrtabelle sind vor der ersten Registrierung erforderlich. */
+    @Test
+    fun `eine fehlende Pflichtquelle verhindert den ersten Eintrag mit Lesefehler`(db: PersistenzTestumgebung) {
+        for (table in listOf("blf_installation_module", "blf_installation_module_lock")) {
+            val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+            val current = reducedLayout(url)
+            db.sql(url, "DROP TABLE public.$table")
+            val directory = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
+            assertThrows<ManifestUnreadable>(table) {
+                work(url).execute(TransactionScope.Installation) { tx ->
+                    directory.write(tx).register(setOf(current.artifactName))
+                }
+            }
+        }
+    }
+
+    /** @spec SPEC-428 Nr. 4 · K3 Auch die vollständige Lesung verlangt beide Quellen. */
+    @Test
+    fun `eine fehlende Pflichtquelle verhindert die vollständige Verzeichnislesung`(db: PersistenzTestumgebung) {
+        for (table in listOf("blf_installation_module", "blf_installation_module_lock")) {
+            val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+            db.sql(url, "DROP TABLE public.$table")
+            val directory = PostgresInstallationManifestStore(Modulnachweis.quellen, emptyList())
+            assertThrows<ManifestUnreadable>(table) {
+                work(url).execute(TransactionScope.Installation) { tx -> directory.read(tx).readComplete() }
+            }
+        }
+    }
+
     private fun missingDirectory(db: PersistenzTestumgebung, table: String) {
         val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
         val current = reducedLayout(url)

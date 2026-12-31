@@ -2,6 +2,8 @@
 
 Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Sperre bis zum Commit,
 anschließende Freigabe und Verlust bei laufender Komposition.
+Fehlende Schlüsselspalten bei der ersten Registrierung führen zum technischen Startfehler
+für `blf_installation_module` und zur Freigabe beider Verbindungen.
 Die Startprobe prüft die Freigabe beider Verbindungen nach Bestätigungsfehlern
 bei der Registrierung und bei der folgenden Arbeit. Sie zählt im Startfaden die Sitzung, ihre Bestätigungen
 und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die

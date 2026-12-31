@@ -17,6 +17,7 @@ internal class ModulstartDatenbank {
     private val startThread = Thread.currentThread()
     @Volatile
     var bindingValid = true
+    var directoryMissing = false
     var confirmations = 0
     var protections = 0
     val artifacts = mutableSetOf<String>()
@@ -116,7 +117,7 @@ internal class ModulstartDatenbank {
     private fun primaryKey(table: Any?): ResultSet = when (table) {
         ARCHIVE -> result("attname", "state_key")
         LOCK -> result("attname", "lock_key")
-        TABLE -> result("attname", "module_name")
+        TABLE -> if (directoryMissing) result("attname") else result("attname", "module_name")
         else -> error("Unerwartete Primärschlüsselabfrage: $table")
     }
 

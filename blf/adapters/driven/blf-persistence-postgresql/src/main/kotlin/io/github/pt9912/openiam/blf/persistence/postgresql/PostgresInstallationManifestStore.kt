@@ -26,6 +26,14 @@ internal object ManifestTables {
     val lockKey = listOf(TypedValue.Text("manifest"))
 }
 
+private inline fun <T> Transaction.withDirectoryMetadata(action: () -> T): T = try {
+    action()
+} catch (failure: IllegalArgumentException) {
+    throw aborting(ManifestUnreadable(failure))
+} catch (failure: IllegalStateException) {
+    throw aborting(ManifestUnreadable(failure))
+}
+
 /** Der dedizierte Manifestzugang bindet die reservierten Tabellen und die tatsächlichen Modullayouts. */
 class PostgresInstallationManifestStore(
     private val classLoader: ClassLoader,
@@ -40,13 +48,9 @@ class PostgresInstallationManifestStore(
 
     private fun lockDirectory(tx: Transaction, lock: LockMode) {
         val connection = tx.jdbc(null)
-        try {
+        tx.withDirectoryMetadata {
             PublicModuleTables.requireSame(connection, ManifestTables.reserved)
             records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, lock)
-        } catch (failure: IllegalArgumentException) {
-            throw tx.aborting(ManifestUnreadable(failure))
-        } catch (failure: IllegalStateException) {
-            throw tx.aborting(ManifestUnreadable(failure))
         }
     }
 
@@ -114,10 +118,12 @@ private class PostgresManifestWrite(
         tx.jdbc(null)
         inspection = null
         val requested = artifacts.toSet()
-        for (artifact in requested) {
-            records.insertIfAbsent(tx, null, ManifestTables.DIRECTORY, Record(mapOf(
-                ManifestTables.NAME to TypedValue.Text(artifact),
-            )))
+        tx.withDirectoryMetadata {
+            for (artifact in requested) {
+                records.insertIfAbsent(tx, null, ManifestTables.DIRECTORY, Record(mapOf(
+                    ManifestTables.NAME to TypedValue.Text(artifact),
+                )))
+            }
         }
         val facts = readComplete()
         if (!facts.artifactNames.containsAll(requested)) {
@@ -147,9 +153,11 @@ private class PostgresManifestWrite(
         require(checked != null && checked.facts === proof.facts) { "Leerheitsbeleg gehört nicht zum Zugang" }
         inspection = null
         val key = key(checked.facts.artifactName)
-        val current = records.get(tx, null, ManifestTables.DIRECTORY, key, LockMode.EXCLUSIVE)
-        if (current != checked.row) return false
-        return current == null || records.delete(tx, null, ManifestTables.DIRECTORY, key, current)
+        return tx.withDirectoryMetadata {
+            val current = records.get(tx, null, ManifestTables.DIRECTORY, key, LockMode.EXCLUSIVE)
+            current == checked.row &&
+                (current == null || records.delete(tx, null, ManifestTables.DIRECTORY, key, current))
+        }
     }
 
     private fun key(artifactName: String) = listOf(TypedValue.Text(artifactName))
