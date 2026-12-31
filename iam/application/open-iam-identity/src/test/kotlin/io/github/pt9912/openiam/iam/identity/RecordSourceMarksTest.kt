@@ -61,7 +61,7 @@ class RecordSourceMarksTest {
         val deleted = block(SourceBlockKind.DELETED).entry(tenant, clock.plusSeconds(1))
         work.execute(scope) { tx ->
             addLink(tx)
-            assertEquals(createdBy, stands.read(tx, tenant, StandKey.Link(identity)))
+            assertEquals(createdBy, stands.read(tx, tenant, StandKey.Link(identity), null))
             assertEquals(MarkEffect.Kind.UNLINKED, marks.apply(tx, tenant, first, causes).kind)
             assertNull(links.lock(tx, tenant, identity))
             assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, deleted, causes).kind)
@@ -77,7 +77,7 @@ class RecordSourceMarksTest {
             assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, deleted, causes).kind)
             assertNull(storedBlock(tx))
             assertEquals(CauseSet.of(createdBy.origins + causes.origins, createdBy.actors, unknown = true),
-                stands.read(tx, tenant, StandKey.Link(identity)))
+                stands.read(tx, tenant, StandKey.Link(identity), null))
         }
     }
 
@@ -104,7 +104,7 @@ class RecordSourceMarksTest {
     fun `Gelöschte Identität verliert Verknüpfung und Zurückhaltung mit ausstehendem Archivbestand`() {
         work.execute(scope) { tx ->
             addLink(tx)
-            assertEquals(createdBy, stands.read(tx, tenant, StandKey.Link(identity)))
+            assertEquals(createdBy, stands.read(tx, tenant, StandKey.Link(identity), null))
             assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, holdback(setOf(firstPerson)), causes).kind)
             assertEquals(2, marks.deleteIdentity(tx, tenant, identity, causes, clock))
             assertNull(links.lock(tx, tenant, identity))

@@ -5,6 +5,10 @@ Die Gegenfälle decken Lücken, doppelte Fälle, geteilte Klassen und fehlende z
 Auch bei passendem XML fallen eine Methode ohne Instanz, eine Instanz ohne Methode und eine geteilte Klasse auf.
 Eine leere Gruppe scheitert bereits vor dem Vergleich der Laufzeiten.
 
+Der Speichervertrag von `AuditLog` prüft in `PERS-CT-07` auch die Kette einer bisherigen und einer ausgelassenen
+Prozessauswahl mit festem Prüfwert für die erste und vorgegebenem kanonischem Inhalt für die zweite.
+Bei einer gemeinsamen Kette mehrerer Mandanten schlagen `ISO-06` und `PERS-CT-07` fehl.
+
 Das Testkit prüft die Engine mit den Speicherports aus `EngineWorld` auf Schema, Leserechte und Regelbefunde.
 Die Simulation prüft Rechte vor Altwertvergleich und Eingabebudget, die Stellenzahl berechneter Dezimalwerte
 und die Wirkung unbestimmter Zwischenergebnisse bei ruhenden Beziehungen.
@@ -422,6 +426,33 @@ Altbestand in Gruppen und eine scheiternde Zeile mit Backoff und Ladeaudit. `Rec
 
 ## Testbindung der Prozessausführung
 
+Bei einem Auswertungsfehler prüft der Lauf die Wahl unter der Objektsperre, den Entzug und den Fall, dass auch
+der Ereignisstand scheitert. Er prüft das Auslassen ohne Anwendung, die Reihenfolge der Abweisungen und der
+Vorteileprüfung, die Zählung beim Schreibfehler und den Schutz vor einer späteren Zuweisung nach dem alten Wert.
+Bei einer Relationsänderung bleibt der abgewiesene Befehl im gewöhnlichen Fehlerpfad. Unter ObjectChanged.v2
+prüft der Lauf auch die fehlende Ereignisversion und das einschränkende UPDATE_OBJECT als einzigen Folgeschritt.
+Bei ausgeschlossenen Fehlern, einem Konflikt beim Schreiben und fehlendem Entzug vergleicht der Lauf den
+tatsächlich vorbereiteten Wert von O und N bei Änderungen durch die betroffene Person und durch einen Dritten.
+Nach einer Kollision bleibt die Änderung von Hand an einem anderen Objekt erhalten, auch bei geschützten Feldern.
+Bei der Anlage eines Objekts, einer Beziehung oder einer Zuweisung weist der gestellte Handler nur den Wert von N ab.
+Bei einer offenen ausgelassenen Position zählt der bestehende Entzug im Zweifel auch am Regelschritt.
+Das gilt auch bei gescheiterter Auswertung auf dem gesperrten Stand.
+Die Gegenfälle prüfen das Fehlen der Zuweisung, die Wirkung hinter dem Warten und die fehlende Liste
+einer früheren Instanz bei der nächsten Wahl. Nach einem Auswertungsfehler zählen auch die Urheber einer
+nur auf dem gesperrten Stand erreichten Regel und einer später überschriebenen Fremdänderung.
+Bei der abgewiesenen Ersetzung vor dem Entzug prüft der Lauf das zusätzliche Audit des eigenen Vorteils.
+Er unterscheidet die Abweisung von einem Auswertungsfehler der Ersetzung und dem Scheitern eines
+Rollen- oder Beziehungsentzugs vor einem weiteren Entzug. Nach einer ausgelassenen Pflichtangabe
+zählt der erfolglose Entzug einen Versuch mit dem Fehler des gesperrten Stands. Die Auswahl der
+nächsten Regel hängt bei Erfolg und Fehler von ihren Eingaben und den gelaufenen Weichen ab.
+Nach einer Fremdnennung der ausgelassenen Eingabe endet die Sperre, bei der Änderung eines
+anderen Felds bleibt sie bestehen. Ein bereits abgeschlossener Befehl sperrt eine unabhängige
+Regel nicht. Die Vorschau endet vor der Regel hinter einem neuen Warteziel. Das gilt auch
+für die nachträgliche Prüfung einer Eigenschreibung ohne Liste auf beiden damaligen Eingängen.
+Die Vorbereitung einer Ersetzung meldet für dasselbe Ergebnis APPLIED, ob die
+bisherige Beziehung besteht. Die Instanz liest die Kennzeichen für Rückwechsel und Auslassen wieder ein.
+Die Auditfälle prüfen den Fehlercode, das Auslassen, die bisherige Prüfsumme und den Anschluss an die Kette.
+
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
 `blf-testing` bindet den Kern an seine In-Memory-Speicher für Fälligkeit, Lease, Wiederanlauf sowie Wake und Cancel
 mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezähler unverändert. Die Schrittauswertung
@@ -600,8 +631,28 @@ Auditkennung und Ereignishash. Für die Installationskette prüfen sie die Bindu
 Der Objektbefehl bindet die gewählten Feldbelege an die tatsächlich geänderte Version. Die Standwahl prüft die
 Übernahme je Attribut, die fremde Herkunft über eine eigene Feldkopie und fehlende Belege aktiver Bestandsinstanzen.
 Die Fälle zum Lesestand ändern Zielobjekt, Kante oder Urhebermenge zwischen den Auswertungen beider Kandidaten in
-derselben Transaktion. Sie prüfen gleiche Werte und Urheber, die neue Lesung im nächsten Schritt, am gespeicherten
-Objekt und in der Berechnung, den Fehler der ersten Lesung und den Aufwand an der Grenze.
+derselben Transaktion. Sie prüfen gleiche Werte und die vollständige Urhebermenge je verwendeter Version,
+die neue Lesung im nächsten Schritt, am gespeicherten Objekt und in der Berechnung, den Fehler der ersten
+Lesung und den Aufwand an der Grenze.
+Die Abteilung für die Wunschrolle trägt bereits vor der Änderung durch W unbekannte Herkunft.
+Nach der Änderung stehen W und die unbekannte Herkunft gemeinsam am Träger.
+Der Rollenbefehl trifft auf eine vor der Bestätigung gelesene Version und auf die bestätigte. Die Prüfung
+beobachtet `CAUSES_MISSING` und die reguläre Zuweisung auch bei gemeinsamer Lesung derselben Position
+direkt und über den Rückpfad im selben Ausdruck. Beide Operanden tauschen für die Gegenprobe die Plätze.
+Der gebundene Speicher sieht jede verwendete Version der Position einmal. Der Prozesskern berechnet einen Eintrag
+von O aus den Eingaben des Objektbefehls.
+An der Rolle zählen die Version und die zusätzlichen Urheber des Eintrags.
+Die Gegenproben zu `PERS-CT-29` verlieren die Versionsangabe
+oder geben alle Urheber als Bestätigende aus. Das Double speichert je Lage den geprüften Zeitpunkt.
+Der Vertrag prüft Abbruch nach Konflikt, Bestätigende je Träger und einzeln unbekannte Attribute.
+Die Gegenprobe bindet einen Adapter mit eigener Ausnahme für Programmfehler. Sie unterscheidet
+eine erfolgreiche Lesung und einen Fehlercode nach Abbruch vom Ausfall der Beobachtung.
+Die Ausfallproben spielen `UNAVAILABLE` und `OUTCOME_UNKNOWN` beim Öffnen, bei der Bestätigung,
+an Folgeabfragen, beim Abschluss und in konkurrierenden Transaktionen ein. Sie prüfen den Bericht
+auch bei fehlgeschlagenem Aufbau, ungültiger Löschgrenze und fremdem Mandanten.
+Weitere Gegenproben verlegen eine Abweisung auf das Öffnen, Sperren, Vereinigen oder den Abschluss
+oder tauschen die weitergegebene Ausnahme aus.
+Die Bestätigung am unbestimmten Wert erhält dessen Version und Wert.
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.
 Die Wahlfälle lesen Wirkung, Herkunft und Audit bei offener Position und bei fehlendem Versionsbeleg.

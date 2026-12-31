@@ -32,8 +32,9 @@ class CauseSetTest {
 
     /** @spec SPEC-402 Nr. 2 */
     @Test
-    fun `die Menge der Erzeuger ist abschliessend und umfasst einundzwanzig Arten`() {
-        assertEquals(21, CauseOrigin.entries.size)
+    fun `die Menge der Erzeuger unterscheidet beide Bestaetigungen`() {
+        assertEquals(22, CauseOrigin.entries.size)
+        assertEquals(2, setOf(CauseOrigin.CONFIRMATION, CauseOrigin.CAUSES_CONFIRMATION).size)
     }
 
     /** @spec SPEC-402 Nr. 1 Gleichheit nach beiden Mengen und unknown */

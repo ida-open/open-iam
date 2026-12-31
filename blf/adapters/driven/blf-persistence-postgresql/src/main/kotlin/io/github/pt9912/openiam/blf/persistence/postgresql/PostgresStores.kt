@@ -483,7 +483,11 @@ private class JdbcLegacyObjectAccess(private val tx: Transaction, private val co
         JdbcStandCauses(connection, tenantId).removeObject(typeId, objectId)
 
     override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) =
-        JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
+        try {
+            JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
+        } catch (failure: TransactionFailed) {
+            throw tx.aborting(failure)
+        }
 
     override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) =
         JdbcStandCauses(connection, instance.tenantId).unitePositions(instance, causes)

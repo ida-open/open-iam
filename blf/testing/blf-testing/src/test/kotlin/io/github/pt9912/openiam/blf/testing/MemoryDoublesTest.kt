@@ -93,7 +93,7 @@ class MemoryDoublesTest {
             assertEquals(neighbor, objects.store.find(tx, A, OBJECT_TYPE, id, false))
             assertEquals(listOf(old, updated, neighbor), objects.store.versions(tx, A, OBJECT_TYPE, id))
             val expected = CauseSet.of(causes.origins + fixtureOperationCauses.origins, causes.actors)
-            assertEquals(expected, MemoryStandCauseStore().read(tx, A, StandKey.Position(OBJECT_TYPE, id, "amounts")))
+            assertEquals(expected, MemoryStandCauseStore().read(tx, A, StandKey.Position(OBJECT_TYPE, id, "amounts"), null))
         }
     }
 

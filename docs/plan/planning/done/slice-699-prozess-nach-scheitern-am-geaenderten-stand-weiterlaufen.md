@@ -20,7 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md), beide in Teilen abgelöst
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 1, 3 b) und e) (3), Nr. 4 a) und c) bis k) · `SPEC-123` · `SPEC-124` ·
-`SPEC-386` Nr. 9 b) · `SPEC-462` Nr. 3 und Nr. 4 · `POL-E2E-064` · `ARC-004` — gelesen, nicht geändert.
+`SPEC-386` Nr. 9 b) · `SPEC-462` Nr. 3 und Nr. 4 · `POL-E2E-064` · `SPEC-542` Anm. 10 · `ARC-004`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-699)
 
@@ -42,10 +43,12 @@ geändert, erneut gesetzt oder entfernt hat. Er läuft dann mit den Angaben beim
 entzieht, und der Entzug tritt ein. Einen älteren Wert schreibt er dabei nie, und niemand erhält aus einem ausgelassenen
 Feld eine Rolle.
 
-**Ist im Code:** Die Wahl zwischen N und O liegt in `ProcessStandwahl.kt` und `ProcessCommandStep.kt`, der Regelschritt
-in `ProcessKernel.kt`, der Rückwechsel in `ProcessWegwechsel.kt`. Die Wahl kennt den Rückgriff nach einem eigenen
-Vorteil, den Entzug bei unbestimmtem Attribut und den Entzug im Zweifel bei offenen Positionen. Ein endgültiger
-eigener Vorteil beendet die Instanz auch vor einem späteren Entzug. Ausfälle nach Nr. 3 e) (3) zählen keinen Versuch.
+**Ist im Code:** Die Wahl zwischen N und O liegt in `ProcessStandwahl.kt` und `ProcessCommandStep.kt`,
+der Regelschritt in `ProcessKernel.kt` und `ProcessCommandStep.evaluateRule`, der Rückwechsel in
+`ProcessWegwechsel.kt`. `ProcessRejection.kt` ermittelt die noch erreichbaren Entzüge. Nach der Prüfung
+auf eigenen Vorteil läuft die Instanz bei einem auslassbaren Befehl und einem ausstehenden Entzug
+gemäß Nr. 4 k) weiter. Bei unbestimmtem Attribut und offener Position gelten die eigenen Regeln
+aus Nr. 4 a). Ausfälle nach Nr. 3 e) (3) zählen keinen Versuch.
 
 **Warum ein Slice:** Nach dem Auslassen steht am ausgelassenen Feld noch der alte Wert. Ohne das dauerhafte Kennzeichen
 liest ein späterer Schritt ihn als gültig und könnte einer dritten Person danach eine Rolle geben (R15 (b)).
@@ -81,40 +84,40 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Weiterlaufen und Auslassen:** Die Wahl nach `SPEC-401` Nr. 4 k) (1) bis (4) und (6); R1 bis R10, R12, R13, R16,
+- [x] **Weiterlaufen und Auslassen:** Die Wahl nach `SPEC-401` Nr. 4 k) (1) bis (4) und (6); R1 bis R10, R12, R13, R16,
       Z1 bis Z6 und Z8 sind grün, ihre Mutationen rot.
-- [ ] **Spätere Schritte:** `omitted` und `afterRejection` stehen dauerhaft an der Instanz und gelten nach
+- [x] **Spätere Schritte:** `omitted` und `afterRejection` stehen dauerhaft an der Instanz und gelten nach
       `SPEC-401` Nr. 4 k) (5) und (7); R11 und R15 sind grün, auch nach einem Neustart, ihre Mutationen rot.
-- [ ] **Nachweis:** Das Audit nennt das Weiterlaufen ohne Wert und Attribut, bestehende Prüfsummen bleiben gleich (R14,
+- [x] **Nachweis:** Das Audit nennt das Weiterlaufen ohne Wert und Attribut, bestehende Prüfsummen bleiben gleich (R14,
       Z7); `POL-E2E-064`, R1, R4 und R9 laufen in `make e2e-embedded`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Bestand: Vor dem Start liest der Planner jeden Fall, der nach einem Scheitern oder einem eigenen Vorteil `FAILED`
+- [x] Bestand: Vor dem Start liest der Planner jeden Fall, der nach einem Scheitern oder einem eigenen Vorteil `FAILED`
       erwartet, auf einen späteren Entzug. Folgt einer, kehrt sich die Erwartung um, sonst bleibt der Fall unverändert
       grün; „Fall → Ziel“ nennt die ersetzten (`make umzugsbilanz`).
-- [ ] `docs/user/regelpakete.md` und `docs/user/auftraege-und-warteschlangen.md` nennen, wann ein Prozess weiterläuft,
+- [x] `docs/user/regelpakete.md` und `docs/user/auftraege-und-warteschlangen.md` nennen, wann ein Prozess weiterläuft,
       was er auslässt, dass die Instanz dann regulär endet, wo das Audit es zeigt, dass jemand Ausgelassenes von Hand
       nachträgt und welche Grenzen gelten. `docs/user/betrieb-audit.md` erklärt Grund, Fehlercode und Kennzeichen.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Ändert der Bau Start oder Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich
+- [x] Ändert der Bau Start oder Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich
       vor dem Review; die Läufe an der Closure bleiben geschuldet.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -127,17 +130,21 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt` | update | Voraussetzungen, Wahl von O nach einem Scheitern, Auslassen, Zählung, Urheber von O und N |
-| `OpenRoutes.kt`, `OpenRevocations.kt`, `ProcessStandwahl.kt` in `blf-process` | abgleichen / ergänzen | Eigene Suche für k) (1) auf O, bei noch nicht ausgeführter Regel beide Ziele eines `BRANCH`, auch hinter Warteschritt und `EMIT_EVENT`. Z1a liegt bei slice-297. Die Auswahl nach a) (5) und (7) bleibt getrennt. |
+| `ProcessPathWrite.kt` in `blf-process` | ergänzen | Gemeinsamer Weg der gespeicherten Entscheidungen für die Nachprüfung mit und ohne Relationspfad. `ProcessPathWriteTest`, `ProcessOwnWritesTest` und der JVM-Nachweis prüfen die Bindung. |
+| `OpenRoutes.kt`, `OpenRevocations.kt` in `blf-process` | abgleichen | Eigene Suche für k) (1) auf O, bei noch nicht ausgeführter Regel beide Ziele eines `BRANCH`, auch hinter Warteschritt und `EMIT_EVENT`. Z1a liegt bei slice-297. Die Auswahl nach a) (5) und (7) bleibt getrennt. |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` hält das Resultat von O; `OWN_ADVANTAGE_REJECTED` beendet nicht mehr in jedem Fall |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt`, `OriginalState.kt`, `OriginalStateRecording.kt`, `OriginalStateValues.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `afterRejection`, `omitted`, ihr Lesen und Schreiben, Gültigkeit nach einer Fremdversion und `adoptedCauses` |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt`, `OriginalState.kt`, `OriginalStateRecording.kt`, `ProcessInstances.kt` | update | `afterRejection`, `omitted`, ihr Lesen und Schreiben, Gültigkeit nach einer Fremdversion und `adoptedCauses` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt`, `ProcessCandidates.kt` in `blf-api`, eigener Test auf Basis von `RelationCommandsFixture` | prüfen / ergänzen | Vorbereiteter Befehl für `REPLACE_RELATION` meldet, ob die bisherige Beziehung unter der Sperre besteht. Normale Ersetzung nach Nr. 1 bleibt erhalten. |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | `REJECTED_FALLBACK`, `rejectedCode`, `omitted`; bestehende Aufrufformen bleiben |
-| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditProcessSupplement.kt`, `AuditStoredDraft.kt` | update | kanonische Bytes nur bei Werten |
-| `ProcessStandwahlTest.kt`, `ProcessCommandStepTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessOriginalStateRecordingTest.kt`, `ProcessInstancesTest.kt` und neue Fälle zum Weiterlaufen in `blf-process` | prüfen / ergänzen | Unit-Zellen R1 bis R16 und Z1 bis Z8, insbesondere V8 aus slice-651 |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditProcessSupplement.kt` | update | kanonische Bytes nur bei Werten |
+| `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessOriginalStateRecordingTest.kt`, `ProcessInstancesTest.kt` und neue Fälle zum Weiterlaufen in `blf-process` | prüfen / ergänzen | Unit-Zellen R1 bis R16 und Z1 bis Z8, insbesondere V8 aus slice-651 |
 | `AuditProcessSelectionTest.kt` (`blf-api`), `AuditProcessSelectionSupplementTest.kt` (`blf-model-tests`), `ChainedAuditWriterTest.kt` (`blf-security`), `AuditSupplementVectors.kt` und neue Fälle in `blf-persistence-postgresql`, `src/integration/` | update / neu | R14 und gespeicherter Entwurf, Neustart und Konkurrenz R11, R12, R15 |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessEreignisgrundlageDurchstichTest.kt` | update | Zellen der Stufe E2E |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/AuditLogContract.kt` | ergänzen | R14 im Fall `PERS-CT-07` des Ports `audit-log` über Speicher und PostgreSQL |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractViolationTest.kt` | ergänzen | `CHAIN_SHARED` trifft neben `ISO-06` auch die zusätzliche Mandantenkette von `PERS-CT-07` |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessfortsetzungDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | neu / ergänzen | E2E mit eindeutigen Werten, Tresor, neuem Prozesskern und konkurrierender Belegung. Die Urheber-Fixture bleibt bei slice-562. |
 | `docs/user/regelpakete.md`, `docs/user/auftraege-und-warteschlangen.md`, `docs/user/betrieb-audit.md` | update | Folgen nach §2 und Auswertung des Audits |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/JvmProofPolicy.java` | ergänzen | Auswahlliste für die Entscheidung zur Fortsetzung und die Helfer der Befehlsvorbereitung |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Abgleich mit dem Bestand auf `cee6dedbd`.** `OpenRoutes` verfolgt auch Kanten hinter einer Meldung.
@@ -147,20 +154,38 @@ Wirkung. Beide zählen `END_ASSIGNMENT` und `DELETE_RELATION`. Bei k) zählt auc
 R3 prüft die gesperrte bisherige Beziehung, denn in `ObjectProcessRelationCommands.prepare` kann auch die
 Anlage ohne bisherige Beziehung `APPLIED` ergeben. Z1 hält den Unterschied der Wege, Z6 die Grenze aus V4.
 
-**Bestehende Fehlerfälle.** Die Suche nach `FAILED` und `OWN_ADVANTAGE_REJECTED` in den Tests des Kerns,
-des Testkits und der Referenzanwendung ergibt keinen zu ersetzenden Fall mit späterem Entzug nach k).
+**Bestehende Fehlerfälle.** In `blf-testing` ergänzen `ProcessValidationKernelWorld.kt` und
+`ProcessPseudonymKernelWorld.kt` jeweils einen Aufbau ohne den nachfolgenden Entzug. Die Varianten mit
+`ObjectChanged.v2` bei Anlage führen in beiden Welten von `setzen` zu `beenden` (`END_ASSIGNMENT`).
+Die Abweisungen von N, von O nach der Vorteileprüfung von N und bei eigener Begünstigung auf beiden
+Ständen führen dann zum Auslassen. Die Varianten ohne Entzug prüfen den Fehler samt seiner Zählung.
 Bei den Zuweisungen in `ProcessStandwahlTest`, `ProzessStandwahlPostgresTest` und `ProzessRechtePostgresTest`
 folgt auf dem gewählten Zuweisungsweg kein Entzug. Dasselbe gilt für die Befehle in
 `ProzessValidierungPostgresTest` und die getrennten Prozesse in `ValidierungDurchstichTest`.
 Bei abgewiesenem letztem Entzug ist kein weiterer erreichbar. Die offenen Positionen aus
 `ProcessOpenPositionTest` und `ProcessRevocationTest`, fehlende Herkunft, Ladefehler und erschöpfte Leases
-bleiben eigenen Ausgängen unterworfen. Kein Test entfällt oder wechselt den Quellsatz.
+bleiben eigenen Ausgängen unterworfen. Kein Fall wechselt den Quellsatz.
 
-V8 in `ProcessUndeterminedAttributeTest` erwartet in „ein anderer Fehler des gesperrten Stands bleibt ohne Entzug“
-auch für `EVALUATION_ERROR` einen weiteren Versuch. Der Aufbau `simple()` führt auf O über „nein“ zum Entzug.
-Für diesen Code den Regelschritt und den Befehl nach R4 prüfen, mit gescheiterter Auswertung auf N und
-erfolgreicher auf O. Der Fehler der ersten Auswertung am gespeicherten Objekt allein belegt kein Scheitern
-unter der Sperre. Für die übrigen Codes bleiben V8 und die Grenze aus R10 bestehen.
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessValidationStepTest` „die Validierung allein fuehrt nicht zu O“ | `ProcessValidationStepTest` „die Verletzung auf N lässt allein mit ausstehendem Entzug aus“ | Ziel hält alles |
+| `ProcessValidationStepTest` „ein O, das die Validierung verletzt, wirkt nicht“ | `ProcessValidationStepTest` „die Verletzung auf O nach dem Rückgriff lässt allein mit ausstehendem Entzug aus“ | Ziel hält alles |
+| `ProcessValidationStepTest` „wer die Validierung oeffnete und beguenstigt ist, laesst den Schritt ohne Wiederholung scheitern“ | `ProcessValidationStepTest` „die eigene Begünstigung auf beiden Ständen endet ohne Entzug endgültig“ | Ziel hält alles |
+| `ProcessPseudonymStepTest` „der fremde Eintrag desselben Klartexts wird neu geprüft“ | `ProcessPseudonymStepTest` „die erneute Prüfung mit fremder Form lässt allein mit ausstehendem Entzug aus“ | Ziel hält alles |
+
+Für Objektänderung und Beziehungsanlage lauten O und N bei der ersten Verletzung „erlaubt“ und
+„verboten“, nach dem Rückgriff „verboten“ und „vorteil“. In der dritten Zeile nützen „erlaubt“
+und „anders“ beide der Person, die die Validierung geöffnet hat. Der Auftrag zum geschützten Feld
+nennt auf O „erster“ und auf N „zweiter“. Die erneute Vorbereitung liest nach dem Konflikt die
+fremde Form von „zweiter“. Die Abweisung eines ausgelassenen N erzeugt kein eigenes Audit.
+
+V8 in `ProcessUndeterminedAttributeTest` prüft mit R4 `EVALUATION_ERROR` und
+`EVALUATION_BUDGET_EXCEEDED` am Regelschritt und am Befehl. Der Aufbau `simple()` führt auf O
+über „nein“ zum Entzug. Die Auswertung auf N scheitert unter der Sperre, auf O gelingt sie.
+Scheitert auch O, zählt ein Versuch. Der Fehler der ersten Auswertung am gespeicherten Objekt
+allein belegt kein Scheitern unter der Sperre. Für die übrigen Codes bleiben V8 und die Grenze aus R10 bestehen.
 
 **Stufen für R11, R12 und R15.** Die Integration prüft am PostgreSQL-Adapter den wieder gelesenen Zustand
 und den Konflikt zweier Transaktionen samt Rollback. Nach
@@ -186,6 +211,21 @@ mehrerer Zuweisungen. R9 belegt keinen Wechsel von Hand oder per Anfrage angeleg
 Die Ausnahmen aus §1 gelten auch für die Satztabelle.
 
 **Größe:** drei Liefer-Punkte. Keine neue Tabelle oder Spalte.
+**Bauabgleich bei `2b630e52b`.** Gegenüber dem Startabgleich gibt es unter `blf/`, `referenzanwendung/`
+und `spec/` kein Delta. Die Übergaben von slice-617, slice-641, slice-648, slice-650, slice-651, slice-696 und
+slice-434 passen zu den Grenzen aus §1 und „Benannt statt gebaut“ in §3. Die drei Lieferpunkte betreffen die
+Schrittwahl, die gespeicherte Fortsetzung und deren Nachweis. Die Matrix unten bindet ihre Fälle an
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h).
+
+| Weitere Stelle | Änderung | Grund |
+|---|---|---|
+| `ProcessRejection.kt`, `ProcessVersionHistory.kt`, `StepSourceFailure` in `ProcessStepSource.kt`, `StepFailure.kt` | ergänzen | Wege zu Entzügen, gelesene Positionen, Abweisung von O neben dem Fehler von N |
+| `OriginalStateFixture.kt`, `ProcessPathWriteTest.kt`, `ProcessOwnWritesTest.kt` in `blf-process` | update | Befehlseinstieg `chooseCommand` ruft wie die offene Regel die zentrale Wahl `choose` auf. `CandidateOriginStructureTest` prüft weiterhin den einzigen Erzeugungsort der gesperrten Grundlage. |
+| `ProcessRejectionTest.kt`, `ProcessFallbackRouteTest.kt`, `ProcessPreviousRelationTest.kt` | ergänzen | R1 bis R16 und Z1 bis Z8, gesperrte bisherige Beziehung |
+| `ProcessRejectionIntegrationTest.kt`, Durchstiche zur Prozessfortsetzung | ergänzen | R11, R12 und R15 nach der Stufentrennung unten |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/audit/supplement-vectors.tsv` | ergänzen | R14 mit kanonischem Inhalt und gespeichertem Entwurf der ausgelassenen Auswahl |
+
 
 **Zustandsraum:** Befehlsart (acht) × Kandidat (N gewählt, O gewählt, beide gleich) × Ausgang von N (wirkt, abgewiesen,
 nicht auswertbar, eigener Vorteil, Ausfall, nicht eingerichtet, Versionskonflikt) × Ausgang von O (wirkt, abgewiesen,
@@ -214,7 +254,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | R11 | O führt auf den anderen Zweig, dort `ASSIGN_ROLE` und dann der Entzug | Wegwechsel mit `afterRejection`, nichts vergeben, Rolle endet; auch nach Neustart zwischen den Schritten | Unit, Integration | das Kennzeichen am Rückwechsel fehlt; es geht beim Neustart verloren |
 | R12 | Zweite Transaktion belegt den Wert zwischen Prüfung und Schreiben von N | ein gezählter Versuch ohne Teilzustand, im nächsten Durchlauf weiter | Integration | Auslassen in der abgebrochenen Transaktion |
 | R13 | Die spätere Änderung hat ein eigenes passendes Ereignis; einmal kam U hinzu, einmal ein Dritter | eigene Instanz; Folgeinstanz allein, wenn eine betroffene Identität hinzukam | Unit | Auslassen legt immer bzw. nie eine Folgeinstanz an |
-| R14 | Audit-Kette mit Ereignissen vor und nach der Erweiterung | alte Prüfsummen gleich; kein Wert und kein Attribut in den neuen | Unit, gelesen in `make contract-test` | die neuen Felder stehen immer in den Bytes |
+| R14 | Audit-Kette mit Ereignissen vor und nach der Erweiterung | alte Prüfsummen gleich; kein Wert und kein Attribut in den neuen | Unit, `make contract-test` und PostgreSQL-Integration über `PERS-CT-07` | die neuen Felder stehen immer in den Bytes |
 | R15 | R1 durch einen Dritten; danach liest eine Regel das ausgelassene Feld: (a) der Entzug tritt allein beim Wert von O ein; (b) davor steht eine Zuweisung an eine weitere Person nach dem Feld; (c) wie (a), jemand hat das Feld nach dem Auslassen von Hand geändert; (d) wie (b), ein für das Feld über eine Beziehung gelesenes Objekt ist gelöscht | (a) Rolle endet; (b) keine Zuweisung nach dem alten Wert, Rolle endet; (c) die Wahl nach c) gilt; (d) keine Zuweisung nach dem alten Wert, `FAILED` mit `PROVENANCE_MISSING` wie in slice-641 | Unit; (a) und (b) mit Neustart auch Integration | das Kennzeichen fehlt; es überlebt den Neustart nicht; es gilt trotz späterer Änderung; bei (d) wirkt N |
 | R16 | V setzte lange vor dem Ereignis eine Angabe, die der Schritt liest; er wird ausgelassen: (a) O und N gleich, eigener Vorteil von V, niemand ändert danach etwas; (b) W ändert nach dem Ereignis die gelesene Angabe, N wird abgewiesen; (c) das Ereignis löste X aus, sonst wie (b), aber die Auswertung von N scheitert | (a) der Eintrag trägt `omitted` ohne `adoptedCauses`; (b) und (c) `adoptedCauses` nennt allein W | Unit | alle Urheber von N stehen darin, auch V; das Feld entsteht nur, wenn N wirkt; in (c) stehen die des Ereignisses darin |
 | Z1 | Entzug auf dem Weg von O: hinter einem `BRANCH` nach noch nicht ausgeführtem `EVALUATE_RULE` in je einem Ziel; hinter Warteschritt und `EMIT_EVENT`; allein ein einschränkendes `UPDATE_OBJECT` | die ersten drei weiter; der letzte nicht | Unit | ein Ziel des `BRANCH` fehlt; die Suche endet an `EMIT_EVENT`; jeder einschränkende Befehl zählt |
@@ -227,6 +267,28 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | Z7 | Audit: Weiterlaufen bei hinzugekommener Identität, bei gleichen Kandidaten, am Regelschritt, nach (5), beim Wegwechsel aus R11; der spätere Schritt aus R11, den allein die Sperre auslässt | `REJECTED_FALLBACK` geht den anderen Gründen vor; `rejectedCode` nennt N, bei gewähltem O dessen Code, fehlt nach (5); `omitted` nur beim Auslassen; kein `REJECTED` von N; der spätere Schritt aus R11 nennt `RETURN_LIMIT` mit `omitted`, ohne `rejectedCode` | Unit | `ADDED_IDENTITY` geht vor; `rejectedCode` steht auch nach (5); `omitted` steht immer; der spätere Schritt nennt `REJECTED_FALLBACK`; `omitted` fehlt bei `RETURN_LIMIT` |
 | Z8 | N nützt U, der Eintrag von U steht allein in einem Stand, den nur N liest; O verletzt eine Validierung (W5 aus slice-696); danach folgt ein Entzug. Eigener Lauf: kein Entzug danach | ausgelassen, weiter, `rejectedCode = VALIDATION_RULE_REJECTED`; ohne Entzug gescheiterter Versuch mit dem Fehler von O | Unit | k) gilt allein für ein nach c) gewähltes O; `rejectedCode` nennt den Fehler von N |
 | D1 | `POL-E2E-064` mit seinen drei genannten Mutationen | wie dort | E2E | wie dort |
+
+**Grenzen der Vorschau, Fehlerzählung und Abweisung.** Zu Z1 und R11 prüft
+`ProcessFallbackRouteTest` hinter dem neuen Warteziel beide Regelergebnisse und einen Auswertungsfehler.
+Die Vorschau endet vor der künftigen Auswertung. Zu Z4 und Z7 prüft der Fall auch eine frühere Lesung im
+abgeschlossenen Befehl und die spätere Regel mit und ohne weiteren Entzug. Die Sperre gilt für die Eingaben
+der Regel und des Wegs. Für die Herkunft zählt die Nennung nach k) (3).
+`ProcessRejectionTest` prüft bei fehlender ausgelassener Pflichtangabe den gescheiterten Entzug auf O
+mit der zusätzlichen Abweisung. Die Auswahl unterdrückt nach k) (5) nur den Fehlercode im Audit.
+Zu R3 und Z2 entfallen in getrennten Proben jeweils die Prüfung auf Ersetzung, die auf einen späteren
+Entzug und die auf `CommandRejected`. Die Änderungen betreffen `ProcessStandwahl`, `ProcessRejection`,
+`ProcessCommandStep`, die beiden Tests und die Nachweise der Auswertung und der JVM-Formen.
+
+**Weicheneingaben und belegte Eigenversionen.** Zu Z4 und Z7 zählen auch bei einer erfolgreichen
+Folgeregel die gelaufenen Weichen. Eine spätere Fremdversion an der ausgelassenen Eingabe hebt die
+Sperre auf, eine Änderung an einem anderen Feld lässt sie bestehen. Der abgeschlossene unabhängige
+Befehl löst sie weder bei einem Fehler noch bei einem Erfolg der Regel aus.
+Zu Z1, Z5 und R11 endet auch die Prüfung der damaligen Eingänge einer Eigenschreibung vor dem
+ausstehenden Timer. `ProcessFallbackRouteTest` prüft die Kopie vor dem Entzug jeweils mit und ohne
+Liste, bei abweichendem O oder N. Die Prüfung umfasst die gespeicherte Version, die Auswertung hinter
+dem Timer und die Wirkung des Entzugs. `ProcessStandwahl` und `ProcessRejection` binden die
+Vorschau der damaligen Eingänge an den belegten Weg. `JvmProofPolicy.java` und die Sollformen
+erfassen auch die Nachprüfung der Eigenschreibung.
 
 Z1a gilt, wenn [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt.
 Liegt er noch nicht dort, trägt [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
@@ -254,7 +316,7 @@ Liegt er noch nicht dort, trägt [slice-297](../open/slice-297-registrierte-proz
 | `SPEC-123`, `SPEC-124`: neue Angaben | Z7, R14; R11, R15 |
 | `SPEC-124`: `adoptedCauses` bei `omitted`; k) (2) letzter Satz | R16 |
 | `SPEC-462` Nr. 3 und Nr. 4 | R4, R15 |
-| Fitness Function [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md), R1 bis R15 | gleichnamige Zellen in der dort genannten Stufe; R14 liest `make contract-test` aus `make test` |
+| Fitness Function [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md), R1 bis R15 | gleichnamige Zellen in der dort genannten Stufe; R14 liest `make contract-test` als `audit-log` (`PERS-CT-07`) aus `make test` |
 | DoD Weiterlaufen / Spätere Schritte / Nachweis | R1 bis R10, R12, R13, R16, Z1, Z1a, Z2 bis Z6, Z8 / R11, R15 / R14, Z7, D1 |
 
 ## 4. Trigger
@@ -280,13 +342,28 @@ Der Text der Spezifikation ist gegengelesen
 `main`; er ändert `ObjectProcessRelationCommands.kt` ebenso. Der berichtigte vierte Gegenfall in `SPEC-401` Nr. 4 h)
 liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen und den Bau nach Angabe des Koordinators am selben Tag
 freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
-liest §3 dann gegen den Stand auf `main`. [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+liest §3 dann gegen den Stand auf `main`.
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) ändern dieselben Dateien. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessWegwechsel.kt`,
 `OriginalState.kt` oder `ObjectProcessRelationCommands.kt`.
+
+Beim erneuten Abgleich sind ausschließlich folgende Nennungen späterer Arbeit ohne Anspruch zulässig.
+[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
+`ProcessKernel.kt` für die Übernahme,
+[slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B
+`ProcessStandwahl.kt` für die Prüfung der Lesungen und
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B
+`ProcessKernel.kt` für die Sperre von `advance` und `runDue`. Diese Pfade bleiben für die Genannten
+bis zur Integration von 699 in `done/` und bis zur jeweiligen Übergabe ohne Anspruch und ohne Änderung.
+776 übernimmt den Prozesskern erst nach 567.
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) §3 B
+benennt `ObjectProcessRelationCommands.kt` für die Ereignisfolge beim Relationsbefehl. Die Datei
+und ihre Fälle bleiben für 568 bis nach 699 und der Übergabe nach §4 von 568 ohne Anspruch und
+ohne Änderung. Bei einem Anspruch oder einer Änderung greift die Sperre.
 
 **Startabgleich am 2026-12-30 auf `main` bei `cee6dedbd`.** Alle sechs Vorgänger und slice-648 liegen in
 `done/`. Der vierte Gegenfall nennt die entfernte Befehlsangabe und die Zahl 0 als Divisor am Regelschritt.
@@ -298,11 +375,12 @@ Dateien sowie die Prüfbäume von 304. Die Ausschlüsse der [Welle](../wave-004-
 [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), die Versionslesung,
 `StandCauseStore.kt`, `postgresql-base.yaml`, `ProcessStepEvaluation.kt`, `ProcessCommandChecks.kt`,
 `ProzessUrheberFixture.kt` und die Fälle der Bestätigung bei
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+[slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 Auch `ObjectProcessRelationCommandsTest.kt` bleibt bei 562 für die Lesungen mit Versionsangabe.
 699 prüft den bisherigen Relationsstand in einer eigenen Testklasse und nutzt die Fixture unverändert.
 Benötigt er einen dieser Pfade, meldet er das vor der Änderung und
-wartet dort auf Übergabe. In `docs/user/regelpakete.md` ändert er nur den Prozessabschnitt.
+wartet dort auf Übergabe. In `docs/user/regelpakete.md` ändert er den Prozessabschnitt und nach Übernahme
+des Stands von 562 auch den Absatz „Validierungen gelten auch für Prozesse“ unter „Nachschlagen: Regeln“.
 
 Auf dem eigenen Zweig zieht 699 allein seine geprüften Deskriptoren in `tools/repo/process-proof/soll.tsv`
 und seine Portsignaturen nach. Er beschreibt die eigenen Fälle in den betroffenen Target-Zeilen und
@@ -347,8 +425,14 @@ dasteht.
   [ADR-0212](../../adr/0212-weiterlaufen-bei-unbestimmtem-attribut.md) ist am 2026-12-23 angenommen, der Bau liegt in
   [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) —
   **Ausgang:** entfallen, Folge-Slice angelegt.
-- Eine Instanz, die bisher mit `FAILED` auffiel, endet nun regulär, und Ausgelassenes zeigt allein das Audit. Die
-  Entscheidung nimmt das an; die Anwenderdokumentation nennt es — **Ausgang:** bei der Closure.
+- Ausgelassene Befehle können bei einem regulären Abschluss der Instanz unbemerkt bleiben.
+  **Ausgang** · weiter offen. Die
+  [Anleitung zu Prozessinstanzen](../../../user/auftraege-und-warteschlangen.md#prozessinstanzen)
+  verweist zur Prüfung der Nacharbeit auf `omitted` im Audit.
+  [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) Nr. 6 ist seit
+  23.12.2026 angenommen. Eine Vergabe der ausgelassenen Rolle oder Beziehung von Hand nach
+  `REJECTED_FALLBACK` mit `omitted` löst die erneute Prüfung der Entscheidung aus.
+  [Beleg](../observations/BEO-ALL/regulaeres-ende-trotz-ausgelassenem-befehl/evidence/slice-699.md).
 
 ## 7. Closure-Notiz
 
@@ -364,7 +448,138 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Abschluss am 31.12.2026.** Auf `098611043` bestanden alle 491 Fälle der beiden Abschlussläufe.
+
+Bei einer nachträglich geänderten Angabe kann die Instanz den noch erreichbaren Entzug auf der
+Ereignisgrundlage ausführen. Die Wahl wahrt die Prüfung eigener Vorteile. Die Instanz schreibt
+den früheren Wert eines ausgelassenen Feldes nicht zurück. Bei einer Ersetzung zählt die unter
+der Sperre vorliegende Beziehung. Ein erst beim Schreiben bemerkter Konflikt verwirft den Schritt.
+
+Bei der späteren Lesung zählen die Weichen des Wegs und die verwendeten Regelresultate. Eine spätere
+fremde Schreibung am Feld hebt die Sperre auf. Eine Änderung der Notiz lässt sie bestehen.
+`afterRejection` bleibt beim Wegwechsel erhalten. Die Schritte mit `omitted` sind im Audit erkennbar.
+Bei einer Instanz ohne `originalState` gilt für die spätere Lesung die gewöhnliche Wahl.
+Die Prüfung des Neustarts betrifft den bestätigten Stand.
+
+**Review und Verifikation.** Der [Erstbericht](../../../reviews/2026-12-30-slice-699-review.md)
+nennt F-1 bis F-13. Die [erste Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-1.md)
+ordnet die Korrekturen zu und nennt F-14 bis F-17. Die
+[zweite Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-2.md) prüft diese und nennt
+F-18 und F-19. Die [dritte Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-3.md)
+bestätigt die Korrekturen an Weiche und Vorschau. Die
+[vierte Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-4.md) schließt F-20 zur
+Zuordnung des historischen Kopierbelegs. Damit überschritt die Zahl der Nachschauen die Grenze
+aus Schritt 22 des Implementer-Ablaufs. Die zweite Nachschau nennt außerdem die wiederholte
+Auswertung mit `awk` nach drei lesenden Python-Aufrufen ohne die vorgesehenen Grenzen.
+
+Die [Zusammenführung mit slice-562](../../../reviews/2026-12-30-slice-699-zusammenfuehrung.md)
+ist ohne Befund geprüft. Die [Verifikation](../../../reviews/2026-12-30-slice-699-verifikation.md)
+fand V-1 zur Nachweisstufe von R14. Die
+[Nachschau zu V-1](../../../reviews/2026-12-30-slice-699-nachschau-v1.md) und die
+[Nachverifikation](../../../reviews/2026-12-30-slice-699-nachverifikation.md) bestätigen die
+Korrektur. Alle drei Lieferpunkte sind im Prüfumfang der Verifikation belegt.
+
+**Validierung.** Die [Validierung](../../../reviews/2026-12-30-slice-699-validierung.md)
+bestätigt die Rechtewirkung im geprüften Umfang. Bei einer Versetzung erhält die betroffene Person
+durch eine spätere eigene Änderung weder die neue Rolle noch behält sie die bisherige.
+Eine zulässige Änderung durch einen Dritten kann zur einmaligen Vergabe führen.
+Der Betrieb prüft auch nach einem regulären Ende die Auslassung im Audit und entscheidet nach
+dem aktuellen Stand, ob eine Nacharbeit noch erforderlich und zulässig ist.
+
+**D-1.** Die [Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-d1.md)
+auf `0c0fd9de1` bestätigt die Unterscheidung beim Rollenwechsel mit und ohne ausstehenden Entzug.
+Auf `098611043` trennt die Anleitung den abgewiesenen Kandidaten vom maßgeblichen Fehler des
+Schritts. Die [zweite Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-d1-2.md)
+bestätigt die Unterscheidung zwischen erfolgreichem Rückgriff, Auslassen, gezähltem Versuch
+und endgültigem Scheitern. Die [Nachverifikation zu D-1](../../../reviews/2026-12-30-slice-699-nachverifikation-d1.md)
+bestätigt die Korrektur. Die [Nachvalidierung](../../../reviews/2026-12-30-slice-699-nachvalidierung-d1.md)
+schließt D-1. Die Anleitung erklärt, wann eine abgewiesene Vergabe den Prozess beendet
+und wann der Entzug trotzdem folgt.
+
+**Abgrenzung.** Z1a übernimmt
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in V8,
+die Eingaben der Activity bei Auslassung übernimmt
+[slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md).
+`REQUEST_ASSIGNMENT` mit einem späteren Entzug liegt bei
+[slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) in S5.
+Für das unbestimmte Attribut gilt die Zuordnung in §6.
+
+### Prüfstände
+
+Auf `341e195b0` nach Übernahme von `c8ce827ac` blieben die neu erzeugten Portsignaturen
+unverändert. Beide JDKs meldeten je 361 bestandene Prozessfälle. `make integration-test` erbrachte
+die zuvor fehlenden Nachweise für Archiv und Keycloak. Auf `a1d66ca36` kamen die erzeugte
+[Matrix](../../../developer/spec-abdeckung.md) und die Stempel hinzu.
+
+Die Korrektur von V-1 bindet R14 an `PERS-CT-07` des Ports `audit-log`. Auf `d87bc172d`
+bestanden alle 637 Vertragsfälle. In der Integration bestanden acht Archiv-, 269 Persistenz-
+und zehn Keycloak-Fälle. `make gates` und `make stempel-check` endeten mit Exit 0.
+Die Prozessprüfung meldete je 4056 Formen auf JDK 21 und 25 ohne Befund. Die Matrix nennt
+4991 Fälle mit Kennung und 565 Festlegungen ohne Nachweis. Die Umzugsbilanz bestätigt die
+vollständige Übernahme der vier in §3 genannten Fälle.
+Auf `0e26db9ef` kamen die erzeugten Stempel und Messdateien hinzu. Die Nachverifikation
+bestätigt alle 58 Einheiten einschließlich der drei Integrationen und der beiden Generatoren.
+Start und Verdrahtung der Komposition blieben unverändert. Die Koordination prüft `make gates`
+auf `main` bei der Integration.
+
+**Abschlussläufe.** Die [Abschlussprüfungen](../../../reviews/2026-12-31-slice-699-abschluss.md)
+belegen die Laufkennungen, Prüfsummen, Zeiten und Messwerte je Scope und Dienst. Auf `legion7i16`
+standen bei 2000 % CPU und 33.362.550.784 Byte RAM nach 2 GiB Reserve 31.215.067.136 Byte für
+alle Buchungen zur Verfügung. Die CPU-Grenzen gelten je Scope und Dienst. Jeder Gradle-Scope
+hatte 300 % und 4 GiB. Mit Diensten und Beobachtung betrug die Buchung für Embedded 7,25 GiB,
+für Keycloak 7,75 GiB. Kein Fall wurde übersprungen.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab erster Anfrage | Laufzeit | Gleichzeitig laufende Targets |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `098611043` | 0 | 476 | 876,060 s | 1968 s | `gates` von odata-recorder |
+| `make keycloak-e2e-embedded` | `098611043` | 0 | 14 + 1 | 0,256 s | 190 s | `gates` von odata-recorder, `schema-validate`, `schema-generate` |
+
+Die beiden Läufe dauern zusammen 2158 Sekunden ohne Wartezeit und überschreiten damit die
+Schwelle von 1200 Sekunden. Die [Welle](../wave-004-kern.md) wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+
+**Übergaben nach §4.** Die Koordination übergibt nach der Integration auf `main` den Prozesskern
+mit der Prozessfortsetzung an 567 für die Worker. Die Kompositionen bleiben bis zur gesonderten
+Übergabe nach 572 und 799 gesperrt. 791 übernimmt die Standwahl und die Prozessfälle nach 572
+und 799. 776 übernimmt den Prozesskern nach 567 und 791. 568 übernimmt nach 776 unter anderem
+`ObjectProcessRelationCommands.kt` mit der Ereignisfolge und den Fällen des Relationsbefehls.
+Für alle vier gelten die übrigen Voraussetzungen aus §4 des jeweiligen Plans, der Abgleich auf
+dem integrierten Stand und die ausdrückliche Übergabe der Pfade durch die Koordination.
+
+### Steering-Loop-Eintrag
+
+**Geschärfte Prüfregel für den Vertragsnachweis.** Bei einer vorgeschriebenen Vertragsstufe
+muss die Mutation im Primärbericht des benannten Ports genau den vorgesehenen Fall treffen.
+Für R14 ändert die zusätzliche Angabe von `omitted` bei `false` die bisherige Prüfsumme.
+Der Bericht des Testkits enthält genau einen Fehlschlag bei `audit-log/PERS-CT-07`.
+Der rote Testlauf sperrt die Zusammenfassung. Die grüne Fassung belegt denselben Fall im
+Vertragsbericht und in der PostgreSQL-Integration. Die Unterscheidung der Berichte folgt
+[ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md).
+
+**Register.** Für F-4, F-14 und F-19 gibt es einen gemeinsamen Beleg zur Vorschau am Warteziel.
+Der Eintrag zu den Nachrunden erfasst die Wiederkehr der Klasse. V-1 gehört zur bestehenden
+Klasse der Nachweise auf einem anderen Weg. Das Betriebsrisiko aus §6 bleibt offen.
+Die [Wellen-Closure](../wave-004-kern.md) prüft die drei Paarungen und die Auslöser von
+[ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md).
+
+- [Offene Position](../observations/BEO-ALL/offene-position-beendet-die-suche-vor-dem-entzug/evidence/slice-699.md)
+- [Urheber bei Abbruch](../observations/BEO-ALL/urheber-bei-abgebrochener-auswertung-verloren/evidence/slice-699.md)
+- [Vorschau am Warteziel](../observations/BEO-ALL/vorschau-legt-kuenftige-verzweigung-fest/evidence/slice-699.md)
+- [Fehlercode](../observations/BEO-ALL/auswahl-und-versuchszaehlung-teilen-den-fehlercode/evidence/slice-699.md)
+- [Weichen](../observations/BEO-ALL/lesungen-des-wegs-und-frueherer-befehle-vertauscht/evidence/slice-699.md)
+- [Anforderung im Durchstich](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-699.md)
+- [Rollen bei der Versetzung](../observations/BEO-ALL/falltabelle-beschreibt-anderen-ablauf/evidence/slice-699.md)
+- [Ersetzung und fehlende Liste](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-699.md)
+- [Reichweite der Tags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-699.md)
+- [Anleitung](../observations/BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle/evidence/slice-699.md)
+- [Länge der Hauptquellen](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-699.md)
+- [Geänderte Dateien](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-699.md)
+- [Stellen im Plankopf](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-699.md)
+- [Nachrunden](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-699.md)
+- [Nacharbeit im Audit](../observations/BEO-ALL/regulaeres-ende-trotz-ausgelassenem-befehl/evidence/slice-699.md)
+- [Vertragsstufe R14](../observations/BEO-ALL/dod-messung-auf-anderem-weg-erhoben/evidence/slice-699.md)
+- [Ausnahme am Fehlerweg](../observations/BEO-ALL/ausnahme-steht-nicht-an-der-allgemeinen-regel/evidence/slice-699.md)
+- [Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-699.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

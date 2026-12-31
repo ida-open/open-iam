@@ -114,18 +114,34 @@ internal class ProcessValidationStepTest {
         }
     }
 
+    private fun ProcessValidationKernelWorld.assertOmitted(kind: Kind, code: ErrorCode) {
+        assertEquals(done, advance(), "$kind")
+        assertEquals(null, effect(), "$kind")
+        assertEquals(listOf(Reason.REJECTED_FALLBACK to Candidate.O), selections(), "$kind")
+        assertEquals(code.name, choice().rejectedCode, "$kind")
+        assertEquals(true, choice().omitted, "$kind")
+        val rejections = if (code == ErrorCode.OWN_ADVANTAGE_REJECTED) listOf(code.name) else emptyList()
+        assertEquals(rejections, events().map { it.reasonCode }, "$kind")
+        assertEquals(0, ended)
+        assertEquals("COMPLETED", advance().status)
+        assertEquals(1, ended)
+    }
+
     /**
      * Dieselbe Verletzung ohne Vorteil.
      *
      * @spec SPEC-401 Nr. 3 e) (3)
+     * @spec SPEC-401 Nr. 4 k) (2)
      */
     @Test
-    fun `die Validierung allein fuehrt nicht zu O`() {
-        for (kind in Kind.entries) {
-            val world = ProcessValidationKernelWorld(kind, kind.writes("verboten"))
+    fun `die Verletzung auf N lässt allein mit ausstehendem Entzug aus`() {
+        for (kind in Kind.entries) for (ending in listOf(false, true)) {
+            val world = ProcessValidationKernelWorld(kind, kind.writes("verboten"), ending = ending)
             world.order("erlaubt", changed = "verboten")
-            world.assertNoEffect(tried(1), ErrorCode.VALIDATION_RULE_REJECTED, kind)
-            assertEquals(evaluated("r0"), world.events().single().evaluations?.first(), "$kind")
+            if (ending) world.assertOmitted(kind, ErrorCode.VALIDATION_RULE_REJECTED) else {
+                world.assertNoEffect(tried(1), ErrorCode.VALIDATION_RULE_REJECTED, kind)
+                assertEquals(evaluated("r0"), world.events().single().evaluations?.first(), "$kind")
+            }
         }
     }
 
@@ -171,12 +187,13 @@ internal class ProcessValidationStepTest {
      * @spec SPEC-401 Nr. 3 b) O ist vollständig geprüft
      */
     @Test
-    fun `ein O, das die Validierung verletzt, wirkt nicht`() {
-        for (kind in Kind.entries) {
-            val world = ProcessValidationKernelWorld(kind, kind.writes("verboten"))
+    fun `die Verletzung auf O nach dem Rückgriff lässt allein mit ausstehendem Entzug aus`() {
+        for (kind in Kind.entries) for (ending in listOf(false, true)) {
+            val world = ProcessValidationKernelWorld(kind, kind.writes("verboten"), ending = ending)
             world.judge = { name, _ -> ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { name == "vorteil" } }
             world.order("verboten", changed = "vorteil")
-            world.assertNoEffect(tried(1), ErrorCode.VALIDATION_RULE_REJECTED, kind)
+            if (ending) world.assertOmitted(kind, ErrorCode.VALIDATION_RULE_REJECTED)
+            else world.assertNoEffect(tried(1), ErrorCode.VALIDATION_RULE_REJECTED, kind)
         }
     }
 
@@ -291,20 +308,22 @@ internal class ProcessValidationStepTest {
      * @spec SPEC-401 Nr. 3 e) (3) `OWN_ADVANTAGE_REJECTED` ist endgültig
      */
     @Test
-    fun `wer die Validierung oeffnete und beguenstigt ist, laesst den Schritt ohne Wiederholung scheitern`() {
-        for (kind in Kind.entries) {
-            val world = reading(kind)
+    fun `die eigene Begünstigung auf beiden Ständen endet ohne Entzug endgültig`() {
+        for (kind in Kind.entries) for (ending in listOf(false, true)) {
+            val world = reading(kind, ending = ending)
             world.judge = { _, actors ->
                 ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { actors.any { it.principalId == "abteilung" } }
             }
             world.rename("gesperrt")
             world.order("erlaubt", changed = "anders")
             world.rename("frei", by = "abteilung")
-            world.assertNoEffect(broken, ErrorCode.OWN_ADVANTAGE_REJECTED, kind)
+            if (ending) world.assertOmitted(kind, ErrorCode.OWN_ADVANTAGE_REJECTED)
+            else world.assertNoEffect(broken, ErrorCode.OWN_ADVANTAGE_REJECTED, kind)
         }
     }
 
     /** Die Validierung weist ab, solange die Abteilung `gesperrt` heißt. */
-    private fun reading(kind: Kind, maxAttempts: Int = 3) = ProcessValidationKernelWorld(kind,
-        """{"op":"eq","args":[${attribute("name", DEPARTMENT)},${text("gesperrt")}]}""", maxAttempts = maxAttempts)
+    private fun reading(kind: Kind, maxAttempts: Int = 3, ending: Boolean = true) = ProcessValidationKernelWorld(kind,
+        """{"op":"eq","args":[${attribute("name", DEPARTMENT)},${text("gesperrt")}]}""",
+        maxAttempts = maxAttempts, ending = ending)
 }

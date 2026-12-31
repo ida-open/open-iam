@@ -149,12 +149,17 @@ internal fun isUnreachable(failure: Throwable): Boolean =
         it is ContractError || it is TransactionFailed && it.kind != TransactionFailed.Kind.CONFLICT
     }
 
+/** Die Beobachtung eines erwarteten Fehlers reicht Ausfallanzeigen nach SPEC-087 bis zum Bericht weiter. */
+internal fun observedFailure(call: () -> Unit): Throwable? = AbortedTransactions.catching(call)?.also {
+    if (isUnreachable(it)) throw it
+}
+
 /**
  * Der Aufruf endet mit [ScopeViolation] (SPEC-441 Nr. 2 g)): einer Ausnahme ohne Fehlercode, deren Meldung keine der
  * Kennungen in [forbidden] nennt.
  */
 internal fun expectScopeViolation(what: String, forbidden: List<String>, call: () -> Unit) {
-    val failure = runCatching(call).exceptionOrNull()
+    val failure = observedFailure(call)
     oracle(failure is ScopeViolation) {
         "$what: " + (failure?.let { "Ausnahme ${it::class.java.simpleName} statt ScopeViolation" } ?: "kein Fehler")
     }
@@ -165,10 +170,10 @@ internal fun expectScopeViolation(what: String, forbidden: List<String>, call: (
 
 /** Der Aufruf endet mit einem Programmfehler (SPEC-446 Nr. 3 h)): einer Ausnahme ohne Fehlercode. */
 internal fun expectProgramError(what: String, call: () -> Unit) {
-    val failure = runCatching(call).exceptionOrNull()
+    val failure = observedFailure(call)
     oracle(
-        failure != null && failure !is ScopeViolation && failure !is StoreViolation && failure !is BlfException &&
-            failure !is TransactionFailed && failure !is ContractError,
+        failure is Exception && failure !is ScopeViolation && failure !is StoreViolation && failure !is BlfException &&
+            failure !is TransactionFailed,
     ) {
         val found = failure?.let { "Ausnahme ${it::class.java.simpleName}" } ?: "kein Fehler"
         "$what: $found statt eines Programmfehlers"

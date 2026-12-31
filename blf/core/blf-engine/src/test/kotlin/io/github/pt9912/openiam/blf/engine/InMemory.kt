@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.CauseSubject
+import io.github.pt9912.openiam.blf.api.StandMember
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
 import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
 import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
 import io.github.pt9912.openiam.blf.api.StandCauses
@@ -184,7 +187,7 @@ internal fun InMemoryState.seed(instance: ObjectInstance, causes: CauseSet = SET
 
 /** Die Ursachenschreibung des Objekt- und Relationstests gehört zum Snapshot der Transaktion. */
 internal class InMemoryStandCauses(private val state: InMemoryState) : StandCauseStore {
-    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
+    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?): CauseSet {
         requireOwnTenant(tx, tenantId)
         val anchor = when (stand) {
             is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
@@ -198,10 +201,24 @@ internal class InMemoryStandCauses(private val state: InMemoryState) : StandCaus
     }
 
     override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
-        val existing = read(tx, tenantId, stand)
+        val existing = read(tx, tenantId, stand, null)
         state.standCauses[tenantId to stand] = CauseSet.of(existing.origins + causes.origins,
             existing.actors + causes.actors, existing.unknown || causes.unknown)
     }
+
+    override fun unknownSubjects(tx: Transaction, tenantId: TenantId, after: CauseSubject?, limit: Int) =
+        error("keine Bestätigung im Test")
+    override fun unknownStands(
+        tx: Transaction, tenantId: TenantId, subject: CauseSubject, members: Set<StandMember>,
+    ) = error("keine Bestätigung im Test")
+    override fun lockForConfirm(tx: Transaction, tenantId: TenantId, keys: List<StandKey>) =
+        error("keine Bestätigung im Test")
+    override fun confirm(
+        tx: Transaction, tenantId: TenantId, stand: StandKey, actors: CauseSet,
+        confirmedFrom: ConfirmedFrom, expected: CauseSet,
+    ) = error("keine Bestätigung im Test")
+    override fun confirmers(tx: Transaction, tenantId: TenantId, keys: List<StandKey>) =
+        error("keine Bestätigung im Test")
 
     override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) =
         error("kein Einrichtungsfall")

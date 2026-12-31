@@ -48,6 +48,21 @@ class AuditProcessSelectionSupplementTest {
     )
 
     @Test
+    fun `das Auslassen nennt Fehler und Grund und erhält die Prüfsumme älterer Ereignisse`() {
+        val event = base.copy(processSelection = base.processSelection!!.copy(
+            basisReason = AuditProcessSelection.Reason.REJECTED_FALLBACK, followUpInstanceId = null,
+            rejectedCode = "UNIQUENESS_VIOLATED", omitted = true,
+        ))
+        assertEquals(mapOf(
+            "stepId" to "apply", "eventObjectVersion" to 3L, "lockedObjectVersion" to 5L, "candidate" to "O",
+            "basisReason" to "REJECTED_FALLBACK", "rejectedCode" to "UNIQUENESS_VIOLATED", "omitted" to true,
+        ), AuditJson.eventContent(event, "p")["processSelection"])
+        assertEquals(event, read(event))
+        assertEquals("5d2286b75f17672f5d810602225c713fdee50bdc6ef48a980c10be2c5fc38693",
+            Sha256.hex(CanonicalJson.write(AuditJson.eventContent(base, "p"))))
+    }
+
+    @Test
     fun `eine bestaetigte Auswahl nennt ihre belegten Felder und liest zurueck`() {
         assertEquals(
             mapOf(

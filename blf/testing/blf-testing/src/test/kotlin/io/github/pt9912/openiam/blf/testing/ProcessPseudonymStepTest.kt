@@ -27,8 +27,9 @@ class ProcessPseudonymStepTest {
     /** Der Auftrag nennt „erster“, eine fremde Änderung danach „zweiter“; damit wirkt der spätere Stand. */
     private fun changed(
         attribute: String = "pin", maxAttempts: Int = 8, transactionAttempts: Int = 5, checking: Boolean = true,
+        ending: Boolean = true,
         before: ProcessPseudonymKernelWorld.() -> Unit = {},
-    ) = ProcessPseudonymKernelWorld(attribute, maxAttempts, transactionAttempts, checking).apply {
+    ) = ProcessPseudonymKernelWorld(attribute, maxAttempts, transactionAttempts, checking, ending = ending).apply {
         before()
         order("erster")
         foreign("zweiter")
@@ -159,8 +160,12 @@ class ProcessPseudonymStepTest {
      * @spec SPEC-236 Nr. 1
      */
     @Test
-    fun `der fremde Eintrag desselben Klartexts wird neu geprüft`() {
-        val world = changed()
+    fun `die erneute Prüfung mit fremder Form lässt allein mit ausstehendem Entzug aus`() {
+        for (ending in listOf(false, true)) checkRejection(ending)
+    }
+
+    private fun checkRejection(ending: Boolean) {
+        val world = changed(ending = ending)
         val peer = world.world.create("title" to "verbunden")
         fun form() = (world.world.current(peer).properties["pin"] as? PseudonymizedValue)?.form
         world.steps.verdict = { change ->
@@ -172,13 +177,39 @@ class ProcessPseudonymStepTest {
             world.beforeApply = {}
             world.world.update(peer, "pin" to "zweiter")
         }
-        assertEquals(State("setzen", "RUNNING", 1), world.advance())
-
+        val expected = if (ending) State("beenden", "RUNNING", 0) else State("setzen", "RUNNING", 1)
+        assertEquals(expected, world.advance())
         assertEquals(listOf("zweiter", "zweiter"), world.prepared)
         assertEquals(1L to "vorher", world.world.current(world.target).version to world.written())
         assertEquals(1L to "zweiter", world.world.entry(peer, "pin").let { it.refCount to world.world.opened(it) })
         assertNotNull(form())
         assertEquals(form(), world.steps.guarded.last().objects.single().form("pin"))
+        if (ending) {
+            assertEquals(listOf(Reason.REJECTED_FALLBACK to Candidate.O), world.selections())
+            assertEquals("COMPLETED", world.advance().status)
+            assertEquals(1, world.ended)
+        } else assertEquals(emptyList<Any>(), world.selections())
+    }
+
+    /**
+     * R1 und R7. Am anderen Objekt bleibt auch die Änderung von Hand erhalten.
+     * @spec SPEC-401 Nr. 4 k) (2) Eindeutigkeit am gewöhnlichen, stabilen und rückführbaren Feld.
+     */
+    @Test
+    fun `ein vergebener Wert lässt das Ziel und den Tresor unverändert`() {
+        for (attribute in listOf("slug", "mail", "phone")) for (manual in listOf(false, true)) {
+            val world = changed(attribute) { this.world.create(attribute to "zweiter") }
+            if (manual) assertEquals(2L, world.world.update(world.target, attribute to "vonhand"))
+            val entries = world.world.entries()
+            val before = world.world.current(world.target)
+            assertEquals(State("beenden", "RUNNING", 0), world.advance(), attribute)
+            assertEquals(listOf("zweiter"), world.prepared, attribute)
+            assertEquals(listOf(Reason.REJECTED_FALLBACK to Candidate.O), world.selections(), attribute)
+            assertEquals(before, world.world.current(world.target), attribute)
+            assertEquals(entries, world.world.entries(), attribute)
+            assertEquals("COMPLETED", world.advance().status, attribute)
+            assertEquals(1, world.ended, attribute)
+        }
     }
 
     /**

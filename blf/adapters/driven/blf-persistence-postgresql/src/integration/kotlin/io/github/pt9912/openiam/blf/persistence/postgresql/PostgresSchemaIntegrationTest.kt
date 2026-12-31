@@ -86,9 +86,11 @@ class PostgresSchemaIntegrationTest {
             "VALUES (?, ?, ?, ?, ?)"
         val read = "SELECT * FROM obj_schema_device WHERE tenant_id = ? AND id = ?"
         val lock = "SELECT pg_advisory_xact_lock(?)"
-        val readStand = "SELECT causes, setup FROM blf_stand_cause WHERE tenant_id = ? AND stand_key = ?"
+        val readStand = "SELECT causes, setup, confirmed_from, confirmed_by FROM blf_stand_cause " +
+            "WHERE tenant_id = ? AND stand_key = ?"
         val writeStand = "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_type_id, object_id, " +
-            "related_object_id, causes, setup) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
+            "related_object_id, causes, setup, confirmed_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+            "ON CONFLICT (tenant_id, stand_key) " +
             "DO UPDATE SET causes = excluded.causes, setup = excluded.setup"
         val positionStatements = List(3) { listOf(lock, readStand, writeStand) }.flatten()
         val positionExecutions = List(3) {

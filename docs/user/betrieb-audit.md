@@ -185,6 +185,14 @@ Prüfen Sie danach den Status der [Prozessinstanz](auftraege-und-warteschlangen.
 Änderung der Zuweisung oder Beziehung. Ein Warteschritt kann noch ausstehen. `followUpInstanceId` nennt die
 Folgeinstanz im Eintrag ihrer Anlage.
 
+`basisReason = REJECTED_FALLBACK` bezeichnet die Fortsetzung mit dem Ereignisstand. `rejectedCode` nennt den
+Fehler am gesperrten Stand oder, wenn bereits der Ereignisstand gewählt war, dessen Fehler. Liest der Schritt
+eine zuvor ausgelassene Angabe und setzt deshalb auf dem Ereignisstand fort, fehlt der Code.
+`omitted = true` kennzeichnet einen ausgelassenen Befehl. Nach einem Wegwechsel kann es auch bei
+`RETURN_LIMIT` stehen. Dann wirkt noch die Sperre des verlassenen Zweigs. Die Auswahl nennt weder
+Attribut noch Wert. Ermitteln Sie den Befehl über die Schrittkennung in der gebundenen Prozessdefinition
+und prüfen Sie, ob Sie etwas von Hand nachtragen müssen.
+
 Prüft das Framework eine Änderung auf eigene Vorteile, nennt das Ereignis auch das dabei angewandte Modell und
 die in der Vorschau ausgewerteten Regeln berechneter Attribute. Bei einer Abweisung sehen Sie die bis dahin
 ausgewerteten Stände. Das gilt auch bei einem Abbruch der Vorschau. Beim Beenden einer Zuweisung und beim
