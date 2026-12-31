@@ -92,7 +92,7 @@ class PolicyViolationTest {
         v(
             "policy", PolicyDefect.POLICY_ALLOW_BY_DEFAULT,
             "POL-CT-01", "POL-CT-03", "POL-CT-04", "POL-CT-07", "POL-CT-08", "POL-CT-09", "POL-CT-10", "POL-CT-11",
-            "POL-CT-13", "POL-CT-15", "POL-CT-17", "POL-CT-18", "POL-CT-19", "ISO-01", "ISO-03",
+            "POL-CT-13", "POL-CT-15", "POL-CT-17", "POL-CT-18", "POL-CT-19", "POL-CT-26", "ISO-01", "ISO-03",
         ),
         v("policy", PolicyDefect.POLICY_FAIL_OPEN, "POL-CT-02", "POL-CT-18"),
         v("policy", PolicyDefect.POLICY_UNAVAILABLE_AS_DENY, "POL-CT-02", "POL-CT-18"),
@@ -108,6 +108,8 @@ class PolicyViolationTest {
         v("policy", PolicyDefect.POLICY_PERMISSIONS_ALLOW, "POL-CT-09"),
         v("policy", PolicyDefect.POLICY_BATCH_REVERSED, "POL-CT-10", "ISO-01"),
         v("policy", PolicyDefect.POLICY_HIDE_AS_DENY, "POL-CT-10"),
+        v("policy", PolicyDefect.POLICY_ATTRIBUTE_DEFAULT_DENY, "POL-CT-26"),
+        v("policy", PolicyDefect.POLICY_EXPLICIT_FROM_OBJECT, "POL-CT-26"),
         v("policy", PolicyDefect.POLICY_DELETE_ALL_TENANTS, "POL-CT-11", "ISO-03"),
         v("policy", PolicyDefect.POLICY_DELETE_NOOP, "POL-CT-11"),
         v("policy", PolicyDefect.POLICY_DELETE_NOT_IDEMPOTENT, "POL-CT-11", "ISO-03"),

@@ -17,7 +17,9 @@ import io.github.pt9912.openiam.blf.api.ObjectPageItem
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -37,7 +39,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 internal class AttributeSelectionTest : RecalculationFixture() {
-    private val reader = context(a).copy(permissions = setOf("object.read", "attribute.read", "pseudonym.query"))
+    private val reader = context(a).copy(permissions = setOf("object.read", "pseudonym.query"))
     private val text = TypedValue.Text("nicht_loggen")
     private val plain = PropertyDefinition("ref", DataType.TEXT, indexed = true)
     private val secret = plain.copy(attributeId = "email", pseudonymization = Pseudonymization.DETERMINISTIC)
@@ -114,7 +116,38 @@ internal class AttributeSelectionTest : RecalculationFixture() {
         fails(ErrorCode.UNSUPPORTED_CONTRACT_VERSION, query.copy(schemaVersion = "2", addressUse = AddressUse.OTHER))
         fails(ErrorCode.UNSUPPORTED_CONTRACT_VERSION, protected.copy(schemaVersion = "2", addressUse = AddressUse.OTHER))
         assertEquals("UNSUPPORTED_CONTRACT_VERSION", state.audit.last().reasonCode)
-        assertEquals(10, state.audit.size)
+        assertEquals(7, state.audit.size)
+    }
+
+    /**
+     * P6: Allein `attribute.read` entscheidet über das Suchattribut; `HIDE` und `DENY` enden gleich vor jedem Treffer,
+     * auch bei einem Attribut ohne Kennzeichnung. `attribute.write` fragt die Auswahl nicht.
+     *
+     * @spec SPEC-238 Nr. 3 c)
+     * @spec SPEC-382 Nr. 9 a)
+     */
+    @Test
+    fun `ohne Leserecht am Suchattribut endet die Auswahl bei HIDE und DENY gleich`() {
+        for (outcome in PolicyDecision.Outcome.entries.filter { it != PolicyDecision.Outcome.FAILED }) {
+            val asked = mutableListOf<Question>()
+            val rights = object : AuthorizationStep by policy {
+                override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
+                    asked += questions
+                    return questions.map { question ->
+                        val answer = if (question.action == "attribute.read") outcome else PolicyDecision.Outcome.ALLOW
+                        if (answer == PolicyDecision.Outcome.DENY) throw BlfException(ErrorCode.ACCESS_DENIED)
+                        PolicyDecision(answer)
+                    }
+                }
+            }
+            if (outcome == PolicyDecision.Outcome.ALLOW) {
+                assertTrue(selection(rights = rights).findByAttribute(reader, query).items.isEmpty())
+            } else {
+                fails(ErrorCode.ACCESS_DENIED, query, rights = rights)
+            }
+            assertTrue(asked.any { it.action == "attribute.read" && it.resource.attributeId == query.attributeId })
+            assertTrue(asked.none { it.action == "attribute.write" || it.resource.explicit })
+        }
     }
 
     /** @spec SPEC-238 Nr. 3 a) und c) Adresse vor Index, Index vor Wert */

@@ -11,6 +11,8 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.testing.ObjectModel.HIDDEN
 import io.github.pt9912.openiam.blf.testing.ObjectModel.ITEM
 import io.github.pt9912.openiam.blf.testing.ObjectModel.LINK
+import io.github.pt9912.openiam.blf.testing.ObjectModel.NEEDS
+import io.github.pt9912.openiam.blf.testing.ObjectModel.NEEDY
 import io.github.pt9912.openiam.blf.testing.ObjectModel.SINGLE
 import java.util.UUID
 
@@ -30,7 +32,8 @@ internal object RelationQueryScenarios {
     /**
      * `getRelation` nennt die Relation, wenn der Principal Quelle und Ziel lesen darf, sonst `ACCESS_DENIED`; eine
      * Relation, deren Deklaration das Lesen über die Objekt-Ports ausschließt, ist `ACCESS_DENIED`; für eine fehlende
-     * Kennung gilt die Berechtigung am Typ der Quelle (SPEC-440 Nr. 4 c) bis e)).
+     * Kennung gilt die Berechtigung am Typ der Quelle und an dem des Ziels, für eine Relationsart ohne Deklaration die
+     * an der genannten Kennung (SPEC-440 Nr. 4 c) bis e), SPEC-383 Nr. 4 b)).
      */
     private fun getsARelation(subject: ObjectPortsSubject) = with(subject) {
         declareObjectModel()
@@ -67,10 +70,10 @@ internal object RelationQueryScenarios {
         expectCode(ErrorCode.ACCESS_DENIED, "getRelation einer fehlenden Relation der Art ohne Objekt-Ports") {
             queries.getRelation(admin, HIDDEN, lowId(404))
         }
-        refusesMissingRelationsByTheTypeOfTheSource(relation.relationId)
+        refusesMissingRelationsByTheTypesOfBothEnds(relation.relationId)
     }
 
-    private fun ObjectPortsSubject.refusesMissingRelationsByTheTypeOfTheSource(id: UUID) {
+    private fun ObjectPortsSubject.refusesMissingRelationsByTheTypesOfBothEnds(id: UUID) {
         val itemReader = fixture.principal(A, "item-reader", ObjectRights(readTypes = setOf(ITEM)))
         val narrow = fixture.principal(A, "narrow", ObjectRights(readObjects = setOf(lowId(1))))
         val nobody = fixture.principal(A, "nobody", ObjectRights())
@@ -80,6 +83,20 @@ internal object RelationQueryScenarios {
         for ((what, who) in listOf("allein an einzelnen Objekten" to narrow, "ohne Recht" to nobody)) {
             expectCode(ErrorCode.ACCESS_DENIED, "getRelation einer fehlenden Relation $what") {
                 queries.getRelation(who, LINK, lowId(404))
+            }
+        }
+        for (readable in listOf(setOf(NEEDY), setOf(ITEM), setOf(NEEDY, ITEM))) {
+            val who = fixture.principal(A, "reads-${readable.joinToString("-")}", ObjectRights(readTypes = readable))
+            val code = if (readable.size == 2) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED
+            expectCode(code, "getRelation einer fehlenden Relation mit Lesen von $readable") {
+                queries.getRelation(who, NEEDS, lowId(404))
+            }
+        }
+        val undeclared = ObjectModel.UNDECLARED_LINK
+        val named = fixture.principal(A, "reads-undeclared", ObjectRights(readTypes = setOf(undeclared)))
+        for ((who, code) in listOf(admin() to ErrorCode.ACCESS_DENIED, named to ErrorCode.SCHEMA_VALIDATION_FAILED)) {
+            expectCode(code, "getRelation einer Relationsart ohne Deklaration, ${who.principalId}") {
+                queries.getRelation(who, undeclared, lowId(404))
             }
         }
         val inB = admin(B).let { link(it, create(it, "s").objectId, create(it, "t").objectId) }

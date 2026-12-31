@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Attributfragen des Objektports bei aktivem Modell: `get` fragt `object.read` und je Attribut `attribute.read`,
- * `create` je gesetztem Attribut `attribute.write` mit `NEW`.
+ * Attributfragen des Objektports bei jeder Umsetzung der Policy: `get` fragt `object.read` und je Attribut
+ * `attribute.read`, `create` je gesetztem Attribut `attribute.write` mit `NEW`.
  *
  * @spec SPEC-440 Nr. 4 a)
  */
@@ -48,13 +48,10 @@ class ObjectAttributeChecksTest {
             }
         }
     }
-    private val checked = component(true)
-    private val plain = component(false)
-
-    private fun component(attributeChecks: Boolean) = ObjectComponent(
+    private val checked = ObjectComponent(
         InMemoryUnitOfWork(state), InMemoryObjects(state), OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), StubCatalog(listOf(snapshot)), listOf(RecordingParticipant(state)), { Instant.EPOCH },
-        ledger = InMemoryLedger(state), counters = SharedCounter, modelAttributeChecks = attributeChecks,
+        ledger = InMemoryLedger(state), counters = SharedCounter,
     )
 
     private val context = SecurityContext(
@@ -70,8 +67,8 @@ class ObjectAttributeChecksTest {
     private fun created() = checked.create(context, ObjectCreation("c-1", "identity", values)).objectId
 
     /**
-     * Nach `object.create` fragt das Framework je gesetztem Attribut `attribute.write` mit `NEW`; die Reihenfolge der
-     * Fragen legt die Spezifikation nicht fest, der Fall vergleicht sie sortiert. Ohne aktives Modell fragt es keines.
+     * Nach `object.create` fragt das Framework je gesetztem Attribut `attribute.write` mit `NEW`. Die
+     * Reihenfolge vergleicht dieser Fall nicht.
      *
      * @spec SPEC-385 Nr. 7
      */
@@ -81,9 +78,6 @@ class ObjectAttributeChecksTest {
         val writes = asked.filter { it.action == "attribute.write" }
         assertEquals(setOf("email", "name", "phone"), writes.map { it.resource.attributeId }.toSet())
         assertEquals(setOf(ResourceKind.NEW), writes.map { it.resource.kind }.toSet())
-        asked.clear()
-        plain.create(context, ObjectCreation("c-2", "identity", values))
-        assertEquals(emptyList<Question>(), asked.filter { it.action == "attribute.write" })
     }
 
     /**
@@ -107,20 +101,6 @@ class ObjectAttributeChecksTest {
         assertEquals(emptyMap<String, Any>(), checked.get(context, "identity", id).properties)
         hidden = emptySet()
         assertEquals(3, checked.get(context, "identity", id).properties.size)
-    }
-
-    /**
-     * Ohne aktives Modell fragt `get` kein Attribut und lässt nichts weg.
-     *
-     * @spec SPEC-440 Nr. 4 a)
-     */
-    @Test
-    fun `get ohne Attributpruefung fragt kein Attribut und laesst nichts weg`() {
-        val id = created()
-        asked.clear()
-        hidden = setOf("email")
-        assertEquals(3, plain.get(context, "identity", id).properties.size)
-        assertEquals(emptyList<Question>(), asked.filter { it.action == "attribute.read" })
     }
 
     /**

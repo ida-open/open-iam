@@ -56,30 +56,33 @@ internal class ObjectRelationWriter(
         return RelationAuthorization(declaration, target?.let { listOf(it, write) } ?: listOf(write))
     }
 
+    /**
+     * Die Leserechte an Stelle einer entfernten Relation: das Ziel, ohne Relation Quell- und Zieltyp, ohne Deklaration
+     * allein die genannte Kennung (SPEC-383 Nr. 4 a) und b)).
+     */
+    fun removalReads(relationTypeId: String, relation: RelationInstance?): List<Question> {
+        val declaration = catalog.relation(relationTypeId) ?: return listOf(typeRead(relationTypeId))
+        val targetType = declaration.definition.targetTypeId
+        if (relation == null) return listOf(typeRead(declaration.sourceTypeId), typeRead(targetType))
+        return readQuestions(Resource(ResourceKind.OBJECT, targetType, relation.targetId))
+    }
+
+    /** Fragt `relation.delete` allein für eine vorhandene [relation]; ohne sie ist kein Ziel bekannt. */
     fun removal(
         tx: Transaction, caller: Caller, relationTypeId: String, source: Resource, relation: RelationInstance?,
         authorization: AuthorizationStep,
     ): RelationAuthorization {
-        val declaration = catalog.relation(relationTypeId)
-        val target = if (declaration != null && relation != null) {
-            targetRead(tx, caller, declaration, relation.targetId, authorization)
-        } else null
-        // Ohne Relation entscheidet allein die Typfrage über die Existenzaussage (SPEC-440 Nr. 4 e), SPEC-126);
-        // eine Frage relation.* ohne targetId lässt PolicyRequest nicht bilden (SPEC-382 Nr. 1 h)).
-        val questions = buildList {
-            if (target != null) add(target)
-            if (relation == null) add(Question(
-                ObjectComponent.OBJECT_READ, Resource(ResourceKind.ALL_OF_TYPE, checkNotNull(source.typeId)),
-            ))
-            else add(Question(
-                "relation.delete", source.copy(relationTypeId = relationTypeId, targetId = relation.targetId),
-            ))
-        }
-        val remaining = if (target == null) questions else questions.drop(1)
-        authorization.authorize(tx, caller, remaining)
-        return RelationAuthorization(declaration, questions)
+        val questions = listOfNotNull(relation?.let {
+            Question("relation.delete", source.copy(relationTypeId = relationTypeId, targetId = it.targetId))
+        })
+        if (questions.isNotEmpty()) authorization.authorize(tx, caller, questions)
+        return RelationAuthorization(catalog.relation(relationTypeId), questions)
     }
 
+    private fun typeRead(typeId: String) =
+        Question(ObjectComponent.OBJECT_READ, Resource(ResourceKind.ALL_OF_TYPE, typeId))
+
+    /** Ein fehlendes und ein nicht lesbares Ziel einer Anlage enden gleich mit `RELATION_INVALID` (SPEC-126). */
     private fun targetRead(
         tx: Transaction, caller: Caller, declaration: RegisteredRelation, targetId: UUID,
         authorization: AuthorizationStep,
@@ -90,7 +93,7 @@ internal class ObjectRelationWriter(
         }
         val question = Question(ObjectComponent.OBJECT_READ, Resource(ResourceKind.OBJECT, targetType, targetId))
         try {
-            authorization.authorize(tx, caller, listOf(question))
+            authorization.requireAllowed(tx, caller, question)
         } catch (denied: BlfException) {
             if (denied.code == ErrorCode.ACCESS_DENIED) throw BlfException(ErrorCode.RELATION_INVALID)
             throw denied

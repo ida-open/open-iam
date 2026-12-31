@@ -36,6 +36,7 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
+import io.github.pt9912.openiam.blf.testing.memory.inPeer
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -111,7 +112,7 @@ internal class ProcessUnavailableStandTest {
                 ): Long {
                     if (counter is CounterKey.Package && mode == CounterMode.SHARED) pending?.let {
                         pending = null
-                        it()
+                        inPeer(it)
                     }
                     return stored.lock(tx, tenantId, counter, mode, expected)
                 }

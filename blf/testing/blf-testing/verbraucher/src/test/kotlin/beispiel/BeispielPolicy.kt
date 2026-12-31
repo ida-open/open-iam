@@ -43,7 +43,8 @@ internal fun policybeleg(): String {
         }
     }
     // POL-CT-06 braucht die Identitätszuordnung und entscheidende Handlung des Autorisierungsschritts.
-    val fixtures = numbered("POL-CT", 19) - "POL-CT-06" + listOf("POL-CT-24", "POL-CT-25", "ISO-01", "ISO-03")
+    val fixtures = numbered("POL-CT", 19) - "POL-CT-06" +
+        listOf("POL-CT-26", "POL-CT-24", "POL-CT-25", "ISO-01", "ISO-03")
     return beleg("OWN-ADAPTER-04", run(false), run(true), fixtures, "POL-CT-05")
 }
 
@@ -98,8 +99,9 @@ private class BeispielPolicy(
         val hasAllowance = matching.any { rule ->
             rule.effect == Effect.ALLOWANCE && (!anyOfType || prohibitions.none { it.objectId == rule.objectId })
         }
+        // Ein Attribut ohne Festlegung fehlt im Abruf (HIDE); DENY verweigerte den ganzen Abruf (SPEC-382 Nr. 9 d)).
         val outcome = when {
-            hasBlock && request.action == "attribute.read" -> Outcome.HIDE
+            (hasBlock || !hasAllowance) && request.action == "attribute.read" -> Outcome.HIDE
             hasBlock || !hasAllowance -> Outcome.DENY
             else -> Outcome.ALLOW
         }

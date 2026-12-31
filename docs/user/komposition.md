@@ -242,7 +242,7 @@ mit Werten der Referenzanwendung; nennen Sie deshalb immer:
 
 | Angabe | Im Beispiel | In Ihrer Anwendung |
 |---|---|---|
-| Policy | Mit `role` gilt das [Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) des Mandanten. Ohne aktives Modell verweigert die Policy Fachaktionen. | Ohne `role` gelten die festen Zuteilungen aus `grants` oder Ihre eigene Policy. |
+| Policy | Mit `role` gilt das [Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) des Mandanten. Ohne aktives Modell verweigert die Policy Fachaktionen. | Ohne `role` gelten die festen Zuteilungen aus `grants` oder Ihre eigene Policy. Bei der festen Zuteilung folgen Attribute dem Recht am Objekt; wer ändert, braucht dazu `object.read`. |
 | Kennung der Installation | `installationId` | Ihre [`INSTALLATION_ID`](betrieb-restore.md#die-eingaben-des-betreibers-festlegen), je Installation eine andere |
 
 **Beispiel für Zugangsdaten und Suchschlüssel:** Beide Ports fragen Ihre eigene Verwaltung, aus
@@ -284,6 +284,20 @@ oder `PORT_NOT_CONFIGURED` mit dem Namen des fehlenden Ports.
 
 Welche Identität ein Principal ist, verdrahten Sie nicht: Das führt das Framework selbst
 ([Principals zuordnen](autorisierung-einrichten.md#principals-identitäten-zuordnen)).
+
+## Lange lesende Aufrufe begrenzen
+
+Ein lesender Aufruf an Objekten, Beziehungen, Regeln und der Suche nach Werten entscheidet und liest auf einem Stand.
+Bis zu seinem Ende wartet jede Änderung an Rechten und jeder Übergang des Mandanten, etwa eine Sperre. Solange
+eine solche Änderung wartet, warten auch alle später beginnenden Aufrufe des Mandanten. Halten Sie lesende Aufrufe deshalb kurz:
+
+- Begrenzen Sie Seiten von `list`, `listRelations` und der Suche mit `limit`.
+- Lassen Sie eine eigene Policy schnell antworten; rufen Sie darin keinen entfernten Dienst.
+- Rufen Sie keinen lesenden Port aus einer offenen Transaktion. Das ist ein Programmfehler und endet sofort.
+
+**Rechte technischer Dienste:** Ein Dienst, der Objekte ändert, löscht oder verknüpft, braucht `object.read` am Objekt,
+`attribute.read` an den geänderten Attributen und `object.read` am Ziel einer entfernten Beziehung. Kennungen von Typen,
+Attributen und Beziehungsarten stehen in Fehlermeldungen und Audit; legen Sie darin keine vertraulichen Angaben ab.
 
 ## Das Datenbankschema aktuell halten
 

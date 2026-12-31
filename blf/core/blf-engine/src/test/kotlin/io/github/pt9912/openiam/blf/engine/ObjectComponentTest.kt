@@ -354,7 +354,9 @@ class ObjectComponentTest {
             entry.messageDigest,
         )
         assertEquals("OBJECT_CREATE", state.audit.single().action)
-        assertEquals(ResourceKind.NEW, authorization.questions.single().resource.kind)
+        val asked = authorization.questions
+        assertEquals(listOf("object.create", "attribute.write"), asked.map { it.action })
+        assertEquals(setOf(ResourceKind.NEW), asked.map { it.resource.kind }.toSet())
     }
 
     @Test
@@ -615,7 +617,7 @@ class ObjectComponentTest {
         )
     }
 
-    /** @spec SPEC-009 Die erlaubte Objektfrage geht dem Versionskonflikt voraus. Der Geschäftsstand bleibt erhalten. */
+    /** @spec SPEC-009 Die erlaubten Fragen gehen dem Versionskonflikt voraus. Der Geschäftsstand bleibt erhalten. */
     @Test
     fun `veraltete erwartete Version ist OBJECT_VERSION_CONFLICT`() {
         val created = create()
@@ -645,8 +647,12 @@ class ObjectComponentTest {
         }
 
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, error.code)
+        val identity = Resource(ResourceKind.OBJECT, "identity", created.objectId)
         assertEquals(
-            listOf(Question("object.update", Resource(ResourceKind.OBJECT, "identity", created.objectId))),
+            listOf(
+                Question("object.read", identity), Question("attribute.read", identity.copy(attributeId = "email")),
+                Question("object.update", identity), Question("attribute.write", identity.copy(attributeId = "email")),
+            ),
             authorization.questions.drop(previousQuestions),
         )
         assertEquals(before.objects, state.objects)

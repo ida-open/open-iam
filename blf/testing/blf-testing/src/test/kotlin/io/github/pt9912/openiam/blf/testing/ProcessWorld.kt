@@ -348,7 +348,7 @@ internal class ProcessWorld(
         val sequence = (packages[tenant]?.stand?.sequence ?: 0) + 1
         val stand = RuleStand(read.content.packageId, read.content.version, read.digest, sequence)
         val content = RuleStandContent(stand, read.canonical)
-        satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+        satz.peer.execute(TransactionScope.Tenant(tenant)) { tx ->
             val causes = CauseSet.of(setOf(CauseOrigin.ACTIVATION), setOf(ActorRecord(actor.issuer, actor.principalId)))
             val participant = kernel()
             val hold = PackageLockAuthority.exclusive(satz.counters, tx, tenant, stand.packageId)
@@ -405,7 +405,7 @@ internal class ProcessWorld(
     fun field(record: Record, name: String) =
         (record.fields.getValue(name) as TypedValue.Text).value
 
-    private fun table(tenant: TenantId, name: String) = satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+    private fun table(tenant: TenantId, name: String) = satz.peer.execute(TransactionScope.Tenant(tenant)) { tx ->
         satz.records.find(tx, tenant, name, RecordQuery(limit = 1000)).records
     }
 

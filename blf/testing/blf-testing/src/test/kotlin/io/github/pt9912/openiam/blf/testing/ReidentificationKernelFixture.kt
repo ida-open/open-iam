@@ -61,7 +61,7 @@ internal class ReidentificationKernelFixture : ReidentificationUnboundAssignment
     private val states = mutableMapOf<TenantId, TenantState>()
     private val owners = mutableMapOf<GrantObject, TenantId>()
     private val people = ReidentificationPeople(null)
-    private val access = PermissionAuthorization(tenants)
+    private val access = PermissionAuthorization(tenants, attributesFollowObject = false)
     private val identities = GrantIdentities(people)
     private val properties = listOf(
         PropertyDefinition("email", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),

@@ -394,7 +394,8 @@ Objekt des Typs `identity` mit der `identityId` als Kennung. Für reguläre Obje
 beiden Standardobjekte des Prüftyps an. Der Vertragsbericht ordnet die Ausführung desselben Policy-Katalogs je Fall
 `memory` und `blf-policy` zu. `POL-CT-24` und `POL-CT-25` verlangen `DENY` mit
 derselben Entscheidung für eine Identität bzw. ein Ziel von `relation.*`, das allein der andere Mandant oder keiner
-führt. Die Relationsart der Fälle verbindet Objekte desselben Typs; ihr Ziel ist ein Objekt vom Typ der Ressource, der
+führt. `POL-CT-26` verlangt für ein Attribut ohne Festlegung `ALLOW` oder `HIDE` und mit `explicit` `HIDE`.
+Die Relationsart der Fälle verbindet Objekte desselben Typs; ihr Ziel ist ein Objekt vom Typ der Ressource, der
 zugleich der Zieltyp der Relationsart ist. Ein Objekt anderen Typs mit derselben Kennung zählt nicht als vorhanden.
 
 Die Fälle für Rollen und Zugriffe lesen Audit und ungesendete Outbox aus `AccessFixture`. `ASG-SC-08` und

@@ -169,7 +169,9 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         val relevant = pool.filter { it.action == request.action && concerns(it, request) }
         val prohibited = relevant.any { it.effect == Effect.PROHIBITION && holds(it, request, view) }
         val allowed = relevant.any { it.effect == Effect.ALLOWANCE && holds(it, request, view) }
-        val outcome = outcome(request, prohibited, allowed)
+        val fromObject = defect == PolicyDefect.POLICY_EXPLICIT_FROM_OBJECT && request.resource.explicit &&
+            request.action == ATTRIBUTE_READ && pool.any { it.action == "object.read" && covers(it, request.resource) }
+        val outcome = outcome(request, prohibited, allowed || fromObject)
         return if (outcome == Outcome.DENY) denial(view, request) else PolicyDecision(outcome)
     }
 
@@ -216,7 +218,7 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         return when {
             prohibited -> if (read && defect != PolicyDefect.POLICY_HIDE_AS_DENY) Outcome.HIDE else Outcome.DENY
             allowed || permitted || defect == PolicyDefect.POLICY_ALLOW_BY_DEFAULT -> Outcome.ALLOW
-            read && request.resource.explicit -> Outcome.HIDE
+            read && (request.resource.explicit || defect != PolicyDefect.POLICY_ATTRIBUTE_DEFAULT_DENY) -> Outcome.HIDE
             else -> Outcome.DENY
         }
     }

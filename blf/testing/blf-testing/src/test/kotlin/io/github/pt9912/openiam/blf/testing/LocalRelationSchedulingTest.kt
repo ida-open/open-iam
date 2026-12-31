@@ -205,7 +205,7 @@ internal class LocalRelationSchedulingTest {
 
     private fun context(tenantId: TenantId) = SecurityContext(
         principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenantId.value,
-        identityId = null, permissions = setOf("object.update"), authenticatedAt = Instant.EPOCH,
+        identityId = null, permissions = setOf("object.read", "object.update"), authenticatedAt = Instant.EPOCH,
         correlationId = UUID(0, 5).toString(),
     )
 

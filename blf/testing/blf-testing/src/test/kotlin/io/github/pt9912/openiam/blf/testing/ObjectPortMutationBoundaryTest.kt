@@ -238,7 +238,7 @@ class ObjectPortMutationBoundaryTest {
     fun `eine belegte leere Rückwärtssicht lässt einen gewöhnlichen Typ löschen`() {
         fixture.declareType("plain", setOf("name"))
         val person = fixture.principal(tenant, "plain", ObjectRights(
-            create = setOf("plain"), delete = setOf("plain"),
+            readTypes = setOf("plain"), create = setOf("plain"), delete = setOf("plain"),
         ))
         val id = component.create(person, ObjectCreation("plain", "plain", values)).objectId
         assertTrue(checkNotNull(fixture.deletionDeclarations("plain")).incomingRelations.isEmpty())
@@ -638,7 +638,7 @@ class ObjectPortMutationBoundaryTest {
     fun `ausfallender Pseudonymvergleich bricht den Objektbefehl vollständig ab`() {
         val type = "protected"
         fixture.declareType(type, setOf("name", "note"), pseudonymized = mapOf("note" to PseudonymizationMode.DETERMINISTIC))
-        val writer = fixture.principal(tenant, "source-attribute", ObjectRights(update = setOf(type)))
+        val writer = fixture.principal(tenant, "source-attribute", ObjectRights(readTypes = setOf(type), update = setOf(type)))
         val id = UUID.randomUUID()
         val stored = PseudonymizedValue("D1.older.${"A".repeat(43)}")
         fixture.inTenant(tenant) { tx ->

@@ -111,9 +111,10 @@ class BlfModelComposition(
 
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections))
+    private val database = PostgresUnitOfWork(connectionsForWork)
+    private val writes = ModuleWriteSession(database, PostgresModuleUseStore(connections))
     val unitOfWork: UnitOfWork = writes
-    private val policyReads = PostgresUnitOfWork.rightsSnapshot(connectionsForWork)
+    private val policyReads = database.rightsSnapshot()
     val tenants = PostgresTenantRegistry()
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
@@ -182,7 +183,7 @@ class BlfModelComposition(
         emptyList(), clock, recalculation = RecalculationScheduler(
             stands, jobs, clock, trackOpenInputs = true, commandRights = rights, relations = relations,
         ),
-        ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
+        ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters,
         relations = relations,
         relationAccess = REGISTRY.markings::portAccess,
         initialized = ::ready,
@@ -256,7 +257,7 @@ class BlfModelComposition(
     /** Bindet ein Replikat an den vorhandenen Mandanten, bevor seine Objektports freigegeben werden. */
     @Synchronized
     fun attach(tenantId: TenantId) = starting {
-        PostgresUnitOfWork.readOnlySnapshot(connectionsForWork).execute(TransactionScope.Tenant(tenantId)) { tx ->
+        database.readOnlySnapshot().execute(TransactionScope.Tenant(tenantId)) { tx ->
             val state = tenants.find(tx, tenantId, LockMode.NONE)?.state
             if (state == null || state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         }

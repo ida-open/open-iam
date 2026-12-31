@@ -345,8 +345,74 @@ enum class ObjectPortDefect {
     /** `create` legt eine doppelt genannte Relation zweimal an. */
     CMD_CREATE_DUPLICATE_TARGETS,
 
-    /** Eine Relationsart ohne Deklaration endet mit `ACCESS_DENIED`. */
+    /** Das Entfernen einer nicht deklarierten Relationsart endet auch mit Recht an der Kennung mit `ACCESS_DENIED`. */
     CMD_UNKNOWN_RELATION_TYPE_DENIED,
+
+    /** Das Entfernen einer Relationsart ohne Deklaration fragt kein Leserecht an der genannten Kennung. */
+    CMD_UNDECLARED_REMOVAL_READ_UNCHECKED,
+
+    /** Eine Relationsart ohne Deklaration folgt in `update` erst der Version. */
+    CMD_UNDECLARED_REMOVAL_AFTER_VERSION,
+
+    /** `relation.create` für eine Relationsart ohne Deklaration ist erlaubt, wenn das Recht sie nennt. */
+    CMD_UNDECLARED_RELATION_CREATE_ALLOWED,
+
+    /** `update` verlangt kein `object.read`. */
+    CMD_UPDATE_READ_UNCHECKED,
+
+    /** `delete` verlangt kein `object.read`. */
+    CMD_DELETE_READ_UNCHECKED,
+
+    /** `createRelation` verlangt kein `object.read` an der Quelle. */
+    CMD_CREATE_RELATION_READ_UNCHECKED,
+
+    /** `deleteRelation` verlangt kein `object.read` an der Quelle. */
+    CMD_DELETE_RELATION_READ_UNCHECKED,
+
+    /** `create` verlangt `object.read` am Typ. */
+    CMD_CREATE_ASKS_READ,
+
+    /** `create` verlangt `attribute.read` für die gesetzten Attribute. */
+    CMD_CREATE_ASKS_ATTRIBUTE_READ,
+
+    /** `update` verlangt kein `attribute.read` für die genannten Attribute. */
+    CMD_UPDATE_ATTRIBUTE_READ_UNCHECKED,
+
+    /** `update` nimmt `HIDE` für ein genanntes Attribut als Erlaubnis. */
+    CMD_UPDATE_HIDE_ACCEPTED,
+
+    /** `update` fragt `attribute.read` allein für gesetzte, nicht für entfernte Attribute. */
+    CMD_UPDATE_REMOVED_ATTRIBUTE_UNCHECKED,
+
+    /** `update` verlangt kein `attribute.write`. */
+    CMD_UPDATE_ATTRIBUTE_WRITE_UNCHECKED,
+
+    /** `create` verlangt kein `attribute.write`. */
+    CMD_CREATE_ATTRIBUTE_WRITE_UNCHECKED,
+
+    /** Die Wiederholung verlangt keine Leserechte. */
+    CMD_CID_REPLAY_READ_UNCHECKED,
+
+    /** Eine zu entfernende Relation mit nicht lesbarem Ziel endet mit `RELATION_INVALID`. */
+    CMD_REMOVE_HIDDEN_TARGET_INVALID,
+
+    /** Das unlesbare Ziel einer entfernten Relation folgt erst dem Ziel einer angelegten. */
+    CMD_REMOVE_TARGET_AFTER_ADDITION,
+
+    /** Für eine fehlende Relation genügt beim Entfernen das Leserecht am Quelltyp. */
+    CMD_MISSING_RELATION_ONLY_SOURCE_TYPE,
+
+    /** `get` fragt `attribute.read` nicht. */
+    QRY_GET_ATTRIBUTE_UNCHECKED,
+
+    /** `get` weist bei `HIDE` für ein Attribut den ganzen Abruf ab. */
+    QRY_GET_HIDE_DENIES,
+
+    /** `getRelation` verlangt für eine fehlende Relation allein das Leserecht am Quelltyp. */
+    QRY_RELATION_MISSING_ONLY_SOURCE_TYPE,
+
+    /** `getRelation` fragt für eine Relationsart ohne Deklaration kein Leserecht an der genannten Kennung. */
+    QRY_RELATION_UNDECLARED_UNCHECKED,
 
     /** `delete` verlangt `relation.delete` für die ausgehenden Relationen. */
     CMD_DELETE_ASKS_RELATION_RIGHT,
@@ -378,16 +444,16 @@ enum class ObjectPortDefect {
     /** Ein Update entfernt eine Relation einer anderen Quelle. */
     CMD_REMOVE_RELATION_WRONG_SOURCE_ACCEPTED,
 
-    /** Eine fehlende Relation ist ohne Leserecht am Quelltyp `OBJECT_NOT_FOUND`. */
+    /** Eine fehlende Relation ist ohne Leserecht an beiden Typen `OBJECT_NOT_FOUND`. */
     CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ,
 
     /** Beim ausdrücklichen Entfernen einer Relation genügt das Änderungsrecht auch bei unlesbarem Ziel. */
     CMD_REMOVE_TARGET_UNCHECKED,
 
-    /** Das eingebettete Entfernen prüft das Löschrecht vor der Zulässigkeit des Ziels. */
+    /** Das eingebettete Entfernen verlangt das Löschrecht auch für eine fehlende Relation. */
     CMD_REMOVE_ASKS_RELATION_RIGHT_FIRST,
 
-    /** Das Entfernen per Relationsbefehl prüft das Löschrecht vor der Zulässigkeit des Ziels. */
+    /** Das Entfernen per Relationsbefehl verlangt das Löschrecht auch für eine fehlende Relation. */
     CMD_DELETE_RELATION_ASKS_RIGHT_FIRST,
 
     /** Die Fehlermeldung zu einer fremden Relation gibt deren tatsächliche Quelle preis. */

@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectPageItem
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -23,8 +24,7 @@ object ObjectQueryScenarios {
     const val PORT_ID = "object-query"
     private const val MAX_LIMIT = 1000
     private const val DEFAULT_LIMIT = 100
-    private const val SEEN = "ohne Attributschutz (`attribute.read`, `HIDE`), geschützte und pseudonymisierte " +
-        "Attribute, " +
+    private const val SEEN = "ohne geschützte (`explicit`) und pseudonymisierte Attribute, " +
         "`POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`, `IDENTITY_CONTEXT_MISMATCH` und " +
         "`PRINCIPAL_KEY_UNAVAILABLE` (SPEC-440 Nr. 3)"
 
@@ -38,6 +38,32 @@ object ObjectQueryScenarios {
         ContractCase("OQP-SC-03", ::limitsThePage),
         ContractCase("OQP-SC-04", ::listsWhatThePrincipalMayRead),
     ) + RelationQueryScenarios.cases
+
+    /**
+     * `get` fragt `attribute.read` je Attribut: Bei `HIDE` fehlt es, die übrigen und die Version stehen; bei `DENY` ist
+     * der ganze Abruf `ACCESS_DENIED`; ein Attribut, das das Objekt nicht trägt, ändert nichts (SPEC-440 Nr. 4 a),
+     * SPEC-126, SPEC-382 Nr. 9 a)).
+     */
+    private fun ObjectPortsSubject.asksPerAttribute(admin: SecurityContext) {
+        val creation = ObjectCreation(commandId(), ITEM, named("a") + (NOTE to text("x")))
+        val both = commands.create(admin, creation).objectId
+        val plain = create(admin, "b").objectId
+        val hides = fixture.principal(A, "hides", everything.copy(hiddenAttributes = setOf(NOTE)))
+        val denies = fixture.principal(A, "denies", everything.copy(deniedAttributes = setOf(NOTE)))
+        val read = queries.get(hides, ITEM, both)
+        oracle(read.properties == named("a") && read.version == 1L && read.id == both) {
+            "get mit HIDE für ein Attribut nennt nicht genau die übrigen: $read"
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "get mit DENY für ein Attribut") { queries.get(denies, ITEM, both) }
+        for (who in listOf(hides, denies)) {
+            oracle(queries.get(who, ITEM, plain).properties == named("b")) {
+                "get eines Objekts ohne das Attribut nennt nicht seine Werte, ${who.principalId}"
+            }
+        }
+        oracle(queries.get(admin, ITEM, both).properties == creation.properties) {
+            "get mit allen Rechten nennt nicht alle Attribute"
+        }
+    }
 
     /**
      * `get` nennt Mandant, Kennung, Typ, Version und Werte; die Berechtigung kommt vor jeder Aussage über die Existenz:
@@ -96,6 +122,7 @@ object ObjectQueryScenarios {
         expectCode(ErrorCode.ACCESS_DENIED, "get eines Typs ohne Deklaration ohne Recht") {
             queries.get(nobody, GHOST, lowId(1))
         }
+        asksPerAttribute(admin)
     }
 
     /**

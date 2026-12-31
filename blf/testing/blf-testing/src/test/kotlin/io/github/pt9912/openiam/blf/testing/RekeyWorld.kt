@@ -186,7 +186,7 @@ internal class RekeyWorld(private val batch: Int = 2) {
     fun all() = work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants)
 
     fun recover(number: Long) = with(DefaultReidentification(
-        db.unit, PermissionAuthorization(setOf(owner)), objects, null, db.counters, db.writer, db.clock,
+        db.unit, PermissionAuthorization(setOf(owner), attributesFollowObject = false), objects, null, db.counters, db.writer, db.clock,
         DefaultCommandLedger(MemoryCommandStore(null), db.clock), db.records,
         PackageCatalog(AbgleichWelt.TYPES), vault, provider, { true }, CorrelationIdForm("128"), null,
     )) {

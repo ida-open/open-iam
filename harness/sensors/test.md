@@ -272,6 +272,19 @@ Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die T
 Zeichenintervalle und Ordnung nach Unicode-Codepunkten, literale Suche und Ersetzung sowie
 die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
 
+## Attributfragen und Leserecht vor dem Ändern
+
+`ObjectReadRightsBeforeChangeTest` in `blf-engine` hält jeden Aufruf des Autorisierungsschritts fest. Der Fall zur Folge
+bricht an jedem Platz mit `HIDE`, `DENY` und `FAILED` ab: Objekt, Attribute nach Kennung, Ziele entfernter Relationen
+nach der Textform ihrer Kennung. Weitere Fälle vergleichen die Abweisungen ohne Leserecht an Objekt, Quelle, Attribut
+und Ziel mit veralteter Version, fehlender Kennung, vergebenem Wert und nicht deklarierter Relationsart, dazu die
+Wiederholung mit einer Aufzeichnung ohne Leserechtsfragen und die Sperren der lesenden Aufrufe.
+`ObjectPseudonymFailureTest` prüft den Inhaltsvergleich der Wiederholung vor dem Leserecht, `RuntimeBoundaryTest` ein
+Verbot an einem ungeschützten Attribut bei `validate` und `evaluate`, `AttributeSelectionTest` dasselbe am Suchattribut.
+`GrantPolicyTest` leitet die Antwort der festen Zuteilung aus dem Recht am Objekt ab. `PostgresUnitOfWorkTest` und
+`MemoryDoublesTest` prüfen, dass eine offene Transaktion im selben Faden jede Instanz derselben Komposition bzw.
+desselben Speichers ausschließt. · seit slice-820
+
 ## Testbindung der Policy-Fragen und numerischen Ausdrücke
 
 `blf-policy` prüft geschachtelte Bedingungen mit fehlenden Argumenten und ihre Auswertung im Änderungsvergleich.
@@ -285,7 +298,8 @@ und liefert für `1.231` den Fehlercode `EVALUATION_ERROR`.
 `blf-testing` prüft das Entfernen einer Relation über `deleteRelation` und `update` mit `removeRelations` am Objektport
 mit `DefaultAuthorizationStep` und `TenantModelPolicy`. Die Fälle beobachten die Typ-Leseberechtigung bei fehlender
 Relation und die Löschberechtigung bei vorhandener Relation. Der Policy-Vertrag prüft fremde und unbekannte Kennungen
-für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`). Alle registrierten Policy-Fälle laufen am Double und am
+für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`) und die Antwort ohne
+Festlegung zum Attribut (`POL-CT-26`). Alle registrierten Policy-Fälle laufen am Double und am
 Modell. Ein Katalogfall prüft die wiederholte Modelllöschung, die Mandantentrennung, den Schutz der höchsten Sequenz
 und die erneute Einreichung mit Erstellerunterschrift vor der Freigabe.
 · seit slice-375

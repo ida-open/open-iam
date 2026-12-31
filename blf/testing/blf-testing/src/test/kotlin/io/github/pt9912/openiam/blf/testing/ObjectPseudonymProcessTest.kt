@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.model.PseudonymConflict
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.ProcessPseudonymWorld.Companion.form
+import io.github.pt9912.openiam.blf.testing.memory.inPeer
 import java.util.Base64
 import java.util.UUID
 import java.util.logging.Handler
@@ -441,7 +442,7 @@ class ObjectPseudonymProcessTest {
         var after = emptyList<Any?>()
         val failure = assertThrows<TransactionFailed> {
             steps.run(command) {
-                world.create("pin" to "4444")
+                inPeer { world.create("pin" to "4444") }
                 after = world.effects()
             }
         }

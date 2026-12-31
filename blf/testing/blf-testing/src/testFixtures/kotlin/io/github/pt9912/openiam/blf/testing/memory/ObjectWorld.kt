@@ -30,8 +30,28 @@ internal class StoredObject(
     var properties: Map<String, ObjectValue>,
 )
 
-/** Der erste Aufruf einer `commandId`: Inhalt und Ergebnis, das die Wiederholung liefert (SPEC-443 Nr. 3). */
-internal class Recorded(val content: Any, val result: Any?, val macKeyId: String? = null)
+/** Ein verlangtes `object.read` am Objekt [objectId], ohne Kennung oder ohne Objekt am Typ (SPEC-383 Nr. 4 b)). */
+internal class ReadRight(val typeId: String, val objectId: UUID?)
+
+/**
+ * Die Leserechte eines ändernden Aufrufs in der Folge nach SPEC-383 Nr. 4 a): Objekt bzw. Quelle, Attribute, Ziele der
+ * entfernten Relationen. Eine Anlage verlangt keines ([none]).
+ */
+internal class RequiredReads(
+    val source: ReadRight?, val attributes: Set<String> = emptySet(), val targets: List<ReadRight> = emptyList(),
+) {
+    companion object {
+        val none = RequiredReads(null)
+    }
+}
+
+/**
+ * Der erste Aufruf einer `commandId`: Inhalt, Leserechte und Ergebnis, das die Wiederholung liefert (SPEC-443 Nr. 3 und
+ * Nr. 4).
+ */
+internal class Recorded(
+    val content: Any, val result: Any?, val macKeyId: String? = null, val reads: RequiredReads = RequiredReads.none,
+)
 
 /**
  * Der Zustand hinter den Objekt-Ports im Speicher und die Fixture, die ihn herstellt (SPEC-440, SPEC-125). Die Rechte
@@ -110,7 +130,8 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
         rights.readTypes.map { "read:$it" }.toSet() + rights.readObjects.map { "read-object:$it" } +
             rights.create.map { "create:$it" } + rights.update.map { "update:$it" } +
             rights.delete.map { "delete:$it" } + rights.createRelation.map { "create-relation:$it" } +
-            rights.deleteRelation.map { "delete-relation:$it" }
+            rights.deleteRelation.map { "delete-relation:$it" } + rights.hiddenAttributes.map { "hide:$it" } +
+            rights.deniedAttributes.map { "deny:$it" } + rights.unwritableAttributes.map { "no-write:$it" }
 
     fun newId(): UUID = ids.removeFirstOrNull() ?: UUID(1L, ++generated)
 
@@ -186,17 +207,19 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
         operation: String,
         commandId: String,
         content: Any,
+        reads: () -> RequiredReads,
         maskedContent: ((String) -> Any)? = null,
-        work: () -> Any,
+        work: (RequiredReads) -> Any,
     ): Any {
         val key = ledgerKey(tenantId, context, operation, commandId)
         unavailable[key]?.let { throw it }
         ledger[key]?.let { prior ->
-            replay(tenantId, prior, content, maskedContent)?.let { return it }
+            replay(tenantId, prior, content, maskedContent, Grants(context))?.let { return it }
         }
+        val required = reads()
         if (d(CMD_CID_RECORDS_REJECTION)) ledger[key] = Recorded(content, null)
         val result = try {
-            work()
+            work(required)
         } catch (failure: BlfException) {
             if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE && d(CMD_PSEUDO_UNAVAILABLE_IS_REPLAYED)) {
                 unavailable[key] = failure
@@ -206,7 +229,7 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
         if (!d(CMD_CID_NOT_RECORDED)) {
             val macKeyId = maskedContent?.let { pseudonyms.activeMac(tenantId) }
             val comparable = macKeyId?.let { maskedContent.invoke(it) } ?: content
-            ledger[key] = Recorded(comparable, result, macKeyId)
+            ledger[key] = Recorded(comparable, result, macKeyId, required)
         }
         return result
     }
@@ -216,13 +239,33 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
         previous: Recorded,
         content: Any,
         maskedContent: ((String) -> Any)?,
+        grants: Grants,
     ): Any? {
         val macKeyId = previous.macKeyId?.let { pseudonyms.replayMac(tenantId, it) }
         val comparable = macKeyId?.let { maskedContent?.invoke(it) } ?: content
         if (previous.content != comparable && !d(CMD_CID_CONFLICT_IGNORED)) {
             throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
         }
+        if (!d(CMD_CID_REPLAY_READ_UNCHECKED)) requireReads(tenantId, grants, previous.reads)
         return previous.result?.takeUnless { d(CMD_CID_REPLAY_REAPPLIES) }
+    }
+
+    /** Die erste fehlende Erlaubnis endet mit `ACCESS_DENIED`; `HIDE` für ein Attribut gilt wie `DENY`. */
+    fun requireReads(tenantId: TenantId, grants: Grants, reads: RequiredReads) {
+        reads.source?.let { requireRead(tenantId, grants, it) }
+        if (reads.source != null) requireAttributeReads(grants, reads.attributes)
+        reads.targets.forEach { requireRead(tenantId, grants, it) }
+    }
+
+    fun requireRead(tenantId: TenantId, grants: Grants, read: ReadRight) {
+        val stored = read.objectId?.let { find(tenantId, read.typeId, it) }
+        val allowed = if (stored == null) grants.reads(read.typeId) else grants.reads(stored)
+        if (!allowed) throw BlfException(ErrorCode.ACCESS_DENIED)
+    }
+
+    fun requireAttributeReads(grants: Grants, attributes: Set<String>) {
+        val refused = attributes.any { grants.denies(it) || grants.hides(it) && !d(CMD_UPDATE_HIDE_ACCEPTED) }
+        if (refused && !d(CMD_UPDATE_ATTRIBUTE_READ_UNCHECKED)) throw BlfException(ErrorCode.ACCESS_DENIED)
     }
 
 }
@@ -250,4 +293,12 @@ internal class Grants(private val context: SecurityContext) {
     fun createsRelation(relationTypeId: String) = has("create-relation:$relationTypeId")
 
     fun deletesRelation(relationTypeId: String) = has("delete-relation:$relationTypeId")
+
+    /** `attribute.read` ist `HIDE`. */
+    fun hides(attributeId: String) = has("hide:$attributeId")
+
+    /** `attribute.read` ist `DENY`. */
+    fun denies(attributeId: String) = has("deny:$attributeId")
+
+    fun writes(attributeIds: Set<String>) = attributeIds.none { has("no-write:$it") }
 }
