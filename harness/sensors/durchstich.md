@@ -2,6 +2,11 @@
 
 ## Vertrag
 
+`ModuleRegistryPostgresTest` prüft Ausschluss und Registrierung bei zwei Replikaten, auch ohne Verzeichniszeile.
+Zeilen des zweiten Mandanten, frühere Historie und fehlende Herkunft verhindern das Austragen.
+Nach nachgewiesener Leere trägt das Werkzeug aus. Ohne das Modul wendet eine neue Instanz das Löschprotokoll an.
+`ModelRecalculationPostgresTest` prüft den Modulschutz vor der ersten Rechtesperre des Ablehnungs-Audits.
+
 `ProzessfortsetzungDurchstichTest` führt einen Prozess mit einer aktiven Rollenzuweisung bis zum Entzug.
 Der Lauf prüft eine spätere Änderung bei einem eindeutigen Feld im Klartext und in beiden Pseudonymisierungsarten,
 die Abweisung der Zuweisung an den Inhaber, das Entfernen der Eingabe und den Regelfehler bei Division durch null.

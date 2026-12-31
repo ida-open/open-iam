@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
+import io.github.pt9912.openiam.blf.api.ModuleUseStore
+import io.github.pt9912.openiam.blf.engine.InstallationModule
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleUseStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.DeletionEntry
@@ -103,8 +108,8 @@ class ModuleRegistryPostgresTest {
     }
 
     /**
-     * Die Bindung der Referenzkomposition trägt gegen den Nachweis ihrer Ersteinrichtung aus. Ohne ihn bleibt auch das
-     * leere Modul eingetragen; mit dem wieder eingesetzten Nachweis wird dasselbe Modul ausgetragen.
+     * K5 bis K8 und K11. Das Werkzeug konkurriert mit zwei Replikaten. Nach Austragen und erneuter
+     * Registrierung bleibt der zweite Mandant geschützt. Die kleinere Komposition wendet den Löscheintrag an.
      *
      * @spec SPEC-428 Nr. 8 b) · Austragen allein bei nachgewiesener Leere über alle Mandanten
      * @spec SPEC-256 Nr. 1 · Nachweis der Ersteinrichtung aus denselben Artefakten wie die Komposition
@@ -119,32 +124,80 @@ class ModuleRegistryPostgresTest {
         val url = installDerivedSchema("module_deregistration", Referenzschema.registry(registry), work,
             Referenzschema.moduleInventory(registry, declarations))
         val tenant = TenantId("werk-b")
+        val message = UUID.randomUUID()
+        val open = { DriverManager.getConnection(url) }
+        val port = PostgresModuleUseStore(open)
+        val tags = "werkstatt-typen"
+        val current = CurrentModuleLayout(tags, null, listOf(checkNotNull(registry.snapshot("etikett"))))
+        val messages = CurrentModuleLayout("referenzanwendung", null, listOf(checkNotNull(registry.snapshot("meldung"))))
+        fun tool(layout: CurrentModuleLayout, use: ModuleUseStore = port) = ModuleRegistry(
+            PostgresUnitOfWork(open), PostgresInstallationManifestStore(javaClass.classLoader, listOf(layout)),
+            listOf(InstallationModule(layout)), use,
+        )
+        val modules = tool(current)
         ArchivePostgresFixture(work.resolve("archiv")).use { archive ->
             val ports = archive.archive()
-            Basiskomposition(
-                { DriverManager.getConnection(url) }, registry = registry, identityLookupKeys = PgLookupKeys(),
+            fun start() = Basiskomposition(
+                open, registry = registry, identityLookupKeys = PgLookupKeys(),
                 identityDeletionArchive = ports, identityMarkArchive = ports,
-                typeArtifacts = declarations, moduleParticipants = mapOf("werkstatt-typen" to TagParticipant()),
-            ).use { app ->
-                val modules = app.moduleRegistry
+                typeArtifacts = declarations, moduleParticipants = mapOf(tags to TagParticipant()),
+            )
+            val occupied = object : ModuleUseStore by port {
+                override fun provenEmpty(tx: Transaction, artifact: String): Boolean {
+                    val failure = assertThrows<InitializationFailed> { start().close() }
+                    assertEquals(ErrorCode.PORT_UNAVAILABLE, failure.code)
+                    assertEquals("ModuleUseStore", failure.port)
+                    return port.provenEmpty(tx, artifact)
+                }
+            }
+            start().use { first ->
+                start().use { assertEquals(Deregistration.IN_USE, modules.deregister(tags)) }
+                assertEquals(Deregistration.IN_USE, modules.deregister(tags))
+                first.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    first.tenants.insert(tx, Tenant(TenantId("werk-a"), TenantState.ACTIVE, 1, Instant.EPOCH))
+                }
+            }
+            repeat(2) {
+                assertEquals(Deregistration.DEREGISTERED, tool(current, occupied).deregister(tags))
+                assertFalse(registered(url, tags))
+            }
+            start().use { app ->
+                assertTrue(registered(url, tags))
                 app.unitOfWork.execute(TransactionScope.Installation) { tx ->
                     app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
                 }
                 app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
                     val snapshot = checkNotNull(registry.snapshot("meldung"))
                     PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
-                        ObjectInstance(tenant, UUID.randomUUID(), snapshot.typeId, snapshot.version, 1, emptyMap()))
+                        ObjectInstance(tenant, message, snapshot.typeId, snapshot.version, 1, emptyMap()))
                 }
-                assertEquals(Deregistration.IN_USE, modules.deregister("referenzanwendung"))
-                execute(url, "CREATE TABLE nachweis_kopie AS TABLE blf_installation_module_origin")
-                execute(url, "DELETE FROM blf_installation_module_origin")
-                assertEquals(Deregistration.IN_USE, modules.deregister("werkstatt-typen"))
-                assertTrue(registered(url, "werkstatt-typen"))
-                execute(url, "INSERT INTO blf_installation_module_origin SELECT * FROM nachweis_kopie")
-                assertEquals(Deregistration.DEREGISTERED, modules.deregister("werkstatt-typen"))
-                assertFalse(registered(url, "werkstatt-typen"))
-                assertEquals(ModuleBinding.Complete, modules.deletionBinding())
             }
+            assertEquals(Deregistration.IN_USE, tool(messages).deregister("referenzanwendung"))
+            assertTrue(registered(url, "referenzanwendung"))
+            val former = tool(CurrentModuleLayout(tags, null, emptyList()))
+            execute(url, "INSERT INTO obj_etikett_history (tenant_id, id, schema_version, version, state) " +
+                "VALUES ('${tenant.value}', '${UUID.randomUUID()}', '', 1, '{}')")
+            assertEquals(Deregistration.IN_USE, former.deregister(tags))
+            assertTrue(registered(url, tags))
+            execute(url, "DELETE FROM obj_etikett_history")
+            execute(url, "CREATE TABLE nachweis_kopie AS TABLE blf_installation_module_origin")
+            execute(url, "DELETE FROM blf_installation_module_origin")
+            assertEquals(Deregistration.IN_USE, modules.deregister(tags))
+            assertTrue(registered(url, tags))
+            execute(url, "INSERT INTO blf_installation_module_origin SELECT * FROM nachweis_kopie")
+            assertEquals(Deregistration.DEREGISTERED, former.deregister(tags))
+            assertFalse(registered(url, tags))
+
+            ports.append(DeletionEntry(tenant, message, Instant.EPOCH))
+            val reduced = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes), "referenzanwendung")
+            Basiskomposition(open, registry = reduced, identityLookupKeys = PgLookupKeys(),
+                identityDeletionArchive = ports, identityMarkArchive = ports).use { app ->
+                assertEquals(ModuleBinding.Complete, app.moduleRegistry.deletionBinding())
+                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    assertNull(PostgresRegisteredObjectStore(reduced.snapshots).find(tx, tenant, "meldung", message, false))
+                }
+            }
+            assertFalse(registered(url, tags))
         }
     }
 
