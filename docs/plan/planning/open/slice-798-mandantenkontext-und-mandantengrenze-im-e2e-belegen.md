@@ -11,12 +11,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
-**Bezug:** [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+**Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)
 
 **Berührte Spec-Stellen:** `SPEC-085` (`E2E-010`, `E2E-020`) · `SPEC-300` · `SPEC-301` · `SPEC-302` · `SPEC-126` ·
-`SPEC-123` · `SPEC-086` · `SPEC-125` · `SPEC-057` (`SEC-29`) — gelesen, nicht geändert.
+`SPEC-123` · `SPEC-086` · `SPEC-125` · `SPEC-057` (`SEC-29`) · `SPEC-299` Nr. 2 b) und c) ·
+`SPEC-385` Nr. 7 a) · `SPEC-542` Anm. 10 Nr. 1, 5, 6 a) und b) sowie 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -36,7 +38,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** In der Basiskomposition mit PostgreSQL laufen `E2E-020` bis auf den Aufruf mit zwei verschiedenen Mandanten,
 `E2E-010` bis auf die Gleichheitsauswahl und `SEC-29` (a) bis (e) samt (g) am Objektport.
 
-**Bestand zu `SEC-29`:** Kein Fall trägt die Kennung, und kein E2E-Fall prüft die Rollenmatrix. Teile laufen in
+**Bestand zu `SEC-29`:** Die Gleichheitsauswahl trägt (f) und (g) in
+`ModelRecalculationPostgresTest.kt` und (f) in `PseudonymSchluesselabgleichDurchstichTest.kt`.
+Zu (a) bis (e) laufen Teile in
 `make test` am Kern mit einer Test-Policy: `OQP-SC-01` zu (d), `OCP-SC-07` und `OCP-SC-08` zu (e),
 `ObjectAttributeChecksTest` zu `HIDE` in (a). Sie prüfen weder das Modell noch die fünf Principals; den Tag tragen
 deshalb die Zellen S1 bis S6.
@@ -69,8 +73,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Mandantenkontext:** `E2E-020` läuft bis auf den Aufruf mit zwei verschiedenen Mandanten (M1, M3 bis M7).
 - [ ] **Mandantengrenze:** `E2E-010` läuft bis auf die Gleichheitsauswahl (T1 bis T5).
-- [ ] **Leserechte:** `SEC-29` (a) bis (e) und (g) laufen am Objektport, und das Testkit
-      verlangt `OBJECT_REFERENCED` ohne Referenzierer (S1 bis S7).
+- [ ] **Leserechte:** `SEC-29` (a) bis (e) und (g) laufen am Objektport für alle fünf Principals (S1 bis S6).
+      Bei `OBJECT_REFERENCED` prüft S7 im Vertragsfall das Fehlen beider Kennungen und am Double
+      zusätzlich den Standardtext ohne Angaben zu den Referenzierern.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -80,8 +85,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
-      §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
+- [ ] Wegen `referenzanwendung/` in B fährt die Closure alle E2E-Targets nacheinander auf dem Stand für
+      `main` nach dem letzten Merge von `main` in den Zweig und vor der Übernahme. §7 belegt je Target
+      Exit, Commit, Rechnerprofil, Limits, gleichzeitige Targets, Wartezeit ab erster Anfrage und Laufzeit.
+      Für Wiederholung und Parallelbetrieb gilt `SPEC-542` Anm. 10 Nr. 6 b) und Nr. 7.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -98,25 +105,97 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
+### A. Vertragsfall S7 am Objektport
+
+Die Kotlin-Dateien liegen unter `blf/testing/blf-testing/src/`, je Quellsatz unter
+`kotlin/io/github/pt9912/openiam/blf/testing/`.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (je eine neue Klasse zu `E2E-020`, `E2E-010` und `SEC-29`; Fixture der fünf Principals) | neu | M1, M3 bis M7; T1 bis T5; S1 bis S6 |
+| `main` · `ObjectRelationWriteScenarios.kt` | ergänzen | `namesOnlyReadableReferencers` samt KDoc auf beide Kennungen umstellen. Die Kennung `OCP-SC-07` bleibt. |
+| `testFixtures` · `memory/MemoryObjectCommands.kt` | ändern | `checkReferences` weist regulär ohne Angaben zu den Referenzierern ab. Die gesonderten Fehler liefern gezielt Kennungen. |
+| `testFixtures` · `memory/ObjectPortDefect.kt` | ergänzen | Je eine Verletzung allein für die lesbare und allein für die verborgene Kennung neben `CMD_DELETE_REFERENCED_NAMES_ALL`. |
+| `test` · `ObjectPortViolationTest.kt` | ergänzen | Beide neuen Fehler jeweils genau `OCP-SC-07` zuordnen. Bestehende Fehlermengen erhalten. Eigener Unit-Fall für den Standardtext des Doubles. |
+| `harness/README.md` §Sensors, `harness/sensors/test.md`, `harness/sensors/contract-test.md` | ergänzen | Eigene Angaben zu `make test` und `make contract-test` im Fall-Commit. |
+
+**Bestand auf `7cd0fee43`.** `git ls-files 'blf/testing/blf-testing/src/*/*'` mit
+`grep -E '/(ObjectRelationWriteScenarios|MemoryObjectCommands|ObjectPortDefect|ObjectPortViolationTest).kt$'`
+liefert die vier Kotlin-Dateien.
+`grep -nE 'ContractCase[(]"OCP-SC-07"|cmd[(]ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_ALL'`
+darin findet eine Registrierung und eine zugeordnete Verletzung. Das Double gibt regulär die lesbare
+Kennung aus. Der Fall sucht nur die verborgene. Die Verletzung mit beiden Kennungen allein deckt diese
+Lücke im Prüfumfang nicht auf.
+
+**Nachweis.** Der Aufbau von `OCP-SC-07` verwendet einen aktiven Mandanten, ein löschbares Ziel und
+zwei eingehende Referenzen. Der Principal darf das Ziel und genau eine Quelle lesen. Der Fall vergleicht
+den Fehlercode und prüft die Meldung auf beide Kennungen. Jede einzelne Offenlegung muss genau diesen
+Fall rot machen. Die Zuordnung prüft `ObjectPortViolationTest` als exakte Menge. Der bestehende Fall
+bleibt gegen das Double über `ObjectPortMemoryContracts` und gegen den Kern über
+`ObjectPortKernelContractTest` gebunden. Rechte, Versionsprüfung vor Referenzen, Selbstbezug und
+Wirkung der Abweisung in den übrigen Teilen des Falls bleiben erhalten.
+
+**Eigener Unit-Fall in `ObjectPortViolationTest`.** Ein frischer Aufbau mit `memoryObjectPorts(null)`
+je Stand führt das Löschen mit passender Version aus. Das Ziel ist jeweils lesbar und löschbar.
+Es hat nur eine lesbare Quelle, nur eine verborgene Quelle oder je eine von beiden. Der Test
+vergleicht Code und vollständige Meldung mit `OBJECT_REFERENCED` und dem Standardtext
+`ErrorCode.OBJECT_REFERENCED.name`. So fallen auch Angaben zu Typ und Anzahl auf.
+Die konkrete Textwahl gilt allein für dieses Double. Im öffentlichen Vertrag bleibt der Wortlaut frei.
+
+Der Implementer belegt `make test` und `make contract-test` sowie die Einzelverletzungen in
+Wegwerfkopien des committeten Stands. Bei Wegfall jeweils einer Kennungsprüfung muss der zugehörige
+Verletzungstest scheitern. Eine Angabe nur des Typs oder nur der Anzahl im regulären Double
+macht je den eigenen Unit-Fall rot. Erzeugnisse bleiben in den Kopien. Der Nachweis an der
+Rollenmatrix im E2E liegt in S5. S7 trägt am neuen Unit-Fall `@spec SPEC-126`.
+
+### B. E2E nach der Übergabe der Mandantenprüfung
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (je eine Klasse zu `E2E-020`, `E2E-010` und `SEC-29`) | neu | M1, M3 bis M7; T1 bis T5; S1 bis S6 |
+| Ebenda eigene Fixture für die fünf Principals, zusätzliche Typen, Relation und signierte Modelle in der Basiskomposition | neu | Lese- und Schreibkontrollen S1 bis S6, eindeutiges Attribut für T4 |
 | ebenda, Mitschnitt der Anweisungen an der Verbindungsquelle der Komposition | neu | M7 |
-| `blf/testing/blf-testing/src/testFixtures`: `MemoryObjectCommands.kt` (`checkReferences`), `ObjectPortDefect.kt` | update | das Double nennt keinen Referenzierer; `CMD_DELETE_REFERENCED_NAMES_ALL` nennt ihn (S7) |
-| `blf/testing/blf-testing/src/main`: `ObjectRelationWriteScenarios.kt` (`namesOnlyReadableReferencers`) | update | der Fall verlangt, dass auch die lesbare Kennung fehlt (S7) |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa neun Kotlin-Dateien (Schätzung), 18 Zellen.
+**Rollenmatrix für B.** Aus Q17 stammen die Identitäten `query-1` bis `query-5` und das Muster der
+Leseregeln für B. `BlfModelMeasurement.queryMatrix()` gibt `object.create` dem Aufbau. Für S1 bis S6
+aktiviert die eigene Fixture Modelle mit folgenden Rechten. Die Aufrufe laufen als jeweiliger Principal,
+der Aufbau und die Bestandskontrolle getrennt davon. Kein Principal wird herausgefiltert.
+
+- **S1, S3 und S4.** Für den Typ von O lesen (1) und (5) alle Objekte, (2) eine Teilmenge mit O,
+  (3) keines und (4) nur O. Die Regel für (4) muss auch in der Typentscheidung auf einzelne Objekte
+  beschränkt sein. Für S4 die fehlende Kennung an diesem Typ verwenden. Die verborgene Kennung
+  gehört für (2) bis (4) zum selben Typ außerhalb der Freigabe, für (1) und (5) zu einem anderen Typ
+  ohne Leserecht. S3 verwendet einen weiteren Typ ohne Regel. S1 prüft die Varianten für A mit
+  geschütztem Wert. Eine berechtigte Lesekontrolle verwendet einen gesonderten Wert ohne Canary.
+- **S2.** Jeder der fünf hat `object.update` an O, auch (3), und darf ein zweites Attribut ändern.
+  A ist geschützt, eine Erlaubnis für `attribute.write` an A fehlt. Mit passender Version zuerst
+  A allein, dann A und das erlaubte Attribut zusammen abweisen. Danach muss allein das erlaubte
+  Attribut am selben Objekt mit derselben Ausgangsversion gelingen und die Version erhöhen.
+- **S5.** Quelle und Ziel gehören zu zwei weiteren, unverwalteten Typen mit einer gewöhnlichen
+  Relation. Je Principal ist die Quelle der Anlage lesbar und für `relation.create` mit dieser
+  Relationsart zugelassen. Neben dem fehlenden und dem verborgenen Ziel gibt es ein lesbares Ziel
+  desselben Typs. Die Anlage daran muss gelingen. Für das Löschen gibt es drei weitere lesbare Ziele
+  mit `object.delete`. Auf eines zeigt nur eine lesbare, auf eines nur eine verborgene Quelle.
+  Das dritte hat keine eingehenden Referenzen und muss löschbar sein. Je Principal die Lesbarkeit der
+  vorhandenen Quellen und Ziele vorab über den Objektport belegen.
+- **S6.** Aufrufe der Schreibkontrollen mit eigener Befehlskennung und getrennt von den Abweisungen
+  messen. Ihre erwarteten Änderungen und Ereignisse liegen außerhalb der Vergleiche auf Wirkungslosigkeit.
+
+**Umfang.** Die Matrix zählt 18 Zellen. Auf `7cd0fee43` liefert
+`git ls-files 'referenzanwendung/src/durchstich/**/*.kt'` 127 Dateien und
+`git grep -nE '@spec (E2E-010|E2E-020|SEC-29)\b' -- 'referenzanwendung/src/durchstich/**/*.kt'`
+fünf Tag-Stellen. Vor B den Bestand und die Fälle erneut mit den Zellen abgleichen, einschließlich
+der gleichen eindeutigen Werte in zwei Mandanten aus Q18 (`ProtectedValuesFixture.mail`).
+T4 braucht zusätzlich die zweite Anlage in A. `x_email` aus Q17 trägt kein `@Unique`.
 
 **Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren
 Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die Closure `make integration-test` (§2).
 
-**Matrix nach Klassen**:
+### Matrix nach Klassen für A und B
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | M1 | `E2E-020`: Aufruf ohne `tenantId` | `TENANT_CONTEXT_MISSING` | E2E | fehlender Mandant fällt auf den einzigen bestehenden zurück |
-
 | M3 | unbekannter Mandant | `TENANT_UNKNOWN` | E2E | Prüfung entfällt |
 | M4 | Verwaltungskontext an einem Datenport | `TENANT_CONTEXT_MISSING` | E2E | Verwaltungskontext gilt für jeden Mandanten |
 | M5 | A über `TenantRegistry` auf `SUSPENDED`, danach auf `ACTIVE`; Aufrufe in B vor, während und nach der Sperre | in A `TENANT_SUSPENDED`, danach gelingt derselbe Aufruf; in B nie abgewiesen | E2E | Sperre wirkt nicht; Sperre gilt für die Installation; Sperre bleibt nach der Aufhebung |
@@ -128,12 +207,12 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 | T4 | derselbe `@Unique`-Wert in A und in B, danach ein zweites Mal in A | gelingt; gelingt; `UNIQUENESS_VIOLATED` | E2E | Eindeutigkeit über Mandanten hinweg |
 | T5 | Audit-Ketten von A und B | eigene Kettenwurzel; keine Kette nennt den anderen Mandanten | E2E | gemeinsame Kette |
 | S1 | `SEC-29` (a), fünf Principals nach Anm. 7: O lesen, je mit `HIDE`, mit `DENY` und ohne Festlegung für A | wer A nicht lesen darf: bei `HIDE` und ohne Festlegung fehlt A, die übrigen Attribute sind da; bei `DENY` `ACCESS_DENIED`; wer A lesen darf, erhält es; (3) je `ACCESS_DENIED` | E2E | `HIDE` liefert den Wert; `DENY` lässt ihn nur weg; ohne Festlegung wird er geliefert |
-| S2 | (b), je Principal: A ohne Festlegung schreiben, neben einem erlaubten Attribut | `ACCESS_DENIED`; Objekt und Version unverändert | E2E | das Schreibrecht am Attribut wird nicht gefragt; das erlaubte Attribut wird geschrieben |
+| S2 | (b), je Principal mit `object.update`: A allein, A zusammen mit dem erlaubten Attribut, nur das erlaubte Attribut | zweimal `ACCESS_DENIED` bei unverändertem Objekt und unveränderter Version, dann Änderung mit neuer Version | E2E | Frage nach Schreibrecht an A entfällt, erlaubtes Attribut wird trotz Abweisung geschrieben oder allgemeines Änderungsrecht fehlt |
 | S3 | (c), je Principal: Objekt eines Typs, zu dem das Modell keine Regel nennt | `ACCESS_DENIED` ohne Werte | E2E | ohne Regel gilt `ALLOW` |
 | S4 | (d), je Principal: nicht vorhandene Kennung; nicht lesbares Objekt | nicht vorhanden: (1) und (5) `OBJECT_NOT_FOUND`, sonst `ACCESS_DENIED`; nicht lesbar: immer `ACCESS_DENIED`; für (2) bis (4) Code und Text beider Antworten gleich | E2E | Existenz vor dem Recht geprüft; (2) gilt als uneingeschränkt |
-| S5 | (e), je Principal mit Schreibrecht: Relation auf ein nicht vorhandenes und auf ein nicht lesbares Ziel; Löschen eines Objekts, auf das allein ein nicht lesbares, und eines, auf das ein lesbares Objekt zeigt | je `RELATION_INVALID` mit gleichem Text; `OBJECT_REFERENCED` in beiden Fällen mit gleichem Text, ohne Kennung, Typ und Zahl der Referenzierer | E2E | nicht lesbares Ziel ergibt `ACCESS_DENIED`; die Antwort nennt die Kennung des lesbaren Referenzierers |
+| S5 | (e), jeder der fünf Principals: Relation auf fehlendes, verborgenes und lesbares Ziel, Löschung bei allein verborgener, allein lesbarer und fehlender Quelle | zweimal `RELATION_INVALID` mit gleichem Text, dann Anlage. Zweimal `OBJECT_REFERENCED` mit gleichem Text ohne Kennung, Typ und Zahl der Referenzierer, dann Löschung | E2E | verborgenes Ziel ergibt `ACCESS_DENIED`, Text weicht ab, Kennung, Typ oder Anzahl genannt, `relation.create` oder `object.delete` entzogen, je einzeln |
 | S6 | (g) nach S1 bis S5: Antworten, Fehlermeldungen, Outbox und Log; Bestand vor und nach jedem abgewiesenen Aufruf | der Canary fehlt überall; keine Mutation, kein Ereignis | E2E | Canary in der Fehlermeldung von S2; Ereignis bei einer Abweisung |
-| S7 | Vertragsfall `OCP-SC-07`: Löschen mit einem lesbaren und einem nicht lesbaren Referenzierer, gegen Double und Kern | `OBJECT_REFERENCED` ohne eine der beiden Kennungen | Unit (`make contract-test`) | `CMD_DELETE_REFERENCED_NAMES_ALL`: das Double nennt die Referenzierer |
+| S7 | `OCP-SC-07` mit einer lesbaren und einer verborgenen Quelle gegen Double und Kern. Zusätzlich am Double jede Quelle einzeln und beide zusammen | `OBJECT_REFERENCED` ohne beide Kennungen. Am regulären Double nur der Code als Text | Unit (`make test`), Vertragsfall auch `make contract-test` | nur lesbare, nur verborgene oder beide Kennungen (`CMD_DELETE_REFERENCED_NAMES_ALL`), am regulären Double allein Typ oder allein Anzahl |
 
 **Satztabelle:**
 
@@ -149,7 +228,9 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 | `E2E-010`: B unverändert | T3 |
 | `E2E-010`: `@Unique`-Wert; Ketten | T4; T5 |
 | `SEC-29` (a) / (b) / (c) / (d) / (e) | S1 / S2 / S3 / S4 / S5, S7 |
-| `SPEC-126`: `OBJECT_REFERENCED` nennt keinen Referenzierer | S5, S7 |
+| `SPEC-126`: `OBJECT_REFERENCED` nennt keine Kennung, keinen Typ, keine Zahl und bleibt unabhängig vom Leserecht gleich | S5 vollständig, S7 beide Kennungen am Vertragsfall und Standardtext am Double |
+| `SPEC-299` Nr. 2 b) und c) für den geänderten Vertragsfall | S7 am Double und Kern, Einzelverletzungen und gemeinsame Verletzung in A |
+| Fitness Function von [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) | Werkzeug und Mutationen mit `make spec-abdeckung-selbsttest` in `make gates`, Erzeuger mit `make spec-abdeckung`, Aussage je Tag im Review |
 | `SEC-29` (f) | Ausnahme: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q17; Schnittstelle: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), LR-1 |
 | `SEC-29` (g); in allen Fällen keine Mutation, keine Outbox | S6 |
 | `SEC-29`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
@@ -160,17 +241,45 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[slice-799](../in-progress/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)
-liegt in `done/`; er ändert den Hauptcode, den M7 belegt. Beide Texte liegen auf `main`:
+**Start von A** (`next` → `in-progress`). Die Texte zu `SPEC-126` und `SEC-29` (e) sowie
+`SPEC-085` und `SPEC-300` Nr. 3 stehen auf `main`. Die Freigabe vom 2026-12-25 gilt nach
+[slice-799](../in-progress/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
+Am 2026-12-31 um 01:22 Uhr MEZ gab der Nutzer nach Angabe der Koordination ausdrücklich
+„Ja, nur S7 vorziehen“ frei. Das [Planreview](../../../reviews/2026-12-30-slice-798-plan-review-A.md)
+nennt F-1 und F-2. Die [Nachschau](../../../reviews/2026-12-30-slice-798-plan-review-A-r2.md)
+schließt beide Befunde. Sämtliche E2E-Fälle bleiben in B. Die Voraussetzung für S1 nach §6
+ist vor B gesondert zu klären.
 
-1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; der Nutzer hat den Text am 2026-12-25 angenommen.
-2. `SPEC-085` (`E2E-020`) und `SPEC-300` Nr. 3 zum Anweisungsprotokoll; der Nutzer hat den Text am
-   2026-12-25 angenommen.
+Der Planner gleicht vor dem Anspruch §3 und §4 aller laufenden Pläne auf `main` und in ihren Zweigen
+und Arbeitsbäumen ab, dazu `git diff --name-only main...<zweig>` und
+`git status --short --untracked-files=all` einschließlich der Prüfbäume. Er dokumentiert hier
+Hauptzweig-Commit und Ergebnis. Die vier Kotlin-Dateien aus A sind frei. Die Verträge der Löschung,
+Fehlerantwort und Leserechte am Objektport sowie der Aufbau von S7 bleiben unverändert.
+Der Anspruch steht vor dem Bau auf `main`. Ein eigener Implementer übernimmt den Slice in eigenem
+Zweig und Arbeitsbaum und wiederholt den Abgleich vor dem ersten Code.
 
-Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Den Aufbau der fünf
-Principals nutzt auch
-[slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md); wer zuerst baut, legt ihn an.
+**Sperre bis B.** Neben dem eigenen Plan darf A nur die vier Kotlin-Dateien und im Fall-Commit
+die eigenen Angaben in den drei Sensor-Dateien aus §3 A ändern. Der Aufbau am Kern über
+`ObjectPortKernelFixture.kt` bleibt bei 799. 568 A prüft den Auftrag der Neuberechnung in einer
+eigenen Klasse. 798 beansprucht weder die Objektkomponente noch die Relationswege der Engine oder
+deren Tests. Referenzanwendung, Runner, gemeinsame Sensorfassung, Matrix und Stempel bleiben
+gesperrt. Kein Teil geht vorab auf `main`.
+
+**Übergabe für B.** 799 liegt auf `main` in `done/`. Erst dann übergibt die Koordination die
+Mandantenprüfung mit der Registry am Kern, den Testaufbau und die Basiskomposition für M7.
+[slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liefert in Q17 die fünf
+Identitäten und die Vorlage für die Leseregeln. Vor B prüft der Implementer die Voraussetzungen der
+eigenen Fixture nach §3, insbesondere den Schutz von A ohne Eintrag im Modell nach §6.
+Der Implementer dokumentiert hier Hauptzweig-Commit
+und übergebene Pfade, übernimmt den Stand in den Zweig und wiederholt den Abgleich für A und B.
+Er prüft dabei insbesondere die Objektpfade und gemeinsamen Nachweise mit 568, die Worker und
+Kompositionen mit 567 und 776 sowie die Testausführung mit 816. Geänderte Runner und gemeinsame
+Nachweise übernimmt er erst nach ausdrücklicher Übergabe vom integrierten Stand.
+S7 läuft mit allen Gegenproben auf dem übernommenen Stand erneut. Die gemeinsame Sensorfassung,
+Matrix und Stempel entstehen auf dem übergebenen Stand.
+
+Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung meldet der Implementer
+die Sperre vor der Änderung. Die betroffene Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -194,6 +303,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- S1 ohne Festlegung setzt ein auch ohne Eintrag in `protectedAttributes` geschütztes A voraus
+  (`SPEC-385` Nr. 7 a)). Die Objektfrage in `ObjectComponent.readable` setzt im Bestand kein
+  `explicit`. Vor B belegen, wie der Schutz in der Basiskomposition wirksam bleibt. Fehlt der
+  Zugang, gilt die Rückführung aus §4. Ein ungeschütztes Attribut oder ein weiteres Modell mit
+  festem `HIDE` belegt diesen Fall nicht. **Ausgang** bei der Closure.
+- Das Double und der Kern können bei der Meldung voneinander abweichen. Ein Fehler mit beiden Kennungen
+  erfasst eine fehlende Einzelprüfung nicht. S7 prüft beide getrennt und läuft nach Übergabe der
+  Kern-Fixture erneut. **Ausgang** bei der Closure.
 - Teile beider Szenarien könnten schon belegt sein, ohne ihre Kennung zu tragen; dann bekommt der bestehende Fall den
   Tag statt eines zweiten — **Ausgang:** bei der Closure.
 - Offen war, ob `OBJECT_REFERENCED` lesbare Referenzierer nennen muss — **Ausgang:** entfallen; nach dem Text des
@@ -229,10 +346,11 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert Tests der
-Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert das Testkit
+und Tests der Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-31 im
+[Register](../observations/README.md). Für S7 gilt `BEO-ALL/double-und-adapter-weichen-an-randform-ab`,
+für die E2E-Fälle `BEO-ALL/szenario-der-nachweisliste-ohne-fall`. Die Risiken stehen in §6.
 
 Alle berührten Sub-Areas GF.

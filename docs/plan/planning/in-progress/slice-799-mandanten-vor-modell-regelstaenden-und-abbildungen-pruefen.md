@@ -301,7 +301,10 @@ Keiner läuft daneben, ausgenommen allein der eigene Unit-Fall von 568 aus §3 A
 mit den zugehörigen Sensorangaben. Die Sperre der in Nr. 3 genannten Pfade bleibt bestehen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) beginnt.
+[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) mit §3 B
+beginnt. Die Ausnahme für 798 A umfasst allein S7 mit Vertragsfall und Unit-Fall am Double sowie
+die zugehörigen Sensorangaben nach §4 von 798. Die Kern-Fixture bleibt bei 799. Nach der Übergabe
+prüft 798 S7 am integrierten Kern erneut. Alle E2E-Zellen einschließlich M7 bleiben hinter 799.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

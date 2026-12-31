@@ -898,8 +898,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-796 startet, wenn slice-280 und slice-296 auf `main` liegen, und läuft nicht neben Slices, die
     `RuleChecker.kt` ändern.
     [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) ändert allein Tests und Testkit,
-    wartet auf zwei Sätze der Spezifikation und folgt auf
+    in A nach §4 allein S7 mit Vertragsfall, Unit-Fall am Double und Sensorangaben. Die Kern-Fixture
+    und die Mandantenprüfung verbleiben bei
     [slice-799](in-progress/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
+    Erst nach 799 in `done/` übernimmt 798 in B den integrierten Stand, wiederholt S7 und baut
+    die E2E-Fälle einschließlich des Anweisungsprotokolls M7.
     Nach slice-434 darf 799 gemäß §4 seines Plans neben 562, 699 und 572 allein die Vorprüfung und
     Lesetransaktion mit eigenen Fällen aus §3 A bauen. `ObjectComponent.kt` bleibt frei.
     Erst nach der Übergabe des integrierten Stands von 572 übernimmt 799 in §3 B die Basiskomposition,
