@@ -92,6 +92,10 @@ Bindung an Tests. Sie legen keine Speichergrenze der Gruppen fest.
 kommt vorher auf `main`. Dieser Slice behält dessen Zeitgrenze von 18000 Sekunden und den Absatz zu Exit 124. Den Satz
 „Während des Wartens gibt der Runner nichts aus“ ersetzt er durch den Grund beim Warten nach `SPEC-542` e).
 
+**Stempel.** Die Änderungen unter `referenzanwendung/` machen die Testeinheiten der Referenzanwendung ungültig, die
+Sollform den Satz `fixtures-architecture-check`. Die Integrationseinheiten behalten ihre Stempel,
+`make integration-test` übernimmt sie.
+
 **A.** Fest gebunden sind die heutigen Dateien ohne `repo.mk` und ohne den Quellsatz als Ganzes, dazu
 `gradle.properties`, `openiam.library.gradle.kts`, `EmbeddedInventory.kt`, `EmbeddedResultCheck.kt` und die Ausgabe von
 `make -n e2e-embedded`. Aus dem Quellsatz kommen die Treffer von `git grep -lF` für `"docker"` und `openiam.embedded` an
@@ -103,10 +107,13 @@ Gruppen. Auch ein Dienst mit unbekannten Grenzen gehört dazu, der heute als `Va
 das Bestehen von `2/project` im Arbeitsverzeichnis des Laufs.
 
 Für c) braucht es keine eigene Ablage. Der Runner ergänzt den Laufnachweis `lauf.tsv` des roten Laufs um die Zeile
-`kontrolle`. Der nächste Aufruf liest sie vor dem Buchen, vergleicht den `artifactDigest` mit dem Arbeitsbaum und wählt
-bei Gleichheit seriell. Besteht dieser Lauf, löscht er die Freigabe, sonst übernimmt er die Zeile. Ein anderer Digest
-oder ein neuer Lauf ohne sie lässt sie entfallen, auch `qualify`. Andere Arbeitsbäume berührt sie nicht. Löschen und
-Zeile stehen vor der Freigabe des Platzes. Bis dahin hält der belegte Platz jeden weiteren E2E-Lauf zurück.
+`kontrolle`. Der nächste Aufruf des Runners liest sie vor dem Buchen, vergleicht den `artifactDigest` mit dem
+Arbeitsbaum und wählt bei Gleichheit seriell. Er hält Zeile und Digest im Speicher, weil `lauf.tsv` nach dem Buchen
+gelöscht wird. Besteht der Lauf, löscht er die Freigabe. Sonst schreibt er die Zeile in `finally` zurück, auch nach
+SIGTERM. Fehlt `lauf.tsv` dann, legt er sie mit `artifactDigest` und `kontrolle` an. Ein anderer Digest lässt die
+Zeile entfallen, ebenso `qualify` und ein direkter Aufruf von `make e2e-embedded`, der keine Kontrolle ist. Andere
+Arbeitsbäume berührt sie nicht. Löschen und Zeile stehen vor der Freigabe des Platzes. Bis dahin hält der belegte
+Platz jeden weiteren E2E-Lauf zurück.
 
 **Weg nach einem roten Abschlusslauf** für die Bauanleitung: zuerst die Kontrolle am unveränderten Stand, dann geht der
 Slice nach [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 2 zurück, auch wenn
@@ -154,6 +161,7 @@ an den Auftraggeber.
 | A. Nicht beteiligte Dateien | Geändert: `KeycloakDurchstichTest`, `RuleActivationProcessTest`, `AuftragsdurchsatzMessung`. Zwei Gruppen | Tags nicht beachtet. `ProcessBuilder` als Ausdruck |
 | B. Verstoß | Gemeinsamer Port, Dienst mit fremder Grenze, überzähliger Dienst, `oom_kill` vor und nach Beginn der Gruppen, Rest nach Abbau. Freigabe fehlt, bevor der Platz frei ist | Ausnahmetyp entfällt an der Stelle. Löschen nach der Freigabe des Platzes |
 | B. Roter Test | Exit 1 nach Beginn der Gruppen. Freigabe bleibt, nächster Lauf gleichen Digests seriell. Grün löscht, rot behält die Zeile, anderer Digest läuft mit zwei Gruppen | Löschen bei jeder Ausnahme. Zeile ohne Wirkung. Digest nicht verglichen |
+| B. Abbruch der Kontrolle | SIGTERM während der Kontrolle, einmal vor dem Anlegen von `lauf.tsv`, einmal danach. Freigabe bleibt, der nächste Aufruf ist wieder die Kontrolle | Zeile nicht in `finally` geschrieben. Nur an vorhandene `lauf.tsv` angehängt |
 | B. Zweite Umgebung | Einrichtung der zweiten Umgebung scheitert, kein Fall begonnen. Nächster Lauf seriell | Beginn erst mit dem ersten Fall |
 | B. Kein Abschlussbeleg | Kontrolle besteht. Die Zeile `Profil` nennt `Kontrolle nach rotem Lauf` | Grund `Kontrolle` wie im Modus `serial` |
 | B. Ende beim Warten | `run` mit SIGTERM in `book`, einmal bei fehlendem Speicher, einmal bei belegtem Platz. Freigabe bleibt, kein Vermerk, Target nicht gestartet | `book` im Bereich, der löscht (heutiger Stand) |
@@ -166,8 +174,10 @@ an den Auftraggeber.
 
 **Einmalige Freigabe.** Reihenfolge vor dem Review: letztes Einbeziehen von `main`, `make gates` und
 `make integration-test`, Stempel einchecken, dann einmal `embedded.py qualify` am selben Commit in einem frischen
-Arbeitsbaum. Der Lauf enthält eine vollständige serielle Ausführung und trägt damit auch den Vorabtest. Er dauerte
-bisher 59 bis 70 Minuten ohne Wartezeit und ohne vollständige Übersetzung. Danach fährt die Closure `auto --closure`
+Arbeitsbaum. Der Lauf enthält eine vollständige serielle Ausführung und trägt damit auch den Vorabtest. Vor
+`qualify` läuft dort kein `make build-fetch`, weil es übersetzt; den Gradle-Cache legt
+`tools/repo/worktree-add.sh` an. Der Lauf dauerte bisher 59 bis 70 Minuten ohne Wartezeit und ohne vollständige
+Übersetzung. Danach fährt die Closure `auto --closure`
 mit zwei Gruppen. `qualify` wiederholt sich nur, wenn sich bis dahin ein Eingang nach `SPEC-542` a) ändert. Nach der
 Übernahme gilt die Freigabe für jeden Arbeitsbaum mit gleichen Eingängen, auch für die Abschlussläufe von slice-798,
 sobald der Zweig `main` enthält.
