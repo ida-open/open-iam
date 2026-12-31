@@ -16,6 +16,9 @@ Anker, ein Alias oder ein Merge ist ebenfalls Exit 2, weil jede dieser Formen ei
 Ebenso Exit 2 sind ein Schlüssel oberster Ebene außerhalb der geschlossenen Liste in `SPEC-080`, eine erste Zeile mit
 Inhalt, die nicht genau `version: 1` lautet, und ein anderes Zeilenende als LF (CR, U+0085, U+2028, U+2029). Die Liste
 steht im Aufrufskript als `oberste_schluessel`, ihre Schlüssel gelten dort nur ohne Anführungszeichen.
+Unter `layers:`, das allein in seiner Zeile steht, ist je Zeile nur eine ganze Schicht zulässig,
+`  <name>: {globs: ["…"], role: app|port|adapter}`, auch mit `direction`, ohne `"` und `\` in einem Glob; alles andere
+ist Exit 2, weil eine Zeichenkette über einen Zeilenumbruch `acknowledge` verbergen kann.
 Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Regeln nach
 [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) und
@@ -102,7 +105,7 @@ ungequotet, in Anführungszeichen und als Escape: `allow`, `markers.ignore_symbo
 `build_edges` und `exceptions` am Ende und am Anfang der Konfiguration, `exceptions` auch nach einem Kommentar und
 jedem der vier Zeilenenden, dazu `cycles` als Schlüssel außerhalb der Liste und zwei ganze Konfigurationen, die ihn
 einrücken (`version` am Ende, Flow-Mapping), `acknowledge` in der Zeile der Schicht `kern-port`, als Escape auch
-zwischen zwei Werten mit Apostroph.
+zwischen zwei Werten mit Apostroph und nach einer Zeichenkette über einen Zeilenumbruch.
 Der Lauf prüft die Kennungen B01 bis B<n> aus `erwartet.txt` gegen `beispiele_soll` im Skript. Er ordnet jede Datei
 `B<nr>*` im Baum einer Kennung zu und prüft, dass jede Build-Datei im Baum in einer erwarteten Zeile steht.
 Einträge `pfad:0: ohne-befund` binden grüne Gegenproben an denselben Lauf. Die Datei muss im Beispielbaum

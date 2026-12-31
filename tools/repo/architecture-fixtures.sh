@@ -7,9 +7,10 @@
 #       `pfad:zeile: regel` gleich der Menge in tools/repo/architecture/beispiele/erwartet.txt sind, und
 #   (2) dasselbe Skript fuer jede Schreibweise in schluessel (an das Ende und an den Anfang der Konfiguration
 #       gesetzt), in schicht_schluessel (in die Zeile der Schicht kern-port gesetzt), in schicht_zeilen (an die
-#       Stelle dieser Zeile) und fuer zwei ganze Konfigurationen (eingerueckt mit version am Ende, Flow-Mapping) vor dem
-#       Start von a-check mit Exit 2, ohne Ausgabe von a-check und mit der Meldung der Pruefung endet, die vor der
-#       Schreibweise steht (Schluesselprobe nach SPEC-080; ein zweiter Lauf von a-check findet nicht statt), und
+#       Stelle dieser Zeile) und fuer drei ganze Konfigurationen (eingerueckt mit version am Ende,
+#       Flow-Mapping, layers als Flow-Mapping) vor dem Start von a-check mit Exit 2, ohne Ausgabe
+#       von a-check und mit der Meldung der Pruefung endet, die vor der Schreibweise steht (Schluesselprobe nach
+#       SPEC-080; ein zweiter Lauf von a-check findet nicht statt), und
 #   (3) erwartet.txt genau die Kennungen B01 bis B<beispiele> fuehrt, jede Datei B<nr>* im Beispielbaum eine dieser
 #       Kennungen traegt, jede Build-Datei im Beispielbaum als Pfad einer erwarteten Zeile steht und jede Datei
 #       mit der Zusage `pfad:0: ohne-befund` im Beispielbaum enthalten ist.
@@ -38,6 +39,7 @@ declare -A meldung=(
 	[zeilenende]='traegt ein anderes Zeilenende als LF'
 	[liste]='fuehrt auf oberster Ebene mehr als die Schluessel nach SPEC-080'
 	[version]='beginnt nicht mit der Zeile version: 1'
+	[layers]='fuehrt unter layers mehr als eine einzeilige Schicht je Zeile'
 )
 # Ein gueltiger Eintrag; a-check nimmt exceptions allein mit allen Pflichtfeldern an.
 ausnahme='{id: P-1, rule: layer-unassigned, scope: "x/**", owner: a, reason: b, approved_by: c, expires: 2099-12-31}'
@@ -74,11 +76,17 @@ schicht_schluessel=(
 	'escape|"\x61cknowledge": {port-scope: "Probe"}'
 )
 # Ganze Zeilen der Schicht kern-port: ein Apostroph in einem Wert vor und nach dem Escape, in doppelten
-# Anfuehrungszeichen und ohne.
+# Anfuehrungszeichen und ohne; dazu eine Zeichenkette ueber den Umbruch, deren Folgezeile wie ein Kommentar oder wie
+# eine Listenzeile beginnt und acknowledge traegt.
 schicht_zeilen=(
 	'escape|  kern-port: {globs: ["blf/ports/blf-api/**", "it'"'"'s"], role: port, "\x61cknowledge": {port-scope: "it'"'"'s"}}'
 	'escape|  kern-port: {globs: ["blf/ports/blf-api/**", it'"'"'s], role: port, "\x61cknowledge": {port-scope: it'"'"'s}}'
+	$'layers|  kern-port: {globs: ["blf/ports/blf-api/**", "x\n  # y"], role: port, acknowledge: {port-scope: "Probe"}}'
+	$'layers|  kern-port: {globs: ["blf/ports/blf-api/**", \'x\n  - {y\'], role: port, "\\x61cknowledge": {port-scope: \'Probe\'}}'
 )
+# Ganze Konfiguration, die a-check annimmt: acknowledge nach einem solchen Umbruch in der Zeile von layers selbst.
+layers_konfiguration=$'version: 1\nlanguages: {kotlin: ["**/*.kt"]}\nedges: [{from: app, to: kern}]
+layers: {kern: ["blf/**"], app: ["iam/**"], p: {globs: ["p/**", "x\n # y"], role: port, acknowledge: {port-scope: "P"}}}'
 # Zwei ganze Konfigurationen, die a-check annimmt und deren Zeilen in Spalte 0 nur Schluessel der Liste fuehren: die
 # obersten Schluessel eingerueckt mit version in Spalte 0 am Ende (a-check liest den eingerueckten Teil) und ein
 # Flow-Mapping.
@@ -189,6 +197,8 @@ printf '%s\n' "$eingerueckt_konfiguration" >"$kopie/.a-check.yml"
 schluesselprobe version "eingeruecktes Dokument mit version am Ende"
 printf '%s\n' "$flow_konfiguration" >"$kopie/.a-check.yml"
 schluesselprobe version "Flow-Mapping"
+printf '%s\n' "$layers_konfiguration" >"$kopie/.a-check.yml"
+schluesselprobe layers "layers als Flow-Mapping ueber zwei Zeilen"
 
 
 # (3) der Bestand der Beispiele

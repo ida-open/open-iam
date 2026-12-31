@@ -8,7 +8,8 @@
 # markers.ignore_symbols, ignore_configurations, acknowledge oder exceptions traegt, in jeder Schreibweise (SPEC-080;
 # ADR-0069 Nr. 3 f), ADR-0074 Nr. 5); allow in einer einzeiligen shapes-Zeile ist die Allowlist und bleibt. Ebenso, wenn
 # eine Zeile in Spalte 0 mit etwas anderem als einem Schluessel aus oberste_schluessel (SPEC-080, geschlossene Menge)
-# beginnt, die erste Zeile mit Inhalt nicht genau `version: 1` lautet oder ein anderes Zeilenende als LF vorkommt.
+# beginnt, die erste Zeile mit Inhalt nicht genau `version: 1` lautet oder ein anderes Zeilenende als LF vorkommt,
+# und wenn unter layers etwas anderes steht als eine Zeile je Schicht in der Form von schicht_zeile.
 # Die Ausgabe von a-check (je Befund `pfad:zeile: regel: meldung`) steht auf stdout und unter
 # <wurzel>/build/reports/architecture-check/a-check.txt, die Hinweise auf stderr und in a-check.err daneben.
 # Kopplung: A_CHECK_REF setzt repo.mk aus a-check.mk; tools/repo/architecture-fixtures.sh ruft dieses Skript mit der
@@ -21,6 +22,9 @@ konfig="$root/.a-check.yml"
 bericht="$root/build/reports/architecture-check"
 oberste_schluessel="version|languages|exclude|composition_root|coverage|layers|edges|forbidden_constructs"
 oberste_schluessel+="|qualified_names|allowed_imports|tech|constructs|shapes|resolution"
+glob='"[^"\\]+"'
+schicht_zeile="^  [a-z][a-z0-9-]*: \{globs: \[$glob(, $glob)*\], role: (app|port|adapter)"
+schicht_zeile+="(, direction: (driving|driven))?\}\$"
 
 die() {
 	echo "architecture-check: $*" >&2
@@ -33,11 +37,12 @@ die() {
 if LC_ALL=C grep -Fq -e $'\r' -e $'\xc2\x85' -e $'\xe2\x80\xa8' -e $'\xe2\x80\xa9' "$konfig"; then
 	die "$konfig traegt ein anderes Zeilenende als LF (CR, U+0085, U+2028, U+2029) — das verbirgt Schluessel"
 fi
-# Die Pruefung liest Zeilen ohne Kommentarzeile und haelt jede YAML-Form, in der a-check einen Schluessel annimmt:
-# ein Schluessel allow in jeder Quotung ausserhalb einer einzeiligen shapes-Zeile (`  - {files: ...}`), jedes
+# Die Suchen nach den Schluesseln lesen Zeilen ohne Kommentarzeile, jede fuer sich. In einer Zeile finden sie
+# den Schluessel allow in jeder Quotung ausserhalb einer einzeiligen shapes-Zeile (`  - {files: ...}`), jedes
 # ignore_symbols, ignore_configurations, acknowledge und exceptions an jeder Stelle, ein Escape in doppelten
-# Anfuehrungszeichen, ein komplexer Schluessel (`? `), Anker, Alias und Merge. Jede dieser Formen ist Exit 2, auch wo
-# sie keinen Schluessel verbirgt.
+# Anfuehrungszeichen, einen komplexen Schluessel (`? `), Anker, Alias und Merge. Jede dieser Formen ist Exit 2, auch wo
+# sie keinen Schluessel verbirgt. Eine Zeichenkette ueber einen Zeilenumbruch lesen sie nicht als solche; unter layers,
+# dem einzigen Ort von acknowledge, schliesst schicht_zeile sie aus.
 zeilen="$(grep -Ev '^[[:space:]]*(#|$)' "$konfig" || true)"
 # Jede Suche liest aus einer Variable, nicht aus einer Pipe: grep -q endet beim ersten Treffer, und unter pipefail ist
 # der Abbruch des schreibenden Endes der Status der Pipe, auch bei einem Treffer.
@@ -74,6 +79,15 @@ if [ -n "$fremd" ]; then
 fi
 if [ "${zeilen%%$'\n'*}" != "version: 1" ]; then
 	die "$konfig beginnt nicht mit der Zeile version: 1 — ein Schluessel oberster Ebene kann eingerueckt stehen"
+fi
+# layers steht allein in seiner Zeile, darunter bis zur naechsten Zeile in Spalte 0 je Zeile eine ganze Schicht.
+schichten="$(awk '
+	/^[^[:space:]]/ { unter = /^layers:/; if (unter && $0 != "layers:") print; next }
+	unter
+' <<<"$zeilen")"
+fremd="$(grep -Ev "$schicht_zeile" <<<"$schichten" || true)"
+if [ -n "$fremd" ]; then
+	die "$konfig fuehrt unter layers mehr als eine einzeilige Schicht je Zeile: ${fremd%%$'\n'*}"
 fi
 
 rm -rf "$bericht"
