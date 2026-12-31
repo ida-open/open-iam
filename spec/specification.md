@@ -12441,7 +12441,7 @@ obere Schranken: Es gilt die Schnittmenge mit dem, was die SSH-Bibliothek des Co
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, gültige Prozessdefinitionen (SPEC-005 Nr. 2, SPEC-186 Nr. 1, SPEC-401), gültige `segregationRules` (SPEC-311 Nr. 1), unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
 | `SPEC-286` | `make docs-check` (Modul `linelength`) | Anm. 2 |
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
-| `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
+| `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify`, `make a-check-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
 | `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make coverage-fixtures`, `make umzugsbilanz-fixtures`, `make spec-abdeckung-selbsttest`, `make e2e-report-selbsttest`, `make stempel-probe`, `make contract-test`, `make stempel-check` | Anm. 6 |
 | `SPEC-532` | `make port-signaturen-check`, `make port-signaturen-schreiben` | Anm. 7 |
@@ -12481,19 +12481,32 @@ ab; die gemeldete Version prüft `make build-tools-verify`. Was der Build selbst
 Build-Werkzeug über einen Wrapper, Compiler, Plugins, Prüfbibliotheken), pinnt die Build-Konfiguration mit fester
 Version und Prüfsumme. Die Prüfungen der Umgebung und der Versionen (`make environment-check`,
 `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify`) laufen vor jedem inhaltlichen Gate,
-auch bei parallelem Lauf; ist eine rot, startet kein inhaltliches Gate. `make build-tools-verify` holt nichts aus dem
-Netz.
+auch bei parallelem Lauf; ist eine rot, startet kein inhaltliches Gate. Ebenso läuft `make a-check-verify` in einem
+gemeinsamen Aufruf wie `make gates` vor jedem inhaltlichen Gate; einzeln aufgerufen, verlangen es allein
+`make architecture-check` und `make architecture-fixtures`, und ist es rot, startet a-check nicht.
+`make build-tools-verify` und `make a-check-verify` holen nichts aus dem Netz.
+
+`make a-check-verify` prüft den Prüfer von `make architecture-check` (SPEC-076), der allein als Container-Image
+vorliegt. Version und Digest pinnt allein `a-check.mk`. Verlangt ist beides: Das Image liegt lokal unter genau dem
+gepinnten Digest vor, ein Tag genügt nicht; und a-check, aus diesem Image ohne Netz mit `--version` gestartet, endet mit
+Exit 0 und gibt genau die Zeile `a-check <Version>` aus, mit der gepinnten Version ohne deren führendes `v` (Vergleich
+der ganzen Zeichenkette). Ein fehlendes Image, eine abweichende Version und ein a-check, das nicht startet oder keine
+Version in dieser Form meldet, enden mit Exit 1; ein fehlender oder fehlerhafter Pin und ein nicht erreichbares Docker
+mit Exit 2. Die Meldung nennt den gepinnten Digest, die gepinnte und, soweit vorhanden, die gemeldete Version.
+
+`make build-tools-verify` prüft die abgelegten Build-Werkzeuge.
 Bei unverändertem Merkmal übernimmt es sein letztes grünes Ergebnis (Anm. 6 Satz 11). Es verlangt für
 jeden Eintrag von `tools/repo/tool-pins.txt`, dass das Werkzeug abgelegt ist und genau die gepinnte Version meldet
 (Vergleich der ganzen Zeichenkette), und dass der Wrapper die Gradle-Version startet, die seine Konfiguration nennt, bei
 passender Prüfsumme des Wrapper-JAR. Das Soll liest es aus diesen Pin-Stellen. Ein fehlendes Werkzeug, eine abweichende
 Version, ein Eintrag ohne Prüfweg und ein nicht startendes Gradle enden mit Exit 1, eine unlesbare oder fehlerhafte
 Pin-Datei und ein fehlendes Werkzeugverzeichnis mit Exit 2. Grenze: Ein Wechsel
-zwischen zwei Läufen, Werkzeuge außerhalb der Inventare und ein Digest bei gleicher Version bleiben unbemerkt; geprüft
-wird die Ablage der gepinnten Werkzeuge, nicht, was im `PATH` liegt; die Prüfsumme der Gradle-Distribution prüft der
-Wrapper allein beim Laden. Das Native-Image-Werkzeug (SPEC-995 Nr. 1) stellt nicht der Rechner bereit, sondern ein per
-Digest gepinntes Container-Image einer versionierten Compose-Datei; es steht weder in `tools/repo/tool-pins.txt` noch in
-einem Inventar, `make build-tools-verify` prüft es nicht, und den Pin hält `make compose-pin-check`.
+zwischen zwei Läufen, Werkzeuge außerhalb der Inventare und, außer bei a-check, ein anderer Digest bei gleicher Version
+bleiben unbemerkt; geprüft wird die Ablage der gepinnten Werkzeuge, nicht, was im `PATH` liegt; die Prüfsumme der
+Gradle-Distribution prüft der Wrapper allein beim Laden. Das Native-Image-Werkzeug (SPEC-995 Nr. 1) stellt nicht der
+Rechner bereit, sondern ein per Digest gepinntes Container-Image einer versionierten Compose-Datei; es steht weder in
+`tools/repo/tool-pins.txt` noch in einem Inventar, `make build-tools-verify` prüft es nicht, und den Pin hält `make
+compose-pin-check`.
 
 Anm. 5: Das Modul `reviews` von d-check läuft in `make docs-check`. Jeder Plan unter `docs/plan/planning/done/`, auch in
 Unterverzeichnissen, der in seiner Definition of Done ein Review zusagt, hat unter `docs/reviews/` einen Bericht, dessen
@@ -13632,7 +13645,7 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    er den Stempel nach einem frischen `PASS`, übernimmt den gültigen Stempel und fährt bei einer Stichprobe
    nach Anm. 6 Nr. 6. In einem Aufruf mit Testplanung läuft der Satz nach `make test` und vor `make stempel-check`,
    soweit angefordert. Für das einzeln aufgerufene Target laufen die beiden Umgebungsprüfungen und `make d-check-verify`
-   nach Anm. 4. Die Prüfung der Build-Werkzeuge gilt für die gemeinsamen Aufrufe.
+   nach Anm. 4. Die Prüfungen der Build-Werkzeuge und von a-check gelten für die gemeinsamen Aufrufe.
 6. **Grenze:** Das Review hält den Wortlaut gegen den Test und löst den gemeinten Bezug auf, wenn ein Buchstabe
    innerhalb desselben Kontexts mehrfach vorkommt. Die Prüfung nach Nr. 1 c) ermittelt die Existenz der Stelle auf
    den beschriebenen Gliederungsebenen. Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im
@@ -37821,3 +37834,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-31 | `make e2e-embedded` führt bei belegter Isolation, nachgewiesenem Parallelbetrieb und gemeinsam reserviertem RAM zwei Gruppen mit einem Laufnachweis aus. Der Messlauf mit Agent bleibt seriell (SPEC-542 Anm. 10 Nr. 1). |
 | 2026-12-31 | Die Slice-Closure kann den vollständigen Vorabtest von `make e2e-embedded` bei unverändertem Prüfungseingang einmal als ersten Lauf desselben Slice anrechnen (SPEC-513 Anm. 6 Nr. 1 und 7, SPEC-542 Anm. 10 Nr. 6 b)). |
 | 2026-12-31 | Klargestellt, `SEC-29`: Ohne Festlegung heißt, dass das Modell das Attribut nicht in `protectedAttributes` führt und allein ein Verbot es sperrt; in (b) ist `object.update` erlaubt; Orakel (a) und (g) nach dem Leserecht des Principals (SPEC-057, SPEC-385 Nr. 7 b)) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)). |
+| 2026-12-31 | `make a-check-verify` verlangt ohne Netz das Image von a-check unter dem gepinnten Digest und die gepinnte Version in der Ausgabe von `--version`; Exit 1 bei fehlendem Image und abweichender Version, Exit 2 bei fehlerhaftem Pin und nicht erreichbarem Docker; Reihenfolge vor den inhaltlichen Gates (SPEC-487 Anm. 4, SPEC-545) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)). |
