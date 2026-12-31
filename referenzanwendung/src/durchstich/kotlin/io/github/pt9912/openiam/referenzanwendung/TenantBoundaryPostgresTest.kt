@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Compani
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.command
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.rejection
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.text
+import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Rejection
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -74,17 +75,17 @@ class TenantBoundaryPostgresTest {
 
         for ((name, call) in objectCalls()) {
             val absent = rejection { call(UUID.randomUUID()) }
-            assertEquals(ErrorCode.OBJECT_NOT_FOUND, absent.code, name)
+            assertEquals(Rejection(ErrorCode.OBJECT_NOT_FOUND), absent, name)
             assertEquals(absent, rejection { call(item) }, name)
         }
         for ((name, call) in targetCalls(own)) {
             val absent = rejection { call(UUID.randomUUID()) }
-            assertEquals(ErrorCode.RELATION_INVALID, absent.code, name)
+            assertEquals(Rejection(ErrorCode.RELATION_INVALID), absent, name)
             assertEquals(absent, rejection { call(target) }, name)
         }
         for ((name, call) in relationCalls(own)) {
             val absent = rejection { call(RelationWriteResult(UUID.randomUUID(), 1)) }
-            assertEquals(ErrorCode.OBJECT_NOT_FOUND, absent.code, name)
+            assertEquals(Rejection(ErrorCode.OBJECT_NOT_FOUND), absent, name)
             assertEquals(absent, rejection { call(relation) }, name)
         }
 
@@ -138,7 +139,7 @@ class TenantBoundaryPostgresTest {
         test.create(A, ITEM, values)
         test.create(B, ITEM, values)
         val before = test.rows()
-        assertEquals(ErrorCode.UNIQUENESS_VIOLATED, rejection { test.create(A, ITEM, values) }.code)
+        assertEquals(Rejection(ErrorCode.UNIQUENESS_VIOLATED, "properties.code"), rejection { test.create(A, ITEM, values) })
         assertEquals(before, test.rows())
     }
 

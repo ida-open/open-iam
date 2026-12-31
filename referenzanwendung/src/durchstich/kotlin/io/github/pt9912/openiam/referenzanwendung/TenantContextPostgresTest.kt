@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Compani
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.command
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.rejection
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.text
+import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Rejection
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,8 +31,9 @@ import java.util.UUID
 
 /**
  * Aufrufe ohne eindeutigen oder aktiven Mandanten an den Objektports und am Nachrichteneingang der Basiskomposition.
- * Jede Abweisung lässt alle Tabellen außerhalb des Audits unverändert. Der Mitschnitt an der Verbindungsquelle zeigt,
- * was der aufrufende Faden davor gelesen hat; Anweisungen aus anderen Fäden enthält er nicht.
+ * Jede Abweisung trägt allein ihren Code und lässt alle Tabellen außerhalb des Audits unverändert. Der Mitschnitt an
+ * der Verbindungsquelle zeigt, was der aufrufende Faden davor gelesen hat; Anweisungen aus anderen Fäden enthält er
+ * nicht.
  */
 @ExtendWith(ReferenzStartarchiv::class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -61,7 +63,7 @@ class TenantContextPostgresTest {
         for (caller in listOf(test.caller(null), test.caller(null, "tenant.manage"))) {
             for ((name, call) in reads(caller, item) + writes(caller, item)) {
                 val statements = test.statements.during {
-                    unchanged { assertEquals(ErrorCode.TENANT_CONTEXT_MISSING, rejection(call).code, name) }
+                    unchanged { assertEquals(Rejection(ErrorCode.TENANT_CONTEXT_MISSING), rejection(call), name) }
                 }
                 assertEquals(emptyList<RecordedStatement>(), statements, name)
             }
@@ -152,11 +154,13 @@ class TenantContextPostgresTest {
         val caller = test.caller(tenant)
         for ((name, call) in reads(caller, item)) {
             assertTenantTables(name, tenant, setOf("blf_tenant", RIGHTS_COUNTER)) {
-                assertEquals(code, rejection(call).code, name)
+                assertEquals(Rejection(code), rejection(call), name)
             }
         }
         for ((name, call) in writes(caller, item)) {
-            assertTenantTables(name, tenant, setOf("blf_tenant")) { assertEquals(code, rejection(call).code, name) }
+            assertTenantTables(name, tenant, setOf("blf_tenant")) {
+                assertEquals(Rejection(code), rejection(call), name)
+            }
         }
     }
 

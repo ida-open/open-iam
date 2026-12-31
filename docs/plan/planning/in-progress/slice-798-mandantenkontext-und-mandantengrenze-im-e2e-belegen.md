@@ -253,8 +253,9 @@ Aus dem Report, §Eigene Proben, auf `e93a29754`:
 - S6 (Nr. 5): Trägt das Audit einer Objektänderung den Wert von A, sind alle sieben Fälle rot am Canary.
 
 **Nacharbeit zur Verifikation (V-1).** Jede Abweisung in den drei Klassen wird als Ganzes verglichen: Code, Text,
-Ursache und eigene Felder der Ausnahme. Zu M1 und M3 bis M5, zu T1 bis T4 und zu jeder Abweisung mit `ACCESS_DENIED`
-oder `OBJECT_NOT_FOUND` in S1 bis S5 trägt sie allein den Code. M6 hat keine Ausnahme: Die Antwort ist genau
+Ursache und eigene Felder der Ausnahme. Zu M1, M3 bis M5, T1 bis T3 und S1 bis S5 trägt sie allein den Code. Zwei
+Angaben kommen dazu: bei T4 im Text der Pfad `properties.code` ohne den Wert, bei `ACCESS_DENIED` in S1 bis S5 der
+Stand des Modells, nach dem die Policy entschieden hat. M6 hat keine Ausnahme: Die Antwort ist genau
 `ACKNOWLEDGE`.
 
 **Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren

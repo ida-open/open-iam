@@ -33,6 +33,7 @@ import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.iam.types.access.Role
 import org.junit.jupiter.api.assertThrows
+import java.lang.reflect.Modifier
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
@@ -188,12 +189,25 @@ internal class TenantIsolationFixture(
         fun values(instance: ObjectInstance): Map<String, String> =
             instance.properties.mapValues { (_, value) -> (value as TypedValue.Text).value }
 
-        /** Code und Text der Abweisung, wie der Aufrufer sie sieht. */
+        /** Die Abweisung mit allem, was der Aufrufer an ihr lesen kann. */
         fun rejection(call: () -> Unit): Rejection =
-            assertThrows<BlfException> { call() }.let { Rejection(it.code, it.message) }
+            assertThrows<BlfException> { call() }.let { Rejection(it.code, it.message, details(it)) }
+
+        /** Ursachen, unterdrückte Ausnahmen und die Felder einer Unterklasse von [BlfException]. */
+        private fun details(failure: BlfException): List<String> {
+            val own = generateSequence<Class<*>>(failure.javaClass) { it.superclass }
+                .takeWhile { it != BlfException::class.java }.flatMap { it.declaredFields.asSequence() }
+                .filterNot { Modifier.isStatic(it.modifiers) }
+                .map { it.isAccessible = true; "${it.name}=${it.get(failure)}" }
+            val causes = generateSequence(failure.cause) { it.cause } + failure.suppressed
+            return (own + causes.map { it.toString() }).toList()
+        }
     }
 
-    data class Rejection(val code: ErrorCode, val message: String?)
+    /** Ohne weitere Angaben trägt eine Abweisung allein ihren Code, auch als Text. */
+    data class Rejection(
+        val code: ErrorCode, val message: String? = code.name, val details: List<String> = emptyList(),
+    )
 }
 
 private object TenantIsolationTypes : TypeModuleProvider {

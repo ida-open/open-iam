@@ -152,7 +152,7 @@ class ObjectReadRightsPostgresTest {
         assertEquals(sharedValues, read(4, ITEM, shared))
         assertEquals(other, read(1, ITEM, otherId))
         assertEquals(other - LABEL, read(5, ITEM, otherId))
-        assertEquals(ErrorCode.OBJECT_NOT_FOUND, rejected { read(5, ITEM, UUID.randomUUID()) }.code)
+        assertEquals(Rejection(ErrorCode.OBJECT_NOT_FOUND), rejected { read(5, ITEM, UUID.randomUUID()) })
         for (number in listOf(2, 3, 4)) assertDenied { read(number, ITEM, otherId) }
         for (number in listOf(3, 4)) assertDenied { read(number, ITEM, openId) }
     }
@@ -176,7 +176,7 @@ class ObjectReadRightsPostgresTest {
         val hidden = test.seed(A, ITEM, mapOf("title" to CANARY, "area" to "Y", SECRET to CANARY))
         val closed = test.seed(A, CLOSED, mapOf("title" to CANARY))
         for (number in listOf(1, 5)) {
-            assertEquals(ErrorCode.OBJECT_NOT_FOUND, rejected { read(number, ITEM, UUID.randomUUID()) }.code)
+            assertEquals(Rejection(ErrorCode.OBJECT_NOT_FOUND), rejected { read(number, ITEM, UUID.randomUUID()) })
             assertDenied { read(number, CLOSED, closed) }
         }
         for (number in listOf(2, 3, 4)) {
@@ -206,12 +206,12 @@ class ObjectReadRightsPostgresTest {
             assertDenied { read(number, TARGET, hiddenTarget) }
 
             val absent = rejected { relate(number, source, UUID.randomUUID()) }
-            assertEquals(ErrorCode.RELATION_INVALID, absent.code)
+            assertEquals(Rejection(ErrorCode.RELATION_INVALID), absent)
             assertEquals(absent, rejected { relate(number, source, hiddenTarget) })
             relate(number, source, linked)
 
             val referenced = rejected { delete(number, byOpen) }
-            assertEquals(ErrorCode.OBJECT_REFERENCED, referenced.code)
+            assertEquals(Rejection(ErrorCode.OBJECT_REFERENCED), referenced)
             assertEquals(referenced, rejected { delete(number, byHidden) })
             // Je Ziel gibt es andere Kennungen. Gleicher Text ohne Typ und Ziffer nennt keine davon und keine Zahl.
             val message = referenced.message.orEmpty()
@@ -262,8 +262,11 @@ class ObjectReadRightsPostgresTest {
 
     private fun version() = stored().version
 
-    private fun assertDenied(call: () -> Unit): Rejection =
-        rejected(call).also { assertEquals(ErrorCode.ACCESS_DENIED, it.code) }
+    /** Neben dem Code nennt die Abweisung höchstens den Stand des Modells, nach dem die Policy entschieden hat. */
+    private fun assertDenied(call: () -> Unit): Rejection = rejected(call).also {
+        val others = it.details.filterNot(MODEL_STAND::matches)
+        assertEquals(Rejection(ErrorCode.ACCESS_DENIED), it.copy(details = others))
+    }
 
     private fun rejected(call: () -> Unit): Rejection {
         val before = test.rows()
@@ -289,6 +292,7 @@ class ObjectReadRightsPostgresTest {
 
     private companion object {
         val PRINCIPALS = 1..5
+        val MODEL_STAND = Regex("""model=ModelStand\(packageId=grenzmodell, version=\d+, sequence=\d+\)""")
         const val CANARY = "canary-798"
         const val WRITTEN = "$CANARY-geschrieben"
         val sharedValues = mapOf("title" to "O", "area" to OPEN_AREA, "code" to SHARED_CODE, LABEL to "v")
