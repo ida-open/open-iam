@@ -664,6 +664,12 @@ Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen 
 bei Fund, Fehlen, Duplikat und begrenzter Tilgung. Die gebundene Lesung geht als eigener Auftrag weiter.
 Die Texte der Einrichtung und des Nachtrags setzen dieselbe Funktion ein und prüfen die Rollen gleich. · seit slice-317
 
+## Abgewiesene Löschung am Objektport
+
+`ObjectPortViolationTest` verlangt am Speicher-Double für eine lesbare Quelle, eine verborgene Quelle
+und beide gemeinsam jeweils `OBJECT_REFERENCED` als Code und als vollständige Meldung. Gibt das Double
+gezielt die lesbare, die verborgene oder beide Kennungen aus, schlägt jeweils genau `OCP-SC-07` fehl.
+
 ## Geschützte Werte am Objektport
 
 `ObjectPseudonymWriteTest`, `ObjectTokenWriteTest` und `ObjectPseudonymFailureTest` in `blf-testing` fahren den Kern mit

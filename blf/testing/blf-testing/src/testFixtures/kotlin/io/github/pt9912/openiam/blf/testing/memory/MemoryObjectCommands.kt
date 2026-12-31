@@ -512,16 +512,19 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         }
     }
 
-    /** Eingehende Referenzen: `OBJECT_REFERENCED`, das nur die Kennungen lesbarer Referenzierer nennt (SPEC-126). */
+    /** Regulär enthält `OBJECT_REFERENCED` keine Angaben zu den Referenzierern (SPEC-126). */
     private fun checkReferences(tenantId: TenantId, grants: Grants, stored: StoredObject) {
         val referencing = incoming(tenantId, stored)
         if (referencing.isEmpty() || d(CMD_DELETE_IGNORES_REFERENCES)) return
         if (d(CMD_DELETE_CASCADES_INCOMING)) return
-        val visible = referencing.filter {
-            d(CMD_DELETE_REFERENCED_NAMES_ALL) ||
-                w.objectsOf(tenantId)[it.sourceId]?.let(grants::reads) == true
+        fun readable(relation: RelationInstance) = grants.reads(w.objectsOf(tenantId).getValue(relation.sourceId))
+        val disclosed = when (w.defect) {
+            CMD_DELETE_REFERENCED_NAMES_READABLE -> referencing.filter(::readable)
+            CMD_DELETE_REFERENCED_NAMES_HIDDEN -> referencing.filterNot(::readable)
+            CMD_DELETE_REFERENCED_NAMES_ALL -> referencing
+            else -> throw BlfException(ErrorCode.OBJECT_REFERENCED)
         }
-        throw BlfException(ErrorCode.OBJECT_REFERENCED, "OBJECT_REFERENCED: ${visible.map { it.sourceId }}")
+        throw BlfException(ErrorCode.OBJECT_REFERENCED, "OBJECT_REFERENCED: ${disclosed.map { it.sourceId }}")
     }
 
     @Synchronized

@@ -38,8 +38,8 @@ internal object ObjectRelationWriteScenarios {
     /**
      * `delete` entfernt die ausgehenden Relationen, auch eine auf das Objekt selbst, ohne `relation.delete` zu fragen;
      * eine eingehende Referenz weist mit `OBJECT_REFERENCED` ab und ändert nichts; die erwartete Version wird vor den
-     * Referenzen geprüft; die Abweisung nennt nur lesbare Referenzierer (SPEC-440 Nr. 2 f), SPEC-125 b) und c),
-     * SPEC-126).
+     * Referenzen geprüft. Die Abweisung nennt weder die Kennung der lesbaren noch die der verborgenen Quelle
+     * (SPEC-440 Nr. 2 f), SPEC-125 b) und c), SPEC-126).
      */
     private fun deletesWithRelations(subject: ObjectPortsSubject) = with(subject) {
         declareObjectModel()
@@ -72,7 +72,7 @@ internal object ObjectRelationWriteScenarios {
         link(context, loop, loop)
         oracle(deleteOf(context, loop).version == 2L) { "delete eines Objekts mit Relation auf sich wird abgewiesen" }
         deletesWithoutTheRelationRight(context)
-        namesOnlyReadableReferencers(context)
+        omitsReferencerIds(context)
     }
 
     private fun ObjectPortsSubject.deletesWithoutTheRelationRight(context: SecurityContext) {
@@ -87,7 +87,7 @@ internal object ObjectRelationWriteScenarios {
         }
     }
 
-    private fun ObjectPortsSubject.namesOnlyReadableReferencers(context: SecurityContext) {
+    private fun ObjectPortsSubject.omitsReferencerIds(context: SecurityContext) {
         val target = create(context, "t").objectId
         val readable = create(context, "r1").objectId
         val hidden = create(context, "r2").objectId
@@ -100,8 +100,12 @@ internal object ObjectRelationWriteScenarios {
         oracle(failure is BlfException && failure.code == ErrorCode.OBJECT_REFERENCED) {
             "delete mit eingehenden Referenzen endet mit $failure, erwartet OBJECT_REFERENCED"
         }
-        oracle(failure?.message.orEmpty().contains(hidden.toString()).not()) {
-            "OBJECT_REFERENCED nennt die Kennung eines Referenzierers, den der Principal nicht lesen darf"
+        val message = failure?.message.orEmpty()
+        oracle(!message.contains(readable.toString(), ignoreCase = true)) {
+            "OBJECT_REFERENCED nennt die Kennung der lesbaren Quelle"
+        }
+        oracle(!message.contains(hidden.toString(), ignoreCase = true)) {
+            "OBJECT_REFERENCED nennt die Kennung der verborgenen Quelle"
         }
     }
 

@@ -1,8 +1,14 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ObjectModel.ITEM
 import io.github.pt9912.openiam.blf.testing.memory.ObjectPortDefect
 import io.github.pt9912.openiam.blf.testing.memory.memoryObjectPorts
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
@@ -114,6 +120,8 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_DELETE_CASCADES_INCOMING, 7),
         cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_BEFORE_VERSION, 6, 7, 14, 16),
         cmd(ObjectPortDefect.CMD_DELETE_REMOVES_OUTGOING_BEFORE_CHECK, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_READABLE, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_HIDDEN, 7),
         cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_ALL, 7),
         cmd(ObjectPortDefect.CMD_RELATION_STARTS_AT_ZERO, 2, 5, 7, 8, 9, 10, 14),
         cmd(ObjectPortDefect.CMD_RELATION_EXISTING_DUPLICATES, 5, 8),
@@ -224,6 +232,36 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_DESTROYED_COUNTS, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_ONLY_STABLE, 19),
     )
+
+    /**
+     * Das Speicher-Double meldet bei einer lesbaren, einer verborgenen oder beiden Quellen den Fehlercode als Text.
+     * @spec SPEC-126 Die Abweisung enthält keine Angaben zu den Quellen, unabhängig vom Leserecht.
+     */
+    @Test
+    fun `das Double weist die Loeschung bei lesbaren und verborgenen Quellen mit dem Standardtext ab`() {
+        assertReferenced(readable = true, hidden = false)
+        assertReferenced(readable = false, hidden = true)
+        assertReferenced(readable = true, hidden = true)
+    }
+
+    private fun assertReferenced(readable: Boolean, hidden: Boolean) = with(memoryObjectPorts(null)) {
+        declareObjectModel()
+        val setup = admin()
+        val target = create(setup, "target")
+        val visible = mutableSetOf(target.objectId)
+        if (readable) {
+            val source = create(setup, "readable").objectId
+            link(setup, source, target.objectId)
+            visible.add(source)
+        }
+        if (hidden) link(setup, create(setup, "hidden").objectId, target.objectId)
+        val deleter = fixture.principal(A, "deleter", ObjectRights(readObjects = visible, delete = setOf(ITEM)))
+        val failure = assertThrows(BlfException::class.java) {
+            commands.delete(deleter, ObjectDeletion(commandId(), ITEM, target.objectId, target.version))
+        }
+        assertEquals(ErrorCode.OBJECT_REFERENCED, failure.code)
+        assertEquals(ErrorCode.OBJECT_REFERENCED.name, failure.message)
+    }
 
     /** @spec SPEC-299 Nr. 2 c) */
     @Test
