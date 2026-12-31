@@ -13178,6 +13178,30 @@ Anm. 10: Teststufen.
    belegt jeden Fall genau einmal. Eine fehlende, fremde, doppelte oder übersprungene Ausführung, ein Fehler
    oder Abbruch einer Gruppe oder ein fehlgeschlagener Abbau verhindert den Erfolg des Laufs (SPEC-088).
    Nach Beginn der Gruppenausführung gibt es keinen automatischen seriellen Wiederholungslauf.
+
+   **Freigabe für zwei Gruppen.** Den Beleg von Isolation und Parallelbetrieb liefert je Rechner ein Freigabelauf am
+   selben sauberen Stand: eine Abbruchprobe, ein Lauf mit zwei Gruppen und eine serielle Kontrolle mit gleichen
+   Fällen. Neue und geänderte Tests heben die Freigabe nicht auf; ihre Fallmenge, die Zuordnung zu den Gruppen, die
+   Trennung der Testdienste, die Grenzen und den Abbau prüft jeder Lauf.
+   - a) **Geltung:** Die Freigabe gilt, solange CPU-Kapazität, nutzbarer RAM, Systemstart und Grenzen des Profils
+     gleich sind und jede Datei gleich ist, die den Lauf startet, seine Dienste beschreibt oder ihn überwacht: der
+     Befehl des Targets, seine Skripte samt Gradle-Aufruf und JVM-Einstellungen, die Build-Datei der
+     Referenzanwendung, die Compose-Dateien und der Runner mit seinem Rechnerbudget. Dazu gehört jede Datei des
+     Quellsatzes `durchstich`, deren Text `ProcessBuilder`, `Runtime.getRuntime` oder `openiam.embedded` enthält, also
+     einen Prozess startet oder die Gruppe einrichtet. Der Runner bestimmt diese Dateien bei jedem Start am Inhalt.
+     Kommt eine hinzu, fällt eine weg oder ändert sich eine, gilt die Freigabe nicht. Er nennt die Abweichung.
+   - b) **Verstoß im Lauf:** Stellt der Runner im Lauf mit zwei Gruppen eine gemeinsam genutzte Ressource, einen
+     unerwarteten Dienst oder Prozess, eine fehlende oder abweichende Grenze, einen Speicherabbruch, eine abweichende
+     Fallmenge oder einen unvollständigen Abbau fest, erlischt die Freigabe.
+   - c) **Anderer Fehler:** Endet der Lauf nach Beginn der Gruppen aus einem anderen Grund mit Fehler, etwa durch einen
+     nicht bestandenen Fall oder die Zeitgrenze, bleibt die Freigabe. Der nächste Aufruf am selben Stand läuft dann
+     seriell. Besteht er, trat der Fehler nur im Parallelbetrieb auf, und die Freigabe erlischt.
+   - d) **Ohne Wirkung:** Ein Ende vor Beginn der Gruppen, auch beim Warten auf Speicher oder einen Platz, ein Abbruch
+     durch den Aufrufer und ein serieller Lauf ohne den Fall c) lassen die Freigabe bestehen.
+   - e) **Speicher:** Reserviert ist die Summe der wirksamen Grenzen aller Prozesse und Dienste, die zugleich laufen
+     können. Mit zwei Gruppen beträgt sie höchstens 8 GiB; mit der Reserve von 2 GiB genügen 10 GiB verfügbarer RAM.
+     Ein Speicherabbruch im Freigabelauf verhindert die Freigabe. Wartet der Runner, nennt er den Grund: fehlenden
+     Speicher mit Bedarf und Bestand, den belegten Platz oder einen vorrangigen Abschluss; ebenso jede Änderung.
 2. **Integrationseinheit:** je Projekt eines Adapters oder Connectors mit dem Quellsatz `integration`
    (`src/integration/`) eine Einheit, Kennung `integration-<Name des Gradle-Projekts>-jdk<z>`; `<z>` ist der Wert
    des Eintrags des Projekts in `gradle/jvm-targets.properties`, ohne Eintrag der Wert von `default`. Mit `default=21`
@@ -37841,3 +37865,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-31 | Die Slice-Closure kann den vollständigen Vorabtest von `make e2e-embedded` bei unverändertem Prüfungseingang einmal als ersten Lauf desselben Slice anrechnen (SPEC-513 Anm. 6 Nr. 1 und 7, SPEC-542 Anm. 10 Nr. 6 b)). |
 | 2026-12-31 | Klargestellt, `SEC-29`: Ohne Festlegung heißt, dass das Modell das Attribut nicht in `protectedAttributes` führt und allein ein Verbot es sperrt; in (b) ist `object.update` erlaubt; Orakel (a) und (g) nach dem Leserecht des Principals (SPEC-057, SPEC-385 Nr. 7 b)) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)). |
 | 2026-12-31 | `make a-check-verify` verlangt ohne Netz das Image von a-check unter dem gepinnten Digest und die gepinnte Version in der Ausgabe von `--version`; Exit 1 bei fehlendem Image und abweichender Version, Exit 2 bei fehlerhaftem Pin und nicht erreichbarem Docker; vor jedem inhaltlichen Gate eines Aufrufs mit Architekturprüfung (SPEC-487 Anm. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)). |
+| 2026-12-31 | `make e2e-embedded`: Die Freigabe für zwei Gruppen hängt an Rechner, Grenzen, Startskripten, Diensten und den Dateien des Quellsatzes, die Prozesse starten oder die Gruppe einrichten, nicht an den Tests; sie erlischt bei einem Verstoß gegen die Isolation und bei einem Fehler, der nur im Parallelbetrieb auftritt. Reserviert sind mit zwei Gruppen höchstens 8 GiB. Der Runner nennt beim Warten den Grund (SPEC-542 Anm. 10 Nr. 1) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)). |
