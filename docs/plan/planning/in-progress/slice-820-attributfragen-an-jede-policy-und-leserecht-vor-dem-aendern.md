@@ -420,8 +420,9 @@ belegt den Weg.
 ### Bestand zu P10
 
 `ModelDecisionTest` in `blf-policy` belegt P10: „explicit schuetzt ein Attribut beim Lesen“, „beim Lesen gilt onDenied
-des Eintrags und ohne Eintrag HIDE“, „Verbot neben benannter Erlaubnis ergibt onDenied des Eintrags“, „geschuetztes Attribut
-verlangt beim Schreiben eine benannte Erlaubnis“, „nicht geschuetztes Attribut folgt dem Objekt bis auf ein Verbot“.
+des Eintrags und ohne Eintrag HIDE“, „Verbot neben benannter Erlaubnis ergibt onDenied des Eintrags“, „geschuetztes
+Attribut verlangt beim Schreiben eine benannte Erlaubnis“, „nicht geschuetztes Attribut folgt dem Objekt bis auf ein
+Verbot“.
 
 ### Fall → Ziel
 
