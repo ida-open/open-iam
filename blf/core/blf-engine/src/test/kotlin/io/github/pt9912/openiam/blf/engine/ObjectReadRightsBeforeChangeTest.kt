@@ -485,6 +485,36 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
     }
 
     /**
+     * Nach dem Löschen fragt die Wiederholung zu Objekt, Attributen und Ziel auf Typebene. Das Leserecht allein am
+     * einzelnen Objekt gibt das gespeicherte Ergebnis nicht heraus.
+     *
+     * @spec SPEC-443 Nr. 4
+     * @spec SPEC-383 Nr. 4 b)
+     */
+    @Test
+    fun `die Wiederholung zu einem geloeschten Objekt fragt auf Typebene`() {
+        val change = { update(values = changed, remove = removals) }
+        val result = change()
+        val gone = item(UUID(1, 3))
+        val removed = delete(gone)
+        state.objects.keys.removeAll { it.third == source || it.third == firstTarget }
+        asked.clear()
+        assertEquals(result, change())
+        assertEquals(listOf("object.read item ALL_OF_TYPE", "attribute.read item ALL_OF_TYPE a",
+            "attribute.read item ALL_OF_TYPE b", "attribute.read item ALL_OF_TYPE c",
+            "object.read target ALL_OF_TYPE", "object.read target Z2"), questions().take(reads.size))
+        assertEquals(removed, delete(gone))
+        for (action in listOf("object.read", "attribute.read")) {
+            refuse(action, Outcome.HIDE) { it.resource.typeId == ITEM && it.resource.kind == ResourceKind.ALL_OF_TYPE }
+            rejected(ErrorCode.ACCESS_DENIED, action) { change() }
+        }
+        refuse("object.read", Outcome.HIDE) { it.resource.kind == ResourceKind.ALL_OF_TYPE }
+        rejected(ErrorCode.ACCESS_DENIED) { delete(gone) }
+        refuse("object.read", Outcome.HIDE) { it.resource.typeId == TARGET && it.resource.objectId == null }
+        rejected(ErrorCode.ACCESS_DENIED, "Ziel") { change() }
+    }
+
+    /**
      * Z6: Jeder Lesezugriff öffnet die Transaktion des Lesewegs, sperrt den Rechtezähler geteilt, dann den
      * Mandantensatz, und danach keine Objektzeile.
      *

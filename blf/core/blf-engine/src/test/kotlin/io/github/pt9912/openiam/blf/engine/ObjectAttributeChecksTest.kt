@@ -1,11 +1,16 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AuthorizationDenied
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BoundObjectCreator
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Question
@@ -19,6 +24,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Attributfragen des Objektports bei jeder Umsetzung der Policy: `get` fragt `object.read` und je Attribut
@@ -38,12 +44,15 @@ class ObjectAttributeChecksTest {
     private val base = PermissionAuthorization(state)
     private val asked = mutableListOf<Question>()
     private var hidden = setOf<String>()
+    private var refusal = PolicyDecision(PolicyDecision.Outcome.HIDE)
+    private var deniedAction: String? = null
     private val authorization = object : AuthorizationStep by base {
         override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
             asked += questions
+            if (questions.any { it.action == deniedAction }) throw AuthorizationDenied(ModelStand("modell", "1", 1))
             return questions.map {
                 if (it.action == "attribute.read" && it.resource.attributeId in hidden) {
-                    PolicyDecision(PolicyDecision.Outcome.HIDE)
+                    refusal
                 } else PolicyDecision(PolicyDecision.Outcome.ALLOW)
             }
         }
@@ -101,6 +110,41 @@ class ObjectAttributeChecksTest {
         assertEquals(emptyMap<String, Any>(), checked.get(context, "identity", id).properties)
         hidden = emptySet()
         assertEquals(3, checked.get(context, "identity", id).properties.size)
+    }
+
+    /**
+     * Gibt ein eigener Autorisierungsschritt `DENY` als Entscheidung zurück, statt eine Ausnahme zu werfen, verweigert
+     * das den ganzen Abruf; das Attribut fehlt nicht nur.
+     *
+     * @spec SPEC-126
+     */
+    @Test
+    fun `get verweigert den Abruf bei DENY eines eigenen Autorisierungsschritts`() {
+        val id = created()
+        hidden = setOf("email")
+        refusal = PolicyDecision(PolicyDecision.Outcome.DENY)
+        assertEquals(ErrorCode.ACCESS_DENIED,
+            assertThrows<BlfException> { checked.get(context, "identity", id) }.code)
+    }
+
+    /**
+     * Wirft der Autorisierungsschritt bei einem Leserecht eine Abweisung mit Modellstand, erhält der Aufrufer von `get`
+     * und `update` `ACCESS_DENIED` ohne ihn.
+     *
+     * @spec SPEC-126
+     */
+    @Test
+    fun `eine Abweisung am Leserecht nennt keinen Modellstand`() {
+        val id = created()
+        val change = ObjectUpdate("u-1", "identity", id, 1, mapOf("name" to TypedValue.Text("Eva")))
+        for (action in listOf("object.read", "attribute.read")) {
+            deniedAction = action
+            for (call in listOf({ checked.get(context, "identity", id) }, { checked.update(context, change) })) {
+                val failure = assertThrows<BlfException>(action) { call() }
+                assertEquals(ErrorCode.ACCESS_DENIED, failure.code, action)
+                assertEquals(BlfException::class, failure::class, action)
+            }
+        }
     }
 
     /**
