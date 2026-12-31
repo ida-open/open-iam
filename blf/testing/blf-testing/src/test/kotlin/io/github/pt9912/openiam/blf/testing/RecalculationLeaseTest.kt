@@ -164,6 +164,24 @@ internal class RecalculationLeaseTest {
         }
     }
 
+    /** @spec SPEC-486 Nr. 5 e) Die Fälligkeit bestimmt die Gruppe, nicht die Kennung. */
+    @Test
+    fun `der früher fällige Auftrag mit größerer Kennung läuft vor der Grenze`() {
+        for (expired in listOf(false, true)) with(Case()) {
+            fun due(job: RecalculationJob, seconds: Long) =
+                job.copy(nextRunAt = fixture.now.minusSeconds(seconds)).also(::replace)
+            val last = due(enqueue(1), 1)
+            val boundary = due(enqueue(2, if (expired) 1 else 2, expired), 2)
+            due(enqueue(3), 3)
+            val worker = runner()
+            assertEquals(WorkResult(1, true), run(worker))
+            assertEquals(listOf(last, boundary), jobs().sortedBy { it.jobId }.dropLast(1))
+            assertEquals(WorkResult(1, true), run(worker))
+            assertEquals(last, jobs().single { it.jobId == last.jobId })
+            assertEquals(WorkResult(1, false), run(worker))
+        }
+    }
+
     /** @spec SPEC-486 Nr. 5 f) Die weitere Transaktion beendet allein den unveränderten Auftrag */
     @Test
     fun `der Prüffehler löst genau einen Abschluss aus und schont den nächsten Auftrag`() {
@@ -294,35 +312,40 @@ internal class RecalculationLeaseTest {
 
     /** @spec SPEC-486 Nr. 5 f) Vergleich von Status und Lease sowie erneute Prüfung nach gescheitertem Abschluss */
     @Test
-    fun `Zurückstellung oder gescheiterte Folge lassen den Auftrag bearbeitbar`() {
-        for (change in listOf(true, false)) with(Case()) {
+    fun `Zurückstellung, andere Frist oder gescheiterte Folge lassen den Auftrag bearbeitbar`() {
+        for (kind in listOf("Zurückstellung", "Frist", "Folge")) with(Case()) {
             val expired = enqueue(1, 3, true)
-            val pending = expired.copy(status = RecalculationStatus.PENDING, attempts = 2, leaseUntil = null)
+            val changed = when (kind) {
+                "Zurückstellung" ->
+                    expired.copy(status = RecalculationStatus.PENDING, attempts = 2, leaseUntil = null)
+                "Frist" -> expired.copy(leaseUntil = fixture.now.minusSeconds(1))
+                else -> expired
+            }
             val problem = LinkageError()
             whenReading = { throw problem }
             afterRollback = {
-                if (change) replace(pending)
+                if (kind != "Folge") replace(changed)
                 else before = { throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) }
             }
             val worker = runner()
             assertSame(problem, assertThrows<Error> { run(worker) })
-            assertEquals(if (change) pending else expired, jobs().single())
+            assertEquals(changed, jobs().single(), kind)
             before = {}
             afterRollback = {}
             whenReading = {}
             run(worker)
-            assertEquals(if (change) RecalculationStatus.COMPLETED else RecalculationStatus.QUARANTINED,
-                jobs().single().status)
+            val ended = if (kind == "Zurückstellung") RecalculationStatus.COMPLETED else RecalculationStatus.QUARANTINED
+            assertEquals(ended, jobs().single().status, kind)
         }
     }
 
     /** @spec SPEC-486 Nr. 5 e) Belegter Platz sperrt nur die übrigen abgelaufenen Leases und endet mit der Frist */
     @Test
     fun `neben dem belegten Platz läuft gewöhnliche Arbeit und die zweite Lease wartet ohne Rest`() {
-        with(Case()) {
+        for (used in listOf(0, 2)) with(Case()) {
             enqueue(1, 1, true)
             val waiting = enqueue(2, 1, true)
-            enqueue(3)
+            enqueue(3, used)
             val behind = enqueue(4, 1, true)
             val worker = runner(size = 1)
             val entered = CountDownLatch(1)

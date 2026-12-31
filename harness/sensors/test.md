@@ -816,10 +816,11 @@ der Übernahme bei Fehlern der Meldung nach dem Commit. · seit slice-567
 die Einzelübernahme nach Ablauf der Lease, die Wirkung eines Fehlers in der abschließenden Prüfung
 und das Verhalten der übrigen fälligen Einheiten. Nach langsamer Vorbereitung läuft die volle
 Frist ab Prüfungsbeginn. Die weitere Transaktion lässt den Stand bei gesperrtem Mandanten
-unverändert, beim Prozess auch bei geänderter Frist derselben Version.
-Die Neuberechnung prüft bei belegtem Platz
-auch den Rest hinter der vollen Gruppe. Der Prozessfall umfasst auch das Abschalten,
-den fälligen Entzug und die Prüfung in `advance`. Ohne Übernahme beendete Einheiten bilden keine
+unverändert, ebenso nach Zurückstellung und bei geänderter Frist derselben Version.
+Die Folge der Fälligkeit gilt auch gegen die Folge der Kennung. Bei belegtem Platz zählt eine abgelaufene Lease
+weder zur Gruppe noch zum Rest noch als vorausgehende Einheit. Kehrt ein Lauf nicht zurück, beginnt die nächste
+nach seiner Frist. Der Prozessfall umfasst auch das Abschalten, den fälligen Entzug und die Prüfung in `advance`.
+Ohne Übernahme beendete Einheiten bilden keine
 eigene Gruppe und halten keine Einzelübernahme auf. Nach einem VM-Fehler sperrt allein `runDue` den Platz auf Dauer;
 `advance` und `claim` lassen ihn frei. `ProcessLifecycleTest` prüft die nächste Instanz im Folgeaufruf.
 `ExpiredLeaseSlotTest` prüft die Belegung bis zur Frist, die weitere Transaktion und die Sperre nach einem VM-Fehler.

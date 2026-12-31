@@ -166,6 +166,23 @@ internal class ProcessLeaseTest {
         assertEquals(WorkResult(1, false), group())
     }
 
+    /** @spec SPEC-486 Nr. 5 e) Grenze der Gruppe vor einer abgelaufenen Lease mit übrigen Versuchen */
+    @Test
+    fun `die Gruppe endet vor einer abgelaufenen Lease mit übrigen Versuchen`() {
+        val (a, b, c) = three()
+        set(a, -3, 0)
+        set(b, -2, 1, expired = true)
+        set(c, -1, 0)
+        val waiting = listOf(b, c).map(::row)
+        assertEquals(WorkResult(1, true), group())
+        assertEquals("COMPLETED", status(a))
+        assertEquals(waiting, listOf(b, c).map(::row))
+        assertEquals(WorkResult(1, true), group())
+        assertEquals("COMPLETED", status(b))
+        assertEquals(waiting.last(), row(c))
+        assertEquals(WorkResult(1, false), group())
+    }
+
     /** @spec SPEC-486 Nr. 5 f) Fehler bei der erneuten Prüfung über beide Eingänge */
     @Test
     fun `der Prüffehler beendet allein die erschöpfte Instanz ohne weiteres Laden`() {
@@ -341,27 +358,32 @@ internal class ProcessLeaseTest {
 
     /** @spec SPEC-486 Nr. 5 f) Die weitere Transaktion verlangt den aktiven Mandanten und dieselbe Lease. */
     @Test
-    fun `bei Mandantensperre oder anderer Frist derselben Version unterbleibt der Abschluss`() {
-        for (advance in listOf(false, true)) for (locked in listOf(false, true)) {
-            ProcessLeaseTest().checkChanged(advance, locked)
+    fun `bei Mandantensperre, Zurückstellung oder anderer Frist derselben Version unterbleibt der Abschluss`() {
+        for (advance in listOf(false, true)) for (change in listOf("Sperre", "Zurückstellung", "Frist")) {
+            ProcessLeaseTest().checkChanged(advance, change)
         }
     }
 
-    private fun checkChanged(advance: Boolean, locked: Boolean) {
+    private fun checkChanged(advance: Boolean, change: String) {
         val a = create()
         set(a, -2, 3, expired = true)
         val problem = LinkageError()
         lateinit var after: Record
         kernel = world.kernel(afterRollback(problem) {
-            if (locked) suspendTenant() else set(a, -1, 3, expired = true)
+            val now = world.clock.now()
+            when (change) {
+                "Sperre" -> suspendTenant()
+                "Zurückstellung" -> change(a, mapOf("lease_until" to null, "step_attempts" to TypedValue.Integer(2)))
+                else -> change(a, mapOf("lease_until" to RecordValue.DateTime(now.minusSeconds(1))))
+            }
             after = row(a)
         })
         val before = row(a)
         world.beforeEvaluation = { throw problem }
         assertSame(problem, assertThrows<Error> { if (advance) kernel.advance(a) else group() })
         assertEquals(before.fields["lease_version"], after.fields["lease_version"])
-        assertEquals(locked, before == after)
-        assertEquals(after, row(a))
+        assertEquals(change == "Sperre", before == after)
+        assertEquals(after, row(a), change)
     }
 
     private fun suspendTenant() = world.satz.unit.execute(TransactionScope.Installation) { tx ->
@@ -375,9 +397,13 @@ internal class ProcessLeaseTest {
         check(store.update(tx, suspended, current.version))
     }
 
-    /** @spec SPEC-486 Nr. 5 f) Nach gescheiterter Folge prüft der nächste Aufruf erneut */
+    /** @spec SPEC-486 Nr. 5 f) Nach gescheiterter Folge prüft der nächste Aufruf erneut, je Eingang */
     @Test
     fun `scheitert die weitere Transaktion ist die nächste Prüfung möglich`() {
+        for (advance in listOf(false, true)) ProcessLeaseTest().checkRetry(advance)
+    }
+
+    private fun checkRetry(advance: Boolean) {
         val a = create()
         set(a, -1, 3, expired = true)
         val problem = LinkageError()
@@ -395,16 +421,19 @@ internal class ProcessLeaseTest {
         })
         val before = row(a)
         world.beforeEvaluation = { fail = true; throw problem }
-        assertSame(problem, assertThrows<Error> { group() })
+        assertSame(problem, assertThrows<Error> { if (advance) kernel.advance(a) else group() })
         assertEquals(true, called)
         assertEquals(before, row(a))
         world.beforeEvaluation = {}
-        group()
+        if (advance) kernel.advance(a) else group()
         assertEquals("FAILED", status(a))
     }
 
     /** Hält jeden der genannten Aufrufe nach der Übernahme und vor der Ausführung ohne Transaktionssperren an. */
-    private fun afterClaim(entered: CountDownLatch, release: CountDownLatch, vararg refs: ProcessExecutionRef) {
+    private fun afterClaim(
+        entered: CountDownLatch, release: CountDownLatch, vararg refs: ProcessExecutionRef,
+        size: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE,
+    ) {
         val waiting = ConcurrentHashMap(refs.associateBy { TransactionScope.Tenant(it.tenantId) })
         kernel = world.kernel(object : UnitOfWork {
             override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
@@ -418,15 +447,49 @@ internal class ProcessLeaseTest {
                 }
                 return result
             }
-        }, state = active::get)
+        }, claimSize = size, state = active::get)
     }
 
-    /** @spec SPEC-486 Nr. 5 e) Belegter Platz zählt beim Rest nicht mit */
+    /** @spec SPEC-486 Nr. 5 e) Bei belegtem Platz zählt die abgelaufene Lease weder zur Gruppe noch zum Rest. */
     @Test
-    fun `der zweite Faden arbeitet hinter der gesperrten Lease weiter`() {
+    fun `der zweite Faden arbeitet neben der gesperrten Lease weiter`() {
+        for (size in listOf(1, 4)) for (used in listOf(0L, 2L)) ProcessLeaseTest().besideHeld(size, used)
+    }
+
+    private fun besideHeld(size: Int, used: Long) {
         val (a, b, d) = three()
-        set(a, -3, 1, expired = true)
-        set(b, -2, 1, expired = true)
+        val behind = create()
+        set(a, -4, 1, expired = true)
+        set(b, -3, 1, expired = true)
+        set(d, -2, used)
+        set(behind, -1, 1, expired = true)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val before = listOf(b, behind).map(::row)
+        afterClaim(entered, release, a, size = size)
+        Executors.newSingleThreadExecutor().use { pool ->
+            val first = pool.submit<WorkResult> { group() }
+            try {
+                entered.await()
+                assertEquals(WorkResult(1, false), group())
+                assertEquals(before, listOf(b, behind).map(::row))
+                assertEquals("COMPLETED", status(d))
+            } finally {
+                release.countDown()
+            }
+            first.get()
+        }
+        assertEquals(WorkResult(1, true), group())
+        assertEquals(WorkResult(1, false), group())
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) Der Platz endet mit der neuen Lease, auch wenn der Lauf nicht zurückkehrt. */
+    @Test
+    fun `kehrt ein Schritt nicht zurück beginnt die nächste abgelaufene Lease nach seiner Frist`() {
+        val a = create()
+        val b = create()
+        set(a, -2, 1, expired = true)
+        set(b, -1, 1, expired = true)
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         val before = row(b)
@@ -435,15 +498,21 @@ internal class ProcessLeaseTest {
             val first = pool.submit<WorkResult> { group() }
             try {
                 entered.await()
-                assertEquals(WorkResult(1, false), group())
+                world.offset = LEASE.minusNanos(1)
+                assertEquals(WorkResult(0, false), group())
                 assertEquals(before, row(b))
-                assertEquals("COMPLETED", status(d))
+                world.offset = LEASE
+                assertEquals(WorkResult(1, true), group())
+                assertEquals("COMPLETED", status(b))
+                assertEquals("RUNNING", status(a))
             } finally {
                 release.countDown()
             }
-            first.get()
+            assertEquals(WorkResult(0, true), first.get())
         }
+        assertEquals(listOf(subject(b)), ended)
         assertEquals(WorkResult(1, false), group())
+        assertEquals(listOf(subject(b), subject(a)), ended)
     }
 
     /**
