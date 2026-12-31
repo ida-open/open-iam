@@ -56,7 +56,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Innerhalb des Slice bleiben die Teile getrennte Commits (§3, Reihenfolge).
 
-**Bestand** am Stand `6ede1d4dd`:
+**Bestand** am Stand `6ede1d4dd`; am übernommenen Hauptstand `2e93d0a59` (mit slice-567 und slice-821) und an
+slice-798 (`8659cfc31`) nachgelesen, unverändert:
 
 - `ObjectComponent` fragt `attribute.read` und `attribute.write` nur mit `modelAttributeChecks`; die Voreinstellung ist
   falsch. `Basiskomposition` setzt den Schalter auf `modelPolicyBound`. Mit einer eigenen Policy oder der festen
@@ -98,8 +99,8 @@ Innerhalb des Slice bleiben die Teile getrennte Commits (§3, Reihenfolge).
 - Keine weitere Komposition: `SEC-29`, `SEC-130`, `SEC-131` und `SEC-132` laufen dort mit
   [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Kein Entfernen der festen Zuteilung: Das trägt
-  [slice-769](../open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md). Bis dahin beantwortet
-  sie die neuen Fragen (P11).
+  [slice-769](../open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md). Bis dahin
+  beantwortet sie die neuen Fragen (P11).
 - Keine Frage für Wege ohne Frage an den Port (Prozessbefehle, Neuberechnung, Systemläufe): `SPEC-382` Nr. 5 und
   `SPEC-383` Nr. 4 e) nehmen sie aus. L6 belegt das.
 - Keine Angleichung der Antwortzeit und keine Änderung an `UNIQUENESS_VIOLATED`: `THR-048` benennt beides als Rest.
@@ -237,8 +238,8 @@ Der Implementer hält je geänderter Testklasse fest, welches Recht fehlte.
 
 **Messung.** `make skalierungsmessung` misst die Neuberechnung; im Messfenster stellt sie keine Attributfrage
 (`SPEC-382` Nr. 5 f)) und zeigt die Folge dieses Slice nicht. Die Leistungsmessung nach `SPEC-203` Nr. 1 stellt sie, ist
-aber noch nicht gebaut; sie trägt [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md). Deshalb
-misst der Implementer einmal gegen PostgreSQL, auf dem Stand von `main` vor der Übernahme und auf dem Zweig, auf
+aber noch nicht gebaut; sie trägt [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md).
+Deshalb misst der Implementer einmal gegen PostgreSQL, auf dem Stand von `main` vor der Übernahme und auf dem Zweig, auf
 demselben Rechner ohne Fremdlast:
 
 - Aufrufe: `get`, `update` mit einem und mit allen Attributen, Entfernen von zehn Relationen; Objekte mit 10
@@ -423,10 +424,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`), alle fünf:
 
 - [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und
-  [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegen auf `main` in
+  [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegen auf `main` in
   `done/`. slice-798 schließt nach dem Text ab, der auf `main` gilt.
-- Der Zweig `attributrechte-entwurf` enthält diesen Stand von `main`; der Implementer nennt hier den Commit und das
-  Ergebnis des Abgleichs mit den laufenden Zweigen, darunter slice-568 und slice-642.
+- Der Zweig `attributrechte-entwurf` enthält `main` am Stand `2e93d0a59` mit slice-567 und slice-821 sowie slice-798 am
+  Stand `8659cfc31` (Merge `108b6ae4d`). Abgleich vom 2026-12-31: slice-568 ändert Code allein in
+  `RecalculationUnknownRejectionTest`, slice-642 in `ActiveCalculationInputs`, slice-776 in `TenantAllowlist` und
+  `ActivityExecutionContext`, slice-791 in `DefaultCommandLedger` und `AuditIssuerKeyRecord`. Keiner ändert eine Datei
+  aus §3. slice-567 hat beide Kompositionen, das Double der Objektbefehle, seine Verletzungen und den Sollstand des
+  Prozessnachweises geändert; der Bau setzt darauf auf. Die Kennungen 820, 0243 und 0244 sind dort nicht vergeben.
 - Die Koordination hat die Pfade in `blf-engine` an diesen Slice übergeben (Reihenfolge unten).
 - Ein Planreview hat §2 und §3 geprüft.
 - Erfüllt: Der Nutzer hat am 2026-12-31 `SPEC-382` Nr. 10, die darauf verweisenden Sätze, `SPEC-441` Nr. 2 b),
