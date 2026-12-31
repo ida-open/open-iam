@@ -128,3 +128,9 @@ private fun referenceArtifact(provider: Class<out TypeModuleProvider>, explicitO
     }
     return ReferenceTypeArtifact(name, null)
 }
+
+/** Ein Bindungsverlust vor der Freigabe ist ein Ausfall des Ports während des Starts. */
+internal fun ModuleWriteSession.startFailure(failure: RuntimeException, ready: Boolean): RuntimeException =
+    if (!ready && lost) {
+        InitializationFailed(ErrorCode.PORT_UNAVAILABLE, port = "ModuleUseStore").apply { initCause(failure) }
+    } else failure

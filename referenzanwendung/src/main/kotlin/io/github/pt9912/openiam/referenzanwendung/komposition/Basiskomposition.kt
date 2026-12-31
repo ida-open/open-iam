@@ -680,15 +680,7 @@ class Basiskomposition(
         putAll(moduleParticipants)
         put("open-iam-identity", identityParticipant)
     }
-    private val initializers = buildMap<String, TypedInitializationParticipant> {
-        val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
-        put("blf-engine", enginePorts)
-        if ("open-iam-provisioning" in resources) {
-            put("open-iam-provisioning", ProvisioningInitializationPorts(registered))
-        }
-        put("open-iam-access", AccessInitializationPorts("account" in registered))
-        put("open-iam-identity", IdentityInitializationPorts(!archiveSettings.disabled, "account" in registered))
-    }
+    private val initializers = initializers(typeRegistry, resources.keys, enginePorts, archiveSettings.disabled)
     val moduleRegistry = referenceModuleRegistry(
         writes, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
         initializationParticipants = initializers,
@@ -987,12 +979,9 @@ class Basiskomposition(
             }
             publishRuntime(logic)
         } catch (failure: RuntimeException) {
-            val failedBinding = writes.lost && lifecycle.get() != LifecycleState.READY
+            val result = writes.startFailure(failure, lifecycle.get() == LifecycleState.READY)
             close()
-            if (failedBinding) {
-                throw InitializationFailed(ErrorCode.PORT_UNAVAILABLE, port = "ModuleUseStore").apply { initCause(failure) }
-            }
-            throw failure
+            throw result
         }
     }
 
@@ -1335,4 +1324,19 @@ private object WorkAndRestoreSettings {
             throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
         }
     }
+}
+
+private fun initializers(
+    typeRegistry: TypeRegistry,
+    resources: Set<String>,
+    enginePorts: TypedInitializationParticipant,
+    archiveDisabled: Boolean,
+) = buildMap<String, TypedInitializationParticipant> {
+    val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
+    put("blf-engine", enginePorts)
+    if ("open-iam-provisioning" in resources) {
+        put("open-iam-provisioning", ProvisioningInitializationPorts(registered))
+    }
+    put("open-iam-access", AccessInitializationPorts("account" in registered))
+    put("open-iam-identity", IdentityInitializationPorts(!archiveDisabled, "account" in registered))
 }

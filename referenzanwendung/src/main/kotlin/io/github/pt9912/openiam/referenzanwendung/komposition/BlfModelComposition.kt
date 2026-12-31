@@ -2,7 +2,6 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
 import io.github.pt9912.openiam.blf.api.UnitOfWork
-import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleUseStore
 import io.github.pt9912.openiam.blf.api.Actor
@@ -222,11 +221,9 @@ class BlfModelComposition(
         try {
             work()
         } catch (failure: RuntimeException) {
+            val result = writes.startFailure(failure, initialized.get())
             moduleRegistry.close()
-            if (writes.lost) {
-                throw InitializationFailed(ErrorCode.PORT_UNAVAILABLE, port = "ModuleUseStore").apply { initCause(failure) }
-            }
-            throw failure
+            throw result
         }
     }
 
