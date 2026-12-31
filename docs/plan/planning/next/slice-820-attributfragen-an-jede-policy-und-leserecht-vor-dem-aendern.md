@@ -87,18 +87,18 @@ Innerhalb des Slice bleiben die Teile getrennte Commits (§3, Reihenfolge).
 - Kein Bestellkatalog: [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) Nr. 6 nimmt ihn aus; seine Felder
   bleiben ohne Attributfrage. Allein der Hinweis in der Betreiberanleitung gehört hierher.
 - Keine Berichte (`GOV-E2E-051`): Sie sind nicht gebaut. Den Bau trägt
-  [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md), den Fall
-  [slice-757](slice-757-funktionstrennung-rezertifizierung-und-berichte-im-e2e-belegen.md).
+  [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md), den Fall
+  [slice-757](../open/slice-757-funktionstrennung-rezertifizierung-und-berichte-im-e2e-belegen.md).
 - Keine führenden Quellen und keine Bestandsaufnahme (`QUE-E2E-009`, `QUE-E2E-022`, `BES-E2E-011`, `BES-E2E-013`,
   `SEC-43`, `SEC-44`): Die Verfahren fehlen noch; die Träger stehen in der Falltabelle. Die Rangfolge aus
   `QUE-E2E-009` prüft hier L13 am Kern.
 - Kein `UndeterminedValuePort` und keine Vorlage von Ständen mit unbekannten Urhebern: Die Ports bauen
-  [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
-  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md), gleich nach dem neuen Text.
+  [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
+  [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md), gleich nach dem neuen Text.
 - Keine weitere Komposition: `SEC-29`, `SEC-130`, `SEC-131` und `SEC-132` laufen dort mit
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Kein Entfernen der festen Zuteilung: Das trägt
-  [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md). Bis dahin beantwortet
+  [slice-769](../open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md). Bis dahin beantwortet
   sie die neuen Fragen (P11).
 - Keine Frage für Wege ohne Frage an den Port (Prozessbefehle, Neuberechnung, Systemläufe): `SPEC-382` Nr. 5 und
   `SPEC-383` Nr. 4 e) nehmen sie aus. L6 belegt das.
@@ -237,7 +237,7 @@ Der Implementer hält je geänderter Testklasse fest, welches Recht fehlte.
 
 **Messung.** `make skalierungsmessung` misst die Neuberechnung; im Messfenster stellt sie keine Attributfrage
 (`SPEC-382` Nr. 5 f)) und zeigt die Folge dieses Slice nicht. Die Leistungsmessung nach `SPEC-203` Nr. 1 stellt sie, ist
-aber noch nicht gebaut; sie trägt [slice-513](slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md). Deshalb
+aber noch nicht gebaut; sie trägt [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md). Deshalb
 misst der Implementer einmal gegen PostgreSQL, auf dem Stand von `main` vor der Übernahme und auf dem Zweig, auf
 demselben Rechner ohne Fremdlast:
 
@@ -362,18 +362,18 @@ belegt den Weg.
 
 | Fall | Träger |
 |---|---|
-| `SEC-130`, `SEC-131`, `SEC-132`, `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`, `OQP-SC-05`, neuer Fall V11 | dieser Slice, Basiskomposition; weitere Komposition [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SEC-130`, `SEC-131`, `SEC-132`, `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`, `OQP-SC-05`, neuer Fall V11 | dieser Slice, Basiskomposition; weitere Komposition [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SEC-29` (b), (e); `SEC-79` | dieser Slice (L14, L15; P9) |
 | `SEC-103` | dieser Slice für die Rechte im vorhandenen Aufbau (`KontoEigentumTest`) |
-| `SEC-43` | [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), Teilfälle zu Sperren [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
-| `SEC-44`, `BES-E2E-011`, `BES-E2E-013` | [slice-761](slice-761-bestandsaufnahme-im-e2e-belegen.md) |
-| `E2E-055` | [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), Zelle B2 |
-| `GOV-E2E-022` | [slice-758](slice-758-personenregeln-ueber-alle-handlungen-im-e2e-belegen.md), S5 |
-| `GOV-E2E-051` | [slice-757](slice-757-funktionstrennung-rezertifizierung-und-berichte-im-e2e-belegen.md), S9 |
-| `QUE-E2E-009`, `QUE-E2E-022` | [slice-760](slice-760-freigabe-und-schutz-der-quellen-im-e2e-belegen.md), S9 und S10; Rangfolge am Kern L13 |
-| `POL-E2E-010` | [slice-710](slice-710-policy-und-provisionierung-im-e2e-belegen.md), E7 |
-| `POL-E2E-031` | [slice-461](slice-461-organisationsport-mit-zaehlern-anbinden.md) |
-| `SPEC-403` Nr. 2; `SPEC-994` Nr. 4 | [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md); [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
+| `SEC-43` | [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), Teilfälle zu Sperren [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
+| `SEC-44`, `BES-E2E-011`, `BES-E2E-013` | [slice-761](../open/slice-761-bestandsaufnahme-im-e2e-belegen.md) |
+| `E2E-055` | [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), Zelle B2 |
+| `GOV-E2E-022` | [slice-758](../open/slice-758-personenregeln-ueber-alle-handlungen-im-e2e-belegen.md), S5 |
+| `GOV-E2E-051` | [slice-757](../open/slice-757-funktionstrennung-rezertifizierung-und-berichte-im-e2e-belegen.md), S9 |
+| `QUE-E2E-009`, `QUE-E2E-022` | [slice-760](../open/slice-760-freigabe-und-schutz-der-quellen-im-e2e-belegen.md), S9 und S10; Rangfolge am Kern L13 |
+| `POL-E2E-010` | [slice-710](../open/slice-710-policy-und-provisionierung-im-e2e-belegen.md), E7 |
+| `POL-E2E-031` | [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) |
+| `SPEC-403` Nr. 2; `SPEC-994` Nr. 4 | [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md); [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
 
 ### Satztabelle
 
@@ -387,7 +387,7 @@ belegt den Weg.
 | `SPEC-440` Nr. 4 a), `SPEC-238` Nr. 3 c), `SPEC-456` Nr. 1, je Satz zum Lesestand | Z1, Z4; Z2; Z3 |
 | Liefer-Punkt Leserecht: Folge, Wiederholung, nicht vorhandene Kennungen | L1 bis L19; Unit und E2E |
 | Liefer-Punkt Vertrag: Fälle an Double und Kern; Anleitungen | V1 bis V8, V10 bis V12 |
-| Re-Evaluierungs-Trigger von [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) zur Leistung; `SPEC-203` Nr. 1 | V9; Ausnahme für die Messung: [slice-513](slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md) |
+| Re-Evaluierungs-Trigger von [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) zur Leistung; `SPEC-203` Nr. 1 | V9; Ausnahme für die Messung: [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md) |
 | [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o), Happy Path und „Negative (Ändern ohne Leserecht)“ | L1 bis L10 |
 | `SPEC-382` Nr. 9 a) Lesen je Eingang | P1, P5, P6, P9; Vorschau nach `SPEC-994` und Berichte: Ausnahme, Träger in der Falltabelle |
 | Nr. 9 b) Schreiben; c) gleich ob geschützt; d) Antwort der Umsetzung | P2 bis P4, P7; P1, P10; V1, P11 |
@@ -397,7 +397,7 @@ belegt den Weg.
 | Nr. 4 b) nicht vorhanden; (1) bis (3) nicht deklarierte Relationsart | L1 bis L3, L7, V3; L19, V3. `createRelation` und `listRelations` mit nicht vorhandenem Ende: vorhandene Fälle im Bau benennen, sonst ergänzen |
 | Nr. 4 c) Wiederholung | L4, L9, L16, V5 |
 | Nr. 4 d) Attribute mit (1), (2), (3) | P2, P3, L8, L13; L17; `UNIQUENESS_VIOLATED` mit Leserecht: vorhandener Fall, im Bau benennen |
-| Nr. 4 d), `attribute.write` mit `explicit` an den Merkmalen nach `SPEC-365` Nr. 4 | Ausnahme: Der Kern kennt diese Merkmale erst mit den Quellen; [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), F-4 |
+| Nr. 4 d), `attribute.write` mit `explicit` an den Merkmalen nach `SPEC-365` Nr. 4 | Ausnahme: Der Kern kennt diese Merkmale erst mit den Quellen; [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), F-4 |
 | Nr. 4 e) nicht betroffen | L6, L10, P4 |
 | `SPEC-385` Nr. 7 b), d) | P10; P7, L11 |
 | `SPEC-440` Nr. 4 a), e); Nr. 5 e), f) | P1; L7, L19, V5; L1, L11; L19 |

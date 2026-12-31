@@ -184,7 +184,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Schnittstelle mit der Zelle LR-1 aus §3; der `@spec`-Tag nennt die Kennung.
 - [ ] **`SEC-79`, `SEC-130`, `SEC-131` und `SEC-132`** (`SPEC-057`) laufen vollständig auch in der weiteren
       Komposition; den Aufbau liefert
-      [slice-820](slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
+      [slice-820](../next/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
 - [ ] **`SEC-24`** (`SPEC-057`): (a) bis (d) und (f) laufen auch in der weiteren Komposition, (d) dazu über die
       Schnittstelle nach `SPEC-252` mit der Zelle RF-1 aus §3; der `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
