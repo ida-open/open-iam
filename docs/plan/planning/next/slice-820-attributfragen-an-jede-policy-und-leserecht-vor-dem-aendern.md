@@ -29,7 +29,7 @@ und Nr. 6 a) · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 b) · 
 baut sie und ändert sie nicht. Lastenheft, beide ADRs und die Spezifikationstexte hat der Nutzer am 2026-12-31
 angenommen (§4).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (attributrechte-entwurf)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-31.
 
