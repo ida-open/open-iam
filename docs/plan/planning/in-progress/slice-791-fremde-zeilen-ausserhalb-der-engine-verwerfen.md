@@ -161,7 +161,23 @@ des committeten Stands. Die Erzeugnisse bleiben dort. In B laufen die Fälle nac
 Die Importstellen in Hauptcode und Tests ergeben sich aus
 `git grep -nE 'StoreAnswers|\.checked\(|\.follows\(' -- 'blf/core/blf-engine/*.kt'`.
 Vor dem Move die Aufrufer erneut erheben und die betroffenen Testdateien mit der Übergabe abgleichen.
-Reine Aufrufe der Hülle um `RecalculationStore` brauchen keinen geänderten Import.
+Reine Aufrufe der Hülle um `RecalculationStore` brauchen keinen geänderten Import. Das gilt für
+`InitialCalculationProof.kt`, `RecalculationRightCheck.kt` und `RuleGraphCalculationPreview.kt`.
+
+**Gebauter Zuschnitt von B:**
+
+- `StoreAnswers.ownObject` prüft eine Antwort zu Kennung und Typ. Die Hülle um `ObjectStoreReads` und die Sperre über
+  `LockedObjects` nutzen es gemeinsam. Für `LockedObjects` entsteht keine eigene Hülle: Der Port hat einen Aufrufer.
+- `ProcessStandwahl` umhüllt den Speicher der Versionsherkunft einmal und reicht ihn an `OriginalStateValues` weiter.
+  `ProcessEventStep`, `GrantRights` und `RekeyVault` umhüllen ihren Objektspeicher beim Aufbau. Kein Konstruktor
+  ändert sich; die Komposition bleibt unberührt.
+- S1 und S2 nennen im Log die Texte aus `StoreAnswers`: `FOREIGN_ROW` für eine verworfene Zeile, `BROKEN` für eine
+  vertragswidrige Antwort. Der Logger heißt `io.github.pt9912.openiam.blf.model.StoreAnswers`; danach richtet sich
+  auch der Testhelfer `ForeignRows.kt` in `blf-policy`.
+- `RekeyVault` prüft über die Hülle auch die Seite aus `page` und die Folge aus `versions`; ein Verstoß dort endet mit
+  `PERSISTENCE_UNAVAILABLE`. S4 trägt dafür einen eigenen Fall.
+- Neue Testdateien: `CheckedProvenanceStoreTest.kt` in `blf-model-tests` (H1, H2 zum Aufruf aus einem anderen Modul)
+  und `ProcessForeignRowsTest.kt` in `blf-process` (V1 bis V3). V4 steht in `ProcessEmitEventTest.kt`.
 
 **Zustandsraum:** Lesung (Kennung, Seite, Versionen) × Zeile (eigene, fremde, vertragswidrige) × Stelle (allein, neben
 eigenen, volle Seite fremder).
@@ -175,6 +191,7 @@ eigenen, volle Seite fremder).
 | V1 | Standwahl: Die Sperre des auslösenden Objekts liefert ein fremdes | wie bei fehlendem Objekt, keine Wahl, keine Wirkung | Unit | fremdes Objekt als Stand N |
 | V2 | Standwahl: Die Ereignisversion ist fremd; eine Version dazwischen ist fremd | wie bei fehlender Version; kein Befehl aus dem fremden Wert | Unit | fremde Version als Grundlage O |
 | V3 | gespeicherte Eingabe verweist auf eine Position, die Lesung liefert eine fremde Version | nicht lesbar, wie bei einem gelöschten Objekt | Unit | fremder Wert geht in die Auswertung ein |
+| V1a bis V4a | Sperre, Versionsherkunft und Lesung des Subjekts liefern eine eigene Zeile mit anderer Kennung | `PERSISTENCE_UNAVAILABLE`: gescheiterter Versuch ohne Wirkung | Unit | Zeile ohne Prüfung der Kennung verwenden |
 | V4 | `EMIT_EVENT`: Die Lesung des Subjekts liefert ein fremdes Objekt | Ereignis wie ohne vorhandenes Objekt; weder Typ noch Version des fremden | Unit | `aggregateVersion` aus der fremden Zeile |
 | S1 | Kommando-Aufzeichnung a) eines anderen Mandanten zur selben Kennung, b) desselben Mandanten mit anderem Aufrufer, anderer Operation oder anderer Kennung | a) keine Wiedergabe, das Kommando läuft als neues; b) `PERSISTENCE_UNAVAILABLE` | Unit | fremde Antwort wiedergegeben; nur der Mandant verglichen |
 | S1a | Principal, Prozess mit und ohne Wegwechsel und Quellenlauf in APPLY und MANAGER. Fremder Mandant auch mit zusätzlich falscher Kennung. Eigener Schlüssel als wertgleiche Kopie. | Fremd wie fehlend, kein Digest-Aufruf. Eigene gültige Aufzeichnung gibt die Antwort wieder, für Systemaufrufer ohne Digest. | Unit | Mandantenprüfung je Systemschlüssel auslassen, Kennung vor Mandant prüfen, Schlüssel nach Referenz vergleichen, Bestand immer verwerfen, Digest beim Systemaufrufer verlangen |
@@ -184,12 +201,15 @@ eigenen, volle Seite fremder).
 | S2d | Doppelte eigene Kennung innerhalb einer Seite, eigener Cursor auf der Folgeseite und frühere Innenposition auf einer späteren Seite. Als `after` verwendete Kennung einer fremden Zeile kehrt als eigene vor, nach oder als Treffer auf der zweiten oder dritten Seite wieder. Gleiche Kennung bei eigenem und fremdem Ereignis ohne Cursorbezug. | Bei eigener Wiederholung oder Wiederkehr eines Cursors als eigenes Ereignis `PERSISTENCE_UNAVAILABLE` auch mit frühem oder späterem Treffer. Andere fremde Kennungen sperren keinen eigenen Treffer. | Unit | Nur Endpositionen, nur die aktuelle Seite, nur den letzten Cursor oder erst nach dem Treffer prüfen. Bei `after` nur eigene Zeilen berücksichtigen. Alle fremden Kennungen mitzählen. |
 | S1b und S2a | Verstoß mit Prüfwerten für Kennung, Mandant und Nutzdaten | Meldung ohne diese Werte und ohne Kennungen | Unit | Meldung weglassen, Schlüssel oder Eintrag ausgeben |
 | S3 | `GrantRights` erhält in `request`, `replay`, `approve` und `read` jeweils fremdes, fehlendes oder eigenes Objekt | Fragen und Wirkung bei fremdem Objekt wie bei fehlendem, kein fremder Wert. Eigenes Objekt bleibt Gegenstand der Prüfung. | Unit | Einen der vier Zugänge ungeprüft lassen |
+| S3a | Dieselben vier Zugänge erhalten ein eigenes Objekt anderer Kennung | `PERSISTENCE_UNAVAILABLE` | Unit | Kennung ungeprüft lassen |
 | S4 | `RekeyVault.migrate` erhält fremde Version allein und neben eigenen | Verlauf wie ohne fremde Version, kein Tresorzugriff und keine Änderung der Zählung aus der fremden Zeile | Unit | Fremde Version zur Tokenwahl verwenden, mit der fremden auch eigene Versionen verwerfen |
+| S4a | `page` liefert dieselbe Kennung zweimal, `versions` eine Version eines anderen Objekts | Der Lauf endet mit `PERSISTENCE_UNAVAILABLE`, ohne Tresorzugriff | Unit | Antwort ungeprüft verwenden |
 
 **Aufrufer außerhalb von `blf-engine` und `blf-policy`;** die der IAM-Module stehen in
 [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md)
 (Suche nach den Speicheraufrufen auf `main` bei
-`c329ab525`, vor dem Bau gegen die laufenden Zweige und bei jeder Übergabe zu wiederholen):
+`c329ab525`, vor dem Bau gegen die laufenden Zweige und bei jeder Übergabe zu wiederholen; bei `7dfc922c7` erneut
+erhoben, ohne neuen Aufrufer):
 
 | Aufrufer | Ausgang |
 |---|---|
@@ -220,11 +240,11 @@ eigenen, volle Seite fremder).
 | Nr. 5: Log | H1, H2, S1b und S2a |
 | Nr. 7: Eindeutigkeit je Mandant | S2d |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
-| `SPEC-441` Nr. 1 a): vertragswidrige Antwort | H1, H2, S1, S2b bis S2d |
+| `SPEC-441` Nr. 1 a): vertragswidrige Antwort | H1, H2, V1a bis V4a, S1, S2b bis S2d, S3a, S4a |
 | `SPEC-441` Nr. 1 b): Relation ohne Ende | Ausnahme: [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
 | `SPEC-441` Nr. 8 und `SPEC-443` Nr. 2 und 6, Schlüssel und Wiedergabe ohne Inhaltsvergleich für Systemaufrufer | S1 und S1a |
 | `SPEC-441` Nr. 7 a) und `SPEC-480` Nr. 6 f), Kette des genannten Mandanten | S2 und S2a bis S2d |
-| DoD Eine Prüfung / Prozess und Sicherheit | H1, H2 / V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2d |
+| DoD Eine Prüfung / Prozess und Sicherheit | H1, H2 / V1 bis V4 samt V1a bis V4a, S1 bis S4 einschließlich S1a, S1b, S2a bis S2d, S3a und S4a |
 | Fitness Function [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | Unit ohne Docker und Schemaableitung mit `make test`, Adapterkanten mit `make architecture-check`, Klassenpfad, DDL und Fallmenge der Integration gegen den Vertragsbericht in den bestehenden Integrationseinheiten. Stempelprüfung und E2E samt Matrix nach §2. Stufenzuordnung im Review, Belege der Slice-Closure in der Verifikation, Wellenprüfung bei der Wellen-Closure. |
 | Fitness Function [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) | Beispiele und Mutationen mit `make spec-abdeckung-selbsttest`, Bestand mit `make spec-abdeckung`, Tag gegen Testrumpf im Review |
 | Fitness Function [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) | E2E-Belege nach §2 und §7 bei der Closure. Die Verifikation wiederholt die Läufe nicht. Die Wellen-Closure prüft den Beleg. |
@@ -293,6 +313,14 @@ Importe in Hauptcode und Tests, auch `ObjectValidationFixture.kt`. Für `Recalcu
 vergibt die Koordination den Zugriff an 567 und 791 nacheinander. Der zweite übernimmt vor der
 Änderung den integrierten Stand des ersten. Beide führen die gemeinsamen Nachweise nach der
 Übernahme erneut zusammen. Vorher belegt keiner durch seine Planung den Pfad für den anderen.
+
+**Übergabe von B am 2026-12-31.** Der Koordinator hat den Zweig nach dem Abschluss von
+[slice-798](../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) mit `7dfc922c7`
+zur Fertigstellung übergeben. 434, 562, 567, 572, 699, 798, 799 und
+[slice-821](../done/slice-821-freigabe-fuer-zwei-embedded-gruppen-an-startumgebung-binden.md)
+liegen dort in `done/`; der Zweig enthält diesen Stand. Die Zweige zu 568, 642 und 776 und ihre Arbeitsbäume
+berühren keinen Kotlin-Pfad aus §3 B. Gemeinsam sind `harness/README.md`, `harness/sensors/test.md`, Matrix und
+Stempel; der spätere der Läufe führt sie zusammen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md)
