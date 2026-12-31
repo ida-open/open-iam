@@ -419,6 +419,114 @@ class ModuleWriteIntegrationTest {
         }
     }
 
+    /** @spec SPEC-256 Nr. 1 · K4 Eine verdeckte pg_class darf die Fortschreibung nicht unterdrücken. */
+    @Test
+    fun `die Prozessaktivierung schreibt die Herkunft auch bei temporärer pg_class fort`(
+        db: PersistenzTestumgebung,
+    ) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val all = Modulnachweis.zuordnung(Modulnachweis.ressourcen() + Modulnachweis.typen())
+        val old = Modulnachweis.ohne(all, "blf_process_abort", "blf_process_effective").manifest
+        db.sql(url, "DROP TABLE blf_process_abort, blf_process_effective")
+        connect(url) { PostgresReplayCatalogSetup.adoptModules(it, old, old, "") }
+        assertEquals(old, manifest(url))
+        connect(url) { connection ->
+            shadowCatalog(connection, "pg_class")
+            ProcessActivationUpgradeFixture.install(connection, PersistenzTestumgebung.ddl("prozessaktivierung"))
+        }
+        assertEquals(all.manifest, manifest(url))
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 Auch bei leerer temporärer pg_class prüft das Skript die physische Zuordnung. */
+    @Test
+    fun `die Veröffentlichung erkennt eine nicht zugeordnete Tabelle trotz verdecktem Systemkatalog`(
+        db: PersistenzTestumgebung,
+    ) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        db.sql(url, "DELETE FROM blf_installation_replay_catalog; CREATE TABLE ext_ohne_modul (id int)")
+        val modules = Modulnachweis.zuordnung(Modulnachweis.ressourcen() + Modulnachweis.typen())
+        val inventory = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
+        val script = PostgresReplayCatalogSetup.newInstallation(inventory, modules)
+        connect(url) { connection ->
+            shadowCatalog(connection, "pg_class")
+            val failure = assertThrows<SQLException> { connection.createStatement().use { it.execute(script) } }
+            assertEquals("P0001", failure.sqlState)
+            assertTrue("ext_ohne_modul" in failure.message.orEmpty())
+        }
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 Die Kataloglesung trifft stets die tatsächlichen PostgreSQL-Relationen. */
+    @Test
+    fun `der physische Katalog bleibt bei gleichnamigen temporären Tabellen unverändert`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        connect(url) { connection ->
+            val tables = PostgresCatalogDigest.tables(connection)
+            val digest = PostgresCatalogDigest.read(connection, tables)
+            assertTrue("blf_installation_module" in tables)
+            for (name in listOf("pg_class", "pg_namespace", "pg_attribute", "pg_collation", "pg_attrdef",
+                "pg_constraint", "pg_index")) {
+                shadowCatalog(connection, name)
+            }
+            assertEquals(tables, PostgresCatalogDigest.tables(connection))
+            assertEquals(digest, PostgresCatalogDigest.read(connection, tables))
+        }
+    }
+
+    /** @spec SPEC-446 Nr. 5 · K10 Der frische Verzeichniszugang liest Schlüsselspalten und Constraint im Katalog. */
+    @Test
+    fun `temporäre Katalogtabellen ändern Registrierung und bestätigte Lesung nicht`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val current = reducedLayout(url)
+        val names = setOf(current.artifactName)
+        for (table in listOf("pg_index", "pg_attribute", "pg_constraint")) {
+            val foreign = PostgresUnitOfWork {
+                DriverManager.getConnection(url).also { shadowCatalog(it, table) }
+            }
+            val directory = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
+            foreign.execute(TransactionScope.Installation) { tx ->
+                assertEquals(names, directory.write(tx).register(names).artifactNames)
+            }
+            foreign.execute(TransactionScope.Installation) { tx ->
+                assertEquals(names, directory.read(tx).readComplete().artifactNames)
+            }
+        }
+        assertTrue(Modulnachweis.austragen(url, current))
+    }
+
+    /** @spec SPEC-428 Nr. 8 b) · K10 Fehlende Verzeichnistabellen ergeben den technischen Lesefehler. */
+    @Test
+    fun `ein frischer Zugang erkennt beide fehlenden Pflichtquellen als Lesefehler`(db: PersistenzTestumgebung) {
+        for (table in listOf("blf_installation_module", "blf_installation_module_lock")) {
+            val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+            val current = reducedLayout(url)
+            db.sql(url, "DROP TABLE public.$table")
+            val directory = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
+            assertThrows<ManifestUnreadable>(table) {
+                work(url).execute(TransactionScope.Installation) { tx ->
+                    assertTrue(store(url).tryExclude(tx, current.artifactName))
+                    directory.write(tx).inspect(current)
+                }
+            }
+        }
+    }
+
+    private fun shadowCatalog(connection: Connection, name: String) {
+        connection.createStatement().use { statement ->
+            fun same() = statement.executeQuery(
+                "SELECT pg_catalog.to_regclass('$name') = pg_catalog.to_regclass('pg_catalog.$name')",
+            ).use { rows ->
+                assertTrue(rows.next())
+                rows.getBoolean(1).also { assertFalse(rows.wasNull()) }
+            }
+            assertTrue(same(), name)
+            val columns = if (name == "pg_class") {
+                "oid oid, relname name, relkind \"char\", relnamespace oid, relispartition boolean"
+            } else "fremd text"
+            statement.execute("CREATE TEMP TABLE $name ($columns)")
+            assertFalse(same(), name)
+        }
+    }
+
     private fun reducedLayout(url: String): CurrentModuleLayout {
         val resource = "blf-catalog"
         val previous = CurrentModuleLayout(Modulnachweis.TYPEN, resource, DdlFixtureQuellen.registryStoreTypes)
