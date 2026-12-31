@@ -608,7 +608,31 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Läufe zum Abschluss am 31.12.2026.** Rechner `legion7i16` mit 20 logischen CPUs und 32.580.616 KiB RAM. Zeiten in MEZ.
+**Läufe nach der Verifikation am 31.12.2026.** Die Fälle zu V-1, V-2 und den weiteren Lücken aus §3 ändern Testcode
+außerhalb der Ausnahme nach `SPEC-542` Anm. 10 Nr. 6. Die E2E-Läufe auf `f65e06ab0` weiter unten gelten deshalb für den
+Lieferstand nicht mehr. Rechner und Limits sind dieselben wie dort. Zeiten in MEZ.
+
+| Lauf | Commit | Exit und Ergebnis |
+|---|---|---|
+| Zwölf Mutationen zu den neuen Fällen aus §3 | `bd9b55a5d` | Jede rot am Fall ihrer Zelle, Basis grün. |
+| `make gates`, 16:49:16 bis 16:58:18 | `bd9b55a5d` | Exit 0. `make stempel-check` nannte danach drei Integrationseinheiten mit ungültigem Stempel. |
+| `make -j1 contract-test integration-test`, 16:59:03 bis 17:04:51 | `bd9b55a5d` | Exit 0. 637 Vertragsfälle bestanden, fünf Einheiten `PASS`. |
+| `make stempel-check`, danach `make spec-abdeckung` | `bd9b55a5d` mit den neuen Stempeln | Exit 0. Kein ungültiger Integrationsstempel. Matrix und Stempel stehen in `3881a0215`. |
+| `make e2e-embedded`, 17:06:00 bis 17:39:02 | `3881a0215` | Exit 0. 478 Fälle bestanden, keiner übersprungen. Wartezeit 0,1 s, Laufzeit 1.982 s. |
+| `make keycloak-e2e-embedded`, 17:39:02 bis 17:42:07 | `3881a0215` | Exit 0. 14 Fälle und ein Fall bestanden, keiner übersprungen. Wartezeit 0,1 s, Laufzeit 185 s. |
+
+- **Stand:** `3881a02157917b4a61e537641c7977ee06a9f7bc` enthält `main` mit `a28437292`. Alle drei Laufnachweise nennen
+  diesen Commit, einen sauberen Baum und
+  `artifactDigest` `sha256:9692baeff3ef6de378634fd0d46aaae0d5879efbc9afbb55513b9af1c8a9c7c8`.
+- **`runId`:** `openiam-durchstich-1455810-13829`, `openiam-keycloak-2260656-17893`, `openiam-keycloak-2322502-20197`.
+- **Verbrauch der Scopes:** Embedded mit 708 s CPU-Zeit und 6,2 s Drosselung, Keycloak mit 148 s und 3,8 s. Kein Prozess
+  endete am Speicherlimit.
+- **Zeitgleich:** Beide Targets liefen seriell und ohne weiteren E2E-Lauf. Neben Embedded liefen eine Mutation aus der
+  ersten Zeile und fremde `make`-Aufrufe.
+- **Keine Anrechnung** eines früheren Laufs, aus den Gründen am Ende dieses Abschnitts.
+
+**Läufe vor der Verifikation am 31.12.2026.**
+Rechner `legion7i16` mit 20 logischen CPUs und 32.580.616 KiB RAM. Zeiten in MEZ.
 
 | Lauf | Commit | Exit und Ergebnis |
 |---|---|---|
