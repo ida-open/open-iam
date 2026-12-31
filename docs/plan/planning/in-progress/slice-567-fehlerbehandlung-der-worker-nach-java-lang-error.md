@@ -582,6 +582,31 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
+**Läufe zum Abschluss am 31.12.2026.** Rechner `legion7i16` mit 20 logischen CPUs und 32.580.616 KiB RAM. Zeiten in MEZ.
+
+| Lauf | Commit | Exit und Ergebnis |
+|---|---|---|
+| `make -j1 contract-test integration-test`, 15:31:46 bis 15:37:41 | `cf9f81f58` | Exit 0. 637 Vertragsfälle bestanden, fünf Einheiten `PASS`. Archiv, Persistenz und Keycloak-Connector liefen neu. |
+| `make spec-abdeckung`, danach `make stempel-check` | `cf9f81f58` mit den neuen Stempeln | Exit 0. Kein ungültiger Integrationsstempel. Matrix und Stempel stehen in `f65e06ab0`. |
+| `make e2e-embedded`, 15:39:00 bis 16:16:03 | `f65e06ab0` | Exit 0. 478 Fälle bestanden, keiner übersprungen. Wartezeit 0,1 s, Laufzeit 2.223 s. |
+| `make keycloak-e2e-embedded`, 16:16:03 bis 16:19:26 | `f65e06ab0` | Exit 0. `keycloakTest` mit 14 Fällen und `ganzerWegTest` mit einem Fall bestanden, keiner übersprungen. Wartezeit 0,1 s, Laufzeit 203 s. |
+
+- **Stand:** `f65e06ab0bcc90581767d4ba3cfe1c6ae6690811` enthält `main` mit `a28437292`. Alle drei Laufnachweise nennen
+  diesen Commit, einen sauberen Baum und
+  `artifactDigest` `sha256:ec013cc65ef9cb9c858f1a5ed8f33a6a8879e9aa02b971b00fe3338acad76772`.
+- **`runId`:** `openiam-durchstich-3988715-13663`, `openiam-keycloak-489218-1650`, `openiam-keycloak-530525-27003`.
+- **Limits:** je Target ein Scope mit 6 GiB und 300 % CPU, dazu je Dienst PostgreSQL 1 GiB und 200 %, Keycloak 1,5 GiB
+  und 200 %, ein Archiv 512 MiB und 100 %, der Generator 1 GiB und 100 %.
+- **Verbrauch der Scopes:** Embedded mit 774 s CPU-Zeit und 3,9 s Drosselung, Keycloak mit 172 s und 4,8 s. Kein Prozess
+  endete am Speicherlimit. Die Dienste sind nur in Stichproben alle 20 s erfasst.
+- **Zeitgleich:** Beide Targets liefen seriell und ohne weiteren E2E-Lauf. Die Stichproben zeigen daneben fremde
+  Aufrufe, darunter `make test`, `make full-check` und `make gates`. Welchem Arbeitsbaum sie gehörten, ist offen.
+
+**Keine Anrechnung des Vorabtests.** Vor dem Code-Review lief `make e2e-embedded` auf `b4f0c501e`, vor der Nachschau auf
+`5794b0fd4` (14:50:31 bis 15:21:40), beide mit Exit 0. Beide Läufe waren direkte Aufrufe ohne Stempel des Runners nach
+[ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md), und der Commit hat gewechselt
+(`SPEC-542` Anm. 10 Nr. 6 b) (2), (3) und (5)). Deshalb lief die ganze Folge auf `f65e06ab0`.
+
 - **Was hat funktioniert:** offen bis zur Closure.
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
