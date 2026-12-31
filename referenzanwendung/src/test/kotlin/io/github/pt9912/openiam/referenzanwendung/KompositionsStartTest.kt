@@ -442,6 +442,23 @@ class KompositionsStartTest {
         }
     }
 
+    /** @spec SPEC-480 Nr. 6 f) · K3 Die Ausstellerprüfung verlangt beide Bereitschaftsmeldungen bei jedem Aufruf. */
+    @Test
+    @Timeout(20)
+    fun `die gespeicherte Ausstellerprüfung erkennt fehlende Bereitschaft und Bindungsverlust`() {
+        val database = Verbindungsprobe()
+        build(database, null) {}.use { app ->
+            var ready = false
+            val record = app.issuerKeyRecord { ready }
+            fun failure() = assertThrows<BlfException> { record.isRecorded(TenantId("t"), "issuer", 2048) }.code
+            database.moduleStore.bindingValid = false
+            assertEquals(ErrorCode.NOT_INITIALIZED, failure())
+            ready = true
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure())
+            assertEquals(ErrorCode.NOT_INITIALIZED, failure())
+        }
+    }
+
     /** @spec SPEC-428 Nr. 8 a) · K3 Verlust schließt die Bindung und sperrt Prozess, Broker und Hintergrundarbeit. */
     @Test
     @Timeout(20)

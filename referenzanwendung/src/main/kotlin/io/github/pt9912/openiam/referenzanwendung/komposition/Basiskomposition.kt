@@ -374,11 +374,13 @@ class Basiskomposition(
     val auditChain: AuditChainStore = PostgresAuditChainStore(effectiveId)
     val pseudonymVault: PseudonymVault = PostgresPseudonymVault()
 
-    /** Der Aufrufer bindet die Initialisierungsprüfung des Frameworks beim Aufbau der OIDC-Komposition. */
+    /** Jede Abfrage verlangt die Bereitschaft der Komposition und die des aufrufenden OIDC-Adapters. */
     fun issuerKeyRecord(
         maxAttempts: Int = AuditIssuerKeyRecord.TRANSACTION_MAX_ATTEMPTS,
         initialized: () -> Boolean,
-    ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
+    ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts) {
+        this.initialized() && initialized()
+    }
 
     private val resources = referenceModuleStores(provisioningEnabled) { artifact ->
         PostgresRecordStore(javaClass.classLoader, listOf(artifact))

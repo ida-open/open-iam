@@ -6,6 +6,8 @@ Die Startprobe prüft die Freigabe beider Verbindungen nach Bestätigungsfehlern
 bei der Registrierung und bei der folgenden Arbeit. Sie zählt im Startfaden die Sitzung, ihre Bestätigungen
 und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
 Abweisung an Prozess, Betreiberübergabe, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.
+Die gespeicherte Ausstellerprüfung verlangt die externe Bereitschaft. Der erste Ausfall der
+Bestätigung trifft den zugelassenen Aufruf, der nächste scheitert an der internen Bereitschaft.
 Die Prozessports für Schritte und Hintergrundarbeit weisen die Annahme ab.
 Die direkte Übernahme über `claim` trifft auf den gesperrten Schreibweg.
 Der Abschaltfall wartet vor dem Schließen auf den ersten Verbindungsabruf des Archivfadens.
