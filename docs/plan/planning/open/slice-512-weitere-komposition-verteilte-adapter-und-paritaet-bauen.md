@@ -237,7 +237,7 @@ Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
 
 **Gleichheitsauswahl und Leserechte über die Schnittstelle** (`SPEC-025`, `SPEC-238` Nr. 3 c), `SPEC-057`, Stufe E2E);
 Voraussetzung: [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
-[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in `done/`:
+[slice-798](../next/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in `done/`:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|

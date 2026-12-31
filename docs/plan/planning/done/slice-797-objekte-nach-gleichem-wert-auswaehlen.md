@@ -56,11 +56,11 @@ alle vier Operationen gebaut sind.
   `AttributeQuery` hat dafür kein Feld, sie entstehen erst an der Schnittstelle —
   [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Aus `SEC-29` nur (f) und (g) zur Gleichheitsauswahl: (a) bis (e) prüfen den Objektport —
-  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md);
+  [slice-798](../next/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md);
   der Teil von (f) über die Schnittstelle
   — [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht die übrigen Teile von `E2E-010` —
-  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
+  [slice-798](../next/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
 
 ## 2. Definition of Done
 
@@ -183,7 +183,7 @@ sind zulässig.
 | `SPEC-042` h), `E2E-039` | Q1, Q12; `evaluate`: [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), N1; Command: gebaut |
 | `PSEUDO-E2E-004` / `PSEUDO-E2E-016` | Q5, Q11, Q13 / Q9, Q14 bis Q16 |
 | `PSEUDO-E2E-016`: Teiltextabfrage | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), siehe b) |
-| `SEC-73` / `SEC-29` (f), (g) / `E2E-010` | Q9, Q10, Q14 / Q17; Rest: Ausnahme, [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) / Q18 |
+| `SEC-73` / `SEC-29` (f), (g) / `E2E-010` | Q9, Q10, Q14 / Q17; Rest: Ausnahme, [slice-798](../next/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) / Q18 |
 | DoD Auswahl / Pseudonymisierte Werte / Nachweis | Q1 bis Q6, Q17 bis Q21 / Q7 bis Q11, Q13 bis Q16 / Q12 und die E2E-Zellen |
 
 ## 4. Trigger
@@ -205,7 +205,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Aufbau zu `SEC-29`:** Die fünf Principals mit ihrem Modell baut dieser Slice oder
-[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
+[slice-798](../next/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
 , wer zuerst baut; der andere nutzt
 den Aufbau.
 
@@ -271,7 +271,7 @@ bestätigt den Nutzen in der Basiskomposition. Die persönliche Abnahme steht au
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
 [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
 prüft die Auswahl bei der Umstellung des Tresors. Die fünf Principals aus Q17 stehen bereit für
-[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
+[slice-798](../next/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
 [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den öffentlichen Port.
 [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
 trägt die REST-Prüfung.

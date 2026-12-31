@@ -159,7 +159,7 @@ Der Schutz umfasst die isolierte Lesung nach A2, A3 und A5. Schreibende Operatio
 | `REG-E2E-017`: Regel über einen Pfad und berechnende Regel | A4 |
 | `REG-E2E-017`: ohne `schema.read`; zweiter Mandant; nichts geändert | A3; A5; A7 |
 | `SEC-93`: `schema.read` | A3 |
-| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | A2; übrige Aufrufe: Ausnahme, [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
+| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | A2; übrige Aufrufe: Ausnahme, [slice-798](../next/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
 | DoD Abfrage / Schutz und Fehler / Nachweis | A1, A2, A4 / A3, A5 bis A7 / A1 bis A7 in E2E |
 
 ## 4. Trigger

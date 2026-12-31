@@ -52,12 +52,12 @@ deshalb die Zellen S1 bis S6.
   baut die
   Operation und trägt den Teilfall (Q18), ebenso
   `SEC-29` (f) am Port (Q17); den Teil von (f) über die Schnittstelle trägt
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht die sieben Szenarien zu Typen, Mandanten und Pseudonymen aus
-  [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) —
+  [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) —
   sie liegen in einer anderen Welle.
 - Nicht die weitere Komposition —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht der Aufruf mit zwei verschiedenen Mandanten aus `E2E-020`: Nur die Eingaben der Laufzeit tragen einen eigenen
   Mandanten; [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md)
   baut die erste davon und trägt den Teilfall (A2).
@@ -233,9 +233,9 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 | `SPEC-126`: `OBJECT_REFERENCED` nennt keine Kennung, keinen Typ, keine Zahl und bleibt unabhängig vom Leserecht gleich | S5 vollständig, S7 beide Kennungen am Vertragsfall und Standardtext am Double |
 | `SPEC-299` Nr. 2 b) und c) für den geänderten Vertragsfall | S7 am Double und Kern, Einzelverletzungen und gemeinsame Verletzung in A |
 | Fitness Function von [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) | Werkzeug und Mutationen mit `make spec-abdeckung-selbsttest` in `make gates`, Erzeuger mit `make spec-abdeckung`, Aussage je Tag im Review |
-| `SEC-29` (f) | Ausnahme: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q17; Schnittstelle: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), LR-1 |
+| `SEC-29` (f) | Ausnahme: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q17; Schnittstelle: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), LR-1 |
 | `SEC-29` (g); in allen Fällen keine Mutation, keine Outbox | S6 |
-| `SEC-29`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SEC-29`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | DoD Mandantenkontext / Mandantengrenze / Leserechte | M1, M3 bis M7 / T1 bis T5 / S1 bis S7 |
 
 ## 4. Trigger
