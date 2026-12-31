@@ -332,15 +332,19 @@ class ModuleRegistryTest {
     @Test
     fun `der Werkzeuglauf benötigt zusätzlich die belegte Leere unter Ausschluss und einen bestätigten Commit`() {
         registry(bound).use { it.register() }
-        val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
+        val manifest = MemoryInstallationManifestStore(declarations, listOf(layout), listOf(layout))
+        var reads = 0
         val failing = object : ModuleUseStore by port {
             override fun provenEmpty(tx: Transaction, artifact: String): Boolean {
                 check(port.provenEmpty(tx, artifact))
+                manifest.write(tx).register(setOf("ruecknahme"))
+                reads++
                 throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
             }
         }
         val tool = ModuleRegistry(work, manifest, listOf(bound), failing)
         assertEquals(Deregistration.IN_USE, tool.deregister(name))
+        assertEquals(1, reads)
         assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
         val normal = registry(bound)
         val notices = mutableListOf<Pair<Level, String>>()
