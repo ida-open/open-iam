@@ -172,6 +172,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `engine/ObjectComponent.kt` | ändern | Attributfragen ohne Schalter; Leserechtsfolge in `update` und `delete`; `HIDE` beim Setzen wird `ACCESS_DENIED`; Lesewege stets mit geteiltem Rechtezähler, `get` ohne `forUpdate` |
+| `engine/ObjectReadRights.kt` | neu | einzeln gestellte Leserechtsfolge; `HIDE` und `DENY` enden mit derselben Ausnahme ohne Modellstand |
 | `engine/ObjectRelationWriter.kt` | ändern | Quelle zuerst; entferntes Ziel `ACCESS_DENIED`; unbekannte `relationId` fragt beide Typen, nicht deklarierte Relationsart einmal die genannte Kennung; `relation.delete` entfällt je |
 | `engine/ObjectCommandLedger.kt` | ändern | Wiederholung verlangt die Leserechte auch, wenn die Aufzeichnung sie nicht führt; Ziel einer Anlage bleibt `RELATION_INVALID` |
 | `engine/ObjectListings.kt` | ändern | `getRelation` fragt bei unbekannter `relationId` auch den Zieltyp |
@@ -193,7 +194,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-provisioning/src/test/…/KontoEigentumTest.kt` | prüfen | trägt `SEC-103`; der Implementer sucht die Fälle zu den Principals `P1` und `P2` und gibt ihnen die Rechte des neuen Aufbaus |
 | `ref/durchstich/…` (je eine Klasse zu `SEC-130`, `SEC-131` und `SEC-132`, Fixture mit aufzeichnender und anhaltender Policy) | neu | P1 bis P8, L1 bis L10, L19, Z1 bis Z10 ohne Z6 im E2E |
 | `ref/durchstich/…/ObjectReadRightsPostgresTest.kt`, `TenantIsolationModel.kt` | ändern | `SEC-29` nach dem neuen Text (L14, L15); die Dateien stammen aus [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
-| `ref/test/`, `ref/durchstich/`, `iam/**/src/test/` mit eigener Policy oder eigenen Zuteilungen | ändern | Principals erhalten das Leserecht, das ihr Fall braucht; keine Erwartung ändert sich |
+| `ref/test/`, `ref/durchstich/`, `iam/**/src/test/` mit eigener Policy oder eigenen Zuteilungen | ändern | Principals erhalten das Leserecht, das ihr Fall braucht; keine Erwartung ändert sich. Modelle, deren Leseregel selbst Gegenstand des Falls ist, geben es über eine Angabe in `call.permissions`; keine Änderung am Bestand gibt oder nimmt es |
+| `ref/durchstich/…/ModuleWritePostgresTest.kt` | ändern | Der Mitschnitt nach dem Commit des Lesestands enthält auch bei fester Zuteilung die Freigabe des geteilten Rechtezählers |
 | `ref/main/resources/regelpakete/zugang.json` | ändern | Das ausgelieferte Beispielmodell erlaubt `iam-admin` das Ändern von Identitäten; ohne `object.read` und `attribute.read` in derselben Regel endete jedes `update` mit `ACCESS_DENIED` |
 | `docs/user/autorisierung-einrichten.md`, `docs/user/eigenen-adapter-schreiben.md`, `docs/user/komposition.md` | ändern | V7, V8 |
 | `harness/sensors/skalierungsmessung.md` | ergänzen | V9 |
@@ -336,6 +338,11 @@ Principals P, Q, R, S, T und U nach `SEC-131`. „Ohne Wirkung“ heißt: keine 
 
 Zu L14: Ist das zweite Attribut aus S2 das Attribut B, liegt O für Principal (5) in Abteilung X. Der Fall belegt je
 Principal vorab die Lesbarkeit über `get`.
+
+**Aufbau im E2E.** Die Basiskomposition ohne Rolle reicht einer eigenen Policy eine Lesesicht ohne Objekte
+(`NoPolicyData`). Die Umsetzung (1) in `SEC-132` liest S daher über eine eigene `PolicyDataSource` in der Transaktion der
+gereichten Sicht, also im Lesestand des Aufrufs. Die Fragenfolge am Mandantenmodell zeichnet im E2E nichts auf; sie
+prüfen die Unit-Fälle am Kern.
 
 ### Matrix: Vertrag und Anleitung
 
