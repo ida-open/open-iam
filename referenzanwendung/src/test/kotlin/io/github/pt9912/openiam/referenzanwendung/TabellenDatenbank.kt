@@ -264,9 +264,13 @@ internal class SqlLauf(
             return Ergebnis(state, columns = listOf("present" to "bool"), rows = listOf(listOf(present)))
         }
         val table = { tables.getValue(parameters.first() as String) }
+        val schema = when (parameters.firstOrNull()) {
+            "blf_installation_module", "blf_installation_module_lock" -> "pg_catalog."
+            else -> ""
+        }
         val names = when {
-            sql.startsWith("SELECT conname FROM pg_constraint") -> listOf("${table().name}_pkey")
-            !sql.startsWith("SELECT a.attname FROM pg_index") -> return null
+            sql.startsWith("SELECT conname FROM ${schema}pg_constraint") -> listOf("${table().name}_pkey")
+            !sql.startsWith("SELECT a.attname FROM ${schema}pg_index") -> return null
             "i.indisprimary" in sql -> table().key
             else -> table().indices.getValue(parameters[1] as String)
         }

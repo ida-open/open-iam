@@ -92,8 +92,9 @@ internal class ModulstartDatenbank {
         sql == "SELECT manifest, stand, digest FROM $ORIGIN" -> row(installed[ORIGIN])
         sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->
             result("tenant_id")
-        sql.startsWith("SELECT a.attname FROM pg_index") -> primaryKey(parameter)
-        sql.startsWith("SELECT conname FROM pg_constraint") && parameter == TABLE ->
+        sql.startsWith("SELECT a.attname FROM pg_index") && parameter == ARCHIVE -> primaryKey(parameter)
+        sql.startsWith("SELECT a.attname FROM pg_catalog.pg_index") -> primaryKey(parameter)
+        sql.startsWith("SELECT conname FROM pg_catalog.pg_constraint") && parameter == TABLE ->
             result("conname", "blf_installation_module_pkey")
         else -> moduleQuery(sql, parameter, pending)
     }

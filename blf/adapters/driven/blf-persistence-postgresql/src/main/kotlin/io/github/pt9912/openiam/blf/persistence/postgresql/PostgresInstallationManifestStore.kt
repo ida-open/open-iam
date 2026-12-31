@@ -38,25 +38,26 @@ class PostgresInstallationManifestStore(
         require(this.layouts.size == layouts.size)
     }
 
-    private fun checkDirectory(tx: Transaction) {
+    private fun lockDirectory(tx: Transaction, lock: LockMode) {
         val connection = tx.jdbc(null)
         try {
             PublicModuleTables.requireSame(connection, ManifestTables.reserved)
+            records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, lock)
+        } catch (failure: IllegalArgumentException) {
+            throw tx.aborting(ManifestUnreadable(failure))
         } catch (failure: IllegalStateException) {
             throw tx.aborting(ManifestUnreadable(failure))
         }
     }
 
     override fun read(tx: Transaction): InstallationManifestRead {
-        checkDirectory(tx)
-        records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, LockMode.SHARED)
+        lockDirectory(tx, LockMode.SHARED)
         return PostgresManifestRead(tx, records)
     }
 
     override fun write(tx: Transaction): InstallationManifestWrite {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
-        checkDirectory(tx)
-        records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, LockMode.EXCLUSIVE)
+        lockDirectory(tx, LockMode.EXCLUSIVE)
         return PostgresManifestWrite(tx, records, classLoader, layouts)
     }
 }
@@ -130,8 +131,8 @@ private class PostgresManifestWrite(
         inspection = null
         val declared = layouts[layout.artifactName]
         require(declared != null && declared.layoutIdentity == layout.layoutIdentity)
-        val row = records.get(tx, null, ManifestTables.DIRECTORY, key(layout.artifactName), LockMode.EXCLUSIVE)
         return try {
+            val row = records.get(tx, null, ManifestTables.DIRECTORY, key(layout.artifactName), LockMode.EXCLUSIVE)
             val facts = PostgresInstallationModules(classLoader, declared).inspect(tx)
             inspection = Inspection(facts, row)
             facts

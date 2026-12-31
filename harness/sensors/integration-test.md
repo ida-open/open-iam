@@ -21,7 +21,8 @@ Die Übernahme einer neuen Zuordnung scheitert unter der isolierten Sperre des t
 Verzeichnisschlüssels eines Schreibzugangs. Die Formübernahme weist eine im DDL erzeugte
 temporäre Kopie des Nachweises ab und gelingt anschließend auf derselben Datenbank.
 Ein frischer Zugang meldet das fehlende Verzeichnis und die fehlende Sperrtabelle als
-Lesefehler. Der Lauf vergleicht die Systemkataloge auf der regulären Verbindung und nach
+Lesefehler. Der unmittelbare Lesezugang prüft die Verzeichnistabellen separat.
+Der Lauf vergleicht die Systemkataloge auf der regulären Verbindung und nach
 der Anlage temporärer Namenszwillinge. Er prüft Prozess-DDL mit Herkunftsfortschreibung,
 Zuordnung im Skript, physischen Katalog sowie Registrierung und bestätigte Lesung.
 Auch bei leeren Tabellen fehlt

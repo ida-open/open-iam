@@ -143,7 +143,7 @@ class ModuleWriteIntegrationTest {
         connect(url) { database ->
             val observed = object : Connection by database {
                 override fun prepareStatement(sql: String): PreparedStatement {
-                    if (!checked && sql.contains("FROM pg_class table_class")) {
+                    if (!checked && sql.contains("FROM pg_catalog.pg_class table_class")) {
                         val failure = assertThrows<IllegalStateException> { Formtabellennachweis.uebernehmen(url) }
                         assertEquals("Bereitstellung belegt", failure.message)
                         checked = true
@@ -275,7 +275,9 @@ class ModuleWriteIntegrationTest {
         for (table in listOf("blf_installation_module_origin", "blf_process_instance")) {
             connect(url) { connection ->
                 connection.createStatement().use { it.execute("CREATE TEMP TABLE $table (LIKE public.$table)") }
-                val failure = assertThrows<IllegalStateException> { ProcessActivationUpgradeFixture.install(connection, ddl) }
+                val failure = assertThrows<IllegalStateException> {
+                    ProcessActivationUpgradeFixture.install(connection, ddl)
+                }
                 assertEquals(SHADOWED, failure.message)
             }
             assertEquals(previous, manifest(url))
@@ -389,6 +391,24 @@ class ModuleWriteIntegrationTest {
         }
     }
 
+    /** @spec SPEC-446 Nr. 5 · K10 Der lesende Verzeichniszugang prüft die Identität unabhängig vom Werkzeug. */
+    @Test
+    fun `der lesende Zugang weist verdeckte Verzeichnistabellen vor dem Zugriff ab`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val manifest = PostgresInstallationManifestStore(Modulnachweis.quellen, emptyList())
+        for (table in listOf("blf_installation_module", "blf_installation_module_lock")) {
+            val foreign = PostgresUnitOfWork {
+                DriverManager.getConnection(url).also { connection ->
+                    connection.createStatement().use { it.execute("CREATE TEMP TABLE $table AS TABLE public.$table") }
+                }
+            }
+            val failure = assertThrows<ManifestUnreadable> {
+                foreign.execute(TransactionScope.Installation) { tx -> manifest.read(tx) }
+            }
+            assertEquals(SHADOWED, failure.cause?.message, table)
+        }
+    }
+
     /** @spec SPEC-256 Nr. 1 · K11 Beide Beobachtungen treffen die belegte öffentliche Historie. */
     @Test
     fun `eine leere Historie im vorangestellten Schema verdeckt keine Daten`(db: PersistenzTestumgebung) {
@@ -493,19 +513,27 @@ class ModuleWriteIntegrationTest {
         assertTrue(Modulnachweis.austragen(url, current))
     }
 
-    /** @spec SPEC-428 Nr. 8 b) · K10 Fehlende Verzeichnistabellen ergeben den technischen Lesefehler. */
+    /** @spec SPEC-428 Nr. 8 b) · K10 Fehler beim Verzeichnis vor der einzelnen Zeile. */
     @Test
-    fun `ein frischer Zugang erkennt beide fehlenden Pflichtquellen als Lesefehler`(db: PersistenzTestumgebung) {
-        for (table in listOf("blf_installation_module", "blf_installation_module_lock")) {
-            val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
-            val current = reducedLayout(url)
-            db.sql(url, "DROP TABLE public.$table")
-            val directory = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
-            assertThrows<ManifestUnreadable>(table) {
-                work(url).execute(TransactionScope.Installation) { tx ->
-                    assertTrue(store(url).tryExclude(tx, current.artifactName))
-                    directory.write(tx).inspect(current)
-                }
+    fun `ein frischer Zugang erkennt ein fehlendes Verzeichnis als Lesefehler`(db: PersistenzTestumgebung) {
+        missingDirectory(db, "blf_installation_module")
+    }
+
+    /** @spec SPEC-428 Nr. 8 b) · K10 Fehler beim gemeinsamen Verzeichnisschlüssel. */
+    @Test
+    fun `ein frischer Zugang erkennt die fehlende Sperrtabelle als Lesefehler`(db: PersistenzTestumgebung) {
+        missingDirectory(db, "blf_installation_module_lock")
+    }
+
+    private fun missingDirectory(db: PersistenzTestumgebung, table: String) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val current = reducedLayout(url)
+        db.sql(url, "DROP TABLE public.$table")
+        val directory = PostgresInstallationManifestStore(Modulnachweis.quellen, listOf(current))
+        assertThrows<ManifestUnreadable>(table) {
+            work(url).execute(TransactionScope.Installation) { tx ->
+                assertTrue(store(url).tryExclude(tx, current.artifactName))
+                directory.write(tx).inspect(current)
             }
         }
     }

@@ -89,7 +89,8 @@ object PostgresReplayCatalogSetup {
         transaction(connection) {
             val database = JdbcRecordSql(connection)
             val tables = modules.previous.tables + modules.target.tables
-            ModuleSchemaExclusion.before(connection, modules.previous.artifactNames + modules.target.artifactNames, tables)
+            val artifacts = modules.previous.artifactNames + modules.target.artifactNames
+            ModuleSchemaExclusion.before(connection, artifacts, tables)
             val previous = installedModules(database, modules)
             ProvisioningScript.execute(connection, ddl)
             PublicModuleTables.requireSame(connection, PublicModuleTables.proof + tables)
@@ -122,7 +123,8 @@ object PostgresReplayCatalogSetup {
     ) {
         transaction(connection) {
             val affected = modules?.let { it.previous.artifactNames + it.target.artifactNames }
-            val tables = previous.tables + target.tables + modules?.previous?.tables.orEmpty() + modules?.target?.tables.orEmpty()
+            val tables = previous.tables + target.tables +
+                modules?.previous?.tables.orEmpty() + modules?.target?.tables.orEmpty()
             ModuleSchemaExclusion.before(connection, affected, tables)
             val proven = installedModules(JdbcRecordSql(connection), modules)
             connection.createStatement().use { statement ->

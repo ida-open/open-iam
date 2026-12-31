@@ -34,7 +34,8 @@ internal object ModuleOriginProof {
         }
 
     fun exists(database: RecordSql): Boolean =
-        database.query("SELECT 1 FROM pg_class WHERE oid = to_regclass(?)", listOf(TABLE), RecordRows::next)
+        database.query("SELECT 1 FROM pg_catalog.pg_class WHERE oid = pg_catalog.to_regclass(?)",
+            listOf(TABLE), RecordRows::next)
 
     /**
      * Anweisungen, die [modules] nach dem DDL derselben Transaktion prüfen und als Nachweis eintragen. Jede Tabelle der
@@ -48,8 +49,9 @@ internal object ModuleOriginProof {
         return buildString {
             appendLine("LOCK TABLE ${(modules.tables + TABLE).joinToString()} IN ACCESS EXCLUSIVE MODE;")
             appendLine("DO \$origin\$ DECLARE unassigned text; BEGIN")
-            appendLine("SELECT string_agg(c.relname, ', ' ORDER BY c.relname) INTO unassigned FROM pg_class c")
-            appendLine("WHERE c.relkind IN ('r', 'p') AND pg_table_is_visible(c.oid)")
+            appendLine("SELECT string_agg(c.relname, ', ' ORDER BY c.relname) " +
+                "INTO unassigned FROM pg_catalog.pg_class c")
+            appendLine("WHERE c.relkind IN ('r', 'p') AND pg_catalog.pg_table_is_visible(c.oid)")
             appendLine("AND c.relname ~ '^(obj|rel|pfm|pfv|blf|iam|ext)_' AND c.relname <> ALL (ARRAY[$known]);")
             appendLine("IF unassigned IS NOT NULL THEN")
             appendLine("RAISE EXCEPTION 'Modultabellen ohne Zuordnung: %', unassigned; END IF; END \$origin\$;")
@@ -96,7 +98,8 @@ internal object ModuleOriginProof {
      * Ein Bestand, der noch kein Verzeichnis führt, hat kein ausgetragenes Modul.
      */
     private fun requireKeptOwners(
-        database: RecordSql, previous: PostgresModuleInventory?, target: PostgresModuleInventory, registered: Set<String>?,
+        database: RecordSql, previous: PostgresModuleInventory?, target: PostgresModuleInventory,
+        registered: Set<String>?,
     ) {
         val installed = previous?.owners().orEmpty()
         val lost = (installed - target.owners()).filter { (_, table) -> table in target.tables }
