@@ -80,6 +80,7 @@ Bindung an Tests. Sie legen keine Speichergrenze der Gruppen fest.
 | `docs/plan/adr/belege/0241/embedded.py` | update | A bis C: `profile`, `book`, `run`, `inspect_services`, `inspect_generators`, `ONE`, `TWO` |
 | `docs/plan/adr/belege/0241/startprobe.py` | update | Zellen unten, Zahlen der neuen Profile |
 | `docs/plan/adr/belege/0239/budget.py` | update | C: Archivgrenze in `EMBEDDED`, damit auch in `KEYCLOAK` |
+| `docs/plan/adr/belege/0239/README.md` | update | Archivgrenze und Summen des Paartreibers |
 | `referenzanwendung/compose-archive.yaml` | update | C: `mem_limit: 256m` |
 | `tools/repo/durchstich-schema.sh`, `DerivedSchemaProbe.kt` | update | C: `--memory 384m` |
 | `referenzanwendung/build.gradle.kts` | update | C: getrennte Übersetzung |
