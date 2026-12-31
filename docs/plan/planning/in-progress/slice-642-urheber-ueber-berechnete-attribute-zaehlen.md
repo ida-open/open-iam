@@ -124,7 +124,10 @@ die daran gelesenen Attributkennungen. Sie bildet daraus typisierte Startpositio
 Die gelesenen Positionen selbst bleiben enthalten. Die Abfrage liest weder Objektwerte noch Aufträge.
 Sie berechnet keine Werte und fällt keine Entscheidung über Rechte.
 
-Der Unit-Test lädt über `StubCatalog.activate` typprüfbare Pakete mit passenden Snapshots und
+Der Unit-Test nutzt je Lesung ein `Transaction`-Objekt mit `TransactionScope.Tenant`.
+Er bindet keinen `UnitOfWork`-Port. Die Prüfung umfasst die Auswahl der Eingänge in diesem
+Geltungsraum. Gelesen wurden dazu `SPEC-299` Nr. 6 und `SPEC-542` Anm. 10 Nr. 1 a).
+Der Test lädt über `StubCatalog.activate` typprüfbare Pakete mit passenden Snapshots und
 Relationen. Er vergleicht die vollständige Menge mit vorgegebenen Kennungen. Für den Wechsel
 des aktiven Stands löst der Test den alten Stand im Katalog ab, der Lader bleibt derselbe.
 

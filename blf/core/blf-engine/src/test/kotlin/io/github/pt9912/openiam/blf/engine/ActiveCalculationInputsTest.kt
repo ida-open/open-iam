@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -22,7 +23,6 @@ internal class ActiveCalculationInputsTest {
         snapshot("f", "to_t", "t", setOf("m"), emptySet()),
     ))
     private val inputs = ActiveCalculationInputs(RuleStands(catalog, ProcessDeclarations(emptyList())))
-    private val work = InMemoryUnitOfWork(InMemoryState())
 
     @Test
     fun `Direkte Lesungen bleiben erhalten und die unabhängige Berechnung bleibt außen vor`() {
@@ -82,8 +82,9 @@ internal class ActiveCalculationInputsTest {
         assertEquals(setOf("k", "w"), read(a, "k"))
     }
 
-    private fun read(tenant: TenantId, vararg names: String) = work.execute(TransactionScope.Tenant(tenant)) {
-        inputs.forReads(it, tenant, "t", names.toSet())
+    private fun read(tenant: TenantId, vararg names: String): Set<String> {
+        val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
+        return inputs.forReads(tx, tenant, "t", names.toSet())
     }
 
     private fun snapshot(type: String, relation: String, target: String, calculated: Set<String>, simple: Set<String>) =

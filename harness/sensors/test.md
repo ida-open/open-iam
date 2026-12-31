@@ -28,7 +28,8 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 `ActiveCalculationInputsTest` vergleicht in `blf-engine` die vollständigen Mengen der gelesenen Attribute
 und ihrer Eingänge am Auslösertyp. Der Lauf prüft unabhängige Berechnungen, Ketten im selben Paket
 und über Paketgrenzen in beiden Ladefolgen sowie einen Weg über einen anderen Typ mit gleichnamigem
-Attribut. Derselbe Lader liest nach einem Standwechsel und beim Wechsel des Mandanten die aktiven Stände.
+Attribut. Jede Abfrage erhält eine Transaktion mit dem Geltungsraum des jeweiligen Mandanten.
+Derselbe Lader liest nach einem Standwechsel und beim Wechsel des Mandanten die aktiven Stände.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
