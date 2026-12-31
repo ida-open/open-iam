@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.LifecycleState
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -233,7 +234,8 @@ internal class ProcessValidationKernelWorld(
         catalog.activate(TENANT, process(maxAttempts))
         val content = catalog.active.getValue(TENANT).single()
         fixture.inTenant(TENANT) { tx ->
-            MemoryTenantRegistry(null).insert(tx, Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
+            val tenant = MemoryTenantRegistry(null).find(tx, TENANT, LockMode.NONE)
+            check(tenant == Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
             kernel.activated(RegularPublication.checked(
                 PackageLockAuthority.exclusive(counters, tx, TENANT, PACKAGE), content, now,
                 Actor("iss", "aktivierung"),
