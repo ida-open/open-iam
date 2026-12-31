@@ -107,7 +107,8 @@ Eine fehlende Kennzeichnung sperrt die Überschneidung.
 gleichen Eingängen bis zum nächsten Systemstart. Eingänge sind die Dateien in `BOUND` des Runners, der Befehl des
 Targets, die Grenzen und die Dateien des Quellsatzes `durchstich`, die einen Dienst starten oder die Gruppe
 einrichten. Ändert sich einer davon, braucht es einen neuen Lauf mit `qualify`. Der Arbeitsbaum muss dafür
-außerhalb von `stempel/` ohne Änderung sein. Dieser Freigabelauf ersetzt die vorige Freigabe, sobald er beginnt.
+außerhalb von `stempel/` ohne Änderung sein. Dieser Freigabelauf ersetzt die vorige Freigabe, sobald er seinen
+Platz gebucht hat, auch wenn er danach scheitert oder abbricht. Bis zur Buchung bleibt sie bestehen.
 Er fährt in einem frischen Arbeitsbaum ohne `build/`, damit er auch den Speicher der vollständigen Übersetzung
 misst. Vorher läuft dort kein `make build-fetch`, weil es übersetzt.
 
@@ -124,7 +125,7 @@ etwa einem roten Test, bleibt sie, und der nächste Aufruf des Runners im selben
 
 Eine rote oder abgebrochene Kontrolle bleibt offen. Ein geänderter Stand oder ein direkter Aufruf von
 `make e2e-embedded` lässt sie entfallen. Ein Ende beim Warten, vor Beginn der Gruppen oder durch den Aufrufer
-verändert die Freigabe nicht.
+verändert die Freigabe nicht. Ausgenommen ist ein Freigabelauf mit `qualify` ab seiner Buchung.
 
 ## Targets
 

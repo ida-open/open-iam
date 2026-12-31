@@ -201,6 +201,49 @@ class Reservierung(unittest.TestCase):
                         embedded.inspect_services(run, 1, stats)
                     self.assertEqual((stats, finished), ({}, set() if denied else {generator}))
 
+    def test_vanished_scope_in_cleanup(self):
+        read = Path.read_text
+        for code in (errno.ENOENT, errno.ESRCH, errno.ENODEV, errno.EACCES):
+            def fail(path, *args, **kwargs):
+                if path.name == "cgroup.events":
+                    raise OSError(code, os.strerror(code))
+                return read(path, *args, **kwargs)
+
+            denied = code == errno.EACCES
+            with self.subTest(code=errno.errorcode[code]), patch.object(Path, "read_text", fail), \
+                    self.assertRaises(PermissionError) if denied else contextlib.nullcontext():
+                embedded.check_cleanup("probe", None, None)
+
+    def test_vanished_waiting_owner(self):
+        for error in (FileNotFoundError, ProcessLookupError):
+            with self.subTest(error=error.__name__):
+                entry = self.state / "beendet.waiting"
+                entry.write_text(json.dumps([0, *self.identity[1:]]))
+
+                def owner(pid):
+                    if pid == 0:
+                        raise error
+                    return self.identity
+
+                with patch.object(embedded, "owner", side_effect=owner):
+                    self.assertIs(embedded.book("first", "trial", False), TWO)
+                self.assertFalse(entry.exists())
+                self.sleep.assert_not_called()
+                (self.state / "first.json").unlink()
+
+    def test_unmeasured_generator(self):
+        ids = self.state / "generators"
+        ids.mkdir()
+        (self.state / "archives" / "lauf-iam-0").mkdir(parents=True)
+        for name, value in (("generate", "a" * 64), ("migrate", "b" * 64)):
+            (ids / name).write_text(value)
+        stats = dict.fromkeys(("build", "control", "/lauf-postgres-1", "/lauf-iam-0-archive-1",
+                               "schema-" + "a" * 64, "schema-" + "b" * 64), {})
+        embedded.check_samples(stats, "lauf", 1)
+        for value in ("a" * 64, "b" * 64):
+            with self.subTest(value=value[0]), self.assertRaisesRegex(RuntimeError, "Schemagenerators"):
+                embedded.check_samples({key: row for key, row in stats.items() if key != "schema-" + value}, "lauf", 1)
+
     def test_priority(self):
         waiting = self.state / "closure.waiting"
         waiting.write_text(json.dumps(self.identity))
