@@ -170,7 +170,7 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `WorkFailure.kt`, `WorkerErrors.kt` in `blf-model` und `TenantRun.kt` | ergänzen / neu | Kennzeichnung je Aufruf am Faden, Sperre je Arbeit im Replikat, Rückruf einmal je Worker, Zeile, Momentwert |
 | `WorkFailureTest.kt`, `TenantFailureChecks.kt`, `WorkerSignals.kt`, `IamBackgroundWorkPortTest.kt` | ergänzen / neu | Zählung je Aufruf und W13 an den Arbeitseingängen. |
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
-| `ExpiredLeaseSlot.kt` in `blf-model`, `ProcessClaimGroup.kt` im Prozesskern | neu | Platz mit Frist und Freigabe über die Transaktionsgrenze, Auswahl in Fälligkeitsfolge vor den Paketsperren |
+| `ExpiredLeaseSlot.kt` in `blf-model`, `ProcessClaimGroup.kt` im Prozesskern | neu | Platz mit Frist und Freigabe über die Transaktionsgrenze. `ProcessClaimGroup` liest die fälligen Instanzen seitenweise mit `dueRows` und wählt die Gruppe vor den Paketsperren aus. `ProcessKernel` gibt Abfrage und Transaktion vor. |
 | `RecalculationClaimWindowTest.kt`, `RecalculationRunnerClaimTest.kt`, `RecalculationWorkFixture.kt`, `ProcessUnavailableStandTest.kt`, neue `RecalculationLeaseTest.kt`, `ProcessLeaseTest.kt` und `ExpiredLeaseSlotTest.kt` | ergänzen / neu | W4, W5, W14 und W15 an den Übernahmen, gesonderte Kontrolle der Platzfrist |
 | `WorkRoundsTest.kt`, `RecalculationWorkerTest.kt` | ergänzen | W9 bei überlappenden Fehlern derselben Arbeit mit gestellter Zeit |
 | `RecalculationWorker.kt`, `RetryPace.kt` | update | Behandlung, neuer Faden und gemeinsamer Abstand bis zum nächsten Aufruf der Arbeit nach einem gezählten Fehler. |
