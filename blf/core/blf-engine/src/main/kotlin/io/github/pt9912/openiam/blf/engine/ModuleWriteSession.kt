@@ -23,6 +23,7 @@ class ModuleWriteSession(
 
     private val invalid = AtomicBoolean()
     val lost get() = invalid.get()
+    internal val ready get() = released != null && !lost
     internal val tool get() = binding == null && released == null && !lost
     internal val diagnosticWork: UnitOfWork get() = if (tool) source else this
 

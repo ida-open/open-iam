@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.RuleCatalogPort
+import io.github.pt9912.openiam.blf.api.PackageApproval
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -34,6 +38,8 @@ internal class ModuleWritePostgresTest {
         ProtectedValuesFixture(db, "modul-laufzeit", session::observe).use { fixture ->
             RuntimeDatabase(fixture).use { scenario ->
                 with(scenario) {
+                    val runner = app.recalculation
+                    val catalog = app.rules
                     val source = create("nick" to TypedValue.Text("name"))
                     install(rule("pair", reject, call("eq", attr("pin"), attr("pin"))))
                     val proposed = validation(source, mapOf("pin" to TypedValue.Text("new")))
@@ -50,6 +56,7 @@ internal class ModuleWritePostgresTest {
                     }) {
                         fails(ErrorCode.PERSISTENCE_UNAVAILABLE) { runtime.validate(caller, proposed) }
                         assertNotReady(runtime)
+                        assertStopped(runner, catalog, caller)
                     }
                     assertTrue(audit.isNotEmpty() && audit.all { it == PROTECTION }, audit.toString())
                     assertEquals(before, test.searchAudit())
@@ -80,6 +87,8 @@ internal class ModuleWritePostgresTest {
                     replica.attach(tenant)
                     val port = replica.runtime
                     val caller = setup.context()
+                    val runner = replica.recalculation
+                    val catalog = replica.catalog
                     fun run() {
                         if (worker) replica.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.Tenant(tenant))
                         else replica.objects.create(caller, command)
@@ -88,6 +97,7 @@ internal class ModuleWritePostgresTest {
                     assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { run() }.code)
                     assertTrue(session.sql.isNotEmpty() && session.sql.all { it == PROTECTION }, session.sql.toString())
                     assertNotReady(port)
+                    assertStopped(runner, catalog, caller)
                     assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { run() }.code)
                     BlfModelComposition(connect, installation).use { replacement ->
                         replacement.attach(tenant)
@@ -99,14 +109,30 @@ internal class ModuleWritePostgresTest {
         }
     }
 
+    private fun assertStopped(runner: BackgroundWorkPort, catalog: RuleCatalogPort, caller: SecurityContext) {
+        val invalid = caller.copy(tenantId = null)
+        val approval = PackageApproval("invalid", TransactionScope.Installation, "", "", "", "", null, null)
+        fun stopped(action: () -> Unit) {
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { action() }.code)
+        }
+        stopped { catalog.submit(invalid, byteArrayOf(), approval) }
+        stopped { catalog.activate(invalid, "", "", "") }
+        for (scope in listOf(WorkScope.Tenant(TenantId("t")), WorkScope.AllTenants, WorkScope.Installation)) {
+            stopped { runner.runDue(BackgroundWork.RECALCULATION, scope) }
+        }
+    }
+
     /** Die Sitzung mit der letzten geteilten Sitzungssperre gehört dem zuletzt gestarteten Replikat. */
     private class BindingProbe {
+        private val owner = Thread.currentThread()
         private lateinit var binding: Connection
         val sql = mutableListOf<String>()
         fun observe(connection: Connection): Connection = object : Connection by connection {
             override fun prepareStatement(sql: String): PreparedStatement {
-                if (sql == "SELECT pg_try_advisory_lock_shared(?)") binding = connection
-                this@BindingProbe.sql.add(sql)
+                if (Thread.currentThread() === owner) {
+                    if (sql == "SELECT pg_try_advisory_lock_shared(?)") binding = connection
+                    this@BindingProbe.sql.add(sql)
+                }
                 return connection.prepareStatement(sql)
             }
         }
