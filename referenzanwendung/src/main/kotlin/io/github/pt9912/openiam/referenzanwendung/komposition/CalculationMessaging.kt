@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.Durability
@@ -33,6 +34,7 @@ internal class ReferenceBrokerReception(
     unitOfWork: UnitOfWork,
     outbox: OutboxStore,
     clock: Clock,
+    ready: () -> Boolean = { true },
 ) : AutoCloseable {
     private val lifecycle = LifecycleWorkAdmission()
     private val binding = BrokerIntakeBinding(
@@ -40,7 +42,9 @@ internal class ReferenceBrokerReception(
         retentionDays = config.retentionDays,
     )
     private val intake = BrokerMessageIntake(binding, unitOfWork, outbox, clock, config.observability, lifecycle)
-    val port: MessageIntakePort = intake
+    val port = MessageIntakePort { subscription, message ->
+        if (ready()) intake.receive(subscription, message) else IntakeResult.RETRY
+    }
 
     fun start() {
         lifecycle.transitionTo(LifecycleState.INITIALIZING)

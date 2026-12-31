@@ -104,6 +104,7 @@ class RecalculationRunner(
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
+        if (unitOfWork is ModuleWriteSession && !unitOfWork.ready) throw BlfException(ErrorCode.NOT_INITIALIZED)
         if (work != BackgroundWork.RECALCULATION) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         return when (scope) {
             is WorkScope.Tenant -> tenantRun.one("RECALCULATION", scope.tenantId) {

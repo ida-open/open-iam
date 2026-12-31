@@ -1,0 +1,5 @@
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleWriteUnitOfWork.kt
+blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/engine/ModuleWriteUnitOfWorkTest.kt
+docs/plan/planning/in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md
+harness/README.md
+harness/sensors/test.md

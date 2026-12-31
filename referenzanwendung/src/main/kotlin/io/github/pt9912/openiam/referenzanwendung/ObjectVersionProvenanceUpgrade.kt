@@ -135,9 +135,9 @@ object ObjectVersionProvenanceUpgrade {
         SELECT history.relname, format_type(provenance.atttypid, provenance.atttypmod) AS provenance_type,
             NOT provenance.attnotnull AND NOT provenance.atthasdef AND provenance.attidentity = ''
                 AND provenance.attgenerated = '' AS simple_nullable
-        FROM pg_class history JOIN pg_namespace scope ON scope.oid = history.relnamespace
-        JOIN pg_constraint history_key ON history_key.conrelid = history.oid AND history_key.contype = 'p'
-        LEFT JOIN pg_attribute provenance ON provenance.attrelid = history.oid
+        FROM pg_catalog.pg_class history JOIN pg_catalog.pg_namespace scope ON scope.oid = history.relnamespace
+        JOIN pg_catalog.pg_constraint history_key ON history_key.conrelid = history.oid AND history_key.contype = 'p'
+        LEFT JOIN pg_catalog.pg_attribute provenance ON provenance.attrelid = history.oid
             AND provenance.attname = 'provenance' AND NOT provenance.attisdropped
         WHERE scope.nspname = 'public' AND history.relkind IN ('r', 'p') AND history.relname::text ~ ?
             AND pg_get_constraintdef(history_key.oid) = 'PRIMARY KEY (tenant_id, id, version)'

@@ -111,6 +111,10 @@ internal class PackageApprovals(
         }
     }
 
+    fun requireReady() {
+        allowlist?.requireReady()
+    }
+
     /**
      * Form des Nachweises nach der Berechtigung, vor jedem Inhalt: `approvalPolicyVersion` und `signedAt` (SPEC-463 Nr.
      * 6 b)).

@@ -1,0 +1,28 @@
+Auszug aus der Aufzeichnung des äußeren Laufs
+2026-12-31T03:35:31+0100 check-816-572-nach1 [(300, 5368709120), (100, 268435456), (500, 11811160064)] . ['make', 'skalierungsmessung', 'PROTOKOLL=./build/572nach.txt']
+2026-12-31T03:38:20+0100 Start check-816-572-nach1 wait 168.11501632491127 2000 33362550784 19667816448
+2cbbde5ffc4901157cb28d0d8cf6300b95e21631
+ENDE 2026-12-31T03:52:58Z status=1
+ARCHIV pruefung=ausgaben ergebnis=PASS
+make: *** [repo.mk:368: skalierungsmessung] Error 1
+2026-12-31T04:53:00+0100 scope {'cpu.stat': 'usage_usec 506198072\nuser_usec 489078827\nsystem_usec 17119244\ncore_sched.force_idle_usec 0\nnr_periods 2827\nnr_throttled 876\nthrottled_usec 98732386\nnr_bursts 0\nburst_usec 0', 'cpu.max': '300000 100000', 'memory.peak': '3301097472', 'memory.max': '5368709120'} elapsed 4480.419961670064 exit 2
+
+Gleichzeitige Arbeiten (Auszüge und zeitliche Zuordnung)
+816 serielle Kontrolle, im Prozessbild beim Start der Messung
+2026-12-31T03:38:20+0100 make e2e-embedded
+serial kontrolle816 Wartezeit 0.0 Laufzeit 2155.31 PASS 476
+816 Gates
+2026-12-31T04:11:34+0100 Start check-816-evidencegreen wait 0.027181223034858704 2000 33362550784 18848227328
+2026-12-31T04:11:34+0100 CPU-Auswahl [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+2026-12-31T04:12:09,018604674+01:00 start cpu=6-19 quota=2 memory=1g
+2026-12-31T04:12:15,980362389+01:00 stop result=0
+2026-12-31T04:14:43+0100 Ende
+816 Abschlusslauf, Prozessbilder (Auswahl)
+2026-12-31T04:19:37+01:00 Messung 572
+2026-12-31T04:19:37+01:00 weiterer Build
+2026-12-31T04:19:41+01:00 Messung 572
+2026-12-31T04:19:41+01:00 weiterer Build
+2026-12-31T04:19:41+01:00 abschluss816
+2026-12-31T04:52:58+01:00 Messung 572
+2026-12-31T04:52:58+01:00 abschluss816
+2026-12-31T04:52:58+01:00 weiterer Build

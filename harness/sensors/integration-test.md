@@ -1,5 +1,37 @@
 # `make integration-test` — fährt die Integrations- und Generator-Einheiten der Adapter gegen ihr echtes System
 
+Die Rechte-Lesesicht hält eine gemeinsame Sperre auf der Mandantenzeile. Ein unabhängiger Zugriff
+mit `FOR UPDATE NOWAIT` scheitert. Die Lesesicht weist die UPDATE-Anweisung auch im Zeitbudget
+der Policy ab und verweigert den SELECT-Aufruf der Löschfunktion des Tresors.
+Bei der Übernahme fehlender Formtabellen scheitert eine zweite Veröffentlichung schon während
+der ersten Lesung des physischen Bestands. Für die Ermittlung der Eigentümer weist der Adapter einen
+von einer temporären Tabelle verdeckten Modulnachweis oder Bestandskatalog ab. Das gilt auch dann,
+wenn unter demselben Namen in `public` keine Tabelle besteht.
+Beim Schemawechsel prüft der Lauf, dass Bindungen, laufende Arbeit und Werkzeugläufe die Änderung vor
+wartenden Tabellensperren verhindern. Übernahme, Modul- und Katalogwechsel prüfen beide Seiten der Zuordnung
+getrennt. Der Lauf erfasst auch die ältere Einrichtung ohne Nachweis.
+Die Ersteinrichtung prüft das Vorskript und die Veröffentlichung getrennt.
+Die Bestandsfälle in `ModuleInventoryIntegrationTest` prüfen die physischen Quellen.
+Bei fehlender Zuordnung verhindert eine durch eine temporäre Sicht verdeckte Tabelle in
+`public` ebenso wie eine sichtbare temporäre Tabelle den Eintrag des Katalogs.
+Beim Austragen prüft der Lauf die belegte und die aktive Leerheit unter demselben Ausschluss.
+Eine Zeile allein in der Ressource oder allein in der früheren Historie desselben Artefakts
+verhindert beide Nachweise und die Entfernung. Eine leere Historie im vorangestellten
+Schema verdeckt keine Daten und ersetzt keine fehlende Tabelle. Temporäre Kopien der
+Verzeichnis- und Nachweistabellen ergeben keine Freigabe. Der Lauf prüft die Auflösung auch
+bei der Prozessaktivierung, im Vorskript und vor und nach dem DDL der Modulmigration.
+Die Übernahme einer neuen Zuordnung scheitert unter der isolierten Sperre des tatsächlichen
+Verzeichnisschlüssels eines Schreibzugangs. Die Formübernahme weist eine im DDL erzeugte
+temporäre Kopie des Nachweises ab und gelingt anschließend auf derselben Datenbank.
+Ein frischer Zugang meldet das fehlende Verzeichnis und die fehlende Sperrtabelle als
+Lesefehler beim Registrieren, beim vollständigen Lesen und beim Prüfen des Bestands.
+Der unmittelbare Lesezugang prüft die Verzeichnistabellen separat.
+Der Lauf vergleicht die Systemkataloge auf der regulären Verbindung und nach
+der Anlage temporärer Namenszwillinge. Er prüft Prozess-DDL mit Herkunftsfortschreibung,
+Zuordnung im Skript, physischen Katalog sowie Registrierung und bestätigte Lesung.
+Auch bei leeren Tabellen fehlt
+ohne Herkunftseintrag die Bestätigung der installierten Zuordnung.
+
 Der PostgreSQL-Lauf prüft auch den Ausschluss von Modulen und den Verlust der Bindungssitzung während einer offenen
 Transaktion. Die Bindung belegt für eine nichtleere Modulmenge eine eigene physische Verbindung außerhalb des Vorrats.
 Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Bestätigung sowie die Freigabe.

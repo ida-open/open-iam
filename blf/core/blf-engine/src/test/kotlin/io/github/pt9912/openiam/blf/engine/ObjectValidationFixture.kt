@@ -250,6 +250,7 @@ internal abstract class ObjectValidationFixture(
         counters = if (rights == null) SharedCounter else exclusive, relations = relations,
         isManagedType = { it == managed },
         relationAccess = { _, _ -> RelationPortAccess(managed = false) }, versionProvenance = memory,
+        tenants = state.activeTenants(),
         standCauses = standCauses, validations = validations, rightsMutation = rights, guards = guards,
         moduleCreations = listOfNotNull(managed?.let { type ->
             ModuleObjectCreation(type, "ModulePort.create", "unit.manage") { creator = it }

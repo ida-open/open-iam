@@ -40,9 +40,12 @@ internal object Modulnachweis {
         val store = PostgresInstallationManifestStore(quellen, listOf(layout))
         val name = layout.artifactName
         work.execute(TransactionScope.Installation) { tx -> store.write(tx).register(setOf(name)) }
+        val use = PostgresModuleUseStore { DriverManager.getConnection(url) }
         val entfernt = try {
             work.execute(TransactionScope.Installation) { tx ->
+                if (!use.tryExclude(tx, name)) return@execute false
                 val zugang = store.write(tx)
+                if (!use.provenEmpty(tx, name)) return@execute false
                 EmptyModuleProof.proveEmpty(zugang.inspect(layout))?.let(zugang::remove) ?: false
             }
         } catch (_: ManifestUnreadable) {
