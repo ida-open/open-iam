@@ -425,14 +425,32 @@ class KompositionsStartTest {
         assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
     }
 
+    /** @spec SPEC-428 Nr. 3 c) · K2 Fehler der Sitzung beim Eintragen oder in der folgenden Startarbeit */
+    @Test
+    fun `eine ausgefallene Bestätigung im Start gibt Vorrat und Bindung frei`() {
+        for (lease in listOf(1, 2)) {
+            val database = Verbindungsprobe()
+            val failure = assertThrows<InitializationFailed> {
+                build(database, null) {
+                    if (database.startLeases + 1 == lease) database.moduleStore.bindingValid = false
+                }.close()
+            }
+            assertEquals(ErrorCode.PORT_UNAVAILABLE, failure.code)
+            assertEquals("ModuleUseStore", failure.port)
+            assertEquals(lease == 1, database.moduleStore.artifacts.isEmpty())
+            assertEquals(2, database.closes)
+        }
+    }
+
     /** @spec SPEC-428 Nr. 8 a) · K3 Verlust schließt die Bindung und sperrt Prozess, Broker und Hintergrundarbeit. */
     @Test
     @Timeout(20)
     fun `eine ausgefallene Bestätigung sperrt sofort und schließt die Bindung`() {
         val database = Verbindungsprobe()
-        val messaging = CalculationMessaging(
-            ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), ReferenceBrokerReceptionTest.Observer,
-        )
+        val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration {}
+        }
+        val messaging = CalculationMessaging(ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), observer)
         build(database, null, messaging) {}.use { app ->
             val intake = checkNotNull(app.calculationIntake)
             val work = app.eventProcessing

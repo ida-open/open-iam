@@ -14,6 +14,8 @@ import javax.sql.rowset.RowSetProvider
 
 /** Eine Installation mit der Verzeichnistabelle für die JDBC-Probe der Starttransaktion. */
 internal class ModulstartDatenbank {
+    private val startThread = Thread.currentThread()
+    @Volatile
     var bindingValid = true
     var confirmations = 0
     var protections = 0
@@ -30,7 +32,7 @@ internal class ModulstartDatenbank {
         return jdbc(Connection::class.java) { method, args ->
             when (method) {
                 "isValid" -> if (binding) {
-                    confirmations++
+                    if (Thread.currentThread() === startThread) confirmations++
                     bindingValid
                 } else true
                 "getAutoCommit" -> autoCommit
@@ -80,7 +82,7 @@ internal class ModulstartDatenbank {
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
         sql == "SELECT pg_try_advisory_lock_shared(?)" -> result("bound", "1")
         sql == "SELECT pg_try_advisory_xact_lock_shared(?)" -> {
-            protections++
+            if (Thread.currentThread() === startThread) protections++
             result("protected", "1")
         }
         sql == "SELECT sequence, audit_id, event_hash, installation_id, root_hash " +

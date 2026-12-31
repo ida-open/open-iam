@@ -1,7 +1,8 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
 Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Sperre bis zum Commit, anschließende Freigabe und
-Verlust bei laufender Komposition. Die Startprobe zählt die gesonderte Sitzung, ihre Bestätigungen
+Verlust bei laufender Komposition. Die Startprobe prüft die Freigabe beider Verbindungen nach Bestätigungsfehlern
+bei der Registrierung und bei der folgenden Arbeit. Sie zählt im Startfaden die Sitzung, ihre Bestätigungen
 und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
 Abweisung an Prozess, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.
 Die JDBC-Probe zur Prozessaktivierung verlangt den Ausschluss vor der ersten wartenden Tabellensperre.
