@@ -157,9 +157,11 @@ nach Übergabe folgt §4. Die Rollenmatrix im E2E liegt in S5.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (je eine Klasse zu `E2E-020`, `E2E-010` und `SEC-29`) | neu | M1, M3 bis M7; T1 bis T5; S1 bis S6 |
-| Ebenda eigene Fixture für die fünf Principals, zusätzliche Typen, Relation und signierte Modelle in der Basiskomposition | neu | Lese- und Schreibkontrollen S1 bis S6, eindeutiges Attribut für T4 |
-| ebenda, Mitschnitt der Anweisungen an der Verbindungsquelle der Komposition | neu | M7 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` · `TenantContextPostgresTest.kt` | neu | `E2E-020`: M1, M3 bis M7 |
+| ebenda · `TenantBoundaryPostgresTest.kt` | neu | `E2E-010`: T1 bis T5 |
+| ebenda · `ObjectReadRightsPostgresTest.kt` | neu | `SEC-29`: S1 mit `HIDE` und `DENY`, S2 bis S6 |
+| ebenda · `TenantIsolationFixture.kt`, `TenantIsolationModel.kt` | neu | Zwei Mandanten in der Basiskomposition, eigene Typen, Relation und signierte Modelle für die fünf Principals; eindeutiges Attribut für T4 |
+| ebenda · `StatementRecording.kt` | neu | Mitschnitt der Anweisungen mit ihren Werten an der Verbindungsquelle der Komposition für M7 |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
 **Rollenmatrix für B.** Aus Q17 stammen die Identitäten `query-1` bis `query-5` und das Muster der
@@ -194,6 +196,13 @@ sechs Tag-Stellen in drei Klassen. Sie tragen A2, Q17 und Q18. Vor B den Bestand
 Zellen abgleichen, einschließlich
 der gleichen eindeutigen Werte in zwei Mandanten aus Q18 (`ProtectedValuesFixture.mail`).
 T4 braucht zusätzlich die zweite Anlage in A. `x_email` aus Q17 trägt kein `@Unique`.
+Kein vorhandener Fall deckt eine Zelle aus B ganz; alle Zellen bekommen eigene Fälle.
+
+**Canary in S1.** (1), (2) und (5) dürfen A lesen und erhalten seinen Wert. O trägt den Canary deshalb, solange (3) und
+(4) handeln, und danach einen Wert ohne Canary, mit dem alle fünf O lesen. So bleibt S6 an jeder Antwort prüfbar.
+
+**Einzelläufe.** Über `make` läuft nur der volle Satz. Die neuen Klassen laufen einzeln in einer Wegwerfkopie mit
+ergänztem Testfilter, dort auch die Mutationen.
 
 **Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren
 Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die Closure `make integration-test` (§2).
