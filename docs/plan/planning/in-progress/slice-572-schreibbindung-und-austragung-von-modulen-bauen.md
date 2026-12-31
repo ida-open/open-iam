@@ -348,6 +348,14 @@ Bestätigung für den aufrufenden Faden aus. Ein konkurrierender Archivzugriff
 darf diesen ersten Fehler vor der Ausstellerprüfung nicht auslösen. Der
 anschließende Bereitschaftsverlust gilt weiterhin für alle Aufrufer.
 
+**Struktur der Proben.** In `ModuleWriteIntegrationTest.kt` trennen
+`ModuleWriteIntegrationTest` und `ModuleInventoryIntegrationTest` die Fälle zu
+Sperren und Lesesichten von den Fällen zur Herkunft und physischen Zuordnung.
+Die JDBC-Proben trennen die Sperranforderung von der Herkunftslesung und die
+Bestätigung von der Schlüsselabfrage. Alle bisherigen Aufrufe, Zusicherungen
+und die Auswahl der Testeinheiten bleiben erhalten. Die Fallnamen werden vor
+und nach der Aufteilung gegeneinander geprüft.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
