@@ -20,12 +20,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-992` · `SPEC-993` · `SPEC-241` Nr. 2 a) · `SPEC-1011` · `SPEC-1012` · `SPEC-283` Nr. 7 ·
 `SPEC-542` Anm. 10 · `ARC-008` — gelesen, nicht geändert.
 
-**Verantwortlich:** Codex (slice-567)
+**Verantwortlich:** Claude (slice-567)
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)).
 **Datum:** 2026-12-19;
-fortgeschrieben 2026-12-26. Parallelstart geplant von Codex am 2026-12-30.
+fortgeschrieben 2026-12-26. Parallelstart geplant von Codex am 2026-12-30. Kompositionen übernommen von
+Claude am 2026-12-31.
 
 ---
 
@@ -186,8 +187,10 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `PseudonymizationRunWorker.kt`, `PseudonymKeyWork.kt`, `IssuerRejectionWorker.kt` | update | Kennzeichnung am Lauf mit Lease und am Abgleich auseinanderhalten, Fehlerbehandlung beider Worker. Bei `ALL_TENANTS` überlässt `PseudonymKeyWork` die Fehlerfolge `TenantRun` aus A (W13d). |
 | `PseudonymizationRunWorkerTest.kt`, `PurgeGroupsTest.kt`, `PseudonymKeyWorkTest.kt`, `IssuerRejectionWorkerTest.kt`, `ProcessWorkerThreadsTest.kt` | prüfen und ergänzen | B17 bis B19 aus 739, W1 bis W3, W6, W7, W9, W11 bis W13 je betroffener Arbeit |
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
-| `Basiskomposition.kt`, `BlfModelComposition.kt` | ändern | Jede Worker-Fabrik bindet den Rückruf hinter einer austauschbaren Stelle, den Beobachtungsadapter und die Sperre des Replikats. Das umfasst auch `BlfModelComposition.worker()`. |
-| Tests: `RecalculationWorkerTest.kt`, `ProcessWorkerTest.kt`, `BasiskompositionTest.kt`, `BlfModelCompositionTest.kt`, neue Klassen in `blf-model`, `blf-security` und `open-iam-provisioning` | neu / update | Zellen |
+| `WorkerBinding.kt` in `komposition` der Referenzanwendung | neu | Sperre des Replikats, Log mit Beobachtungsadapter und Rückruf mit Status 1 an einer Stelle für beide Kompositionen |
+| `Basiskomposition.kt`, `BlfModelComposition.kt` | ändern | Jede Worker-Fabrik bindet über `WorkerBinding`. Das umfasst auch `BlfModelComposition.worker()`. Die austauschbare Stelle ist der Parameter `endJvm` beider Konstruktoren, ohne Angabe `Runtime.halt`. |
+| `WorkerErrorCompositionTest.kt`, `WorkerProbe.kt` und `HaltChild.kt` im Testquellsatz der Referenzanwendung | neu | W10 und W12a an beiden Kompositionen. Die Probe wirft beim Verbindungsbezug der gewählten Arbeit. Den Standard `Runtime.halt` belegt eine eigene JVM je Komposition mit Exit 1 ohne Lauf ihres Shutdown-Hooks. |
+| Tests: `RecalculationWorkerTest.kt`, `ProcessWorkerTest.kt`, neue Klassen in `blf-model`, `blf-security` und `open-iam-provisioning` | neu / update | Zellen |
 | `docs/user/auftraege-und-warteschlangen.md`, `docs/user/komposition.md` | ändern | Weiterlauf, Stopp je Arbeit im Replikat, Rückruf, Neustart und Metriken nach Fehlerart, Versuche beim Abschalten und Pseudonymisierungslauf mit Lease |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt` | ändern | Beispiel und Abdruck in `docs/user/komposition.md` zusammen nachziehen, insbesondere die Aussage zu `letzteFehler`. |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
@@ -459,6 +462,23 @@ Workerpfaden.
 `Hintergrundarbeit.kt`, Anleitung und gemeinsamen Nachweisen.
 Die Folge 562 → 699 → 572 → 799 bleibt erhalten. Der jeweils andere Teil von B bleibt bis zu seiner
 eigenen Übergabe gesperrt. Vor der Integration sind beide Übergaben und sämtliche Belege aus §2 nötig.
+
+**Übergabe der Kompositionen am 2026-12-31.** Die Koordination übergibt den Stand
+`fc11045b9e44016541c5bc1e4b41c18fd3f20bdd` auf `main` mit 562, 699, 572, 799 und 816 in `done/`.
+Freigegeben sind `Basiskomposition.kt` und `BlfModelComposition.kt` mit Worker-Fabriken und
+Konstruktorformen, `BasiskompositionTest.kt`, `BlfModelCompositionTest.kt`, die weiteren
+Kompositionstests aus §3 B, `Hintergrundarbeit.kt`, `docs/user/auftraege-und-warteschlangen.md`,
+`docs/user/komposition.md`, `tools/repo/process-proof/soll.tsv` und die gemeinsamen Nachweise
+(Sensors, Matrix, Stempel). 791, 776, 568 und 642 ruhen. Der Import aus 791 in
+`RecalculationRunner.kt` bleibt dort.
+
+**Abgleich der Kompositionen.** Der Zweig enthält den übergebenen Stand. Im `RecalculationRunner.kt`
+steht die Bereitschaftsprüfung aus 572 in `runDue` vor jeder Arbeit, die Übernahme aus 567 ist unverändert.
+Geprüft sind §3 und §4 der laufenden Pläne, die Zweigdiffs gegen `main` und die Arbeitsbäume von
+568, 642, 776, 791 und 798. Kein Zweigdiff berührt einen übergebenen Pfad außer den Sensorangaben
+der eigenen Fälle. 798 legt neue Dateien unter `referenzanwendung/src/durchstich/` an und liest die
+Basiskomposition. Die Nennungen der Kompositionen und der Sollform in den Plänen der ruhenden Slices gehören zu
+späteren Übergaben.
 
 **Berührungen:**
 
