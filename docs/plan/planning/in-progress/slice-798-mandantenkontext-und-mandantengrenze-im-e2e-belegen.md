@@ -114,19 +114,17 @@ Die Kotlin-Dateien liegen unter `blf/testing/blf-testing/src/`, je Quellsatz unt
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `main` · `ObjectRelationWriteScenarios.kt` | ergänzen | `namesOnlyReadableReferencers` samt KDoc auf beide Kennungen umstellen. Die Kennung `OCP-SC-07` bleibt. |
+| `main` · `ObjectRelationWriteScenarios.kt` | ergänzen | `omitsReferencerIds` prüft in `OCP-SC-07` die Kennungen der lesbaren und der verborgenen Quelle getrennt. |
 | `testFixtures` · `memory/MemoryObjectCommands.kt` | ändern | `checkReferences` weist regulär ohne Angaben zu den Referenzierern ab. Die gesonderten Fehler liefern gezielt Kennungen. |
 | `testFixtures` · `memory/ObjectPortDefect.kt` | ergänzen | Je eine Verletzung allein für die lesbare und allein für die verborgene Kennung neben `CMD_DELETE_REFERENCED_NAMES_ALL`. |
-| `test` · `ObjectPortViolationTest.kt` | ergänzen | Beide neuen Fehler jeweils genau `OCP-SC-07` zuordnen. Bestehende Fehlermengen erhalten. Eigener Unit-Fall für den Standardtext des Doubles. |
+| `test` · `ObjectPortViolationTest.kt` | ergänzen | Beide neuen Fehler treffen jeweils genau `OCP-SC-07`. Ein eigener Unit-Fall prüft den Standardtext des Doubles. |
 | `harness/README.md` §Sensors, `harness/sensors/test.md`, `harness/sensors/contract-test.md` | ergänzen | Eigene Angaben zu `make test` und `make contract-test` im Fall-Commit. |
 
-**Bestand auf `7cd0fee43`.** `git ls-files 'blf/testing/blf-testing/src/*/*'` mit
+**Bestand nach A.** `git ls-files 'blf/testing/blf-testing/src/*/*'` mit
 `grep -E '/(ObjectRelationWriteScenarios|MemoryObjectCommands|ObjectPortDefect|ObjectPortViolationTest).kt$'`
-liefert die vier Kotlin-Dateien.
-`grep -nE 'ContractCase[(]"OCP-SC-07"|cmd[(]ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_ALL'`
-darin findet eine Registrierung und eine zugeordnete Verletzung. Das Double gibt regulär die lesbare
-Kennung aus. Der Fall sucht nur die verborgene. Die Verletzung mit beiden Kennungen allein deckt diese
-Lücke im Prüfumfang nicht auf.
+liefert die vier Kotlin-Dateien. Die Registrierung von `OCP-SC-07` in `ObjectRelationWriteScenarios.kt`
+bleibt einmalig. `ObjectPortViolationTest.kt` ordnet `CMD_DELETE_REFERENCED_NAMES_READABLE`,
+`CMD_DELETE_REFERENCED_NAMES_HIDDEN` und `CMD_DELETE_REFERENCED_NAMES_ALL` jeweils diesem Fall zu.
 
 **Nachweis.** Der Aufbau von `OCP-SC-07` verwendet einen aktiven Mandanten, ein löschbares Ziel und
 zwei eingehende Referenzen. Der Principal darf das Ziel und genau eine Quelle lesen. Der Fall vergleicht
@@ -143,11 +141,17 @@ vergleicht Code und vollständige Meldung mit `OBJECT_REFERENCED` und dem Standa
 `ErrorCode.OBJECT_REFERENCED.name`. So fallen auch Angaben zu Typ und Anzahl auf.
 Die konkrete Textwahl gilt allein für dieses Double. Im öffentlichen Vertrag bleibt der Wortlaut frei.
 
-Der Implementer belegt `make test` und `make contract-test` sowie die Einzelverletzungen in
-Wegwerfkopien des committeten Stands. Bei Wegfall jeweils einer Kennungsprüfung muss der zugehörige
-Verletzungstest scheitern. Eine Angabe nur des Typs oder nur der Anzahl im regulären Double
-macht je den eigenen Unit-Fall rot. Erzeugnisse bleiben in den Kopien. Der Nachweis an der
-Rollenmatrix im E2E liegt in S5. S7 trägt am neuen Unit-Fall `@spec SPEC-126`.
+**Prüfstand A vom 2026-12-31.** Grundlage ist `761c0847009fa563973e95142b76dd579991a9b8` auf
+`main` mit dem Abgleich in §4 und den Änderungen der Dateitabelle A. In der Wegwerfkopie bestanden
+`make test` und `make contract-test`. Auf JDK 21 und 25 bestanden der Unit-Fall mit `@spec SPEC-126`,
+die drei Verletzungstests und `OCP-SC-07` am Kern. Der Vertragsbericht führt den Fall am Double als
+`PASS`. In der Mutationskopie scheiterte auf beiden JDKs beim Entfernen der Prüfung der lesbaren
+Kennung genau `CMD_DELETE_REFERENCED_NAMES_READABLE`, bei der verborgenen genau
+`CMD_DELETE_REFERENCED_NAMES_HIDDEN`. Der Vertragsbericht des jeweiligen Tests enthielt trotz Fehler
+keinen fehlgeschlagenen Fall.
+Die Zusätze `item` (Typ) und `1` (Anzahl) zur Meldung des regulären Doubles ließen einzeln jeweils
+nur den Unit-Fall zum Standardtext scheitern. Die Erzeugnisse bleiben in den Kopien. Die Wiederholung
+nach Übergabe folgt §4. Die Rollenmatrix im E2E liegt in S5.
 
 ### B. E2E nach der Übergabe der Mandantenprüfung
 
@@ -277,8 +281,8 @@ auf die Angaben zu S7 im Fall-Commit.
 §§3 und 4 der laufenden Pläne, Zweigdiffs und Arbeitsstände einschließlich neuer Dateien
 mit der Abgrenzung für A überein. Alle vier Kotlin-Pfade sind frei. 799 ergänzt in
 `ObjectTransactions.kt` die Mandantenprüfung vor der Vorbereitung. Die Verträge der Löschung,
-Fehlerantwort und Leserechte sowie der Aufbau von `OCP-SC-07` sind unverändert. Die Suche
-aus §3 A ergibt die vier Dateien, eine Registrierung und die Verletzung mit beiden Kennungen.
+Fehlerantwort und Leserechte sowie der Aufbau von `OCP-SC-07` sind unverändert. Der Abgleich
+ergab vor A die vier Dateien, eine Registrierung und die Verletzung mit beiden Kennungen.
 Die Sensorangaben zu S7 bleiben auf den Fall-Commit beschränkt.
 
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die vier Kotlin-Dateien und im Fall-Commit
@@ -337,7 +341,7 @@ dasteht.
 - Teile beider Szenarien könnten schon belegt sein, ohne ihre Kennung zu tragen; dann bekommt der bestehende Fall den
   Tag statt eines zweiten — **Ausgang:** bei der Closure.
 - Offen war, ob `OBJECT_REFERENCED` lesbare Referenzierer nennen muss — **Ausgang:** entfallen; nach dem Text des
-  Architects nennt die Antwort keinen, der Kern bleibt, und das Testkit zieht nach (S5, S7).
+  Architects nennt die Antwort keinen. Kern und Double weisen in S7 ab. Die Rollenmatrix folgt in S5.
 
 ## 7. Closure-Notiz
 
