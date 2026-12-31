@@ -177,7 +177,10 @@ Reine Aufrufe der Hülle um `RecalculationStore` brauchen keinen geänderten Imp
 - `RekeyVault` prüft über die Hülle auch die Seite aus `page` und die Folge aus `versions`; ein Verstoß dort endet mit
   `PERSISTENCE_UNAVAILABLE`. S4 trägt dafür einen eigenen Fall.
 - Neue Testdateien: `CheckedProvenanceStoreTest.kt` in `blf-model-tests` (H1, H2 zum Aufruf aus einem anderen Modul)
-  und `ProcessForeignRowsTest.kt` in `blf-process` (V1 bis V3). V4 steht in `ProcessEmitEventTest.kt`.
+  und `ProcessForeignRowsTest.kt` in `blf-process` (V1 bis V3). V4 steht in `ProcessEmitEventTest.kt`. Die Meldungen
+  liest je ein Helfer `StoreMessages.kt` in `blf-process` und `blf-testing`.
+- S3 führt neben den vier Zugängen auch `execute`, das über `request` liest.
+- `soll.tsv` bleibt unverändert: `make process-proof-check` meldet nach dem Bau keinen Befund.
 
 **Zustandsraum:** Lesung (Kennung, Seite, Versionen) × Zeile (eigene, fremde, vertragswidrige) × Stelle (allein, neben
 eigenen, volle Seite fremder).
