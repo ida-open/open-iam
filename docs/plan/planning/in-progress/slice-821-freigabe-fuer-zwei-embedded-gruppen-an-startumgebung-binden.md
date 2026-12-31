@@ -226,6 +226,10 @@ bestätigen §2. §7 hält den Lerneintrag fest.
 - Ein auch seriell unsteter Test wird nach rotem Gruppenlauf in der Kontrolle grün und kostet eine Freigabe. Das folgt
   dem Re-Evaluierungs-Trigger von [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md).
   **Ausgang:** offen bis zur Closure.
+- `deviations` prüft, ob die Freigabe vorliegt, und liest sie danach. Löscht ein anderer Lauf sie dazwischen, endet
+  ein wartender Aufruf mit `FileNotFoundError`, ohne zu buchen und ohne die Freigabe zu ändern (Review, F-3). Behoben
+  wird das mit der nächsten nötigen Änderung an `embedded.py`, weil jede Änderung dort einen neuen Freigabelauf
+  verlangt. **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
 
