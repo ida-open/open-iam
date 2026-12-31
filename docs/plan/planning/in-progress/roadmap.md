@@ -20,7 +20,6 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md),
 [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md),
 [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md),
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md),

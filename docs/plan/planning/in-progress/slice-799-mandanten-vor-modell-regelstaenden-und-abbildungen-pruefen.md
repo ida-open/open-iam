@@ -78,34 +78,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Vorprüfung:** Vor der Bestimmung der Sperrart prüft der Aufruf den Mandanten ohne Sperre und liest dabei allein
+- [x] **Vorprüfung:** Vor der Bestimmung der Sperrart prüft der Aufruf den Mandanten ohne Sperre und liest dabei allein
       den Mandantensatz und prüft dessen Kennung (A1 bis A4, V1 bis V4, V7, V10, V11).
-- [ ] **Zweite Prüfung:** Nach dem Rechtezähler prüft er erneut, vor dem Vergleich der Versionen (V5, V6, V12).
-- [ ] **Driving Ports der Identität:** `IdentityPort.create` und `OrganisationPort.createUnit` verhalten sich ebenso
+- [x] **Zweite Prüfung:** Nach dem Rechtezähler prüft er erneut, vor dem Vergleich der Versionen (V5, V6, V12).
+- [x] **Driving Ports der Identität:** `IdentityPort.create` und `OrganisationPort.createUnit` verhalten sich ebenso
       (V8, V9).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] Am Stand der Verifikation nennt `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen
+- [x] Am Stand der Verifikation nennt `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen
       Stempel. Fehlt einer, fährt der Implementer `make integration-test` und committet die Stempel
       (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Die Änderung unter `referenzanwendung/` löst die Läufe nach `SPEC-542` Anm. 10 Nr. 1, 6 b) und 7 aus.
+- [x] Die Änderung unter `referenzanwendung/` löst die Läufe nach `SPEC-542` Anm. 10 Nr. 1, 6 b) und 7 aus.
       An der Closure laufen alle bestehenden E2E-Targets nacheinander nach dem letzten Merge von `main` und
       vor der Integration. Für Wiederholung und Parallelität gilt Nr. 6 b). §7 nennt je Target Exit und Commit,
       Rechnerprofil, Limits, gleichzeitig laufende Targets, Wartezeit ab erster Anfrage und Laufzeit.
-- [ ] Für die Verdrahtung fährt der Implementer vor dem Review zusätzlich `make e2e-embedded` und nennt
+- [x] Für die Verdrahtung fährt der Implementer vor dem Review zusätzlich `make e2e-embedded` und nennt
       Exit und Commit im Bericht (`.claude/commands/implement-slice.md` Schritt 18).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -548,10 +548,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Vorprüfung ist eine weitere Lesung je Änderung; ihre Wirkung auf `make skalierungsmessung` ist nicht gemessen —
-  **Ausgang:** bei der Closure.
-- Ein gesperrter Mandant mit beschädigtem Modell antwortet mit `TENANT_SUSPENDED` statt mit dem Fehler des
-  Modells (V3) — **Ausgang:** bei der Closure.
+- Jeder Versuch mit vorgezogener Sperrwahl liest den Mandantensatz in einer zusätzlichen Transaktion.
+  **Ausgang:** weiter offen. In Profil A von `make skalierungsmessung` führt `Steuerung.kt` in
+  `laden` die Anlage über `app.commands.create` aus. Die Zeile `LADEN` erfasst Einrichtung und
+  Anlagen zusammen. Die spätere Durchsatzmessung der Neuberechnung trennt den Anteil der Vorprüfung
+  an der Ladezeit nicht heraus. Das
+  [Register](../observations/BEO-ALL/aufwand-der-mandantenvorpruefung-ungemessen/evidence/slice-799.md)
+  hält die Messfrage offen. Die Lastmessung des Release-Gates trägt
+  [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md) §2.
+  Weist eine Messung nach [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) oder
+  [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) die Zahl
+  der Aufrufe je Mutation als Engpass aus, greift der Re-Evaluierungs-Trigger von
+  [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md#re-evaluierungs-trigger).
+- Ein gesperrter Mandant mit beschädigtem Modell antwortet mit `TENANT_SUSPENDED` statt mit dem
+  Fehler des Modells (V3). **Ausgang:** entfallen. Der beobachtete Vorrang entspricht `SPEC-300`
+  Nr. 3 b), d) und e). Der Aufruf darf das Modell bei dieser Sperre gar nicht lesen.
+  V3 protokolliert für alle fünf Befehle nach dem Einstieg allein `Mandant NONE` und erhält
+  `TENANT_SUSPENDED`. Die Kontrolle beim Anlegen mit aktivem Mandanten erreicht die Modelllesung
+  und erhält `POLICY_UNAVAILABLE`.
 
 ## 7. Closure-Notiz
 
@@ -567,7 +581,290 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+### Plan und Vorprüfung
+
+Das [Planreview vom 25.12.](../../../reviews/2026-12-25-slice-799-803-planreview.md) trennt in F-1
+die Zugänge zur Datenhaltung. Bei gebundenem Mandantenmodell nimmt die Lesesicht bereits am Einstieg
+den Rechtezähler. Die Vorprüfung braucht den regulären Zugang. Für F-2 führt der Aufbau der
+Referenzanwendung V8 und V9 über die Objektkomponente. F-3 bindet die E2E-Fälle von slice-798 an
+den integrierten Stand aus 799. Das
+[Planreview zum Parallelstart](../../../reviews/2026-12-30-slice-799-plan-review-parallel.md)
+prüft die Trennung von A und B und die Zuordnung des Datenbanknachweises.
+
+**Was hat funktioniert.** In `ObjectTransactions.kt` prüft `prepareObjectMutation` den Mandantensatz
+mit `NONE` im Raum des Aufrufs. Erst nach Rückkehr aus `unitOfWork.execute` beginnt der Leseauftrag
+über `readUnitOfWork`. Bei fehlendem oder gelöschtem Satz lautet der Fehler `TENANT_UNKNOWN`,
+bei Sperre oder Löschvormerkung `TENANT_SUSPENDED`.
+
+**Was ging anders als geplant.** Das [Review A](../../../reviews/2026-12-31-slice-799-code-a.md)
+fand in F-1 eine vertragswidrige Antwort, die A1 bis A3 nicht abdeckten. Die Vorprüfung folgte
+dem aktiven Satz von B, obwohl der Aufruf das gesperrte A angefragt hatte. Die
+[Nachschau](../../../reviews/2026-12-31-slice-799-code-a-r2.md) und die
+[Teilverifikation](../../../reviews/2026-12-31-slice-799-verifikation-a.md) bestätigen die Korrektur
+sowie die Ablage der ersten Laufbelege nach Abbau des Prüfbaums (F-2).
+
+**Steering-Loop-Eintrag.** Die Unit-Fälle in `ObjectMutationPreparationTest` trennen den Schlüssel
+der Anfrage vom Schlüssel der Antwort. A3 verlangt die Annahme einer wertgleichen, eigenen Instanz.
+A4 hält die Anfrage nach A fest und variiert den Zustand des Satzes von B. Ohne Kennungsprüfung
+öffnet sich bei aktivem B der Lesezugang. Eine Prüfung erst nach dem Auftrag lässt diesen normal
+zurückkehren. A4 erkennt beide Fehler und verlangt bei jedem Zustand von B den Abbruch im Auftrag
+mit `PERSISTENCE_UNAVAILABLE`. Das belegt den Abbruch am Double. Die Datenbankwirkung bleibt
+außerhalb von A4.
+
+| Stand ab `c329ab525` mit den Dateien aus §3 A | `make test` auf JDK 21 und 25, je JDK | Gegenproben mit `make test`, je JDK |
+|---|---|---|
+| A1 bis A3 am 30.12.2026 | Exit 0, fünf Fälle bestanden | Exit 2, 45 Fehlschläge in 16 Varianten, fünf Kontrollen grün |
+| A1 bis A4 am 31.12.2026 | Exit 0, sechs Fälle bestanden | Exit 2, 73 Fehlschläge in 29 Varianten, sechs Kontrollen grün |
+
+Die Zuordnung der Gegenproben steht in §3 A. Der gesonderte Gate-Lauf zu A1 bis A4 mit erzeugter
+Matrix und Teststempeln endete mit Exit 0. Für Archiv, Persistenz und Keycloak meldete er
+abweichende Eingangshashes der Integrationseinheiten. Die Teilverifikation ließ den gemeinsamen
+Nachweis für B offen.
+
+### Nachweis der Konstruktorformen
+
+Auf `a822abc44` meldete `make process-proof-check` auf JDK 21 und 25 je 4.056 geprüfte Formen
+ohne Befund, Exit 0. Auf `278a92561` wich je JDK eine Form ab. Der Konstruktor von
+`Basiskomposition` übergibt die Registry an `ObjectComponent`. Der kombinierte Lauf endete mit
+Exit 2. Nach dem Abgleich beider Konstruktorformen änderte sich in `tools/repo/process-proof/soll.tsv`
+eine Zeile. Auf `ce7ba2efa` meldete der Formenvergleich auf beiden JDKs null Befunde. Die Prüfung mit
+`make solid-check` meldete `MAX_LINES_PER_CLASS` für `ObjectMutationCommandRightsTest`, der
+gemeinsame Aufruf endete mit Exit 2.
+
+Vor dem Gesamtreview verwendeten `ObjectCommandTenantTest` und `ObjectMutationCommandRightsTest` den
+gemeinsamen Aufbau `ObjectMutationCommandFixture`. Auf `40765541a` endete die Prüfung der Klassengröße
+mit Exit 0. Die Konstruktorform mit den Kotlin-Vorgabewerten blieb unverändert.
+
+### Gegenproben und Integrationsbelege vor dem Gesamtreview
+
+Die zehn neuen Fälle der ersten Fassung von B bestanden auf JDK 21 und 25. Die Gegenproben auf `40765541a`
+erzeugten je JDK 91 Fehlschläge in 32 Varianten. Die zehn unveränderten Kontrollen blieben grün.
+Auf die Objektbefehle entfielen 50, auf Sperre und Konflikt 33, auf die beiden Anlagewege sechs
+und auf den Aufbau zwei Fehlschläge. Die Zuordnung zu V1 bis V11 steht in §3 B.
+
+| Stand | Geprüfter Umfang und Ergebnis |
+|---|---|
+| `278a92561` | `make test` mit der Verdrahtung, Exit 0. |
+| `44026b320` | Tests und `make stempel-check` mit den neuen Fällen, Exit 0. Die Eingangshashes der drei Integrationseinheiten wichen ab. |
+| `40765541a` | Tests und erste Matrix erfolgreich. `make integration-test` stoppte vor Docker wegen des fehlenden Vertragsberichts. Der gemeinsame Aufruf endete mit Exit 2. |
+| `40765541a` am 31.12.2026 von 09:54:42 bis 10:04:10 MEZ | `make -j1 contract-test integration-test gates`, Exit 0. 637 Vertragsfälle bestanden. Beide DDL-Stempel galten. Archiv, Persistenz und Keycloak liefen neu und bestanden. `make stempel-check` meldete gültige Stempel. `ISO-07` für `unit-of-work` und `tenant-registry` bestand am Double und an PostgreSQL. |
+| Derselbe Lauf | Beide JDKs mit je 4.056 geprüften Formen ohne Befund. Portsignaturen, Architektur, SOLID und Selbsttest der Abdeckungsmatrix bestanden. Alle 23 Module erreichten ihre Untergrenze. Die Umzugsbilanz gegen `a822abc44` erfasste 5.454 und 5.470 Fälle ohne Umzug. |
+| Nach den Integrationsläufen | `make -j1 spec-abdeckung docs-check-host`, Exit 0. 5.056 Fälle mit Kennung, 565 Festlegungen ohne Nachweis im Bestand und null Befunde. |
+
+Der Gate-Baum `45b273693743aa36d632c2df365ec67813d1060e` enthält die erzeugten Stempel.
+Der Stand `aa0b1171b` unterscheidet sich davon in der nach den Integrationsläufen erzeugten
+[Matrix](../../../developer/spec-abdeckung.md) und diesem Plan.
+
+### Vorabtest der Verdrahtung
+
+Am 31.12.2026 lief `make e2e-embedded` von 09:35:10 bis 10:15:38 MEZ auf
+`278a92561920bacd538cb50d65cb033602fd9e64`. Die Wartezeit ab erster Anfrage betrug 0,004 s,
+die Laufzeit 2.426,45 s. Der serielle Lauf mit Abbau endete mit Exit 0. Das Protokoll nennt
+469 Methoden, 478 registrierte, gestartete und bestandene Fälle.
+
+- `runId` war `openiam-durchstich-1993915-3322`.
+- `artifactDigest` war `sha256:7357da7b0d801baad2706a04aa04c5f01b68aac73f4e2bb0a18eb213ecf7e8d3`.
+- Die Fallliste trägt SHA-256 `d728e79cb87ee3b42dd6c70682f7f379e141debfa29787c46afabab425b66633`.
+- `legion7i16` hatte 20 logische CPUs und 33.362.550.784 Byte RAM. Bei der Anfrage waren
+  14.240.280.576 Byte verfügbar. Die Buchung von 8,25 GiB umfasste 4 GiB und 300 % CPU
+  für den Build, 1 GiB und 200 % für PostgreSQL, vier Archivplätze mit je 512 MiB und 100 %,
+  1 GiB und 100 % für den Generator sowie 256 MiB und 100 % für die Steuerung.
+  Für zwei Gruppen lag keine Freigabe vor.
+  Für PostgreSQL meldete die Messung 1.073.758.208 Byte als Spitze, 16.384 Byte über dem
+  konfigurierten Wert von 1 GiB.
+- Beim Start liefen `make process-proof-check` auf dem Hauptstand und der Testvorlauf zur Verdrahtung.
+  Während des Laufs überschnitten sich die Prüfungen der Portsignaturen, der Prozessformen und der
+  Klassengröße, `make test` samt Gegenproben, `make stempel-check`, `make contract-test`,
+  `make integration-test`, `make gates`, `make spec-abdeckung` und `make docs-check-host` zeitweise
+  mit Embedded. Die Prozessstichproben zeigen weitere Last aus anderen Projekten.
+  Sie zeigen keinen weiteren E2E-Lauf dieses Repositorys.
+
+Die Messwerte in Sekunden summieren CPU-Zeit und Drosselung je Gruppe über die erfassten Instanzen.
+Die drei Listen der 222 Generator-IDs aus Lauf, Inspektion und Messung stimmen byteweise überein.
+
+| Gruppe | Instanzen | CPU-Zeit | Drosselung |
+|---|---:|---:|---:|
+| Build | 1 | 1.426,228 | 127,821 |
+| PostgreSQL | 1 | 755,224 | 0,297 |
+| Archive | 45 | 665,697 | 11,523 |
+| Generatoren | 222 | 300,418 | 320,392 |
+| Steuerung | 1 | 173,788 | 0 |
+
+**Keine Anrechnung.** Für den Vorabtest fehlt der lokale Stempel nach
+[ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md).
+Commit und Eingänge haben sich seitdem geändert.
+Die 13 verglichenen Klassendateien zu `ObjectComponent` und `ObjectTransactions` stimmen zwischen
+Vorabtest und dem ersten Reviewstand `aa0b1171b` überein. Für den Abschluss
+gilt die vollständige Folge auf dem Lieferstand.
+
+### Gesamtreview auf `aa0b1171b`
+
+Das [Review von A und B](../../../reviews/2026-12-31-slice-799-code.md) führt drei Befunde.
+
+- F-1 betrifft dieselbe Klasse wie F-1 aus A. Beide Autorisierungswege führen bei der zweiten
+  Prüfung in `DefaultAuthorizationStep.resolve` zusammen. Die korrekte Anfrage nach A schloss
+  auch hier eine Antwort mit dem Satz von B nicht aus.
+- F-2 betrifft die Speicherbindung der neuen Fälle und der Kern-Fixture. Die vier Ergebnisse zu
+  `ISO-07` galten für die dort geprüften Speicher. Die neuen lokalen Doubles führten eigene
+  Operationen aus, die über diese Verträge nicht geprüft waren.
+- F-3 betrifft die Beschreibung von `make test`. Eine Abweisung vor der Sperrwahl und eine
+  Abweisung nach dem Rechtezähler lassen sich an ihren Zugriffen unterscheiden.
+
+### Abgebrochener Abschlussversuch auf dem ersten Reviewstand
+
+Am 31.12.2026 um 10:16:26 MEZ begann parallel zum unabhängigen Review ein neuer
+Lauf von `make e2e-embedded` auf `aa0b1171bf52e4d69ff772b2b11cab62c3669f2e`.
+Für `openiam-durchstich-2893835-20050` galten dasselbe serielle Rechnerprofil und dieselben
+Limits wie für den Vorabtest. Die Wartezeit betrug 0,001 s. Beim Start waren 18.145.812.480 Byte
+verfügbar. Die Prozessstichproben zeigen weitere Projekte und keinen anderen Make-Lauf dieses
+Repositorys. Der Gesamt-Digest war `sha256:c79b24af26f2ddaa041512853c045460d26f94f83f67954f3a63b87fea5a8e60`.
+
+Wegen der beiden HIGH-Befunde im [Gesamtreview](../../../reviews/2026-12-31-slice-799-code.md)
+stoppte die Koordination den Lauf um 10:19:37 MEZ nach 191 s. Das Protokoll nennt den Abbau und
+den Abbruch mit 143. Der Versuch zählt weder als bestandener Lauf noch als Anrechnung.
+
+### Nacharbeit und unabhängige Nachschau
+
+Die [Nachschau](../../../reviews/2026-12-31-slice-799-code-r2.md) bestätigt die Korrekturen zu
+F-1 bis F-3 auf `f86deec42`. Sie nennt keine neuen Befunde.
+
+**Was ging anders als geplant.** Die korrekte Anfrage nach A sichert keine der beiden Antworten
+der Registry. In der Schreibtransaktion kann nach erfolgreicher Vorprüfung bereits eine Sperre
+vorliegen. V12 trennt diesen Wechsel von der Antwort des Speichers. Die Probe sperrt A, liest
+dessen Satz mit `SHARED` und ersetzt erst danach die Antwort durch den Satz von B. Der Abbruch mit
+`PERSISTENCE_UNAVAILABLE` erfolgt vor dem Versionsvergleich. Der Rechtezähler bleibt nach der
+Rücknahme auf null. Ein wertgleicher Schlüssel in einer anderen Instanz führt dagegen zur
+Auswertung des gesperrten A und damit zu `TENANT_SUSPENDED`. Fehlt der Satz, gilt `TENANT_UNKNOWN`.
+
+**Steering-Loop-Eintrag.** Bei zwei Prüfungen desselben Schlüssels mit verschiedenen Sperrarten
+braucht jede Stelle ihre eigene Gegenprobe. A4 und V12 halten den angefragten Schlüssel fest und
+variieren den Zustand der fremden Antwort. Für V12 läuft die reguläre Lesung über den
+vertragsgeprüften Speicher. So kann dieselbe Probe die Sperrart und die Reaktion auf die fremde
+Antwort auf beiden Autorisierungswegen und in beiden Zählermodi belegen.
+
+**Was hat funktioniert.** Beim Wechsel zum gemeinsamen Speicher in `ObjectPortKernelFixture`
+fielen die doppelten Anlagen desselben Mandanten in zwei Prozessaufbauten auf. Die Aktivierung
+vergleicht dort den vollständigen Startsatz mit dem vorbereiteten Bestand. Die neuen Aufruffälle
+verwenden `EngineWorld` oder die gebundenen Speicher der Referenzanwendung. Die Sensorbeschreibung
+trennt die Abweisung in der Vorprüfung von der Rücknahme nach Zugriff auf den Rechtezähler.
+
+| Stand am 31.12.2026 | Ergebnis |
+|---|---|
+| `5b2135b35` im Prüfbaum und `3b8c8fe7b` im Arbeitsbaum | Beide Testläufe endeten mit Exit 2. Je JDK 30 Konflikte im Aufbau der Pseudonymisierung und 17 in dem der Validierung. `make solid-check` auf `3b8c8fe7b` ohne Befund. |
+| `df090783c` | Alle 47 Prozessfälle und alle zwölf Kontrollen zu V1 bis V12 bestanden auf JDK 21 und 25. |
+| `df090783c` im Prüfbaum | `make test` mit 72 Varianten, Exit 2. Je JDK 148 erwartete Fehlschläge und zwölf grüne Kontrollen. Von den 63 Fehlschlägen an den Anlagewegen entfallen 57 auf V12. Bei `V7_skipVerify` scheitert der Zugriff auf den fehlenden zweiten Abschnitt der Spur. §3 B ordnet die Proben zu. |
+| `df090783c` ab 10:34:39 MEZ | `make -j1 contract-test integration-test spec-abdeckung gates` mit 637 bestandenen Vertragsfällen. Die beiden DDL-Einheiten wurden übernommen. Archiv, Persistenz und Keycloak liefen neu und bestanden. `ISO-07` bestand für `unit-of-work` und `tenant-registry` am Speicherdouble und an PostgreSQL. Die Matrix meldete 5.058 Fälle mit Kennung, 565 Festlegungen ohne Nachweis im Gesamtbestand und null Befunde. Eine Planzeile mit 142 Zeichen führte anschließend im Doku-Gate zu Exit 2. |
+| `30fd3394f` bis `f86deec42` | Umbruch und Gegenproben im Plan, erzeugte Matrix und Stempel. Dies sind alle Abweichungen zu `df090783c`. |
+| `f86deec42` von 10:49:17 bis 10:52:39 MEZ | `make gates`, Exit 0. `make stempel-check` meldete gültige Stempel. Je JDK 4.056 geprüfte Formen ohne Befund. SOLID ohne Befund, alle 23 Module auf oder über ihrer Untergrenze. Die Umzugsbilanz gegen `a822abc44` ergab bei 5.454 und 5.472 Fällen sechs Hinweise auf vollständige Übernahme im Ziel und keinen Befund. |
+
+Der geprüfte Baum `23d316bef63a844ff5dfc7b901c2554e7423580f` stimmt mit dem Baum der Nachschau überein.
+
+**Grenze der Gegenproben.** Bei `V6_keepCounter` fängt `runCatching` im Auftrag den Konflikt ab,
+bevor der Beobachter an `regular.execute` die Sperre einbringen kann. Beide JDKs melden
+`ACCESS_DENIED` statt `TENANT_SUSPENDED`. Den stehengebliebenen Rechtezähler von eins statt null
+zeigen V5 und beide V12-Fälle unmittelbar. In V6 greifen die Pflichtproben `skipRetry` und
+`skipVerify`. V5 und V6 prüfen die vollständige Spur in der Reihenfolge des Aufbaus. V7 und V12
+sortieren die Standlesungen je Abschnitt. Für die fachliche Zusage gilt die Reihenfolge der
+Prüfungen aus §3.
+
+### Verifikation und Validierung
+
+Die [Gesamtverifikation](../../../reviews/2026-12-31-slice-799-verifikation-b.md) bestätigt am
+Baum der Nachschau die drei Lieferpunkte, die Satztabelle im Umfang der Unit-Nachweise und
+die Zuordnung der 18 neuen Fälle. Die fünf Eingangshashes der Integrationseinheiten stimmen mit den
+Stempeln überein. Damit ist die offene Stempelfrage aus A geklärt.
+
+Die [Validierung](../../../reviews/2026-12-31-slice-799-validierung.md) bestätigt für die geprüften
+Befehle den Schutz an den Ports. Eine beim Einstieg wirksame Sperre bleibt auch bei einem
+ausgefallenen Modell erkennbar. Tritt die Sperre während des Aufrufs ein, können Stände für die
+Sperrwahl bereits gelesen sein. Die zweite Prüfung greift vor dem Versionsvergleich.
+`ISO-07` prüft die Isolation der Mandanten in der Persistenz. Die Berichte umfassen keine
+Gesamtabnahme nach [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation).
+
+### Abschlussläufe
+
+Die Koordination startete am 31.12.2026 um 10:35:10 MEZ `make e2e-embedded` auf dem sauberen Stand
+`df090783cc2e1b03a89a314413238b3b05bb278f`. Gegenüber dem von den Gates und der Nachschau
+geprüften Stand `f86deec42` weichen allein Plan, Matrix und erzeugte Stempel ab.
+
+**Embedded.** Die Wartezeit ab erster Anfrage betrug 0,001 s, die Laufzeit 2.348,76 s.
+Der serielle Lauf mit Abbau endete um 11:14:18 MEZ mit Exit 0. Die Gruppe umfasste 92 Klassen
+und 469 Methoden. Alle 478 registrierten Fälle starteten und bestanden. Die XML-Berichte führen
+478 Fälle. Die Fallliste stimmt mit der des Vorabtests überein.
+
+- `runId` war `openiam-durchstich-3233652-8744`, die Werkzeugversion `gradle-9.9.3-bin`.
+- `artifactDigest` war `sha256:5dc85075f162f5eec7e8f02a6796ff771f96c9d194e84717fb737015505020e6`.
+- Auf `legion7i16` waren bei der Anfrage 13.783.785.472 Byte verfügbar. Es galten dasselbe
+  Rechnerprofil und dieselben Limits je Gruppe wie beim Vorabtest, insgesamt 8,25 GiB.
+  Die Messung für PostgreSQL nennt eine Spitze von 1.073.778.688 Byte und damit 36.864 Byte
+  über dem konfigurierten Wert von 1 GiB.
+- Gleichzeitig liefen zeitweise `make test` im Prüfbaum einschließlich der Gegenproben und im
+  Arbeitsbaum `make -j1 contract-test integration-test spec-abdeckung gates` und danach
+  `make gates`. Die Stichproben zeigen Last aus anderen Projekten und keinen weiteren E2E-Lauf
+  dieses Repositorys. Diese Momentaufnahmen sind unvollständig. Beim Lesen von
+  `/proc/4077397/cgroup` war der betreffende Prozess bereits beendet.
+
+Die drei Listen der 222 Generator-IDs aus Lauf, Inspektion und Messung stimmen byteweise überein.
+Die Tabelle summiert die CPU-Zeit und die Drosselung in Sekunden je Gruppe.
+
+| Gruppe | Instanzen | CPU-Zeit | Drosselung |
+|---|---:|---:|---:|
+| Build | 1 | 1.080,114 | 11,558 |
+| PostgreSQL | 1 | 746,996 | 0,849 |
+| Archive | 45 | 665,107 | 10,262 |
+| Generatoren | 222 | 304,102 | 319,381 |
+| Steuerung | 1 | 173,175 | 0,009 |
+
+**Keycloak.** Die Koordination startete `make keycloak-e2e-embedded` am selben Stand
+`df090783c` um 11:14:21 MEZ nach 0,3 s Wartezeit. Für denselben Rechner waren 9,75 GiB
+gebucht. Bei der Reservierung waren 15.983.972.352 Byte verfügbar. Für den Build galten
+5 GiB und 300 % CPU, für PostgreSQL 1 GiB und 200 %, für Keycloak 1,5 GiB und 200 %,
+für zwei Archivplätze je 512 MiB und 100 %, für den Generator 1 GiB und 100 %,
+für die Steuerung 256 MiB und 100 %. Der Runner erfasste Ports, Netze und Volumes je Projekt.
+
+Der Aufruf endete nach 183 s mit Exit 0. Um 11:17:24 MEZ lagen beide Berichte vor.
+`keycloakTest` mit `openiam-keycloak-97727-25623` bestand 14 Fälle, `ganzerWegTest` mit
+`openiam-keycloak-129803-9821` einen Fall. Kein Fall wurde übersprungen. Die drei Berichte
+beider Abschlussläufe nennen denselben sauberen Stand, dieselbe Werkzeugversion und denselben
+Artefaktdigest. Die beiden Targets liefen nacheinander.
+
+Die Stichproben zeigen parallele Web-Prüfungen und einen Aufruf von `make -k gates`.
+Die Zuordnung dieses Aufrufs blieb offen, da der Prozess bei der Nachprüfung schon beendet war.
+Alle sieben Generatoren endeten mit Exit 0. Bei zwei Generatoren war die Kontrollgruppe beim
+letzten Leseversuch bereits abgebaut. Die Summen in Sekunden beruhen für jeden Generator auf
+dem letzten vollständigen Messpunkt.
+
+| Gruppe | Instanzen | CPU-Zeit | Drosselung |
+|---|---:|---:|---:|
+| Build | 1 | 144,597 | 3,967 |
+| PostgreSQL | 2 | 11,560 | 0 |
+| Keycloak | 2 | 109,574 | 59,666 |
+| Archive | 3 | 4,404 | 0,038 |
+| Generatoren | 7 | 8,253 | 8,818 |
+
+Die beiden Laufzeiten ohne Wartezeit ergeben zusammen 2.531,76 Sekunden. Damit ist die Schwelle
+von 1.200 Sekunden überschritten. [Welle 004](../wave-004-kern.md) §3 wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+
+### Beobachtungs-Register und Folge
+
+Je Klasse hält `evidence/slice-799.md` den Fund fest.
+
+- Für F-1 des Planreviews erfasst `BEO-ALL/transaktionszugang-mit-sperre-vor-der-ersten-lesung` die
+  Wirkung des Zugangs auf die Sperre vor der ersten Lesung.
+- F-2 und F-3 des Planreviews betreffen `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` und
+  `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge`.
+- F-1 und F-2 aus A betreffen `BEO-ALL/zustand-ohne-pruefung-des-antwortschluessels` und
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt`.
+- F-1 des Gesamtreviews zählt mit dem ersten Befund aus A als ein Vorgang. F-2 und F-3 gehören zu
+  `BEO-ALL/fake-eines-ports-ohne-vertragslauf` und
+  `BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle`.
+- `BEO-ALL/fall-rot-an-anderer-stelle` hält die Grenze der zusätzlichen Gegenprobe `V6_keepCounter` fest.
+- Die Messfrage aus §6 trägt `BEO-ALL/aufwand-der-mandantenvorpruefung-ungemessen`.
+- `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` trägt die Laufzeiten für die Prüfung von T3.
+
+[slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) §3 B
+trägt in M7 das Anweisungsprotokoll der Basiskomposition und wiederholt S7 am integrierten Kern.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -583,8 +880,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, die Tests in
-`blf-testing` und die Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`). Der Slice ändert `blf-engine`,
+`blf-security`, die Tests in `blf-testing` und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Im [Register](../observations/README.md) am 2026-12-30
 erneut geprüft. Zu `BEO-ALL/aufrufer-oder-sperre-ohne-vertrag` belegen A1 bis A4 die Kennung und

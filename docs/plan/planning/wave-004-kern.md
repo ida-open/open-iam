@@ -96,7 +96,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-699](done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) §7
   belegt 2158 Sekunden.
   [slice-572](done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §7
-  belegt 2895 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2895 Sekunden.
+  [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) §7
+  belegt 2532 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
   berücksichtigt den [Messbericht](../adr/belege/0137/messbericht-slice-572.md) von slice-572.
   Profil A verfehlt die Quote im ersten Nachlauf. Der Architect bestätigt die Entscheidung
@@ -129,6 +131,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [Make-Exit](observations/BEO-ALL/exit-des-skripts-hinter-dem-exit-von-make/evidence/slice-572.md).
   Der Lese-Schritt erfasst auch die alte Erwartung an die Übernahme der Formtabelle
   [im Test](observations/BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand/evidence/slice-572.md).
+- Der Lese-Schritt berücksichtigt die
+  [Gegenprobe zu V6](observations/BEO-ALL/fall-rot-an-anderer-stelle/evidence/slice-799.md).
 - Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
   ob der Prozess zu oft ohne Grund entzieht
