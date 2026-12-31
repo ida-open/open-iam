@@ -235,3 +235,64 @@ Einen Speicherabbruch gab es nicht. Der Lauf mit zwei Gruppen und die serielle K
 | Archiv | 94,23 | 256 |
 | Schemagenerator | 124,54 | 384 |
 | Steuerung | 24,10 | 256 |
+
+**Gegenprobe zum Abbau ohne Container.** Die Probe lief am 31.12.2026 mit Docker und den Compose-Dateien der
+Referenzanwendung. Sie legt für die zweite Gruppe ein Archivprojekt an, entfernt den Container und ruft
+`cleanup_group 2` aus `tools/repo/durchstich.sh` auf. Danach zählt sie Netze, Volumes und Container des Projekts.
+
+```text
+docker compose -p openiam-durchstich-821821-1-g2-iam-0123abcd -f compose.yaml -f compose-archive.yaml \
+  up --no-start --pull never archive
+docker rm openiam-durchstich-821821-1-g2-iam-0123abcd-archive-1
+cleanup_group 2
+```
+
+| Stand von `durchstich.sh` | Reste vorher | Exit von `cleanup_group` | Reste nachher | Ergebnis |
+|---|---:|---:|---:|---|
+| `b77b48325`, Suche allein über Container | 2 | 0 | 2 | rot |
+| `90854f550`, Suche über Container, Netze und Volumes | 2 | 0 | 0 | grün |
+
+**Zweiter Versuch am Stand `70ce964de`, ohne Freigabe.** Die Abbruchprobe bestand in 176,05 s, der zweite Prozess
+stieg nach dem Stopp von einem auf zwei bestandene Fälle. Der Lauf mit zwei Gruppen endete nach gut zwei Minuten mit
+`ProcessLookupError`, weil ein Schemagenerator zwischen dem Öffnen und dem Lesen seiner Kontrollgruppe endete. Der
+Scope meldete keinen Speicherabbruch. Ab dem Stand `d8f51f9c5` wertet der Runner das als beendeten Dienst.
+
+**Dritter Versuch am Stand `d8f51f9c5`, mit Freigabe.** `embedded.py qualify` endete mit Exit 0 und der Zeile
+`Freigabe: 478 gleiche Fälle, Abbruch geprüft`. Die drei Aufrufe verwenden den Digest
+`sha256:775f7d8f645be3a98216c9ae71adf56156e673c384822d5b6ba6ae9b9ca25628`.
+
+| Lauf | Kennung | Wartezeit in s | Laufzeit in s | Ergebnis |
+|---|---|---:|---:|---|
+| Abbruch | `openiam-durchstich-3692250-21023` | 0,002 | 178,66 | Der zweite Prozess lief nach dem Stopp des ersten weiter. Kein Erfolgseintrag. |
+| Zwei Gruppen | `openiam-durchstich-3741022-4909` | 0,000 | 1.017,40 | 478 Fälle bestanden |
+| Eine Gruppe | `openiam-durchstich-4175125-32496` | 0,001 | 1.892,71 | 478 Fälle bestanden |
+
+Beide vollständigen Aufrufe belegen dieselben 478 Fälle aus 92 Klassen. Beide sortierten Falllisten haben den
+SHA-256-Wert `79044833b36e950c160ffd93ae452ebf99752e1da108fb0ea8da03d21de6ce03`. Der Lauf mit zwei Gruppen dauerte
+14 Minuten und 35 Sekunden weniger als die serielle Kontrolle (46,2 Prozent). Die Hintergrundlast war nicht
+gleich: Während des Laufs mit zwei Gruppen liefen kurz die Startprobe und das Doku-Gate.
+
+Höchste Spitze je Einheit in MiB:
+
+| Einheit | Abbruch | Zwei Gruppen | Eine Gruppe | Grenze |
+|---|---:|---:|---:|---:|
+| Gradle samt Tests | 3.072,01 | 1.411,38 | 1.155,68 | 3.072 |
+| PostgreSQL | 171,81 | 1.024,09 | 1.024,01 | 1.024 |
+| Archiv | 96,73 | 110,55 | 110,63 | 256 |
+| Schemagenerator | 130,88 | 142,79 | 139,09 | 384 |
+| Steuerung | 22,93 | 24,75 | 27,12 | 256 |
+
+PostgreSQL erreicht seine Grenze wie in den früheren Vergleichen mit derselben Grenze. Einen Speicherabbruch meldete
+keine Einheit. Die [Messwerte](dienstmessungen-freigabe.tsv) führen die Dienste je Aufruf auf.
+
+Der Scope von Gradle wurde zusätzlich alle zwei Sekunden abgetastet. Die Werte sind Maxima in MiB. Die Übersetzung lief
+nur in der Abbruchprobe ohne Vorstand. `max` zählt, wie oft der Scope seine Grenze erreichte.
+
+| Aufruf | Phase | `anon` | `file` | `kernel` | Belegung | `max` | `oom_kill` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Abbruch | Übersetzung | 2.727 | 657 | 42 | 3.072 | 1.927 | 0 |
+| Abbruch | Test | 904 | 268 | 40 | 1.213 | 0 | 0 |
+| Zwei Gruppen | Test | 1.364 | 17 | 17 | 1.392 | 0 | 0 |
+| Eine Gruppe | Test | 932 | 173 | 12 | 1.114 | 0 | 0 |
+
+Die Übersetzung nutzt die Grenze von 3 GiB aus. Nach `anon` und `kernel` bleiben ihr rund 300 MiB.

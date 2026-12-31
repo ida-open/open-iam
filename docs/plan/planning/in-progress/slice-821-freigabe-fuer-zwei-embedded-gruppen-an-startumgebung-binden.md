@@ -57,7 +57,8 @@ Bindung an Tests. Sie legen keine Speichergrenze der Gruppen fest.
 ## 2. Definition of Done
 
 - [ ] **A. Geltung.** Die Freigabe folgt `SPEC-542` a). Eine Abweichung nennt der Runner in der Zeile `Profil`.
-- [ ] **B. Erlöschen.** Sie erlischt allein nach `SPEC-542` b) und c). Beim Warten nennt der Runner den Grund (e)).
+- [ ] **B. Erlöschen.** Sie erlischt allein nach `SPEC-542` b) und c) und durch einen neuen Freigabelauf, sobald
+      er seinen Platz gebucht hat (d)). Beim Warten nennt der Runner den Grund (e)).
       Nach einem roten Lauf mit zwei Gruppen ist der nächste am selben Stand die Kontrolle.
 - [ ] **C. Speicher.** Die Grenzen aus §3 wirken und stehen gleich in Diensten, Generatorstart und Runner. Ein
       Freigabelauf ohne Vorstand unter `build/` belegt sie auf dem Rechner ohne Speicherabbruch und legt die Freigabe
@@ -135,6 +136,8 @@ die Kontrolle besteht. Ihr Exit 0 ist kein Abschlussbeleg.
 - **PostgreSQL:** Ein laufender Dienst mit Spitze 1.024 MiB hielt bei der Ablesung 28 MiB anonymen und 156 MiB
   geteilten Speicher. Die Grenze griff 1.511-mal durch Rückgewinnung, ohne Speicherabbruch.
 - **Archiv:** PostgreSQL ohne JVM, 6 MiB anonym und 24 MiB geteilt. Der geteilte Puffer kann auf 128 MiB wachsen.
+  Die 256 MiB gelten auch für das Archiv in `tools/repo/auftragsmessung.sh`. Durchsatzwerte von vorher entstanden mit
+  512 MiB und sind damit nur eingeschränkt vergleichbar.
 - **Generator:** Die JVM leitet ihren Heap aus der Grenze ab: 256 MiB bei 1 GiB, 126 MiB bei 384 MiB. Das
   Referenzschema und seine Migration ergaben bei 384 MiB und 1 GiB bytegleiches DDL, Spitze 163 MiB.
 - **Gradle, Testaufruf:** Drei vollständige Läufe mit zwei Testprozessen blieben bei erlaubten 8 GiB und `-Xmx2g` unter
@@ -153,6 +156,11 @@ Speicherabbruch. Der Stopp traf das `docker compose down` eines Archivs der zwei
 entfernt war. Netz und Volume blieben. `durchstich.sh` sucht die Archivprojekte allein über Container und fand das
 Projekt deshalb nicht. Der Abbau sucht sie künftig über Container, Netze und Volumes. Sonst löscht jeder Abbruch in
 diesem Augenblick die Freigabe nach `SPEC-542` b) und lässt den Platz belegt.
+
+**Messung kurzlebiger Dienste.** Der zweite Freigabelauf (`70ce964de`) bestand die Abbruchprobe. Der Lauf mit zwei
+Gruppen endete nach gut zwei Minuten mit einem Fehler des Runners: Ein Schemagenerator endete zwischen dem Öffnen und
+dem Lesen von `/proc/<pid>/cgroup`. Der Kernel meldet dann `ESRCH`, bei einer entfernten Kontrollgruppe `ENODEV`. Der
+Runner kennt nur `ENOENT`. Er behandelt künftig alle drei als beendeten Prozess.
 
 **Speicherabbruch.** Bricht der Freigabelauf wegen Speicher ab, entsteht keine Freigabe. Liegt es an der Übersetzung,
 bekommt Gradle in `gradle.sh` kleinere Grenzen für Heap und Metaspace. Das macht alle Stempel der Test- und
@@ -178,6 +186,7 @@ an den Auftraggeber.
 | C. Gleiche Grenzen | Werte aus Compose-Dateien, Skript und `DerivedSchemaProbe.kt` gleich den Profilen, `demand(TWO)` = 8 GiB, `demand(ONE)` = 5.760 MiB | Ein Wert auf den alten Stand |
 | C. Getrennte Übersetzung | Im Freigabelauf ohne Vorstand melden alle `compile*` des Testaufrufs `UP-TO-DATE` | Abhängigkeit von `referenzschema` entfernt |
 | C. Abbau ohne Container | `cleanup_group` mit Docker an einem Archivprojekt, von dem nur Netz und Volume stehen. Danach kein Rest | Suche allein über Container |
+| C. Ende während der Messung | `ENOENT`, `ESRCH` und `ENODEV` beim Lesen von Prozess und Kontrollgruppe. Dienst und Generator gelten als beendet, `EACCES` bleibt ein Fehler | `ESRCH` oder `ENODEV` nicht behandelt. `EACCES` verschluckt |
 | C. Abbruch verhindert Freigabe | `startprobe.py`: `oom_kill` in einer der drei Stufen von `qualify` gestellt. Keine Freigabe | Prüfung in `sample` entfernt |
 | C. Freigabelauf | `qualify` mit Exit 0, gleiche Fälle, `oom_kill` 0 und Spitze je Einheit im Messbericht, die Übersetzung getrennt | entfällt, Messung |
 
@@ -217,6 +226,10 @@ bestätigen §2. §7 hält den Lerneintrag fest.
 - Ein auch seriell unsteter Test wird nach rotem Gruppenlauf in der Kontrolle grün und kostet eine Freigabe. Das folgt
   dem Re-Evaluierungs-Trigger von [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md).
   **Ausgang:** offen bis zur Closure.
+- `deviations` prüft, ob die Freigabe vorliegt, und liest sie danach. Löscht ein anderer Lauf sie dazwischen, endet
+  ein wartender Aufruf mit `FileNotFoundError`, ohne zu buchen und ohne die Freigabe zu ändern (Review, F-3). Behoben
+  wird das mit der nächsten nötigen Änderung an `embedded.py`, weil jede Änderung dort einen neuen Freigabelauf
+  verlangt. **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
 
