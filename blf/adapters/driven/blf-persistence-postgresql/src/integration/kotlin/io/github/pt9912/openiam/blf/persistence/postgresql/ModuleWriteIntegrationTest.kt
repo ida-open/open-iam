@@ -32,32 +32,47 @@ class ModuleWriteIntegrationTest {
             assertEquals(current, tenants.find(tx, tenant, LockMode.SHARED))
         }
     }
-    /** @spec SPEC-256 Nr. 1 · K4 Sperrung der Namen beider Stände vor der ersten wartenden Sperre */
+
+    /** @spec SPEC-256 Nr. 1 · K4 Übernahme mit bisherigem Nachweis */
     @Test
-    fun `Übernahme und Migration schließen die bisherigen und die neuen Artefakte aus`(db: PersistenzTestumgebung) {
+    fun `Übernahme sperrt bisherige und neue Artefakte vor der ersten wartenden Sperre`(db: PersistenzTestumgebung) {
+        migration(db) { connection, change ->
+            PostgresReplayCatalogSetup.adoptModules(connection, change.target.manifest, change.target.manifest, "")
+        }
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 Migration allein der Modultabellen */
+    @Test
+    fun `Modulwechsel sperrt bisherige und neue Artefakte vor der ersten wartenden Sperre`(db: PersistenzTestumgebung) {
+        migration(db) { connection, change -> PostgresReplayCatalogSetup.migrateModules(connection, change, "SELECT 1") }
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 gemeinsame Migration mit dem Bestandskatalog */
+    @Test
+    fun `Katalogwechsel sperrt bisherige und neue Artefakte vor der ersten wartenden Sperre`(db: PersistenzTestumgebung) {
+        val catalog = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
+        migration(db) { connection, change ->
+            PostgresReplayCatalogSetup.migrate(connection, catalog, catalog, "SELECT 1", change)
+        }
+    }
+
+    private fun migration(db: PersistenzTestumgebung, path: (Connection, PostgresModuleMigration) -> Unit) {
         val layouts = Modulnachweis.ressourcen() + Modulnachweis.typen()
         fun inventory(name: String) = Modulnachweis.zuordnung(layouts + CurrentModuleLayout(name, null, emptyList()))
         val previous = inventory("bisher")
         val target = inventory("neu")
         val migration = PostgresModuleMigration(previous, target)
-        val catalog = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
-        val paths = listOf<(Connection) -> Unit>(
-            { PostgresReplayCatalogSetup.adoptModules(it, target.manifest, target.manifest, "") },
-            { PostgresReplayCatalogSetup.migrateModules(it, migration, "SELECT 1") },
-            { PostgresReplayCatalogSetup.migrate(it, catalog, catalog, "SELECT 1", migration) },
-        )
-        for (path in paths) {
-            val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
-            connect(url) { PostgresReplayCatalogSetup.adoptModules(it, previous.manifest, previous.manifest, "") }
-            for (name in listOf("bisher", "neu")) {
-                occupied(url, name) {
-                    competingRead(url, "blf_installation_module_origin") { connect(url, path) }
-                }
-                assertEquals(previous.manifest, manifest(url))
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        connect(url) { PostgresReplayCatalogSetup.adoptModules(it, previous.manifest, previous.manifest, "") }
+        fun upgrade() = connect(url) { path(it, migration) }
+        for (name in listOf("bisher", "neu")) {
+            occupied(url, name) {
+                competingRead(url, "blf_installation_module_origin", ::upgrade)
             }
-            store(url).bind(setOf("unbeteiligt")).use { connect(url, path) }
-            assertEquals(target.manifest, manifest(url))
+            assertEquals(previous.manifest, manifest(url))
         }
+        store(url).bind(setOf("unbeteiligt")).use { upgrade() }
+        assertEquals(target.manifest, manifest(url))
     }
 
     /** @spec SPEC-256 Nr. 1 · K4 auch das erzeugte Installationsskript schützt den neuen Namen */
