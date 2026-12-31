@@ -397,6 +397,21 @@ der Übernahme von 567 entstehen Matrix und Stempel hier erneut.
 vier Kotlin-Dateien aus A oder eine der neuen Dateien aus B. Gemeinsam berührt ist die Tabelle in
 `harness/README.md` §Sensors. 642 plant in `ProzessUrheberDurchstichTest.kt` eine eigene Zelle.
 
+**Übernahme von 567 und 821 am 2026-12-31.** `934c5be1b` übernimmt den Zweig von `slice-821` mit `main` und
+`slice-567`. Im Konflikt stand allein die Zeile zu `make test` in `harness/README.md` §Sensors; sie nennt jetzt beide
+Ergänzungen. `slice-567` bindet in `Basiskomposition.kt` und `BlfModelComposition.kt` die Fehlerbehandlung an die
+Worker und lässt Objektports, Verbindungsquelle und Nachrichteneingang gleich. Die Fixture aus B startet keinen Worker
+und übergibt die Parameter mit Namen; der neue Parameter `endJvm` behält seine Vorgabe. Keine neue Datei aus B enthält
+`"docker"` oder `openiam.embedded`, die Freigabe für zwei Gruppen (`SPEC-542` Anm. 10 Nr. 1 a)) bleibt davon unberührt.
+Die Belege in „Prüfstand B“, „Nacharbeit zum Review“ und „Nacharbeit zur Verifikation“ liegen vor dieser Übernahme.
+Zwischen ihnen und `934c5be1b` ändern sich im Hauptcode die Dateien von `slice-567` in `blf-model`, `blf-engine`,
+`blf-process`, `blf-security`, `open-iam-provisioning` und `komposition/`. Keine Mutation aus der Matrix setzt an einer
+dieser Dateien an.
+
+Auf `934c5be1b` bestanden in der Wegwerfkopie die drei Klassen aus B als Einzellauf und die Tests der Module
+`blf-testing` (mit S7) und `referenzanwendung` auf JDK 21 und 25. `make gates`, `make integration-test`, die
+E2E-Targets sowie Matrix und Stempel folgen nach der letzten Übernahme von `main`.
+
 **Freigabe für S1 und S2 ohne Festlegung am 2026-12-31.** Die Koordination gibt beide Fälle nach dem geprüften Text
 zu `SEC-29` (Anm. 7 und 8) auf `main` `a284372921` frei. `a098765ae` übernimmt den Stand; neu sind dort allein
 `spec/specification.md` und zwei Review-Reports.
