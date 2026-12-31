@@ -771,3 +771,19 @@ Warnungen, Rückstand und Restore mit und ohne Angabe. Er belegt die Löschung e
 der Vermerke aus `E2E-029`. Den Löschlauf eines Mandanten deckt er nicht ab. Zu `SEC-70` prüft er das Abschalten,
 den Ausfall im Betrieb, die Datenhaltung als Ablage und das Zurücksetzen ohne Angabe. Der Zugriff vor oder während
 der Initialisierung gehört nicht zu diesem Fall.
+
+## Mandantenkontext, Mandantengrenze und Leserechte am Objektport
+
+Zwei Mandanten der Basiskomposition haben je ein aktives Berechtigungsmodell. `StatementRecording` zeichnet die
+Anweisungen der Komposition mit ihren Werten an der Verbindungsquelle auf.
+
+`TenantContextPostgresTest` ruft die Objektports ohne `tenantId`, im Verwaltungskontext, mit unbekanntem und mit
+gesperrtem Mandanten auf und gibt dem Nachrichteneingang ein Ereignis ohne `tenantId`. Ohne Mandanten läuft keine
+Anweisung. Bei unbekanntem und gesperrtem Mandanten lesen die Aufrufe den Mandantensatz, lesende dazu höchstens den
+Rechtezähler. Nach der Aufhebung nennt der Mitschnitt Modell und Objekttabelle.
+`TenantBoundaryPostgresTest` vergleicht jede Abweisung einer Kennung aus dem anderen Mandanten in Code und Text mit
+der einer nicht vorhandenen, dazu Bestand und Audit des anderen Mandanten, den eindeutigen Wert je Mandant und die
+Audit-Ketten.
+`ObjectReadRightsPostgresTest` fährt die Rollenmatrix aus `SEC-29` (a) bis (e) und sucht den Canary in Antworten,
+Abweisungen, Ereignissen, Audit und Ausgaben. Den Fall ohne Festlegung für das geschützte Attribut aus (a) prüft er
+nicht. · seit slice-798
