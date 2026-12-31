@@ -15910,11 +15910,14 @@ Fixture für B: zwei Objekte mit B = v, eines in Abteilung X und eines in Abteil
 B = w als einziger Treffer von w.
 
 Festlegung heißt in dieser Anmerkung die Wahl zwischen `HIDE` und `DENY` für den, der A nicht lesen darf (SPEC-126).
-Mit Festlegung führt das Modell A mit diesem `onDenied` in `protectedAttributes`, und keine Erlaubnis für (4) nennt A.
+(2) darf O lesen; (1), (2) und (5) dürfen A an jedem Objekt lesen, das sie lesen dürfen.
+Mit Festlegung führt das Modell A mit diesem `onDenied` in `protectedAttributes`; eine Erlaubnis für `attribute.read`,
+die A nennt, trifft (1), (2) und (5) an diesen Objekten, keine trifft (4).
 Ohne Festlegung führt es A dort nicht, und das Framework fragt A ohne `explicit`; dass A nicht gelesen bzw. geschrieben
-werden darf, folgt dann allein aus einem zutreffenden Verbot (SPEC-385 Nr. 7 b)): für `attribute.read` bei (4), in (b)
-für `attribute.write` bei jedem der fünf. `object.update` an O ist in (b) jedem der fünf erlaubt, sodass allein dieses
-Verbot die Abweisung trägt.
+werden darf, folgt dann allein aus einem zutreffenden Verbot (SPEC-385 Nr. 7 b)): für `attribute.read` allein bei (4),
+in (b) für `attribute.write` bei jedem der fünf. `object.update` an O ist in (b) jedem der fünf erlaubt. An A sperrt
+damit bei jedem, auch bei (3), allein dieses Verbot: Ohne es folgte A dem Objekt, und die Policy erlaubte
+`attribute.write`. Über weitere Bedingungen des Änderns sagt der Fall nichts.
 
 - Je Principal:
   - (a) O lesen mit der Festlegung `HIDE` für A, mit `DENY` und ohne Festlegung;
@@ -15947,7 +15950,8 @@ Anm. 8:
   Auswahl über B ist für (5) nach v und nach w `ACCESS_DENIED`, auch nach w, dessen einziger Treffer B für (5) lesbar
   trägt (B ist nicht bei jedem Objekt lesbar, das (5) lesen darf, SPEC-238 Nr. 3 c) (2)); für (1) und (4) liefert sie
   nach v beide Objekte und nach w das eine, für (2) nur die lesbaren, für (3) `ACCESS_DENIED`;
-- (g) der Canary fehlt überall, ausgenommen in einer Leseantwort an einen Principal, der A lesen darf;
+- (g) der Canary fehlt überall; ausgenommen ist allein der Wert von A im gelieferten Objekt einer erfolgreichen
+  Leseantwort an einen Principal, der A an diesem Objekt lesen darf;
 - in allen Fällen keine Mutation, keine Outbox (SPEC-126).
 - Die Listenoperationen des REST-Vertrags über Objekte und Aufträge (§6) sind die Gleichheitsauswahl (SPEC-287 und
   SPEC-496, mit denselben Orakeln) und die Sammel-Wiederaufnahme (SPEC-219); sie prüft die Matrix nach (f)
