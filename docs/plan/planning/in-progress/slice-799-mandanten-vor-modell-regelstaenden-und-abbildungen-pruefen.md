@@ -50,7 +50,7 @@ die Objektbefehle der Prozesse.
 **Weg:** `ObjectComponent` verwendet den vorhandenen Port `TenantRegistry`. Vor jedem Versuch liest eine eigene
 Transaktion von `unitOfWork` den Mandantensatz mit `find` und `NONE`; erst danach beginnt die Lesetransaktion über
 `readUnitOfWork`. Bei gebundenem Mandantenmodell nimmt diese den Rechtezähler schon beim Beginn.
-Die zweite Prüfung ist der vorhandene Aufruf von `beginMutation` bzw. `resolve` mit `SHARED`, vor `verify` gezogen.
+Die zweite Prüfung führt `beginMutation` bzw. `resolve` mit `SHARED` vor `verify` aus.
 `beginMutation` liest allein den Mandanten. Ist `rightsMutation` gebunden und `TenantRegistry` nicht, scheitert der
 Aufbau mit `PORT_NOT_CONFIGURED`. Kein Port ändert sich.
 
@@ -182,9 +182,9 @@ Fälle und bei den beiden Zeilen mit „jeweils A1 bis A3“ zusätzlich A4.
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` | update | Vorprüfung in `plannedMutation`, zweite Prüfung in `commandAccess` vor `verify` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | bindet `TenantRegistry` an `ObjectComponent`; `BlfModelComposition` bindet `rightsMutation` nicht und bleibt unverändert |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` mit `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt`, `ObjectComponentSpecTest.kt` | ergänzen | Registry binden, Lesefolge und Fehler für die fünf Operationen, V1 bis V4, V7, V10 und V11 |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` mit `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt`, `ObjectComponentSpecTest.kt` | ergänzen | Registry binden, Lesefolge und Fehler für die fünf Operationen in `ObjectMutationCommandRightsTest` (V1 bis V4, V7, V10), fehlende Registry in `ObjectMutationBindingTest` (V11) |
 | Ebenda `FremderVertragInDerObjektoperationTest.kt`, `ObjectCommandsFixture.kt`, `ObjectValidationFixture.kt`, `RelationCommandsFixture.kt` | anpassen | Bestehende Aufbauten mit `rightsMutation` erhalten die passende Registry |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` mit `MutationRightsWorld.kt`, `ObjectPortKernelFixture.kt` | anpassen | Registry und Autorisierung gehen vom gleichen Mandantenzustand aus. V5 und V6 mit protokolliertem Rechtezähler und beobachtetem Rollback am Speicherdouble in `ObjectMutationPreparationTest.kt` aus A |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` mit `MutationRightsWorld.kt`, `ObjectPortKernelFixture.kt` | anpassen | Registry und Autorisierung gehen vom gleichen Mandantenzustand aus. V5 und V6 mit protokolliertem Rechtezähler und beobachtetem Rollback am Speicherdouble in `ObjectMutationSuspensionTest` in der Datei `ObjectMutationPreparationTest.kt` aus A |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityMutationTenantTest.kt` | neu | V8, V9 mit `PersonCreation`, `OrganisationRootCreation` und `IdentityReadAuthorization` über `ObjectComponent` |
 | `tools/repo/process-proof/soll.tsv`, `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/process-proof-check.md` | prüfen und ergänzen | Beide Konstruktorformen der Basiskomposition prüfen. Änderungen an Fällen und geprüfter Bindung im selben Commit in der Target-Zeile und beim Sensor nachziehen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | erzeugen | Gemeinsame Matrix und Stempel aus den Läufen der jeweiligen Einheiten |
@@ -197,7 +197,7 @@ auf beiden JDKs mit `make process-proof-check` prüfen. Kein Fall entfällt oder
 
 **Gelesen wurden** auf `a822abc44` auch `ObjectMutationRights.prepare` und `verify`,
 `DefaultAuthorizationStep.resolve`, `IdentityReadAuthorization.beginMutation` und `completeMutation`.
-In `ObjectComponent.plannedMutation` gehört die Funktion aus A in den Aufruf von `prepare` je Versuch
+In `ObjectComponent.plannedMutation` läuft die Funktion aus A in `prepare` je Versuch
 von `executePrepared`. Der Pfad ohne gebundene Rechteprüfung bleibt bei `mutation`. Bei gebundener
 Prüfung kommt die Registry aus `Basiskomposition.tenants`. Die Vorprüfung nutzt auch nach der Übergabe
 von 572 den regulären, bei Modulbindung geschützten Einstieg. Der technische Schutz geht der Facharbeit
@@ -228,19 +228,19 @@ Autorisierungswege und die Zählermodi `SHARED` und `ADVANCE`.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 3 d): bei unbekanntem und gesperrtem Mandanten allein Mandantensatz und Rechtezähler | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
-| Nr. 3 d): Sperre nach der Vorprüfung; Erhöhung zurückgerollt | V5 |
-| Nr. 3 e) und `SPEC-441` Nr. 3, Vorprüfung ohne Sperre vor den Ständen | A1 bis A4, V1, V3, V7, V10 |
+| `SPEC-300` Nr. 3 d): bei der Abweisung in der Vorprüfung allein der Mandantensatz | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
+| `SPEC-300` Nr. 3 d) und e), Sperre nach der Vorprüfung und Rücknahme der Zählererhöhung | V5 |
+| `SPEC-300` Nr. 3 e) und `SPEC-441` Nr. 3, Vorprüfung ohne Sperre vor den Ständen | A1 bis A4, V1, V3, V7, V10 |
 | `SPEC-441` Nr. 1 a), 2 a) und 3 f), Abbruch in der Vorprüfung bei Antwort mit falscher Kennung | A4 |
-| Nr. 3 e) und `SPEC-440` Nr. 5 b), nach dem Rechtezähler erneut, vor dem Vergleich der Versionen | V5, V7 |
+| `SPEC-300` Nr. 3 e) und `SPEC-440` Nr. 5 b), nach dem Rechtezähler erneut, vor dem Vergleich der Versionen | V5, V7 |
 | `SPEC-386` Nr. 6: Reihenfolge der Sperren; Wiederholung | V7; V6 |
 | `SPEC-440` Nr. 5 a): Prüfung vor der Bestimmung der Sperrart | V1 |
 | `SPEC-300` Nr. 3 b) und `SPEC-302`, Codes für fehlenden Satz, Löschung und Sperre | A1, A2, V1, V2, V4 |
-| `ISO-07`, Sperre wartet auf die laufende Mutation | Bestehende Fälle von `TenantRegistryContract` und `UnitOfWorkContract` am Double und in der PostgreSQL-Integration behalten |
+| `SPEC-304` Nr. 1 (`ISO-07`), Sperre wartet auf die laufende Mutation | Bestehende Fälle von `TenantRegistryContract` und `UnitOfWorkContract` am Double und in der PostgreSQL-Integration behalten |
 | DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | A1 bis A4, V1 bis V4, V7, V10, V11 / V5, V6 / V8, V9 |
 | Fitness Function [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), Persistenz und Szenarien der IAM-Worker | Bestehende Verträge mit `make contract-test` und Integrationsbeleg nach §2. Kein neuer Adapter oder Worker |
-| Ebenda, beide Architekturregeln | `make architecture-check` prüft die Kanten der Driving Adapter und die Trennung von Kern, IAM, Persistenz und Treibern |
-| Ebenda, E2E-031 bis E2E-034 | Bestehende E2E-Targets der Komposition nach §2. Kein neuer Szenarionachweis für die Worker oder die weitere Komposition |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), beide Architekturregeln | `make architecture-check` prüft die Kanten der Driving Adapter und die Trennung von Kern, IAM, Persistenz und Treibern |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), E2E-031 bis E2E-034 | Bestehende E2E-Targets der Komposition nach §2. Kein neuer Szenarionachweis für die Worker oder die weitere Komposition |
 | Fitness Function [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) | Beispiele und Mutationen mit `make spec-abdeckung-selbsttest`, Bestand mit `make spec-abdeckung`, Tag gegen Testrumpf im Review |
 
 **Benannt statt gebaut.** Die drei Liefer-Punkte betreffen die Reihenfolge am Objektport und den
