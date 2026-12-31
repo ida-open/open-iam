@@ -3,5 +3,5 @@
 Embedded lief erstmals an einer Closure mit zwei Gruppen. Slice-567 brauchte seriell zusammen 2.167 Sekunden. Die
 Summe liegt damit unter der Schwelle von 20 Minuten, mit 33,51 Sekunden Abstand. Läuft Embedded mit einer Gruppe, wird
 sie weiter überschritten.
-**Quelle:** [Plan](../../../../in-progress/slice-821-freigabe-fuer-zwei-embedded-gruppen-an-startumgebung-binden.md)
+**Quelle:** [Plan](../../../../done/slice-821-freigabe-fuer-zwei-embedded-gruppen-an-startumgebung-binden.md)
 §7.

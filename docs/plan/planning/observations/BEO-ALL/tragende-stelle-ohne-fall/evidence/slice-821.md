@@ -4,4 +4,4 @@ wichtigsten war der Abgleich, dass jeder Schemagenerator einen Messwert hat. All
 der Mutation rot wird.
 **Quelle:** [Review](../../../../../../reviews/2026-12-31-slice-821-review.md) F-2,
 [Nachschau](../../../../../../reviews/2026-12-31-slice-821-review-r2.md) N-2 und
-[Plan](../../../../in-progress/slice-821-freigabe-fuer-zwei-embedded-gruppen-an-startumgebung-binden.md) §7.
+[Plan](../../../../done/slice-821-freigabe-fuer-zwei-embedded-gruppen-an-startumgebung-binden.md) §7.
