@@ -76,7 +76,8 @@ class ProcessWorkerThreadsTest {
         }.start()
         try {
             val first = old.get()
-            time.awaitOnly { it === first }
+            time.awaitWaiting(1)
+            assertTrue(first.isAlive)
             time.advance(HOUR.minusNanos(1))
             time.awaitWaiting(1)
             assertFalse(next.isDone)

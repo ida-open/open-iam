@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.security.adapter.driving.IssuerRejectionWorker
 import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
@@ -213,11 +214,11 @@ internal class WorkerErrorTest {
             val bound = CountDownLatch(1)
             val finished = CountDownLatch(1)
             val hold = AtomicReference<AutoCloseable>()
-            val failed = AtomicReference<Thread>()
+            val failed = CompletableFuture<Thread>()
             val port = BackgroundWorkPort { work, _ ->
                 if (work == type) {
                     bound.await()
-                    failed.set(Thread.currentThread())
+                    failed.complete(Thread.currentThread())
                     throw OutOfMemoryError()
                 }
                 done
@@ -229,9 +230,10 @@ internal class WorkerErrorTest {
             }
             hold.set(worker)
             bound.countDown()
-            finished.await()
-            failed.get().join()
-            worker.close()
+            worker.use {
+                failed.get().join()
+                assertEquals(0L, finished.count)
+            }
         }
     }
 
