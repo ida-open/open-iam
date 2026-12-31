@@ -3,9 +3,9 @@
 # Weitere Regelquellen: tools/repo/architecture-settings.gradle.kts und
 # tools/repo/architecture-referenzanwendung.gradle.kts (shapes, exact).
 # Ausnahmen gibt es nicht (ADR-0069 Nr. 3 f), ADR-0074 Nr. 5): kein allow auf oberster Ebene, kein
-# markers.ignore_symbols, kein ignore_configurations, kein acknowledge — alle vier weist
+# markers.ignore_symbols, kein ignore_configurations, acknowledge oder exceptions — alle fuenf weist
 # tools/repo/architecture-check.sh in jeder Quotung mit Exit 2 ab, ebenso Escapes in doppelten Anfuehrungszeichen,
-# komplexe Schluessel, Anker, Aliase und Merges. Darum steht jede Zeile unter shapes einzeilig (`  - {files: ...}`): nur
+# komplexe Schluessel, Anker, Aliase, Merges und jeden obersten Schluessel ausserhalb seiner Liste (SPEC-080). Darum steht jede Zeile unter shapes einzeilig (`  - {files: ...}`): nur
 # dort gilt allow als Allowlist. Eine Zone, ein exclude oder ein Regex-Zweig fuer eine einzelne
 # Datei, ein Symbol oder eine Kante ist eine Aenderung der Regel und haelt das Review.
 # Die Kanten erlauben jede Kante nach innen; die vier Fachmodule bilden eine Schicht, die Matrizen (SPEC-061) stehen als
