@@ -164,7 +164,7 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `referenzanwendung/src/main/` mit `Referenzschema.kt` und `RegistryTextUpgrade.kt` | ergänzen | Eintritt in die Bereitstellung und gemeinsame Sperre für den Text- und den Urheberwechsel |
 | `blf-testing` mit `ModuleRegistryTest.kt`, `referenzanwendung/src/test/` mit `ManifestWiringTest.kt`, `ReferenceModuleBindingTest.kt`, `KompositionsStartTest.kt` und `ProvisioningModuleStartTest.kt` | ergänzen | K1 bis K3 und K10. `ManifestWiringTest` verlangt den Ausschluss vor dem Lesen und weist ein Gegenbeispiel ohne Ausschluss ab. |
 | `blf-persistence-postgresql/src/integration/` mit `Modulnachweis.kt`, `ReplayCatalogIntegrationTest.kt` und neu `ModuleWriteIntegrationTest.kt` | ergänzen | K4, K9 und K11 an der realen Datenhaltung |
-| `referenzanwendung/src/durchstich/` mit `ModuleRegistryPostgresTest.kt`, `ModelRecalculationPostgresTest.kt`, `ProtectedValuesFixture.kt`, `RuntimeContractPostgresTest.kt`, `RegistryTextUpgradeDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt` und neu `ModuleWritePostgresTest.kt` | ergänzen | K3 und K5 bis K8 mit beiden regulären Kompositionen, K4 zusätzlich an den Upgrade-Einstiegen der Anwendung und K11 am Werkzeug |
+| `referenzanwendung/src/durchstich/` mit `ModuleRegistryPostgresTest.kt`, `ModelRecalculationPostgresTest.kt`, `ProtectedValuesFixture.kt`, `PseudonymPurgeDurchstichTest.kt`, `RuntimeContractPostgresTest.kt`, `RegistryTextUpgradeDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt` und neu `ModuleWritePostgresTest.kt` | ergänzen | K3 und K5 bis K8 mit beiden regulären Kompositionen, K4 zusätzlich an den Upgrade-Einstiegen der Anwendung und K11 am Werkzeug |
 | `referenzanwendung/src/messung/` mit `Replikat.kt` und `Verbindungen.kt`, `docs/user/betrieb-restore.md` | ergänzen | Messung und Umstieg |
 | `harness/README.md` §Sensors und unter `harness/sensors/` die Dateien `test.md`, `integration-test.md`, `durchstich.md`, `skalierungsmessung.md` und `process-proof-check.md` | zusammenführen und ergänzen | Je verändertem Target im Fall- bzw. Bindungscommit die Zeile und zugehörige Beschreibung nachziehen |
 | `tools/repo/process-proof/soll.tsv`, `tools/repo/process-proof/soll-jdk21.tsv`, `tools/repo/process-proof/soll-jdk25.tsv`, `docs/developer/spec-abdeckung.md`, `stempel/` | nachziehen bzw. erzeugen | Gemeinsamer Stand nach §4. Die Signaturen und das Fachschema bleiben gleich. |
@@ -241,6 +241,13 @@ zulässig. Erst ihr bestätigter Commit gibt weitere Schreibvorgänge frei.
   Adaptergrundschemas für `StandCauseStore`. Es ändert weder Modultabellen noch ihre Zuordnung
   (`SPEC-256` Nr. 1). Für diesen Schritt gibt es daher keinen betroffenen Artefaktnamen für
   Belegungsfall und Mutation. Alle Schreiber bleiben für das Upgrade wie vorgeschrieben angehalten.
+
+- **K4 an der Übernahme fehlender Formtabellen.** `PseudonymPurgeDurchstichTest` prüft das
+  generierte DDL über `ValueFormUpgradeFixture.install` und `PostgresValueFormUpgrade.install`.
+  Bei laufender Bindung ist die Übernahme gesperrt. Nach Stilllegung beider Instanzen richtet
+  dieselbe Übernahme die fehlende Tabelle ein. Eine neu gestartete Instanz setzt genau den
+  quarantänisierten Lauf nach Freigabe fort. Die Gegenprobe entfernt an diesem Einstieg
+  den Ausschluss vor der Übernahme.
 
 **Schreibwege:**
 
@@ -389,6 +396,11 @@ Startskript und den Erzeugnissen sowie die [Messbelege](../../adr/belege/0137/RE
 Die Generatoraufrufe und Grenzen von 816 bleiben erhalten. Im gemeinsamen Skript läuft der Ausschluss
 innerhalb derselben Transaktion vor dem DDL. Beim Abgleich stimmen die Pfadlisten der beiden Messungen
 mit den Unterschieden zum gemeinsamen Hauptzweig-Vorgänger `a49c6856b` überein.
+
+**Übergabe des Wiederherstellungsfalls am 2026-12-31.** Die Koordination übergibt
+`PseudonymPurgeDurchstichTest.kt` und die zugehörigen Sensorangaben. Die Installation der fehlenden
+Formtabelle erfordert das Ende der Bindungen. Die geprüften Hilfen `ProtectedValuesFixture` und
+`ValueFormUpgradeFixture` bieten die benötigten Aufrufe. Der Schritt ändert allein den Testablauf.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination

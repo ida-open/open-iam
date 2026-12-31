@@ -301,7 +301,9 @@ Fehlerantworten sowie Logs und Telemetrie, auch bei einem Abbruch vor dem Commit
 Logs und Telemetrie sucht er auch das Token ohne sein Präfix. · seit slice-168
 
 `PseudonymPurgeDurchstichTest` fährt die Bereinigung der Suchformen an der Komposition nach einer Wiederherstellung,
-bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. Nach Ablauf der
+bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme.
+Laufende Bindungen sperren die Übernahme. Nach Stilllegung beider Instanzen und erfolgreicher Übernahme
+schließt die neue Instanz denselben quarantänisierten Lauf nach Freigabe ab. Nach Ablauf der
 Lease zählt der Fall je Lauf ein Start- und ein Abschlussereignis. Die Suche nach einem bekannten Wert findet vor
 der Vernichtung beide Objekte. Danach nutzt sie noch vor der Bereinigung nur den verbliebenen Schlüssel und findet
 allein das Objekt mit dessen Form. · seit slice-739
