@@ -7,19 +7,25 @@ Anweisung in einer Build-Datei verletzt eine Regel aus `.a-check.yml`, eine Quel
 eine Build-Datei mit genauer Sollform weicht von ihr ab (Exit 1).
 Exit 2 heißt Werkzeugfehler: a-check
 endet mit 2 (kaputte Konfiguration, ein `files`-Glob trifft nichts), docker startet nicht (Exit 125 bis 127), oder
-`.a-check.yml` trägt einen der vier Schlüssel nach
+`.a-check.yml` trägt einen der fünf abgewiesenen Schlüssel nach
 [`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag): `allow` auf oberster Ebene,
-`markers.ignore_symbols`, `ignore_configurations` oder `acknowledge` — das prüft das
+`markers.ignore_symbols`, `ignore_configurations`, `acknowledge` oder `exceptions` — das prüft das
 Aufrufskript vor dem Start von a-check, in jeder Quotung; `allow` gilt nur in einer einzeiligen Zeile unter `shapes`
 (`  - {files: …}`) als Allowlist, und ein Escape in doppelten Anführungszeichen, ein komplexer Schlüssel (`? `), ein
 Anker, ein Alias oder ein Merge ist ebenfalls Exit 2, weil jede dieser Formen einen der Schlüssel verbergen kann.
+Ebenso Exit 2 sind ein Schlüssel oberster Ebene außerhalb der geschlossenen Liste in `SPEC-080`, eine erste Zeile mit
+Inhalt, die nicht genau `version: 1` lautet, und ein anderes Zeilenende als LF (CR, U+0085, U+2028, U+2029). Die Liste
+steht im Aufrufskript als `oberste_schluessel`, ihre Schlüssel gelten dort nur ohne Anführungszeichen.
+Unter `layers:`, das allein in seiner Zeile steht, ist je Zeile nur eine ganze Schicht zulässig,
+`  <name>: {globs: ["…"], role: app|port|adapter}`, auch mit `direction`, ohne `"` und `\` in einem Glob; alles andere
+ist Exit 2, weil eine Zeichenkette über einen Zeilenumbruch `acknowledge` verbergen kann.
 Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Regeln nach
 [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) und
 [`SPEC-279`](../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis); Entscheidung
 [ADR-0069](../../docs/plan/adr/0069-a-check-allein-als-architektur-pruefer.md) und
 [ADR-0074](../../docs/plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md). Das Gate läuft in `make gates`
-nach `make a-check-verify`, ohne Gradle und ohne Netz.
+nach `make a-check-verify` ([Sensor](environment-check.md)), ohne Gradle und ohne Netz.
 
 Bericht: je Befund eine Zeile `pfad:zeile: regel: meldung` auf stdout und in
 `build/reports/architecture-check/a-check.txt`, Hinweise von a-check in `a-check.err` daneben
@@ -92,10 +98,14 @@ in der JVM-Matrix mit der Spezifikation als Eingang. B41 führt dieselbe Bindung
 was a-check im Arbeitsbaum liest, fährt `architecture-check` einmal und vergleicht die Befunde als Multimenge der
 Zeilen `pfad:zeile: regel` mit `tools/repo/architecture/beispiele/erwartet.txt`; jede erwartete Zeile nennt ihr
 Beispiel. Eine Build-Datei im Baum ersetzt die des Moduls ganz; jedes Beispiel bringt die Klassen mit, auf die es zeigt.
-Danach endet das Aufrufskript für jede Schreibweise der Schlüsselprobe vor dem Start von a-check mit Exit 2. Die Probe
-führt die vier Schlüssel in Formen, die a-check annimmt, darunter ungequotet, in Anführungszeichen und als Escape:
-`allow`, `markers.ignore_symbols` und `ignore_configurations` unter `build_edges` am Ende und am Anfang der
-Konfiguration, `acknowledge` in der Zeile der Schicht `kern-port`, als Escape auch zwischen zwei Werten mit Apostroph.
+Danach endet das Aufrufskript für jede Schreibweise der Schlüsselprobe vor dem Start von a-check mit Exit 2 und mit
+der Meldung der Prüfung, der die Schreibweise zugeordnet ist; fällt eine Prüfung weg, ist die Probe rot, auch wenn
+eine andere die Form noch abweist. Die Probe führt die fünf Schlüssel in Formen, die a-check annimmt, darunter
+ungequotet, in Anführungszeichen und als Escape: `allow`, `markers.ignore_symbols`, `ignore_configurations` unter
+`build_edges` und `exceptions` am Ende und am Anfang der Konfiguration, `exceptions` auch nach einem Kommentar und
+jedem der vier Zeilenenden, dazu `cycles` als Schlüssel außerhalb der Liste und zwei ganze Konfigurationen, die ihn
+einrücken (`version` am Ende, Flow-Mapping), `acknowledge` in der Zeile der Schicht `kern-port`, als Escape auch
+zwischen zwei Werten mit Apostroph und nach einer Zeichenkette über einen Zeilenumbruch.
 Der Lauf prüft die Kennungen B01 bis B<n> aus `erwartet.txt` gegen `beispiele_soll` im Skript. Er ordnet jede Datei
 `B<nr>*` im Baum einer Kennung zu und prüft, dass jede Build-Datei im Baum in einer erwarteten Zeile steht.
 Einträge `pfad:0: ohne-befund` binden grüne Gegenproben an denselben Lauf. Die Datei muss im Beispielbaum
@@ -164,7 +174,7 @@ steht auch in der Befundmenge der Beispiele, die Kopie enthält ihn; solange der
 allein `make architecture-check`, das nie gestempelt ist.
 Jeder Fixture-Satz hat neben sich einen ungestempelten Lauf oder ein Verify seines Werkzeugs in `make gates`; hier sind
 es `make architecture-check` und `make a-check-verify`. Ein übernommener Stempel macht `make gates` deshalb nicht grün,
-wenn das Image von a-check fehlt.
+wenn das Image von a-check fehlt oder eine andere als die gepinnte Version meldet.
 
 ## Grenze — was das Grün nicht abdeckt
 
@@ -198,8 +208,9 @@ Die akzeptierten Negative aus
 5. **Prüfaufbau:** Ein Modul ohne Quelldatei, dem die Schicht fehlt, und eine fehlende Wurzel unter `resolution` meldet
    a-check nicht; die Sollform zwingt nur einen Diff neben `.a-check.yml`. Rollen und Port-Namen gleicht kein Lauf gegen
    die Spezifikation ab.
-6. **Ausnahmen:** Geprüft werden nur die vier Schlüssel nach `SPEC-080`; ein anderer Schlüssel, der etwas aus der
-   Prüfung nimmt, ein `exclude`, eine erweiterte Zone oder ein Regex-Zweig fällt allein im Review auf.
+6. **Ausnahmen:** Geprüft werden die fünf Schlüssel und die Liste der obersten Schlüssel nach `SPEC-080`. Ein anderer
+   Schlüssel unterhalb der obersten Ebene, der etwas aus der Prüfung nimmt, ein Wert von `exclude`, `composition_root`
+   oder `languages`, eine erweiterte Zone oder ein Regex-Zweig fällt allein im Review auf.
 7. **Nicht geprüft:** `HEX-06`; dazu, dass allein `open-iam-access` Zuweisungen und Ausnahmen
    schreibt (`SPEC-076` e)): Das hält das Review.
 8. **Worker-Bindung:** Geprüft wird der Name, nicht der Aufruf, und nur der Driven Port; jeder Driving Port außer
