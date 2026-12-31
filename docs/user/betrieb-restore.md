@@ -470,7 +470,8 @@ bis zum gemeinsamen Commit des neuen DDL- und Inventarstands.
 Für eine neue Installation liefert `PostgresReplayCatalogSetup.newInstallation` die Anweisungen des Nachweises.
 Übergeben Sie ihr das Inventar aus der Schemaableitung (`replayInventory`). Führen Sie zuerst die Anweisungen aus
 `PostgresReplayCatalogSetup.beforeInstallation(modules)` aus, danach das erzeugte DDL und zuletzt den Nachweis.
-Alle drei Schritte gehören in dieselbe Transaktion und verwenden denselben Stand der Modulzuordnung. Archivieren Sie `manifest` dieses Inventars mit der eindeutigen
+Alle drei Schritte gehören in dieselbe Transaktion und verwenden denselben Stand der Modulzuordnung.
+Archivieren Sie `manifest` dieses Inventars mit der eindeutigen
 Versions- und Sicherungszuordnung in den Installationsunterlagen.
 Ein regelmäßig erstellter Datenbankdump enthält den eingerichteten Nachweis gemeinsam mit den Fachtabellen.
 

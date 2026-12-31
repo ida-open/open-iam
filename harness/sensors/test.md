@@ -1,13 +1,15 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
-Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Sperre bis zum Commit, anschließende Freigabe und
+Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Sperre bis zum Commit,
+anschließende Freigabe und
 Verlust bei laufender Komposition. Die Startprobe prüft die Freigabe beider Verbindungen nach Bestätigungsfehlern
 bei der Registrierung und bei der folgenden Arbeit. Sie zählt im Startfaden die Sitzung, ihre Bestätigungen
 und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
 Abweisung an Prozess, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.
 Der Abschaltfall wartet vor dem Schließen auf den ersten Verbindungsabruf des Archivfadens.
 Die JDBC-Probe zur Prozessaktivierung verlangt den Ausschluss vor der ersten wartenden Tabellensperre.
-Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise und INFO erst nach bestätigtem Commit (K1 bis K3, K10).
+Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise und INFO erst nach
+bestätigtem Commit (K1 bis K3, K10).
 
 Der Speichervertrag von `AuditLog` prüft in `PERS-CT-07` auch die Kette einer bisherigen und einer ausgelassenen
 Prozessauswahl mit festem Prüfwert für die erste und vorgegebenem kanonischem Inhalt für die zweite.

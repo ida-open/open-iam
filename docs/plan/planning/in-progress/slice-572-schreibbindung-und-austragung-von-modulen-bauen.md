@@ -192,7 +192,8 @@ Die Berechnungsstand- und Vermerkergänzungen sowie die Ersteinrichtung der Urhe
 nur Tabellen des Adaptergrundschemas. Ihre Wartungsbedingungen bleiben bestehen.
 Der vorhandene `ReferenceBrokerReception` führt die Aufnahme über die geschützte Arbeit aus.
 Das dauerhafte Brokermerkmal mit seiner Rücknahme und dem Fehler `PERSISTENCE_UNAVAILABLE` bei
-gescheiterter Rücknahme gehört gemäß [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
+gescheiterter Rücknahme gehört gemäß
+[slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
 zu [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 Es gibt auf diesem Stand keinen solchen Schreiber. K3 prüft die Aufnahme und die Sperre bei Verlust.
 `close` endet weiterhin über den bestehenden expliziten Aufruf. Der automatische Übergang nach
