@@ -71,7 +71,9 @@ bei beiden Zählermodi und Autorisierungswegen vor dem Vergleich der Stände.
 oder nach einem Versionskonflikt. Er prüft die Rücknahme der Zählererhöhung und die erneute Vorprüfung
 beim Wiederholen. `ObjectMutationBindingTest` prüft den Aufbau ohne Registry.
 `IdentityMutationTenantTest` bindet die Anlage von Personen und Organisationseinheiten an den
-Objektport. Bei unbekanntem oder gesperrtem Mandanten bleiben Modell und Principalzuordnung ungelesen.
+Objektport. Bei Abweisung in der Vorprüfung bleiben Modell und Principalzuordnung ungelesen. Nach der
+Sperre eines zuvor aktiven Mandanten prüft der Fall bei beiden Zählermodi und Autorisierungswegen die
+Antwortkennung vor dem Zustand, die Rücknahme der Erhöhung und den Abbruch vor dem Versionsvergleich.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
