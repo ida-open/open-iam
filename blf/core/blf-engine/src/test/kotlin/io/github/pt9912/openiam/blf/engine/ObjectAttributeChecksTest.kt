@@ -114,17 +114,20 @@ class ObjectAttributeChecksTest {
 
     /**
      * Gibt ein eigener Autorisierungsschritt `DENY` als Entscheidung zurück, statt eine Ausnahme zu werfen, verweigert
-     * das den ganzen Abruf; das Attribut fehlt nicht nur.
+     * das den ganzen Abruf; das Attribut fehlt nicht nur. `FAILED` behält seinen Code.
      *
      * @spec SPEC-126
      */
     @Test
-    fun `get verweigert den Abruf bei DENY eines eigenen Autorisierungsschritts`() {
+    fun `get verweigert den Abruf bei DENY und FAILED eines eigenen Autorisierungsschritts`() {
         val id = created()
         hidden = setOf("email")
-        refusal = PolicyDecision(PolicyDecision.Outcome.DENY)
-        assertEquals(ErrorCode.ACCESS_DENIED,
-            assertThrows<BlfException> { checked.get(context, "identity", id) }.code)
+        val limit = ErrorCode.POLICY_LIMIT_EXCEEDED
+        for ((decision, code) in listOf(PolicyDecision(PolicyDecision.Outcome.DENY) to ErrorCode.ACCESS_DENIED,
+            PolicyDecision(PolicyDecision.Outcome.FAILED, limit) to limit)) {
+            refusal = decision
+            assertEquals(code, assertThrows<BlfException> { checked.get(context, "identity", id) }.code)
+        }
     }
 
     /**
@@ -166,5 +169,32 @@ class ObjectAttributeChecksTest {
         val result = creator.create(context, "c-3", values)
         val stored = state.objects.getValue(Triple(TenantId("a"), "identity", result.objectId))
         assertEquals(setOf("name", "email", "phone"), stored.properties.keys)
+    }
+
+    /**
+     * Die Anlage eines verwalteten Typs über den gebundenen Eingang wiederholt ihr Ergebnis allein mit dem Recht, das
+     * das Modul nennt.
+     *
+     * @spec SPEC-443 Nr. 4
+     */
+    @Test
+    fun `die Wiederholung einer Anlage des Moduls braucht dessen Recht`() {
+        var bound: BoundObjectCreator? = null
+        ObjectComponent(
+            InMemoryUnitOfWork(state), InMemoryObjects(state), OutboxEventWriter(InMemoryOutbox(state)), authorization,
+            InMemoryAudit(state), StubCatalog(listOf(snapshot)), listOf(RecordingParticipant(state)), { Instant.EPOCH },
+            ledger = InMemoryLedger(state), counters = SharedCounter, isManagedType = { it == "identity" },
+            moduleCreations = listOf(ModuleObjectCreation("identity", "identity.create", MANAGE) { bound = it }),
+        )
+        val creator = checkNotNull(bound)
+        val result = creator.create(context, "c-4", values)
+        assertEquals(result, creator.create(context, "c-4", values))
+        deniedAction = MANAGE
+        assertEquals(ErrorCode.ACCESS_DENIED,
+            assertThrows<BlfException> { creator.create(context, "c-4", values) }.code)
+    }
+
+    private companion object {
+        const val MANAGE = "identity.manage"
     }
 }

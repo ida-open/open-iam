@@ -299,6 +299,7 @@ internal object ObjectCommandRuleScenarios {
         oracle(other.version == 3L) { "dieselbe commandId für eine andere Operation ist nicht unabhängig" }
         repeatsDeletionsAndRelations(admin)
         repeatsOnlyWithTheReadRight()
+        repeatsOnlyWithTheRightsToChange()
         isIndependentPerCaller(creation)
         doesNotRecordAFailure(admin, first.objectId)
     }
@@ -359,6 +360,63 @@ internal object ObjectCommandRuleScenarios {
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "Wiederholung mit anderem Inhalt ohne object.read") {
             val other = ObjectUpdate("read.upd", ITEM, source, 1, mapOf(NOTE to text("y")))
             commands.update(repeater(everything.copy(readTypes = emptySet())), other)
+        }
+    }
+
+    /**
+     * Mit allen Leserechten, aber ohne eines der Rechte zum Ändern liefert keine Wiederholung ihr Ergebnis: je Befehl
+     * jedes Recht, das sein erster Aufruf verlangt (SPEC-443 Nr. 4).
+     */
+    private fun ObjectPortsSubject.repeatsOnlyWithTheRightsToChange() {
+        val setup = admin()
+        val source = create(setup, "s").objectId
+        val target = create(setup, "t").objectId
+        val removed = link(setup, source, create(setup, "u").objectId).relationId
+        val single = link(setup, target, create(setup, "v").objectId).relationId
+        val gone = create(setup, "g").objectId
+        val note = mapOf(NOTE to text("x"))
+        val calls = mapOf<String, (SecurityContext) -> Any?>(
+            "create" to { who ->
+                val added = listOf(RelationAddition(LINK, target))
+                commands.create(who, ObjectCreation("change.new", ITEM, named("n") + note, relations = added))
+            },
+            "update" to { who ->
+                commands.update(who, ObjectUpdate("change.upd", ITEM, source, 1, note,
+                    addRelations = listOf(RelationAddition(LINK, target)),
+                    removeRelations = listOf(RelationToRemove(LINK, removed, 1))))
+            },
+            "delete" to { who -> commands.delete(who, ObjectDeletion("change.del", ITEM, gone, 1)) },
+            "createRelation" to { who ->
+                commands.createRelation(who, RelationCreation("change.rel", LINK, target, source))
+            },
+            "deleteRelation" to { who ->
+                commands.deleteRelation(who, RelationDeletion("change.reldel", LINK, single, 1))
+            },
+        )
+        val without = mapOf(
+            "object.create" to everything.copy(create = emptySet()),
+            "object.update" to everything.copy(update = emptySet()),
+            "object.delete" to everything.copy(delete = emptySet()),
+            "attribute.write" to everything.copy(unwritableAttributes = setOf(NOTE)),
+            "relation.create" to everything.copy(createRelation = emptySet()),
+            "relation.delete" to everything.copy(deleteRelation = emptySet()),
+        )
+        val required = mapOf(
+            "create" to listOf("object.create", "attribute.write", "relation.create"),
+            "update" to listOf("object.update", "attribute.write", "relation.create", "relation.delete"),
+            "delete" to listOf("object.delete"),
+            "createRelation" to listOf("relation.create"),
+            "deleteRelation" to listOf("relation.delete"),
+        )
+        fun changer(rights: ObjectRights) = fixture.principal(A, "changer", rights)
+        for ((name, call) in calls) {
+            val first = call(changer(everything))
+            for (right in required.getValue(name)) {
+                expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von $name ohne $right") {
+                    call(changer(without.getValue(right)))
+                }
+            }
+            oracle(call(changer(everything)) == first) { "Wiederholung von $name mit allen Rechten" }
         }
     }
 

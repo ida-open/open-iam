@@ -46,6 +46,12 @@ internal class RequiredReads(
 }
 
 /**
+ * Die Rechte zum Ändern, die eine Wiederholung nach den Leserechten erneut verlangt (SPEC-443 Nr. 4): `attribute.write`
+ * je [attributes] und alles, was [granted] prüft.
+ */
+internal class RequiredChanges(val attributes: Set<String> = emptySet(), val granted: (Grants) -> Boolean)
+
+/**
  * Der erste Aufruf einer `commandId`: Inhalt, Leserechte und Ergebnis, das die Wiederholung liefert (SPEC-443 Nr. 3 und
  * Nr. 4).
  */
@@ -207,6 +213,7 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
         operation: String,
         commandId: String,
         content: Any,
+        changes: RequiredChanges,
         reads: () -> RequiredReads,
         maskedContent: ((String) -> Any)? = null,
         work: (RequiredReads) -> Any,
@@ -214,7 +221,9 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
         val key = ledgerKey(tenantId, context, operation, commandId)
         unavailable[key]?.let { throw it }
         ledger[key]?.let { prior ->
-            replay(tenantId, prior, content, maskedContent, Grants(context))?.let { return it }
+            replay(tenantId, prior, content, maskedContent) { recorded ->
+                requireRepeatable(tenantId, Grants(context), recorded, changes)
+            }?.let { return it }
         }
         val required = reads()
         if (d(CMD_CID_RECORDS_REJECTION)) ledger[key] = Recorded(content, null)
@@ -239,15 +248,23 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
         previous: Recorded,
         content: Any,
         maskedContent: ((String) -> Any)?,
-        grants: Grants,
+        authorize: (RequiredReads) -> Unit,
     ): Any? {
         val macKeyId = previous.macKeyId?.let { pseudonyms.replayMac(tenantId, it) }
         val comparable = macKeyId?.let { maskedContent?.invoke(it) } ?: content
         if (previous.content != comparable && !d(CMD_CID_CONFLICT_IGNORED)) {
             throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
         }
-        if (!d(CMD_CID_REPLAY_READ_UNCHECKED)) requireReads(tenantId, grants, previous.reads)
+        authorize(previous.reads)
         return previous.result?.takeUnless { d(CMD_CID_REPLAY_REAPPLIES) }
+    }
+
+    /** Die Berechtigung einer Wiederholung: Leserechte, dann die Rechte zum Ändern (SPEC-443 Nr. 4). */
+    private fun requireRepeatable(tenantId: TenantId, grants: Grants, reads: RequiredReads, changes: RequiredChanges) {
+        if (!d(CMD_CID_REPLAY_READ_UNCHECKED)) requireReads(tenantId, grants, reads)
+        val changeable = changes.granted(grants) || d(CMD_CID_REPLAY_RIGHT_UNCHECKED)
+        val writable = grants.writes(changes.attributes) || d(CMD_CID_REPLAY_ATTRIBUTE_WRITE_UNCHECKED)
+        if (!changeable || !writable) throw BlfException(ErrorCode.ACCESS_DENIED)
     }
 
     /** Die erste fehlende Erlaubnis endet mit `ACCESS_DENIED`; `HIDE` für ein Attribut gilt wie `DENY`. */

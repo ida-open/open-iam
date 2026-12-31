@@ -52,7 +52,10 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val masked = commandContent(tenantId, content.typeId, content.properties) { properties ->
             content.copy(properties = properties)
         }
-        return w.once(tenantId, context, "create", command.commandId, content, { RequiredReads.none }, masked) {
+        val changes = RequiredChanges(command.properties.keys) { grants ->
+            grants.creates(command.typeId) && command.relations.all { grants.createsRelation(it.relationTypeId) }
+        }
+        return w.once(tenantId, context, "create", command.commandId, content, changes, { RequiredReads.none }, masked) {
             doCreate(tenantId, context, command)
         } as ObjectWriteResult
     }
@@ -259,7 +262,11 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         }
         val masked = commandContent(tenantId, content.typeId, content.properties) { content.copy(properties = it) }
         val reads = { updateReads(tenantId, command) }
-        return w.once(tenantId, context, "update", command.commandId, content, reads, masked) {
+        val changes = RequiredChanges(command.properties.keys) { grants ->
+            grants.updates(command.typeId) && command.addRelations.all { grants.createsRelation(it.relationTypeId) } &&
+                command.removeRelations.all { grants.deletesRelation(it.relationTypeId) }
+        }
+        return w.once(tenantId, context, "update", command.commandId, content, changes, reads, masked) {
             doUpdate(tenantId, context, command, it)
         } as ObjectWriteResult
     }
@@ -497,7 +504,9 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         form(command.typeId, emptySet(), emptyList())
         w.requireActive(tenantId, write = true)
         val reads = { RequiredReads(ReadRight(command.typeId, command.objectId)) }
-        return w.once(tenantId, context, "delete", command.commandId, command.copy(commandId = ""), reads) {
+        val content = command.copy(commandId = "")
+        val changes = RequiredChanges { it.deletes(command.typeId) }
+        return w.once(tenantId, context, "delete", command.commandId, content, changes, reads) {
             if (!d(CMD_DELETE_READ_UNCHECKED)) w.requireReads(tenantId, Grants(context), it)
             doDelete(tenantId, context, command)
         } as ObjectWriteResult
@@ -576,7 +585,8 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         w.requireActive(tenantId, write = true)
         val reads = { RequiredReads(sourceRead(tenantId, command.relationTypeId, command.sourceId)) }
         val content = command.copy(commandId = "")
-        return w.once(tenantId, context, "createRelation", command.commandId, content, reads) {
+        val changes = RequiredChanges { it.createsRelation(command.relationTypeId) }
+        return w.once(tenantId, context, "createRelation", command.commandId, content, changes, reads) {
             if (!d(CMD_CREATE_RELATION_READ_UNCHECKED)) w.requireReads(tenantId, Grants(context), it)
             doCreateRelation(tenantId, context, command)
         } as RelationWriteResult
@@ -623,7 +633,8 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         w.requireActive(tenantId, write = true)
         val content = command.copy(commandId = "")
         val reads = { relationDeletionReads(tenantId, command) }
-        return w.once(tenantId, context, "deleteRelation", command.commandId, content, reads) {
+        val changes = RequiredChanges { it.deletesRelation(command.relationTypeId) }
+        return w.once(tenantId, context, "deleteRelation", command.commandId, content, changes, reads) {
             doDeleteRelation(tenantId, context, command, it)
         } as RelationWriteResult
     }

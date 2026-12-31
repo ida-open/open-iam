@@ -74,6 +74,8 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_UPDATE_ATTRIBUTE_WRITE_UNCHECKED, 11),
         cmd(ObjectPortDefect.CMD_CREATE_ATTRIBUTE_WRITE_UNCHECKED, 11),
         cmd(ObjectPortDefect.CMD_CID_REPLAY_READ_UNCHECKED, 14),
+        cmd(ObjectPortDefect.CMD_CID_REPLAY_RIGHT_UNCHECKED, 14),
+        cmd(ObjectPortDefect.CMD_CID_REPLAY_ATTRIBUTE_WRITE_UNCHECKED, 14),
         cmd(ObjectPortDefect.CMD_REMOVE_HIDDEN_TARGET_INVALID, 5, 9),
         cmd(ObjectPortDefect.CMD_REMOVE_TARGET_AFTER_ADDITION, 5),
         cmd(ObjectPortDefect.CMD_MISSING_RELATION_ONLY_SOURCE_TYPE, 9),

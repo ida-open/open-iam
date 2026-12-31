@@ -301,8 +301,10 @@ bricht an jedem Platz mit `HIDE`, `DENY` und `FAILED` ab: Objekt, Attribute nach
 nach der Textform ihrer Kennung. Weitere Fälle vergleichen die Abweisungen ohne Leserecht an Objekt, Quelle, Attribut
 und Ziel mit veralteter Version, fehlender Kennung, vergebenem Wert und nicht deklarierter Relationsart, dazu die
 Wiederholung mit einer Aufzeichnung ohne Leserechtsfragen, ihre Fragen auf Typebene nach dem Löschen und die Sperren
-der lesenden Aufrufe. `ObjectAttributeChecksTest` prüft `DENY` als Entscheidung eines eigenen Autorisierungsschritts und
-die Abweisung am Leserecht ohne Modellstand.
+der lesenden Aufrufe. Ein Fall lässt eine Relation zwischen zwei Lesungen desselben Aufrufs entstehen; ohne Leserecht
+antwortet er wie bei einer fehlenden. `ObjectAttributeChecksTest` prüft `DENY` und `FAILED` als Entscheidung eines
+eigenen Autorisierungsschritts, die Abweisung am Leserecht ohne Modellstand und das Recht des Moduls bei der
+Wiederholung einer Anlage.
 `ObjectPseudonymFailureTest` prüft den Inhaltsvergleich der Wiederholung vor dem Leserecht, `RuntimeBoundaryTest` ein
 Verbot an einem ungeschützten Attribut bei `validate` und `evaluate`, `AttributeSelectionTest` dasselbe am Suchattribut;
 beide prüfen Lesetransaktion und Sperrfolge ihrer Aufrufe.

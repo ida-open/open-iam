@@ -36,6 +36,7 @@ import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationPage
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationQuery
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -137,11 +138,17 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
     private val ledger = object : CommandLedger by InMemoryLedger(state) {
         override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
     }
+    /** So viele der nächsten Lesungen finden eine vorhandene Relation noch nicht. */
+    private var misses = 0
+    private val appearing = object : RelationStore by relationStore {
+        override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
+            if (misses > 0) null.also { misses-- } else relationStore.find(tx, tenantId, relationTypeId, relationId)
+    }
     private var managed: String? = null
     private val port = ObjectComponent(
         unitOfWork, observed, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), declared,
         emptyList(), { Instant.EPOCH }, ledger = ledger, counters = lockedCounters,
-        isManagedType = { it == managed }, guards = listOf(guard), relations = relationStore,
+        isManagedType = { it == managed }, guards = listOf(guard), relations = appearing,
         relationAccess = { _, _ -> RelationPortAccess() }, tenants = state.activeTenants(),
         standCauses = InMemoryStandCauses(state), versionProvenance = memory,
         readUnitOfWork = object : UnitOfWork {
@@ -339,6 +346,27 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
             rejected(ErrorCode.OBJECT_NOT_FOUND, call = call)
             assertTrue(questions().containsAll(listOf("object.read target ALL_OF_TYPE")), "${questions()}")
             assertTrue(asked.flatten().none { it.action == "relation.delete" }, "${questions()}")
+        }
+    }
+
+    /**
+     * L20: Entsteht die Relation zwischen der ersten Lesung und der Lesung nach der Sperre, läuft der Befehl erneut.
+     * Ohne Leserecht am Objekt oder am Ziel antwortet er wie bei einer Relation, die dauerhaft fehlt, ohne Wirkung.
+     *
+     * @spec SPEC-383 Nr. 4 b)
+     * @spec SPEC-441 Nr. 2 e)
+     */
+    @Test
+    fun `eine waehrend des Aufrufs entstandene Relation antwortet ohne Leserecht wie eine fehlende`() {
+        val unknown = UUID(9, 9)
+        val calls = listOf<(UUID) -> Any>({ disconnect(it) },
+            { update(values = emptyMap(), remove = listOf(RelationToRemove(LINK, it, 1))) })
+        for (call in calls) for (types in listOf(setOf(ITEM, TARGET), setOf(TARGET))) {
+            refuse("object.read", Outcome.HIDE) { it.resource.typeId in types }
+            val missing = rejected(ErrorCode.ACCESS_DENIED, "$types") { call(unknown) }
+            misses = 1
+            assertEquals(missing, rejected(ErrorCode.ACCESS_DENIED, "$types") { call(first) })
+            assertEquals(0, misses, "$types")
         }
     }
 
