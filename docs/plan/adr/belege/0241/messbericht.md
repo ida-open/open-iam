@@ -143,8 +143,10 @@ eine Methode ohne Instanz und eine leere Gruppe.
 
 Die zusätzliche Kontrolle am ersten Versuchsstand verwendet die Ergebnisse von Embedded sowie
 die bestandenen 14 Keycloak-Fälle und den bestandenen Fall zum ganzen Weg. `make e2e-report` meldete
-für beide Varianten dieselben 410 Befunde. Für 43 Anforderungen fehlt ein Szenario, 361 Tests fehlt
-die Zuordnung zu einem Szenario. Bei sechs Methoden erkannte der Bericht die parametrisierten
+für beide Varianten dieselben 410 unterschiedlichen Befunde. Für 43 Anforderungen fehlt ein Szenario.
+361 unterschiedliche Meldungen aus 80 Klassen betreffen fehlende Szenariozuordnungen. Davon entfallen
+346 auf Embedded, 14 auf Keycloak und eine auf den ganzen Weg. Gleiche Meldungen zählen einmal.
+Bei sechs Methoden erkannte der Bericht die parametrisierten
 Einzelfälle nicht. Die Ereignisdaten belegen in beiden Varianten alle 15 zugehörigen Instanzen mit
 `PASS`. Die Meldungen stimmen bytegenau überein. Nach Abgleich der unterschiedlichen Laufkennungen
 stimmen auch die Matrizen überein. Die fachliche Zuordnung bleibt offen.
@@ -176,3 +178,36 @@ Die Hintergrundlast war unterschiedlich. Der Vergleich lässt die Wartezeit vor 
 außen vor. Die Abbruchprobe wartete auf die Abdeckungsmessung und die Abschlussläufe von Slice 699.
 Alle drei Aufrufe räumten ihre Dienste auf. Kein Lauf erreichte die Zeitgrenze oder meldete einen
 Speicherabbruch. Die [Messwerte](dienstmessungen-nachpruefung.tsv) weisen die Dienste einzeln aus.
+
+## Vergleich nach der Übernahme der zusätzlichen Prozessfälle am 31.12.2026
+
+Der [Lieferstand](lieferstand.tsv) hält alle Abweichungen des Prüfstands `5dde43b9c` vom
+Hauptzweig `761c08470` fest. Mit dem neuen Stand von `repo.mk` und dem geänderten
+Quellsatz `durchstich` erfordert der Gruppenlauf eine neue Freigabe. Gegenüber dem
+vorigen Vergleich kamen sechs Fälle in `ProzessfortsetzungDurchstichTest` hinzu.
+Rechner und Grenzen entsprechen dem ersten Versuch. Die drei Aufrufe verwenden den Digest
+`sha256:bf158215c07fcfec166e87e34d171bb0a9304788cd0aa9a8ef70c397237211d1`.
+
+| Lauf | Kennung | Wartezeit in s | Laufzeit in s | Ergebnis |
+|---|---|---:|---:|---|
+| Abbruch | `openiam-durchstich-1139999-26444` | 4.282,984 | 61,95 | Zwei weitere Fälle im zweiten Prozess nach Abbruch des ersten. Kein Erfolgseintrag. |
+| Zwei Prozesse | `openiam-durchstich-1163719-26443` | 0,000 | 1.327,45 | 225 und 251 Fälle bestanden |
+| Ein Prozess | `openiam-durchstich-1723795-27126` | 0,000 | 2.155,31 | 476 Fälle bestanden |
+
+Die erste Gruppe führte 219 Methoden in 49 Klassen aus, die zweite 248 Methoden in 42 Klassen.
+Die Intervalle vom Start bis zum Bestehen einzelner Fälle überschnitten sich insgesamt
+639,663 Sekunden. Kein Fall und keine Klasse gehörte zu beiden Gruppen.
+
+Beide vollständigen Aufrufe belegen dieselben 476 Fälle aus 91 Klassen. Auch die Häufigkeiten
+der JUnit-Kennungen stimmen überein. Beide sortierten Falllisten haben den SHA-256-Wert
+`63474b60ef102bd6570cbd98e1a88dde560e188e8b760ebd47bc79ac14c2bf2a`.
+Alle drei Aufrufe räumten die zugehörigen Dienste auf. Kein Lauf meldete eine Zeitüberschreitung
+oder einen Speicherabbruch. Die [Messwerte](dienstmessungen-lieferstand.tsv) führen die
+Kontrollgruppen und die Dienste je Versuch auf.
+
+Die Abbruchprobe wartete auf das Ende der Skalierungsmessung des Ausgangsstands von 572 und
+auf verfügbaren Speicher. Die beiden vollständigen Aufrufe konnten jeweils sofort beginnen.
+Der Gruppenlauf überschnitt sich unter anderem mit den PostgreSQL-Integrationsprüfungen von 572
+und den Prüfungen von 567. Während der seriellen Kontrolle begann die Skalierungsmessung des
+geänderten Stands von 572. Der Gruppenlauf dauerte bei dieser unterschiedlichen Hintergrundlast
+rund 13 Minuten und 48 Sekunden weniger als die serielle Kontrolle (38,4 Prozent).
