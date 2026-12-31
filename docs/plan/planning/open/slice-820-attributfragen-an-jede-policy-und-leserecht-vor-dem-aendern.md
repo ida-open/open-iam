@@ -28,6 +28,7 @@ und Nr. 6 a) · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 b) · 
 `SPEC-057` (`SEC-29`, `SEC-79`, `SEC-103`, `SEC-130`, `SEC-131`, `SEC-132`) — die Texte liegen auf dem Zweig; der Slice
 baut sie und ändert sie nicht. Lastenheft und beide ADRs sind angenommen; `SPEC-382` Nr. 10, die darauf verweisenden
 Sätze, `SPEC-441` Nr. 2 b) und `SEC-132` brauchen vor dem Start die Annahme durch den Nutzer (§4).
+
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-31.
@@ -230,8 +231,8 @@ Der Implementer hält je geänderter Testklasse fest, welches Recht fehlte.
 - Verklemmung im selben Faden: Ruft Code in einer offenen Transaktion einen lesenden Port, wartet dieser auf die eigene
   Transaktion, wenn sie eine der Sperren ausschließlich hält; die Datenbank sieht darin keinen Kreis. `SPEC-441` Nr. 2
   b) verlangt dort einen sofortigen Programmfehler. Heute erkennt ihn jede Instanz von `PostgresUnitOfWork` nur für
-  sich; der Bau teilt die Erkennung (Z10). - Aufrufe ohne Leserecht enden, bevor der Port Existenz, Version, Schema,
-  Eindeutigkeit oder einen `MutationGuard`
+  sich; der Bau teilt die Erkennung (Z10).
+- Aufrufe ohne Leserecht enden, bevor der Port Existenz, Version, Schema, Eindeutigkeit oder einen `MutationGuard`
   auswertet. Sperren dürfen davor liegen (`SPEC-440` Nr. 5 d)).
 
 **Messung.** `make skalierungsmessung` misst die Neuberechnung; im Messfenster stellt sie keine Attributfrage
