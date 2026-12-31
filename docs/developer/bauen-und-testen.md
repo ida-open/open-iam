@@ -71,11 +71,21 @@ Den Runner von der Wurzel des Arbeitsbaums aus unter einem eigenen Speicher- und
 
 ```bash
 systemd-run --user --scope -p MemoryMax=256M -p CPUQuota=100% \
-  timeout -k 60s 6000 python3 -IB docs/plan/adr/belege/0241/embedded.py auto --closure
+  timeout -k 60s 18000 python3 -IB docs/plan/adr/belege/0241/embedded.py auto --closure
 ```
 
-Für einen Vorlauf entfällt `--closure`. Vor der ersten parallelen Nutzung am Rechner mit `qualify` anstelle
-von `auto --closure` und 18000 Sekunden Zeitgrenze den Abbruch, die beiden Gruppen und die serielle Kontrolle
+Mit `--closure` laufen die Abschlussläufe eines Slice und einer Welle. Sie haben beim Warten Vorrang.
+Für einen Vorlauf, auch den vor dem Review, entfällt `--closure`. Die Ausgabezeile `Profil` nennt den Grund
+für die gewählte Betriebsart, die Limits und die Wartezeit. `Freigabe` bedeutet zwei Gruppen. `RAM`,
+`keine Freigabe` und `Kontrolle` bedeuten eine.
+
+Die Zeitgrenze von 18000 Sekunden schließt die Wartezeit auf den Platz ein. Während des Wartens gibt der Runner
+nichts aus. Exit 124 des Aufrufs meldet den Ablauf dieser Grenze und belegt keinen roten Test. Dann das Protokoll lesen:
+Steht darin eine Zeile `Profil`, hatte der Lauf begonnen, sonst wartete er noch. In beiden Fällen fehlt der Nachweis.
+Den Lauf wiederholen, den Slice nicht an den Implementer zurückgeben.
+
+Vor der ersten parallelen Nutzung am Rechner mit `qualify` anstelle
+von `auto --closure` und derselben Zeitgrenze den Abbruch, die beiden Gruppen und die serielle Kontrolle
 am selben sauberen Stand prüfen. Die Messdaten liegen unter `build/embedded-profile/`. Nach einer Freigabe
 wählt `auto` die Gruppen nach verfügbarem RAM. Bei Platz für nur eine Gruppe, fehlendem Nachweis oder im
 Modus `serial` laufen alle Klassen in einem Prozess. Die erste Gruppe verwendet den Projektnamen des

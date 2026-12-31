@@ -527,9 +527,9 @@ sie fort, ohne doppelte fachliche Wirkung.
 |---|---|---|
 | `RecalculationWorker` (`blf-engine`) | Neuberechnungen, Aktivierungen, Fortsetzen wartender Prozessinstanzen nach einem Ereignis | eigene Fäden: `start`, `close` |
 | `ProcessWorker` (`blf-process`) | Schritte der Prozesse | eigene Fäden: `start`, `close` |
-| `PseudonymizationRunWorker` (`blf-security`) | Abgleich des Schlüsselbestands; nur mit Schlüsselverwaltung | eigener Faden: `start`, `close` |
+| `PseudonymizationRunWorker` (`blf-security`) | Abgleich des Schlüsselbestands und Läufe der Pseudonymisierung; nur mit Schlüsselverwaltung | eigener Faden: `start`, `close` |
 | `IssuerRejectionWorker` (`blf-security`) | Abweisungen am Aussteller zusammenfassen | eigener Faden mit `start` und `close` |
-| `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, etwa mit einem `ScheduledExecutorService`; einen Fehler nennen Protokoll und `lastFailure` |
+| `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, etwa mit einem `ScheduledExecutorService`; eine Ausnahme nennen Protokoll und `lastFailure`, einen `Error` allein das Protokoll |
 
 Die Vorlage `Basiskomposition` meldet ihre Worker nicht zur Initialisierung an. Starten Sie sie dort selbst, sobald die
 Komposition bereit ist. Beenden Sie Neuberechnung, Schlüsselabgleich, Sammelarbeit und Ihren Zeitplan der
@@ -553,7 +553,10 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
         abweisungen.start()
     }
 
-    /** Die letzten Fehler der Worker, für Ihre Überwachung; ein Fehler hält keinen Worker an. */
+    /**
+     * Die letzten Ausnahmen der Worker, für Ihre Überwachung. Nach einer Ausnahme arbeitet der Worker weiter.
+     * Ein `Error` steht hier nicht. Ihn nennt das Protokoll, eine angehaltene Arbeit die Metrik `blf.work.halted`.
+     */
     fun letzteFehler(): List<Throwable> = listOfNotNull(
         neuberechnung.lastFailure.get(), prozesse.lastFailure.get(), schluessel?.lastFailure?.get(),
         abweisungen.lastFailure,
@@ -571,6 +574,20 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
 }
 ```
 
+**Wenn ein Worker auf einen Fehler trifft**, hängt die Folge von der Art des Fehlers ab:
+
+| Fehler | Folge | Was Sie tun |
+|---|---|---|
+| Ausnahme | Der Worker versucht die Arbeit nach einer Wartezeit erneut, die Provisionierung beim nächsten `runOnce`. | `lastFailure` und Protokoll überwachen |
+| `VirtualMachineError`, etwa zu wenig Speicher | Der Worker endet und ruft `endJvm` der Komposition mit Status 1. Ohne Ihre Angabe endet die JVM sofort mit `Runtime.halt(1)`, **ohne Shutdown-Hooks**. | Den Prozess von Ihrer Plattform neu starten lassen |
+| Anderer `Error` bei einem Auftrag, dessen Versuche zählen | Die Arbeit läuft nach einer Wartezeit weiter. Der Auftrag kommt nach Ablauf seiner Übernahme wieder, bis seine Versuche erschöpft sind. | Den Auftrag und seine Eingaben prüfen; das Protokoll nennt nur Arbeit und Fehlerart, nicht die Ursache |
+| Anderer `Error` bei sonstiger Arbeit | Diese Instanz der Anwendung hält die Arbeit an, die übrigen Arbeiten laufen weiter. Auch ein neu erzeugter Worker derselben Komposition nimmt sie nicht auf. | Ursache beheben und die Instanz neu starten |
+
+Welche Arbeit steht, nennen `blf.work.halted` und für die Provisionierung `iam.work.halted`, siehe
+[Wenn eine Arbeit insgesamt steht](auftraege-und-warteschlangen.md#wenn-eine-arbeit-insgesamt-steht). Übergeben Sie der
+Komposition dafür `engineObservability`. Ein eigenes `endJvm` muss die JVM ebenfalls beenden: Der Worker läuft danach
+nicht weiter. Verlassen Sie sich nicht auf Shutdown-Hooks: Bei einem `VirtualMachineError` laufen sie nicht.
+
 **Fäden der Prozesse:** Ohne Prozess-Adapter führt der `ProcessWorker` `PROCESS_WORKER_THREADS` Fäden je Replikat,
 ohne Angabe 2; ein einzelner lange laufender Schritt hält so die Prozesse der übrigen Mandanten nicht auf. Bei der
 `Basiskomposition` setzen Sie die Zahl mit `processWorkerThreads`. Ein Wert unter 2 ist
@@ -583,10 +600,11 @@ alle zusammen mit einer Frist. Sie nimmt ab dem Aufruf keine Nachricht des Broke
 `Basiskomposition` einmal auf: Ein weiterer Aufruf wirkt nicht, wartet nicht und liefert 0, auch wenn noch Schritte
 laufen.
 
-Ein Schritt, der erst nach dem Ende der Komposition fertig wird, hat keine Wirkung. Seine Übernahme läuft ab und zählt
-als Versuch, ebenso die übernommenen Schritte, die noch nicht begonnen hatten. Sind Versuche übrig, führt ein anderes
-Replikat sie danach aus. War es der letzte erlaubte Versuch, endet die Instanz `FAILED`, und ein Entzug bleibt aus;
-erlauben Sie deshalb mehr als einen. Wählen Sie die Frist länger als Ihren längsten Schritt.
+Ein Schritt, der erst nach dem Ende der Komposition fertig wird, hat keine Wirkung. Seine Übernahme läuft ab und
+zählt als Versuch. Sind Versuche übrig, führt ein anderes Replikat ihn danach aus. Schritte, die hinter einem
+anderen warteten, verlieren dabei höchstens diesen Versuch, nie den letzten. War es für den laufenden Schritt der
+letzte erlaubte Versuch, endet die Instanz `FAILED`, und ein Entzug bleibt aus. Erlauben Sie deshalb mehr als einen
+Versuch und wählen Sie die Frist länger als den längsten Schritt; so lange muss auch Ihre Plattform warten.
 
 **Gesperrter Mandant:** Beginnt eine Sperre des Mandanten, während ein Schritt übernommen ist, und endet der Schritt
 nicht, zählt das nicht als Versuch. Er läuft nach dem Aufheben der Sperre erneut, auch beim letzten erlaubten Versuch.

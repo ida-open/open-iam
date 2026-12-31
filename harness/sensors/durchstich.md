@@ -70,7 +70,9 @@ Ohne Nachweis seriell ausführen.
 
 Der [Budget-Runner](../../docs/plan/adr/belege/0241/embedded.py) startet dasselbe Target bei freigegebenem
 Profil und gemeinsam reserviertem RAM mit zwei Testprozessen. Der direkte Aufruf ohne Gruppenfreigabe und
-die Abdeckungsmessung verwenden einen Prozess. Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+die Abdeckungsmessung verwenden einen Prozess. Der Lauf vor dem Review und die Abschlussläufe von Slice und Welle
+starten über den Runner ([Aufruf](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)).
+Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
 Vor dem Gruppenstart vergleicht das Skript die Buchung mit Prozesskennung, Prozessstart, Systemstart
 und den vom Runner übergebenen Gesamtlimits. Der Freigabepfad gehört zum Arbeitsbaum und ist einmal einlösbar.
 Die Testplattform bestimmt vor der Aufteilung Klassen und Methoden des gesamten Quellsatzes mit denselben

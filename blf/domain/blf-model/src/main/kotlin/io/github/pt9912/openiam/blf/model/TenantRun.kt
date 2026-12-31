@@ -12,13 +12,13 @@ import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Hintergrundarbeit je Mandant (SPEC-486 Nr. 1 a) bis c)): Scheitert sie in einem Mandanten, laufen die übrigen; der
- * Aufruf endet danach mit `PERSISTENCE_UNAVAILABLE` und der Ausnahme des ersten gescheiterten als Ursache. Jedes
- * Scheitern zählt in [counter]; je Arbeit, Mandant und Code schreibt [log] höchstens einen Eintrag in [QUIET]. Weder
- * Zähler noch Eintrag nennen den Text der Ausnahme.
+ * Hintergrundarbeit je Mandant (SPEC-486 Nr. 1 a) bis c)). Jede gemeldete Ausnahme zählt in [counter].
+ * Je Arbeit, Mandant und Code schreibt [log] höchstens einen Eintrag in [QUIET]. Weder Zähler noch Eintrag
+ * nennen den Text der Ausnahme.
  *
- * Unverändert und ohne Meldung verlassen beide Aufrufe `NOT_INITIALIZED`, ein `java.lang.Error` und der Abbruch des
- * aufrufenden Fadens: eine `InterruptedException` oder jedes Scheitern bei gesetztem Unterbrechungszeichen.
+ * `NOT_INITIALIZED`, `VirtualMachineError` und der Abbruch des Fadens verlassen beide Aufrufe sofort und unverändert
+ * ohne Meldung. Als Abbruch gelten eine `InterruptedException` und jedes Scheitern bei gesetztem Unterbrechungszeichen.
+ * [one] gibt jeden `Error` sofort weiter.
  *
  * Kopplung: Die Frist gilt je Objekt dieser Klasse; eine Umsetzung des Arbeits-Ports hält genau eines. Prüfung von
  * Arbeit und Geltungsraum und das Lesen der Mandantenliste liegen beim Aufrufer, davor.
@@ -29,32 +29,48 @@ class TenantRun(private val log: FrameworkLog, private val clock: Clock, private
     private val reported = ConcurrentHashMap<Reported, Instant>()
 
     /**
-     * Ruft [run] für [tenants] in aufsteigender Folge der Kennung. `TENANT_UNKNOWN` lässt den Mandanten ohne Meldung
-     * aus. Ist nach einem gelungenen Mandanten das Unterbrechungszeichen gesetzt, beginnt kein weiterer, und `more` ist
-     * wahr.
+     * Ruft [run] in aufsteigender Folge der Mandantenkennung auf. `TENANT_UNKNOWN` lässt den Mandanten ohne Meldung
+     * aus. Bei anderen Ausnahmen und gewöhnlichen `Error` aus [run] laufen die übrigen Mandanten. Am Ende hat der
+     * erste `Error` Vorrang vor `PERSISTENCE_UNAVAILABLE` mit der ersten gemeldeten Ausnahme als Ursache.
+     * Ist nach einem gelungenen Mandanten das Unterbrechungszeichen gesetzt, beginnt kein weiterer.
      */
     fun all(work: String, tenants: List<TenantId>, run: (TenantId) -> WorkResult): WorkResult {
         var processed = 0
         var more = false
-        var first: Exception? = null
+        var firstFailure: Exception? = null
+        var firstError: Error? = null
         for (tenantId in tenants.sortedBy { it.value }) {
-            try {
-                val result = run(tenantId)
+            val result = try {
+                run(tenantId)
+            } catch (failure: Exception) {
+                if (!deleted(failure)) {
+                    failed(work, tenantId, failure)
+                    firstFailure = firstFailure ?: failure
+                }
+                null
+            } catch (failure: Error) {
+                if (failure is VirtualMachineError) throw failure
+                if (Thread.currentThread().isInterrupted) throw failure
+                WorkFailure.tenantFailed(failure)
+                firstError = firstError ?: failure
+                null
+            }
+            if (result != null) {
                 processed += result.processed
                 more = more || result.more
-            } catch (failure: Exception) {
-                if (code(failure) == ErrorCode.TENANT_UNKNOWN && !interrupted(failure)) continue
-                failed(work, tenantId, failure)
-                first = first ?: failure
             }
             if (Thread.currentThread().isInterrupted) {
                 more = true
                 break
             }
         }
-        first?.let { throw unavailable(it) }
+        firstError?.let(WorkFailure::rethrow)
+        firstFailure?.let { throw unavailable(it) }
         return WorkResult(processed, more)
     }
+
+    private fun deleted(failure: Exception) =
+        code(failure) == ErrorCode.TENANT_UNKNOWN && !interrupted(failure)
 
     /** Ruft [run] für [tenantId]; `TENANT_UNKNOWN` verlässt den Aufruf unverändert und ohne Meldung. */
     fun one(work: String, tenantId: TenantId, run: (TenantId) -> WorkResult): WorkResult = try {
