@@ -7333,9 +7333,10 @@ Er fragt keine Policy (SPEC-556).
    Anfrage, Rezertifizierung oder Lebenszyklus; Grundlage ist die Erlaubnis der jeweiligen Handlung. Ein Wechsel ist
    Entfernen und Anlegen. Entfernt das Löschen eines Objekts Relationen, fragt das Framework nach dem Leserecht (Nr. 4)
    allein `object.delete`. Läufe, Prozesse und zeitgesteuerte Übergänge folgen SPEC-382 Nr. 5.
-4. **Leserecht vor dem Ändern:** `update`, `delete`, `createRelation` und `deleteRelation` (SPEC-440) verlangen
-   `object.read` am Objekt, das sie ändern oder löschen, bei einer Relation an ihrer Quelle. Das gilt bei jeder
-   Umsetzung der Policy. Für das Ziel einer Relation gilt Nr. 3, für Attribute d).
+4. **Leserecht vor dem Ändern**
+   ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o)): `update`, `delete`, `createRelation`
+   und `deleteRelation` (SPEC-440) verlangen `object.read` am Objekt, das sie ändern oder löschen, bei einer Relation
+   an ihrer Quelle. Das gilt bei jeder Umsetzung der Policy. Für das Ziel einer Relation gilt Nr. 3, für Attribute d).
    - a) **Leserechte zuerst:** Das Framework fragt alle Leserechte des Aufrufs vor `object.update`, `object.delete`,
      `relation.*` und `attribute.write` und vor jeder Aussage über Ziel, Existenz, Version oder Zustand, auch vor
      `RELATION_INVALID` für ein anderes Ziel desselben Aufrufs. Die Folge ist: `object.read` am Objekt bzw. an der

@@ -7,7 +7,7 @@
 **Autor:** Claude (Architect)
 
 **Bezug:** [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
-[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o),
 [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) und c),
 [ADR-0044](0044-vertrag-des-policy-ports.md), [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) — beide bleiben
@@ -36,11 +36,9 @@ API oder Fehlermeldungen ausliest. Die Spezifikation folgert daraus, dass ein ni
 `ACCESS_DENIED` beantwortet wird. Für einen Principal, der ändern, aber nicht lesen darf, fragte sie das Leserecht aber
 nirgends.
 
-**Voraussetzung der Annahme:** Das Lastenheft sagt bisher nicht, ob jemand ändern darf, was er nicht lesen darf. Der
-Auftraggeber hat entschieden, es zu ergänzen:
-[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) bekommt einen Buchstaben o)
-„Leserecht vor dem Ändern“. Sein Wortlaut ist noch nicht freigegeben. Diese Entscheidung setzt ihn um und wird erst
-angenommen, wenn er im Lastenheft steht.
+[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o) verlangt jetzt für
+Änderungen über die Objektverwaltung das Leserecht; der Auftraggeber hat den Buchstaben am 2026-12-31 freigegeben. Diese
+Entscheidung setzt ihn um.
 
 **Bedrohung:** Ein solcher Principal ruft `update` oder `delete` auf und liest aus der Antwort ab, ob das Objekt
 besteht, welche Version es hat, ob es referenziert wird und ob sein Typ verwaltet ist (THR-048). Wer das Objekt, aber
@@ -73,8 +71,8 @@ Relationsports, am Objekt und am geänderten Attribut**.
 Löschen und Relationen folgen aus demselben Grund wie das Ändern: Auch ihr Erfolg und ihre übrigen Codes sagen, dass das
 Objekt besteht.
 
-**Folgen, die mit der Annahme gelten.** Sie ergeben sich aus der Regel oder grenzen sie ab; der Auftraggeber hat sie
-nicht einzeln entschieden:
+**Vom Auftraggeber entschiedene Folgen** (2026-12-31, mit
+[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o)):
 
 - Beim Anlegen einer Relation gilt ein nicht lesbares Ziel als nicht vorhanden, auch wenn sie mit dem Objekt entsteht.
 - Das Anlegen eines Objekts verlangt kein Leserecht an ihm und seinen Attributen.
@@ -82,11 +80,14 @@ nicht einzeln entschieden:
   an diesem Objekt bestand.
 - Dass ein genanntes Objekt nicht besteht, erfährt nur, wer dessen Typ uneingeschränkt lesen darf, bei einer Relation
   beide Typen.
-- Das Löschen eines Objekts verlangt weder ein Leserecht an seinen Attributen noch am anderen Ende der Relationen, die
-  es mit entfernt.
+- Das Löschen eines Objekts entfernt auch Relationen, deren anderes Ende der Handelnde nicht lesen darf.
 - Prozesse und Systemläufe sind ausgenommen, auch wo ein Prozess eine ausdrückliche Erlaubnis für ein Merkmal braucht.
+
+**Weitere Folgen**, die sich aus der Regel ergeben:
+
+- Das Löschen eines Objekts verlangt kein Leserecht an seinen Attributen.
 - Eine verletzte Eindeutigkeit zeigt dem, der das Attribut lesen und schreiben darf oder ein Objekt anlegt, weiter, dass
-  ein anderes Objekt den Wert trägt.
+  ein anderes Objekt den Wert trägt. Diese Restauskunft ist dem Auftraggeber genannt.
 
 ## Verglichene Alternativen
 
@@ -136,7 +137,7 @@ lesen zu dürfen.
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-31 | Proposed | Richtungsentscheidung des Auftraggebers zum Ändern, Löschen, zu Relationen und zum Attribut; der Wortlaut ist nicht angenommen |
+| 2026-12-31 | Proposed | Der Auftraggeber hat [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o) und die sechs Folgen freigegeben; diese ADR ist nicht angenommen |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
