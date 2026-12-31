@@ -252,6 +252,11 @@ Aus dem Report, §Eigene Proben, auf `e93a29754`:
 - S6 (Nr. 4): Schreibt der Leseweg die Werte des Objekts in das Log, sind vier Fälle rot am Canary.
 - S6 (Nr. 5): Trägt das Audit einer Objektänderung den Wert von A, sind alle sieben Fälle rot am Canary.
 
+**Nacharbeit zur Verifikation (V-1).** Jede Abweisung in den drei Klassen wird als Ganzes verglichen: Code, Text,
+Ursache und eigene Felder der Ausnahme. Zu M1 und M3 bis M5, zu T1 bis T4 und zu jeder Abweisung mit `ACCESS_DENIED`
+oder `OBJECT_NOT_FOUND` in S1 bis S5 trägt sie allein den Code. M6 hat keine Ausnahme: Die Antwort ist genau
+`ACKNOWLEDGE`.
+
 **Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren
 Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die Closure `make integration-test` (§2).
 Bis dahin führt die Matrix diese Einheiten als „nicht bewertet“. Nach dem Lauf erzeugt `make spec-abdeckung` sie neu;
@@ -266,11 +271,11 @@ Stempel und Matrix kommen in denselben Commit.
 | M4 | Verwaltungskontext an einem Datenport | `TENANT_CONTEXT_MISSING` | E2E | Verwaltungskontext gilt für jeden Mandanten |
 | M5 | A über `TenantRegistry` auf `SUSPENDED`, danach auf `ACTIVE`; Aufrufe in B vor, während und nach der Sperre | in A `TENANT_SUSPENDED`, danach gelingt derselbe Aufruf; in B nie abgewiesen | E2E | Sperre wirkt nicht; Sperre gilt für die Installation; Sperre bleibt nach der Aufhebung |
 | M6 | Ereignis ohne `tenantId` am Nachrichteneingang; Basiskomposition mit gebundenem Nachrichteneingang wie in `BrokerIntakePostgresTest` | Antwort `ACKNOWLEDGE`; `blf.events.rejected` zählt einmal mit `code` `TENANT_CONTEXT_MISSING`; der Handler läuft nicht | E2E | Eingang nimmt den Mandanten des Consumers |
-| M7 | Wirkung bei M1 und M3 bis M6; in A ist ein Modell aktiv, M3 und M5 je lesend und ändernd, die Änderung in A erhöht nach dem Modell den Rechtezähler; danach derselbe Aufruf nach der Aufhebung | keine Mutation, kein Ereignis, kein Auftrag, keine Daten eines Mandanten in der Antwort; bei M1, M4 und M6 keine Anweisung an die Datenbank; bei M3 und M5 lesend allein Mandantensatz und Rechtezähler, ändernd allein der Mandantensatz, je Anweisung mit der `tenantId` des Aufrufs. Gegenprobe: Der gelingende Aufruf nennt im Mitschnitt das Modell und die Objekttabelle | E2E | Modell vor dem Mandantensatz gelesen; Mandantensatz bei fehlendem Mandanten gelesen; Anweisung ohne `tenantId`; der Mitschnitt bleibt leer |
+| M7 | Wirkung bei M1 und M3 bis M6; in A ist ein Modell aktiv, M3 und M5 je lesend und ändernd, die Änderung in A erhöht nach dem Modell den Rechtezähler; danach derselbe Aufruf nach der Aufhebung | keine Mutation, kein Ereignis, kein Auftrag, keine Daten eines Mandanten in der Antwort; bei M1, M4 und M6 keine Anweisung an die Datenbank; bei M3 und M5 lesend allein Mandantensatz und Rechtezähler, ändernd allein der Mandantensatz, je Anweisung mit der `tenantId` des Aufrufs. Gegenprobe: Der gelingende Aufruf nennt im Mitschnitt das Modell und die Objekttabelle | E2E | Modell vor dem Mandantensatz gelesen; Mandantensatz bei fehlendem Mandanten gelesen; Anweisung ohne `tenantId`; der Mitschnitt bleibt leer; der Text der Abweisung nennt bei gesperrtem Mandanten dessen Mandantensatz |
 | T1 | `E2E-010`: aus A Lesen, Ändern und Löschen mit der Kennung eines Objekts aus B, je neben einer nicht vorhandenen Kennung | beide Antworten gleich | E2E | Mandant fehlt in der Abfrage des Objektspeichers; eigener Code für die fremde Kennung |
 | T2 | aus A eine Relation auf ein Objekt in B; Ändern und Löschen der Relation in B | `RELATION_INVALID`; wie nicht vorhanden | E2E | Ziel ohne Mandanten gelesen |
 | T3 | Bestand in B nach T1 und T2: Objekt, Relation, Regelpaket, Outbox-Ereignis | Versionen und Historie unverändert, kein Ereignis und kein Audit in B | E2E | Abweisung wird in der Kette von B erfasst |
-| T4 | derselbe `@Unique`-Wert in A und in B, danach ein zweites Mal in A | gelingt; gelingt; `UNIQUENESS_VIOLATED` | E2E | Eindeutigkeit über Mandanten hinweg |
+| T4 | derselbe `@Unique`-Wert in A und in B, danach ein zweites Mal in A | gelingt; gelingt; `UNIQUENESS_VIOLATED` ohne Wert im Text | E2E | Eindeutigkeit über Mandanten hinweg; der Text nennt den Wert |
 | T5 | Audit-Ketten von A und B | eigene Kettenwurzel; keine Kette nennt den anderen Mandanten | E2E | gemeinsame Kette |
 | S1 | `SEC-29` (a), fünf Principals nach Anm. 7: O lesen, je mit `HIDE`, mit `DENY` und ohne Festlegung für A | wer A nicht lesen darf: bei `HIDE` und ohne Festlegung fehlt A, die übrigen Attribute sind da; bei `DENY` `ACCESS_DENIED`; wer A lesen darf, erhält es; (3) je `ACCESS_DENIED` | E2E | `HIDE` liefert den Wert; `DENY` lässt ihn nur weg; ohne Festlegung wird er trotz Verbots geliefert oder die ganze Antwort verweigert |
 | S1, B | `SEC-29` Anm. 7 zu (5): Objekte mit B in Abteilung X und Y, je Principal | (5) erhält B in X, in Y fehlt allein B; (1), (2) und (4) erhalten B an jedem Objekt, das sie lesen dürfen | E2E | Bedingung am Objekt wirkt nicht; (5) liest B nirgends |
