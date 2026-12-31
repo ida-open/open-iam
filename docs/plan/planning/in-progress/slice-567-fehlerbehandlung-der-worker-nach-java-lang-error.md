@@ -286,6 +286,32 @@ nach gelungener Prüfung frei.
 | gewöhnlich, verbraucht mit abgelaufener Lease, verbraucht ohne Lease, gewöhnlich | ein Aufruf bearbeitet alle, ohne Rest | je Läufer: verbrauchte Einheit bildet eine eigene Gruppe |
 | verbraucht mit abgelaufener Lease, übrig mit abgelaufener Lease, gewöhnlich | der erste Aufruf beendet die erste, übernimmt die zweite allein und meldet Rest | je Läufer: abgeschlossene Einheit zählt als vorausgehende; Prüfplatz nach gelungener Prüfung belegt |
 
+**Abgleich beider Arbeiten je Zelle.** Die
+[Verifikation](../../../reviews/2026-12-31-slice-567-verifikation.md) fand mit
+V-1 und V-2 zwei Zellen, die nur für `RECALCULATION` belegt waren. Die Tabelle stellt W4, W5, W5a, W14 und W14a für
+beide Arbeiten nebeneinander. „Belegt“ steht für einen Fall in `RecalculationLeaseTest` bzw. `ProcessLeaseTest`, „neu“
+für eine geschlossene Lücke.
+
+| Zelle | Erwartung | `RECALCULATION` | `PROCESS_STEP` | Rote Mutation der neuen Fälle |
+|---|---|---|---|---|
+| W4 | je Fehlerart: nach dem Ablauf je eigene Übernahme, B und C verlieren einen Versuch, A endet nach der Höchstzahl | belegt | belegt | |
+| W4 | nach einem `VirtualMachineError` übernimmt `runDue` keine abgelaufene Lease mehr | belegt | belegt | |
+| W4 | neben dem belegten Platz läuft D, B wartet und zählt nicht zum Rest | belegt | belegt | |
+| W4 (V-1) | A kehrt nicht zurück: B beginnt nach Ablauf der Lease von A, nicht vorher | belegt | neu | Platz ohne Ende |
+| W5 | je Fehlerart beendet allein die geprüfte Einheit, die nächste verliert nichts | belegt | belegt, auch `advance` | |
+| W5 | die weitere Transaktion scheitert: der Fehler der Prüfung bleibt, der nächste Aufruf prüft erneut | belegt | `runDue` belegt, `advance` neu | Fehler der Folge erreicht bei `advance` den Aufrufer |
+| W5 | Mandant gesperrt: die Einheit bleibt | belegt | belegt, auch `advance` | |
+| W5 | die Einheit ist zurückgestellt: sie bleibt | belegt | neu, auch `advance` | Vergleich allein auf `leaseVersion` |
+| W5 | allein die Frist derselben Lease ist anders: die Einheit bleibt | neu | neu, auch `advance`; der frühere Fall änderte zugleich die Fälligkeit | je Arbeit: Vergleich ohne Frist |
+| W5 | Platz ab Beginn der Prüfung für `ORDER_LEASE_DURATION` | belegt | belegt, auch `advance` | |
+| W5a | je Eingang, wie dort | belegt | belegt | |
+| W14 | die Gruppe endet vor einem letzten Versuch, auch bei `maxAttempts` 1 | belegt | belegt | |
+| W14 (V-2) | die Gruppe endet vor einer abgelaufenen Lease mit übrigen Versuchen, diese läuft danach allein | belegt | neu | Grenze allein vor dem letzten Versuch |
+| W14 | die Folge der Fälligkeit gilt auch gegen die Folge der Kennung | neu | belegt | Folge nach Kennung |
+| W14 | eine unverändert gelassene belegt keine Stelle der Gruppe, vor und hinter der übernommenen | belegt | neu | ausgelassene zählt zur Gruppengröße; hinter voller Gruppe als Rest |
+| W14 | eine unverändert gelassene zählt für einen letzten Versuch nicht als vorausgehende | neu | neu | je Arbeit: ausgelassene zählt als vorausgehende |
+| W14a | beide Folgen der Tabelle oben | belegt | belegt | |
+
 **Gesteuerter Ablauf statt Wartezeit.** Kein Fall mit genauer Zahl der Aufrufe oder Zeilen hängt an der Dauer eines
 Aufrufs. Führt der Prozessworker zwei Fäden, hält die Probe den zweiten in `PROCESS_ABORT` fest, bis der erste Schritt
 gemeldet hat. Das betrifft `ProcessLeaseTest`, `WorkerSignals.checkStopped` mit `ProcessStepDeferralErrorTest` und
