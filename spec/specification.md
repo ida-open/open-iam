@@ -14451,9 +14451,15 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert das Gate, eben
 auflöst. Keine Ausnahme erlaubt verstreute kundenspezifische Geschäftslogik oder eine unautorisierte
 Privilegienentscheidung. Der Vertrag gilt für `solid-check`. Für `architecture-check` gibt es keine Ausnahme: Eine
 Konfiguration, die eine einzelne Datei, ein einzelnes Symbol oder eine einzelne Kante aus einer Regel nimmt, ist eine
-Änderung der Regel. Trägt die Konfiguration von a-check einen der Schlüssel, die etwas aus der Prüfung nehmen, endet
-`architecture-check` vor dem Prüfen mit Exit `2` (SPEC-121 Nr. 4): `allow` auf oberster Ebene, `markers.ignore_symbols`,
-`ignore_configurations` oder `acknowledge`, die beiden letzten an jeder Stelle.
+Änderung der Regel. Trägt die Konfiguration von a-check einen der Schlüssel, die etwas aus der Prüfung oder einen
+Befund aus dem Exit nehmen, endet `architecture-check` vor dem Prüfen mit Exit `2` (SPEC-121 Nr. 4): `allow` auf
+oberster Ebene, `markers.ignore_symbols`, `ignore_configurations`, `acknowledge` oder `exceptions`, die drei letzten an
+jeder Stelle. Auf oberster Ebene führt die Konfiguration allein `version`, `languages`, `exclude`, `composition_root`,
+`coverage`, `layers`, `edges`, `forbidden_constructs`, `qualified_names`, `allowed_imports`, `tech`, `constructs`,
+`shapes` und `resolution` (geschlossene Menge, SPEC-121 Nr. 1); jeder andere Schlüssel dort endet ebenso mit Exit `2`,
+auch wenn a-check ihn kennt. Der Aufruf übergibt a-check keinen Schalter, der einen Befund aus der Ausgabe oder dem Exit
+nimmt oder den Stichtag einer Ausnahme setzt. Einen anderen Schlüssel unterhalb der obersten Ebene, der etwas aus der
+Prüfung nimmt, hält das Review.
 
 **Auflösender Slice:** Eine Ausnahme gilt nur vorübergehend. `reviewIssue` nennt mit seiner Kennung den einen Slice,
 der sie auflöst. Offen ist er, wenn sein Plan unmittelbar in `open/`, `next/` oder `in-progress/` unter
@@ -14749,8 +14755,9 @@ Die Beispiele von `architecture-check` laufen in einem Lauf von a-check über ei
 sie gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
 `pfad:zeile: regel`. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und überzählige Befunde lassen den Lauf
 fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum und darf keinen Befund erzeugen.
-Im selben Lauf endet `architecture-check` für jeden der vier Schlüssel nach SPEC-080 bei einer Konfiguration, die ihn
-in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`. `ARCH-NEG-06` belegt den
+Im selben Lauf endet `architecture-check` bei einer Konfiguration, die einen der fünf in SPEC-080 abgewiesenen Schlüssel
+in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`, ebenso bei einem Schlüssel oberster Ebene,
+den a-check annimmt und die Liste nach SPEC-080 nicht führt. `ARCH-NEG-06` belegt den
 Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel `SOLID-ZEIT-01`. Die Prüfung von `ARCH-NEG-41` und
 `ARCH-NEG-42` in `make test` vergleicht die vollständige
 neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach derselben Zeilenform. Der reale
@@ -37872,3 +37879,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-31 | Klargestellt, `SEC-29`: Ohne Festlegung heißt, dass das Modell das Attribut nicht in `protectedAttributes` führt und allein ein Verbot es sperrt; in (b) ist `object.update` erlaubt; Orakel (a) und (g) nach dem Leserecht des Principals (SPEC-057, SPEC-385 Nr. 7 b)) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)). |
 | 2026-12-31 | `make a-check-verify` verlangt ohne Netz das Image von a-check unter dem gepinnten Digest und die gepinnte Version in der Ausgabe von `--version`; Exit 1 bei fehlendem Image und abweichender Version, Exit 2 bei fehlerhaftem Pin und nicht erreichbarem Docker; vor jedem inhaltlichen Gate eines Aufrufs mit Architekturprüfung (SPEC-487 Anm. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)). |
 | 2026-12-31 | `make e2e-embedded`: Die Freigabe für zwei Gruppen hängt an Rechner, Grenzen, Startskripten, Diensten und den Dateien des Quellsatzes, die Dienste starten oder die Gruppe einrichten, nicht an den Tests; sie erlischt bei einem Verstoß gegen die Isolation und bei einem Fehler, der nur im Parallelbetrieb auftritt. Reserviert sind mit zwei Gruppen höchstens 8 GiB. Der Runner nennt beim Warten den Grund (SPEC-542 Anm. 10 Nr. 1) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)). |
+| 2026-12-31 | `architecture-check` endet auch bei dem Schlüssel `exceptions` in der Konfiguration von a-check vor dem Prüfen mit Exit 2, ebenso bei jedem Schlüssel oberster Ebene außerhalb einer geschlossenen Liste; der Aufruf übergibt keinen Schalter, der einen Befund herausnimmt oder den Stichtag setzt (SPEC-080, SPEC-082) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)). |
