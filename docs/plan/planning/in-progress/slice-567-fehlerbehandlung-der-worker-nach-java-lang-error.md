@@ -193,6 +193,7 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | Tests: `RecalculationWorkerTest.kt`, `ProcessWorkerTest.kt`, neue Klassen in `blf-model`, `blf-security` und `open-iam-provisioning` | neu / update | Zellen |
 | `docs/user/auftraege-und-warteschlangen.md`, `docs/user/komposition.md` | ändern | Weiterlauf, Stopp je Arbeit im Replikat, Rückruf, Neustart und Metriken nach Fehlerart, Versuche beim Abschalten und Pseudonymisierungslauf mit Lease |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt` | ändern | Beispiel und Abdruck in `docs/user/komposition.md` zusammen nachziehen, insbesondere die Aussage zu `letzteFehler`. |
+| `JvmProofPolicy.java` in `tools/repo/process-proof/` | update | Die Auswahl folgt den verschobenen Körpern: `ProcessClaimGroup` ganz, `ProcessKernel.verifyBudget`, `ProcessClaimPlanner.verify` und `ProcessClaimPlan.needsVerification`. Letztere trägt die Bedingung, die vorher im gehaltenen `plan` stand. Kein Eintrag entfällt. Mutationen je Körper: Sperrfolge, Abbruchentscheidung unter der Sperre, Marke, Aufschub, Audit, Grenze, Platz, Seitenfolge, Bedingung, Prüfung, Prüfplatz, Beenden. |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
 **Fäden und Rollen.** `RecalculationWorker.kt`, `PseudonymizationRunWorker.kt` und
@@ -480,6 +481,11 @@ der eigenen Fälle. 798 legt neue Dateien unter `referenzanwendung/src/durchstic
 Basiskomposition. Die Nennungen der Kompositionen und der Sollform in den Plänen der ruhenden Slices gehören zu
 späteren Übergaben.
 
+**Übergabe der Auswahl des Prozessnachweises am 2026-12-31.** Die Koordination übergibt
+`tools/repo/process-proof/JvmProofPolicy.java` für die verschobenen Körper der Übernahme samt Sollform. Nach ihrem
+Abgleich nennt kein Zweigdiff gegen `fc11045b9` und kein laufender Plan von 568, 642, 776, 791 oder 798 die Datei. Die
+Auswahl darf nicht schwächer werden.
+
 **Berührungen:**
 
 - [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) ändert dieselbe
@@ -521,12 +527,9 @@ dasteht.
   Abbruch in `TenantRunTest` bleiben erhalten. **Ausgang:** bei Closure.
 - Ein Fall mit `OutOfMemoryError` stört die JVM des Testlaufs, wenn er den Fehler wirklich auslöst statt ihn zu werfen.
   — **Ausgang:** bei Closure.
-- `make process-proof-check` hielt den Körper der Prozessübernahme in `ProcessKernel.claimGroup`. Auswahl und Buchung
-  der Gruppe stehen jetzt in `ProcessClaimGroup`, die Prüfung nach der letzten Lease in
-  `ProcessClaimPlanner.verify` und `ProcessKernel.verifyBudget`. `JvmProofPolicy` wählt diese Körper nicht aus.
-  Die Sollform führt dort allein die beobachteten Aufrufe und Felder. Nach
-  `harness/sensors/process-proof-check.md` zieht die Auswahl auf den neuen Ort nach. `JvmProofPolicy.java` gehört
-  nicht zur Übergabe vom 2026-12-31. **Ausgang:** offen bis zur Übergabe der Datei durch die Koordination.
+- `make process-proof-check` hielt den Körper der Prozessübernahme in `ProcessKernel.claimGroup` und die Bedingung der
+  Prüfung in `ProcessClaimPlanner.plan`. Beide sind in diesem Slice verschoben. **Ausgang:** entfallen. Die Auswahl hält
+  sie am neuen Ort (§3 B), ohne einen Eintrag zu verlieren.
 
 ## 7. Closure-Notiz
 
