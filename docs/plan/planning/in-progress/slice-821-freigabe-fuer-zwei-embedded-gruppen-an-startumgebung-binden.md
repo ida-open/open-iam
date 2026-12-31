@@ -154,6 +154,11 @@ entfernt war. Netz und Volume blieben. `durchstich.sh` sucht die Archivprojekte 
 Projekt deshalb nicht. Der Abbau sucht sie künftig über Container, Netze und Volumes. Sonst löscht jeder Abbruch in
 diesem Augenblick die Freigabe nach `SPEC-542` b) und lässt den Platz belegt.
 
+**Messung kurzlebiger Dienste.** Der zweite Freigabelauf (`70ce964de`) bestand die Abbruchprobe. Der Lauf mit zwei
+Gruppen endete nach gut zwei Minuten mit einem Fehler des Runners: Ein Schemagenerator endete zwischen dem Öffnen und
+dem Lesen von `/proc/<pid>/cgroup`. Der Kernel meldet dann `ESRCH`, bei einer entfernten Kontrollgruppe `ENODEV`. Der
+Runner kennt nur `ENOENT`. Er behandelt künftig alle drei als beendeten Prozess.
+
 **Speicherabbruch.** Bricht der Freigabelauf wegen Speicher ab, entsteht keine Freigabe. Liegt es an der Übersetzung,
 bekommt Gradle in `gradle.sh` kleinere Grenzen für Heap und Metaspace. Das macht alle Stempel der Test- und
 Integrationseinheiten einmal ungültig: `make gates` und `make integration-test` fahren, Stempel einchecken, dann
@@ -178,6 +183,7 @@ an den Auftraggeber.
 | C. Gleiche Grenzen | Werte aus Compose-Dateien, Skript und `DerivedSchemaProbe.kt` gleich den Profilen, `demand(TWO)` = 8 GiB, `demand(ONE)` = 5.760 MiB | Ein Wert auf den alten Stand |
 | C. Getrennte Übersetzung | Im Freigabelauf ohne Vorstand melden alle `compile*` des Testaufrufs `UP-TO-DATE` | Abhängigkeit von `referenzschema` entfernt |
 | C. Abbau ohne Container | `cleanup_group` mit Docker an einem Archivprojekt, von dem nur Netz und Volume stehen. Danach kein Rest | Suche allein über Container |
+| C. Ende während der Messung | `ENOENT`, `ESRCH` und `ENODEV` beim Lesen von Prozess und Kontrollgruppe. Dienst und Generator gelten als beendet, `EACCES` bleibt ein Fehler | `ESRCH` oder `ENODEV` nicht behandelt. `EACCES` verschluckt |
 | C. Abbruch verhindert Freigabe | `startprobe.py`: `oom_kill` in einer der drei Stufen von `qualify` gestellt. Keine Freigabe | Prüfung in `sample` entfernt |
 | C. Freigabelauf | `qualify` mit Exit 0, gleiche Fälle, `oom_kill` 0 und Spitze je Einheit im Messbericht, die Übersetzung getrennt | entfällt, Messung |
 
