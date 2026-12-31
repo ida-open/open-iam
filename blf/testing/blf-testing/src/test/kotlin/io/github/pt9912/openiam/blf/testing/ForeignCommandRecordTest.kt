@@ -85,8 +85,7 @@ class ForeignCommandRecordTest {
 
     /**
      * @spec SPEC-441 Nr. 8 festgeschriebene Aufzeichnung
-     * @spec SPEC-443 Nr. 2 wertgleicher Schlüssel
-     * @spec SPEC-443 Nr. 6 a) und b) Wiedergabe für Prozess und Quellenlauf ohne Inhaltsvergleich
+     * @spec SPEC-443 Nr. 2 und Nr. 6 a) und b) wertgleicher Schlüssel, Systemaufrufer ohne Inhaltsvergleich
      */
     @Test
     fun `wertgleiche Schlüssel geben die eigene Aufzeichnung wieder`() {

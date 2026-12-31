@@ -28,7 +28,8 @@ Prozess und Quellenlauf erhalten die Aufzeichnung für ihren jeweiligen Schlüss
 die Grenze vor der Filterung und den Abbruch bei wiederkehrender Position trotz eigenem Treffer.
 Der Nachweis scheitert an wiederholten eigenen Kennungen innerhalb einer Seite und über Seiten hinweg.
 Auch die Endkennung einer fremden Zeile schließt als verwendeter Cursor ein späteres eigenes Ereignis
-mit dieser Kennung aus. Eine fremde Innenposition lässt den eigenen Treffer gleicher Kennung bestehen.
+mit dieser Kennung aus. Eine fremde Kennung vor dem Seitenende lässt den eigenen Treffer gleicher
+Kennung auf derselben Seite oder auf der Folgeseite bestehen.
 Beide Klassen prüfen die Warnung ohne Daten.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung

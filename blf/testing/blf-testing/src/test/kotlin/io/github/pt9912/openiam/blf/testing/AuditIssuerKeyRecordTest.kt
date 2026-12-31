@@ -157,14 +157,20 @@ class AuditIssuerKeyRecordTest {
     }
 
     /**
+     * Die erste Seite enthält die eigenen 1 bis 99 und dazwischen eine fremde 100.
+     * Erst auf die Anfrage hinter 99 liefert die Kette die eigene 100.
+     *
      * @spec SPEC-300 Nr. 5 und 7 gleiche Kennung in zwei Mandanten ohne Cursorbezug
+     * @spec SPEC-441 Nr. 7 a) Fortsetzung hinter dem letzten gelesenen Ereignis
      * @spec SPEC-480 Nr. 6 f) (1) eigener Treffer auf einer späteren Seite
      */
     @Test
     fun `eine fremde Innenposition sperrt den eigenen Treffer auf der Folgeseite nicht`() {
-        val pages = pages(101, hit = 51, foreign = 51..51, reads = 2, fault = Fault.REPEATED_INTERIOR)
-        assertTrue(pages.recorded())
-        assertEquals(listOf(null, UUID(0, 100)), pages.cursors)
+        val pages = pages(100, hit = 100, foreign = IntRange.EMPTY, reads = 2, fault = Fault.SHARED_INTERIOR)
+        assertStoreWarning("Die Datenhaltung lieferte fremde Audit-Einträge") {
+            assertTrue(pages.recorded())
+        }
+        assertEquals(listOf(null, UUID(0, 99)), pages.cursors)
     }
 
     /**
@@ -200,7 +206,7 @@ class AuditIssuerKeyRecordTest {
 
     private enum class Fault {
         NONE, REPEATED_PAGE, REPEATED_END, EXTRA_ROW, DUPLICATE, REPEATED_CURSOR, CURSOR_AFTER_FIRST,
-        REPEATED_INTERIOR, SHARED_ID,
+        REPEATED_INTERIOR, SHARED_ID, SHARED_INTERIOR,
     }
 
     private fun pages(
@@ -242,7 +248,7 @@ class AuditIssuerKeyRecordTest {
                 Fault.NONE -> db.store.records(tx, scope, after, limit)
                 Fault.EXTRA_ROW -> db.store.records(tx, scope, after, limit + 1)
                 Fault.DUPLICATE -> db.store.records(tx, scope, after, limit).let { it + it.first() }
-                Fault.SHARED_ID -> db.store.records(tx, scope, after, limit).let { listOf(it.first().foreign()) + it }
+                Fault.SHARED_ID, Fault.SHARED_INTERIOR -> withSharedId(db.store.records(tx, scope, after, limit), after)
                 Fault.REPEATED_CURSOR, Fault.CURSOR_AFTER_FIRST, Fault.REPEATED_INTERIOR -> {
                     val rows = db.store.records(tx, scope, after, limit)
                     if (cursors.size == reads) return withRepetition(rows, db.store.records(tx, scope, null, limit))
@@ -258,6 +264,13 @@ class AuditIssuerKeyRecordTest {
             return page.map { row ->
                 if (row.event.draft.auditId.leastSignificantBits.toInt() in foreign) row.foreign() else row
             }
+        }
+
+        /** Bei voller Seite verschiebt die zusätzliche fremde Zeile den eigenen Treffer auf die Folgeseite. */
+        private fun withSharedId(rows: List<AuditRecord>, after: UUID?): List<AuditRecord> {
+            if (after != null) return rows
+            if (fault == Fault.SHARED_ID) return listOf(rows.first().foreign()) + rows
+            return rows.dropLast(1).toMutableList().apply { add(rows.size / 2, rows.last().foreign()) }
         }
 
         /** Die Wiederholung stammt aus der eigenen Kette, auch bei fremder erster Antwort. */
