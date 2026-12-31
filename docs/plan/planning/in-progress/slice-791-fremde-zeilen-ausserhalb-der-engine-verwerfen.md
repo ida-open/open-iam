@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-300` Nr. 5 bis 7 · `SPEC-441` Nr. 1 a) und b), Nr. 4 a), c) und f),
 Nr. 7 a) und Nr. 8 · `SPEC-443` Nr. 2 und 6 · `SPEC-480` Nr. 6 f) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
 
-**Verantwortlich:** Codex (slice-791)
+**Verantwortlich:** Claude (slice-791)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25. Parallelstart geplant von Codex am 2026-12-30.
 
