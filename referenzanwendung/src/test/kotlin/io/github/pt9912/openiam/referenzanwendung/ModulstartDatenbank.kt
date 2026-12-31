@@ -33,10 +33,7 @@ internal class ModulstartDatenbank {
         var binding = false
         return jdbc(Connection::class.java) { method, args ->
             when (method) {
-                "isValid" -> if (binding) {
-                    if (Thread.currentThread() === startThread) confirmations++
-                    bindingValid && (Thread.currentThread() !== startThread || startThreadBindingValid)
-                } else true
+                "isValid" -> if (binding) confirmBinding() else true
                 "getAutoCommit" -> autoCommit
                 "setAutoCommit" -> { autoCommit = args.single() as Boolean }
                 "setTransactionIsolation" -> check(args.single() == Connection.TRANSACTION_READ_COMMITTED)
@@ -55,6 +52,11 @@ internal class ModulstartDatenbank {
                 else -> error("Unerwarteter JDBC-Aufruf beim Start: $method")
             }
         }
+    }
+
+    private fun confirmBinding(): Boolean {
+        if (Thread.currentThread() === startThread) confirmations++
+        return bindingValid && (Thread.currentThread() !== startThread || startThreadBindingValid)
     }
 
     private fun statement(sql: String, pending: MutableSet<String>): PreparedStatement {
@@ -94,6 +96,10 @@ internal class ModulstartDatenbank {
         sql == "SELECT manifest, stand, digest FROM $ORIGIN" -> row(installed[ORIGIN])
         sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->
             result("tenant_id")
+        else -> metadataQuery(sql, parameter, pending)
+    }
+
+    private fun metadataQuery(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
         sql.startsWith("SELECT a.attname FROM pg_index") && parameter == ARCHIVE -> primaryKey(parameter)
         sql.startsWith("SELECT a.attname FROM pg_catalog.pg_index") -> primaryKey(parameter)
         sql.startsWith("SELECT conname FROM pg_catalog.pg_constraint") && parameter == TABLE ->

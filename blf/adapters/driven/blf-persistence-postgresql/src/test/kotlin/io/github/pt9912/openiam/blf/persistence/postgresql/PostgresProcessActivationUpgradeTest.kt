@@ -82,28 +82,7 @@ class PostgresProcessActivationUpgradeTest {
 
         /** Die Installation dieser Probe führt keinen Nachweis der Modultabellen. */
         private fun origin(sql: String): PreparedStatement {
-            if (sql.startsWith("SELECT pg_try_advisory_xact_lock")) {
-                return proxy(PreparedStatement::class.java) { method, args ->
-                    when (method) {
-                        "setLong" -> {
-                            val key = args.last() as Long
-                            val shared = key == AdvisoryLockKeys.moduleSchema()
-                            val function = if (shared) "pg_try_advisory_xact_lock_shared" else "pg_try_advisory_xact_lock"
-                            assertEquals("SELECT $function(?)", sql)
-                            operations += "key:$key"
-                            null
-                        }
-                        "executeQuery" -> proxy(ResultSet::class.java) { call, _ ->
-                            when (call) {
-                                "next", "getBoolean" -> true
-                                else -> null
-                            }
-                        }
-                        "close" -> null
-                        else -> error("nicht erwartet: $method")
-                    }
-                }
-            }
+            if (sql.startsWith("SELECT pg_try_advisory_xact_lock")) return advisoryLock(sql)
             if (sql.startsWith("SELECT 1 FROM pg_catalog.unnest(ARRAY[")) {
                 operations += if ("blf_process_instance" in sql) "sources" else "schema"
                 return proxy(PreparedStatement::class.java) { method, _ ->
@@ -122,6 +101,29 @@ class PostgresProcessActivationUpgradeTest {
                 when (method) {
                     "setString" -> assertEquals(listOf(1, "blf_installation_module_origin"), arguments.toList())
                     "executeQuery" -> proxy(ResultSet::class.java) { call, _ -> if (call == "next") false else null }
+                    "close" -> null
+                    else -> error("nicht erwartet: $method")
+                }
+            }
+        }
+
+        private fun advisoryLock(sql: String): PreparedStatement {
+            return proxy(PreparedStatement::class.java) { method, args ->
+                when (method) {
+                    "setLong" -> {
+                        val key = args.last() as Long
+                        val shared = key == AdvisoryLockKeys.moduleSchema()
+                        val function = if (shared) "pg_try_advisory_xact_lock_shared" else "pg_try_advisory_xact_lock"
+                        assertEquals("SELECT $function(?)", sql)
+                        operations += "key:$key"
+                        null
+                    }
+                    "executeQuery" -> proxy(ResultSet::class.java) { call, _ ->
+                        when (call) {
+                            "next", "getBoolean" -> true
+                            else -> null
+                        }
+                    }
                     "close" -> null
                     else -> error("nicht erwartet: $method")
                 }

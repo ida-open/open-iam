@@ -322,7 +322,10 @@ class ModuleWriteIntegrationTest {
         }
         assertEquals(inventory.manifest, manifest(url))
     }
+}
 
+@ExtendWith(MitPersistenzUmgebung::class)
+class ModuleInventoryIntegrationTest {
     /** @spec SPEC-428 Nr. 8 b) · K11 Das Artefakt behält nur die Ressource in seiner aktuellen Deklaration. */
     @Test
     fun `Ressource und frühere Historie desselben Artefakts verhindern einzeln die Entfernung`(
@@ -626,59 +629,57 @@ class ModuleWriteIntegrationTest {
         db.sql(url, "INSERT INTO obj_contract_other_object_history (tenant_id, id, schema_version, version, state) " +
             "VALUES ('${ContractTenants.B.value}', '${java.util.UUID.randomUUID()}', '', 1, '{}')")
     }
+}
 
-    private companion object {
-        const val SHADOWED = "Abweichendes Schema für eine Tabelle der Modulinstallation"
-    }
+private const val SHADOWED = "Abweichendes Schema für eine Tabelle der Modulinstallation"
 
-    private fun manifest(url: String): String = DriverManager.getConnection(url).use { connection ->
-        connection.createStatement().use { statement ->
-            statement.executeQuery("SELECT manifest FROM blf_installation_module_origin").use { rows ->
-                check(rows.next())
-                rows.getString(1)
-            }
+private fun manifest(url: String): String = DriverManager.getConnection(url).use { connection ->
+    connection.createStatement().use { statement ->
+        statement.executeQuery("SELECT manifest FROM blf_installation_module_origin").use { rows ->
+            check(rows.next())
+            rows.getString(1)
         }
     }
+}
 
-    private fun connect(url: String, action: (Connection) -> Unit) {
-        DriverManager.getConnection(url).use { connection ->
-            connection.createStatement().use { it.execute("SET lock_timeout = '800ms'") }
-            action(connection)
-        }
+private fun connect(url: String, action: (Connection) -> Unit) {
+    DriverManager.getConnection(url).use { connection ->
+        connection.createStatement().use { it.execute("SET lock_timeout = '800ms'") }
+        action(connection)
     }
+}
 
-    private fun competingRead(url: String, table: String, action: () -> Unit) = connect(url) { reader ->
-        reader.autoCommit = false
-        reader.createStatement().use { it.execute("LOCK TABLE $table IN ACCESS SHARE MODE") }
-        try {
-            action()
-        } finally {
-            reader.rollback()
-        }
+private fun competingRead(url: String, table: String, action: () -> Unit) = connect(url) { reader ->
+    reader.autoCommit = false
+    reader.createStatement().use { it.execute("LOCK TABLE $table IN ACCESS SHARE MODE") }
+    try {
+        action()
+    } finally {
+        reader.rollback()
     }
+}
 
-    private fun work(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
+private fun work(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
 
-    private fun store(url: String) = PostgresModuleUseStore { DriverManager.getConnection(url) }
+private fun store(url: String) = PostgresModuleUseStore { DriverManager.getConnection(url) }
 
-    private fun occupied(url: String, name: String, action: () -> Unit) {
-        fun rejected() {
-            val failure = assertThrows<Exception> { action() }
-            if (failure is SQLException) assertEquals("P0001", failure.sqlState)
-            assertTrue("belegt" in failure.message.orEmpty(), failure.toString())
-        }
-        val use = store(url)
-        use.bind(setOf(name)).use { binding ->
-            rejected()
-            work(url).execute(TransactionScope.Tenant(ContractTenants.A)) { tx ->
-                binding.protect(tx)
-                binding.close()
-                rejected()
-            }
-        }
-        work(url).execute(TransactionScope.Installation) { tx ->
-            assertTrue(use.tryExclude(tx, name))
+private fun occupied(url: String, name: String, action: () -> Unit) {
+    fun rejected() {
+        val failure = assertThrows<Exception> { action() }
+        if (failure is SQLException) assertEquals("P0001", failure.sqlState)
+        assertTrue("belegt" in failure.message.orEmpty(), failure.toString())
+    }
+    val use = store(url)
+    use.bind(setOf(name)).use { binding ->
+        rejected()
+        work(url).execute(TransactionScope.Tenant(ContractTenants.A)) { tx ->
+            binding.protect(tx)
+            binding.close()
             rejected()
         }
+    }
+    work(url).execute(TransactionScope.Installation) { tx ->
+        assertTrue(use.tryExclude(tx, name))
+        rejected()
     }
 }
