@@ -41,13 +41,13 @@ oder Abbildungen dieses Mandanten gelesen werden. Sieht die zweite Prüfung eine
 Sperre, lautet die Antwort `TENANT_SUSPENDED`. Nach erfolgreicher zweiter Prüfung hält die Mutation die
 geteilte Sperre bis zum Transaktionsende.
 
-**Bestand:** `ObjectComponent.plannedMutation` bestimmt die Sperrart in einer Lesetransaktion ohne Prüfung des
-Mandanten, und `commandAccess` prüft ihn erst nach `verify`. Beide Stellen gelten für alle fünf Operationen von
+**Bestand:** `ObjectComponent.plannedMutation` prüft den Mandanten vor der Sperrwahl.
+`commandAccess` prüft ihn nach dem Rechtezähler vor `verify`. Beide Stellen gelten für alle fünf Operationen von
 `ObjectCommandPort`. `IdentityPort.create` und `OrganisationPort.createUnit` laufen über dieselbe Komponente. Geprüft
 und ohne Änderung: die lesenden Operationen von `ObjectComponent`, `AdoptOperatorBindings`, `RecalculationRunner` und
 die Objektbefehle der Prozesse.
 
-**Weg:** `ObjectComponent` erhält den vorhandenen Port `TenantRegistry`. Vor jedem Versuch liest eine eigene
+**Weg:** `ObjectComponent` verwendet den vorhandenen Port `TenantRegistry`. Vor jedem Versuch liest eine eigene
 Transaktion von `unitOfWork` den Mandantensatz mit `find` und `NONE`; erst danach beginnt die Lesetransaktion über
 `readUnitOfWork`. Bei gebundenem Mandantenmodell nimmt diese den Rechtezähler schon beim Beginn.
 Die zweite Prüfung ist der vorhandene Aufruf von `beginMutation` bzw. `resolve` mit `SHARED`, vor `verify` gezogen.
@@ -425,7 +425,7 @@ dasteht.
 
 - Die Vorprüfung ist eine weitere Lesung je Änderung; ihre Wirkung auf `make skalierungsmessung` ist nicht gemessen —
   **Ausgang:** bei der Closure.
-- Ein gesperrter Mandant mit beschädigtem Modell antwortet künftig mit `TENANT_SUSPENDED` statt mit dem Fehler des
+- Ein gesperrter Mandant mit beschädigtem Modell antwortet mit `TENANT_SUSPENDED` statt mit dem Fehler des
   Modells (V3) — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

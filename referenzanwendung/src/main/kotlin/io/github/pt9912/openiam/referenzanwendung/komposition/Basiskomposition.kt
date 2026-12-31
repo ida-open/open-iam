@@ -718,6 +718,7 @@ class Basiskomposition(
         readUnitOfWork = rightsReads,
         modelAttributeChecks = modelPolicyBound,
         rightsMutation = protectedMutations,
+        tenants = tenants,
         validations = evaluation.validations(),
     )
 

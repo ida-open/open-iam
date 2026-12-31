@@ -131,6 +131,7 @@ class ObjectMutationRightsOrderTest {
     private val port = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
+        tenants = state.activeTenants(),
         counters = counters, guards = listOf(guard), rightsMutation = rights, versionProvenance = memory,
         standCauses = InMemoryStandCauses(state), validations = ObjectValidations(stands),
     )

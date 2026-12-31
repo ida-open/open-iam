@@ -43,6 +43,8 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -64,6 +66,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.TypedOnlyRecalculationStore
 import java.time.Instant
@@ -86,6 +89,10 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
     private val types = mutableMapOf<String, List<PropertyDefinition>>()
     private val grants = mutableMapOf<Pair<TenantId, Principal>, ObjectRights>()
     private val tenantStates = mutableMapOf<TenantId, TenantState>()
+    private val tenants = object : TenantRegistry by MemoryTenantRegistry(null) {
+        override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) =
+            Tenant(tenantId, tenantStates[tenantId] ?: TenantState.ACTIVE, 1, Instant.EPOCH)
+    }
     private var initialized = true
     private val next = ArrayDeque<UUID>()
     private var sequence = 0L
@@ -140,6 +147,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
         moduleCreations = moduleCreations, guards = guards, pseudonymEquality = equality, versionProvenance = persistedObjects,
         standCauses = MemoryStandCauseStore(), pseudonymKeys = pseudonyms.keys, deletionVault = vault,
         pseudonymForms = forms, rightsMutation = rights, maxAttempts = maxAttempts,
+        tenants = tenants,
         validations = validations,
     )
 
@@ -252,7 +260,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
 
     override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
         val tenant = TenantId(checkNotNull(context.tenantId))
-        when (tenantStates[tenant] ?: TenantState.ACTIVE) {
+        when (tenants.find(tx, tenant, lock).state) {
             TenantState.ACTIVE -> Unit
             TenantState.SUSPENDED, TenantState.DELETION_PENDING -> throw BlfException(ErrorCode.TENANT_SUSPENDED)
             TenantState.DELETED -> throw BlfException(ErrorCode.TENANT_UNKNOWN)

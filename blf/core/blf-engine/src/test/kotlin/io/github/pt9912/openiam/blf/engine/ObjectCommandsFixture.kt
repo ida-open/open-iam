@@ -45,6 +45,10 @@ import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -188,6 +192,7 @@ internal abstract class ObjectCommandsFixture {
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
+        tenants = state.activeTenants(),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
         pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
         standCauses = InMemoryStandCauses(state), pseudonymForms = forms,
@@ -265,5 +270,13 @@ internal abstract class ObjectCommandsFixture {
             "https://idp.example", "erstellend", UUID(0, 4), UUID(0, 104),
             onlyBy = OnlyBy.OwnAssignment("anfrage"),
         )
+    }
+}
+
+/** Liest denselben Bestand aktiver Mandanten wie [PermissionAuthorization]. */
+internal fun InMemoryState.activeTenants(): TenantRegistry = object : TenantRegistry by InMemoryTenants(mutableMapOf()) {
+    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
+        requireOwnTenant(tx, tenantId)
+        return if (tenantId in tenants) Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH) else null
     }
 }

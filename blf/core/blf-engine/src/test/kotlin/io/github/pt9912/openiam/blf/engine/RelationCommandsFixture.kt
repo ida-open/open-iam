@@ -218,6 +218,7 @@ internal abstract class RelationCommandsFixture {
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
+        tenants = state.activeTenants(),
         rightsMutation = bound,
         standCauses = InMemoryStandCauses(state), validations = validations,
     )
