@@ -94,7 +94,41 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-562](done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) §7
   belegt 2163 Sekunden.
   [slice-699](done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) §7
-  belegt 2158 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2158 Sekunden.
+  [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §7
+  belegt 2895 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+- Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
+  berücksichtigt den [Messbericht](../adr/belege/0137/messbericht-slice-572.md) von slice-572.
+  Profil A verfehlt die Quote im ersten Nachlauf. Der Architect bestätigt die Entscheidung
+  unverändert. Die Ursachenklärung trägt
+  [slice-819](open/slice-819-skalierung-der-neuberechnung-mit-bestaetigter-modulbindung-eingrenzen.md).
+  F-3 und F-5 im [Code-Review](../../reviews/2026-12-31-slice-572-code.md) lösten die erneute
+  Prüfung auch auf der Bereitstellungsseite aus. Das
+  [ergänzende Urteil](../../reviews/2026-12-31-slice-572-architekt-trigger.md) bestätigt die Entscheidung auch
+  dafür unverändert. Die Korrektur und die Gegenproben trägt
+  [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) K4 und §7.
+  V-3 der [Verifikation](../../reviews/2026-12-31-slice-572-verifikation.md) betrifft zusätzlich die
+  Identität des Bestands bei Leerheitsnachweis und Veröffentlichung. Der
+  [Architect](../../reviews/2026-12-31-slice-572-architekt-trigger-v3.md) bewertet den Schutz und
+  die Vollständigkeit der Layoutquelle erneut. Auch die direkte Verzeichnislesung bei der Übernahme
+  löst die Prüfung von [ADR-0144](../adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md)
+  aus. Beide Entscheidungen bleiben bestehen.
+  [ADR-0147](../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md) verlangt die erneute
+  Zuordnung der Quellen und Gegenproben zu den fünf betroffenen Aussagen.
+  F-6 und V-4 betreffen auch die Systemkataloge und verdeckte Tabellen. Die
+  [Nachschau](../../reviews/2026-12-31-slice-572-code-nachschau-verifikation.md) bestätigt die Korrekturen.
+  Die PostgreSQL-Kontrolle trägt die Übernahme des erneuten Nachlaufs auf den korrigierten Stand.
+  Der [zweite Nachlauf](../adr/belege/0137/messbericht-slice-572-nachlauf-2.md) erreicht in A 1,72620230.
+  Der Auslöser der ersten Nachreihe bleibt eingetreten.
+  Laut [Schlussurteil](../../reviews/2026-12-31-slice-572-architekt-nachlauf.md) ist die Messpflicht erfüllt.
+  Die korrigierte Reihe löst keine weitere Neubewertung aus.
+  Die [Nachverifikation](../../reviews/2026-12-31-slice-572-nachverifikation.md) bestätigt die Zuordnung
+  zu allen fünf Aussagen einschließlich der Gegenproben.
+- Der Lese-Schritt prüft den dritten Beleg zur
+  [Modulbindung](observations/BEO-ALL/aufwand-der-modulschreibbindung-ungemessen/evidence/slice-572.md) und zum
+  [Make-Exit](observations/BEO-ALL/exit-des-skripts-hinter-dem-exit-von-make/evidence/slice-572.md).
+  Der Lese-Schritt erfasst auch die alte Erwartung an die Übernahme der Formtabelle
+  [im Test](observations/BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand/evidence/slice-572.md).
 - Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
   ob der Prozess zu oft ohne Grund entzieht
