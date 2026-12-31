@@ -245,13 +245,7 @@ class AuditIssuerKeyRecordTest {
                 Fault.SHARED_ID -> db.store.records(tx, scope, after, limit).let { listOf(it.first().foreign()) + it }
                 Fault.REPEATED_CURSOR, Fault.CURSOR_AFTER_FIRST, Fault.REPEATED_INTERIOR -> {
                     val rows = db.store.records(tx, scope, after, limit)
-                    if (cursors.size == reads) {
-                        val first = db.store.records(tx, scope, null, limit)
-                        val repeated = if (fault == Fault.REPEATED_INTERIOR) first[limit / 2] else first.last()
-                        // Die Wiederholung stammt aus der eigenen Kette, auch bei fremder erster Antwort.
-                        val index = if (fault == Fault.CURSOR_AFTER_FIRST) 1 else 0
-                        return rows.toMutableList().apply { add(index, repeated) }
-                    }
+                    if (cursors.size == reads) return withRepetition(rows, db.store.records(tx, scope, null, limit))
                     rows
                 }
                 Fault.REPEATED_PAGE ->
@@ -264,6 +258,13 @@ class AuditIssuerKeyRecordTest {
             return page.map { row ->
                 if (row.event.draft.auditId.leastSignificantBits.toInt() in foreign) row.foreign() else row
             }
+        }
+
+        /** Die Wiederholung stammt aus der eigenen Kette, auch bei fremder erster Antwort. */
+        private fun withRepetition(rows: List<AuditRecord>, first: List<AuditRecord>): List<AuditRecord> {
+            val repeated = if (fault == Fault.REPEATED_INTERIOR) first[first.size / 2] else first.last()
+            val index = if (fault == Fault.CURSOR_AFTER_FIRST) 1 else 0
+            return rows.toMutableList().apply { add(index, repeated) }
         }
 
         private fun AuditRecord.foreign() =
