@@ -19,7 +19,7 @@ Exit-Codes nach
 [`SPEC-279`](../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis); Entscheidung
 [ADR-0069](../../docs/plan/adr/0069-a-check-allein-als-architektur-pruefer.md) und
 [ADR-0074](../../docs/plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md). Das Gate läuft in `make gates`
-nach `make a-check-verify`, ohne Gradle und ohne Netz.
+nach `make a-check-verify` ([Sensor](environment-check.md)), ohne Gradle und ohne Netz.
 
 Bericht: je Befund eine Zeile `pfad:zeile: regel: meldung` auf stdout und in
 `build/reports/architecture-check/a-check.txt`, Hinweise von a-check in `a-check.err` daneben
@@ -164,7 +164,7 @@ steht auch in der Befundmenge der Beispiele, die Kopie enthält ihn; solange der
 allein `make architecture-check`, das nie gestempelt ist.
 Jeder Fixture-Satz hat neben sich einen ungestempelten Lauf oder ein Verify seines Werkzeugs in `make gates`; hier sind
 es `make architecture-check` und `make a-check-verify`. Ein übernommener Stempel macht `make gates` deshalb nicht grün,
-wenn das Image von a-check fehlt.
+wenn das Image von a-check fehlt oder eine andere als die gepinnte Version meldet.
 
 ## Grenze — was das Grün nicht abdeckt
 
