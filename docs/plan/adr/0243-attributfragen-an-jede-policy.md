@@ -51,10 +51,12 @@ Wir wählen **die Frage je Attribut bei jeder Umsetzung des Policy-Ports**.
 4. **Berichte:** Das Recht am Bericht öffnet den Bericht, nicht die Attribute der Objekte darin. Ein Attribut steht nur
    mit `object.read` am Objekt und `ALLOW` für `attribute.read`; sonst fehlt es, auch bei `DENY`, und der Bericht
    gelingt. Eine Zuweisung bleibt so prüfbar, ohne dass die Policy den Bericht zum Leserecht erweitert.
-5. **Grenze:** Die Wege ohne Frage an den Port bleiben, darunter die Verarbeitung nach freigegebenen Regeln. Der
-   Bestellkatalog ist nicht Teil dieser Entscheidung; er setzt nach
-   [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) m) keine Erlaubnis zum Lesen
-   voraus.
+5. **Grenze:** Die Wege ohne Frage an den Port bleiben, darunter die Verarbeitung nach freigegebenen Regeln.
+6. **Ausnahme Bestellkatalog:** Der Katalog der beantragbaren Rollen und Zugriffsangebote fragt `attribute.read` weiter
+   nur für geschützte Attribute. Nach [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)
+   m) setzt er keine Erlaubnis zum Lesen voraus. Fragte er jedes Attribut, ließe er bei fehlendem Leserecht auch die
+   Namen weg, an denen der Antragsteller einen Eintrag erkennt. Ein ausdrückliches Verbot unterscheidet der Port nicht
+   von einer fehlenden Erlaubnis.
 
 Die Signaturen des Ports ändern sich nicht.
 
@@ -74,6 +76,9 @@ Die Signaturen des Ports ändern sich nicht.
   Schreiben ab, bis sie die Aktionen beantwortet. Sie versagt dabei zur sicheren Seite. Die Anwenderdokumentation und
   die Hinweise zur Version nennen das.
 - Negativ: Die Zahl der Entscheidungen wächst mit der Zahl der gelieferten und gesetzten Attribute.
+- Negativ: Verbietet eine eigene Umsetzung ein Attribut, das das Framework nicht als geschützt kennt, wirkt das im
+  Bestellkatalog nicht: Name, Beschreibung, Erweiterung oder Anzeigeangabe steht dort trotzdem. Die Betreiberanleitung
+  nennt, dass diese Felder keine vertraulichen Angaben tragen sollen.
 - Neutral: Ein Attribut ohne eigene Regel bleibt mit der ausgelieferten Policy lesbar, wenn das Objekt lesbar ist.
 
 ## Fitness Function
@@ -89,13 +94,15 @@ Die Signaturen des Ports ändern sich nicht.
 
 Neu bewerten, sobald eine Messung nach `harness/sensors/skalierungsmessung.md` ein Leistungsziel des Lastenhefts wegen
 der Fragen je Attribut verfehlt (festgehalten im Bericht dieser Messung) oder sobald der Port `PolicyPort` in einer
-neuen Hauptversion geändert wird.
+neuen Hauptversion geändert wird. Die Ausnahme für den Bestellkatalog ist neu zu bewerten, sobald eine Änderung von
+[LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) m) ein Leserecht verlangt oder der
+Port ein ausdrückliches Verbot von einer fehlenden Festlegung unterscheidet.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-31 | Proposed | Richtungsentscheidung des Auftraggebers; der Wortlaut ist nicht angenommen |
+| 2026-12-31 | Proposed | Richtungsentscheidung des Auftraggebers, auch zur Ausnahme für den Bestellkatalog; der Wortlaut ist nicht angenommen |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
