@@ -190,7 +190,10 @@ data class ProcessInstance(
     }
 
     /** Je Branch das verlassene N-Ziel und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-124). */
-    data class BranchReturn(val branchId: String, val fromTarget: String, val throughObjectVersion: Long)
+    data class BranchReturn @JvmOverloads constructor(
+        val branchId: String, val fromTarget: String, val throughObjectVersion: Long,
+        val afterRejection: Boolean = false,
+    )
 
     /** Elterninstanz und Schritt einer Folgeanlage (SPEC-124). */
     data class FollowUpOf(val instanceId: UUID, val stepId: String)
@@ -279,6 +282,7 @@ internal class ProcessInstances(private val records: RecordStore) {
                 val entry = it as Map<*, *>
                 ProcessInstance.BranchReturn(
                     entry["branchId"] as String, entry["fromTarget"] as String, entry["throughObjectVersion"] as Long,
+                    entry["afterRejection"]?.also { flag -> require(flag == true) } == true,
                 )
             },
             followUpOf = (json("follow_up_of") as Map<*, *>?)?.let {
@@ -342,7 +346,7 @@ internal class ProcessInstances(private val records: RecordStore) {
                     "branchId" to it.branchId,
                     "fromTarget" to it.fromTarget,
                     "throughObjectVersion" to it.throughObjectVersion,
-                )
+                ) + if (it.afterRejection) mapOf("afterRejection" to true) else emptyMap()
             }))
 
         /** `follow_up_of` als JSON-Objekt. */

@@ -69,7 +69,7 @@ Sammelereignis.
   [slice-747](../open/slice-747-texte-von-aussen-im-audit-ereignis-je-vertrag-festlegen.md). Bis dahin endet
   `record` mit `PERSISTENCE_UNAVAILABLE`.
 - Keine Behandlung von `java.lang.Error` im Worker —
-  [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
   Wer als Zweiter auf `main` geht,
   bindet den Worker an die Behandlung.
 - Kein Einlesen der Werte aus Text (`E2E-056` (e): 1,5 und eine Dauer ohne Einheit) und kein `FrameworkLifecycle`: Der
@@ -237,7 +237,7 @@ bestätigt, dass vorhandene Datenbanken die Tabelle nachgerüstet bekommen (F-4)
 [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) und der Teil von
 [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Mandantenverwaltung
 beginnen.
-[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) wartet nicht auf ihn.
+[slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) wartet nicht auf ihn.
 Wer als Zweiter auf `main` geht, bindet den neuen Worker an die Behandlung.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
@@ -345,7 +345,7 @@ Den gemeinsamen Zähler auf dem Verwaltungsweg prüft
 [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) in Z-1.
 Beide Wege und die Eingabe aus Text gehören mit `SEC-113` und `E2E-056` zu
 [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
-Für W3 übernimmt [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+Für W3 übernimmt [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 den neuen Worker. Die Festlegung zu `principalId` und der Lebenszyklus bleiben nach §1 bei slice-747
 und slice-522. Die drei Paarungen prüft die Wellen-Closure.
 

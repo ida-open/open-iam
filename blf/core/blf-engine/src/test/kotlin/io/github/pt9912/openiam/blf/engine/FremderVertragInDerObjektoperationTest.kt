@@ -108,6 +108,7 @@ class FremderVertragInDerObjektoperationTest {
     private fun port(bound: ObjectMutationRights?, recalculation: RecalculationScheduler? = null) = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state),
+        tenants = state.activeTenants(),
         counters = SharedCounter, rightsMutation = bound, recalculation = recalculation, versionProvenance = memory,
         standCauses = InMemoryStandCauses(state),
     )

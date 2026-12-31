@@ -88,8 +88,38 @@ configurations[durchstich.implementationConfigurationName].extendsFrom(configura
 configurations[durchstich.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
 configurations[durchstich.implementationConfigurationName].extendsFrom(configurations.implementation.get())
 configurations[durchstich.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
+dependencies.add(durchstich.compileOnlyConfigurationName, libs.junit.platform.launcher.get())
+
+// Unter make e2e-embedded übersetzt der Gradle-Aufruf des Schemas auch alles für durchstichTest. Er endet vor dem Start
+// der Testprozesse. Kopplung: tools/repo/durchstich.sh setzt die Variable, die Speichergrenze steht in embedded.py.
+if (providers.environmentVariable("OPENIAM_EMBEDDED_PROJECT").isPresent) {
+    tasks.named("referenzschema") { dependsOn(durchstich.classesTaskName, "auditVerifikationKlassenpfad") }
+}
+
+// Die beiden Hilfen verwenden die Testplattform des Quellsatzes. Die Discovery startet keine Tests.
+val embeddedRun = providers.environmentVariable("OPENIAM_EMBEDDED_RUN").orNull
+val embeddedForks = if (embeddedRun == null) 1 else file("$embeddedRun/groups").readText().trim().toInt()
+fun embeddedCheck(name: String, phase: String) = tasks.register<JavaExec>(name) {
+    classpath = durchstich.runtimeClasspath
+    mainClass.set("io.github.pt9912.openiam.referenzanwendung.EmbeddedInventoryKt")
+    args(phase, embeddedRun.orEmpty(), embeddedForks, layout.buildDirectory.dir("test-results/durchstichTest").get().asFile)
+    doFirst { args(durchstich.output.classesDirs.files.filter { it.isDirectory }) }
+}
+
+val discoverEmbedded = embeddedCheck("embeddedTestauswahl", "discover")
+val checkEmbedded = embeddedCheck("embeddedErgebnisse", "verify")
 
 tasks.register<Test>("durchstichTest") {
+    if (embeddedRun != null) {
+        require(embeddedForks in 1..2)
+        dependsOn(discoverEmbedded)
+        maxParallelForks = embeddedForks
+        systemProperty("openiam.embedded.run", embeddedRun)
+        systemProperty("junit.jupiter.tempdir.factory.default",
+            "io.github.pt9912.openiam.referenzanwendung.EmbeddedTempDirectory")
+        systemProperty("java.io.tmpdir", "$embeddedRun/jvm")
+        finalizedBy(checkEmbedded)
+    }
     dependsOn("auditVerifikationKlassenpfad")
     val auditClasspath = layout.buildDirectory.dir("audit-chain-verify/lib").get().asFile.path + "/*"
     systemProperty("openiam.audit.verify.classpath", auditClasspath)

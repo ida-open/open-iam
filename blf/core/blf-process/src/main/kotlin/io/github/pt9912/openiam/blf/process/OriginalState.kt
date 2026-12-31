@@ -19,6 +19,7 @@ data class OriginalStateEntry(
     val value: OriginalValue?,
     val causes: CauseSet,
     val adoptedCauses: CauseSet? = null,
+    val omitted: Boolean = false,
 )
 
 /** Herkunft des Werts eines Eintrags (SPEC-124, `OriginalValue`). */
@@ -108,11 +109,12 @@ internal object ProcessEvidenceJson {
         "value" to entry.value?.let(::encodeValue),
         "causes" to encodeCauses(entry.causes),
         "adoptedCauses" to entry.adoptedCauses?.let(::encodeCauses),
+        "omitted" to true.takeIf { entry.omitted },
     )
 
     private fun decodeEntry(value: Any?): OriginalStateEntry {
         val entry = fields(
-            value, setOf("commandId", "attributeId", "version", "causes"), setOf("value", "adoptedCauses"),
+            value, setOf("commandId", "attributeId", "version", "causes"), setOf("value", "adoptedCauses", "omitted"),
         )
         return OriginalStateEntry(
             entry["commandId"] as String,
@@ -121,6 +123,7 @@ internal object ProcessEvidenceJson {
             entry["value"]?.let(::decodeValue),
             decodeCauses(entry["causes"]),
             entry["adoptedCauses"]?.let(::decodeCauses),
+            entry["omitted"]?.also { require(it == true) } == true,
         )
     }
 

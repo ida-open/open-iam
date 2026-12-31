@@ -395,7 +395,7 @@ class AssignmentGate(
         val current = ordered.associateWith { member -> live(tx, context, member, roleId) }
         val stands = listOf(StandKey.Position(IDENTITY, identityId), StandKey.Position(ROLE, roleId)) +
             ordered.map { StandKey.Assignments(it, roleId) }
-        val causes = stands.map { standCauses.read(tx, tenant, it) } + context.causes
+        val causes = stands.map { standCauses.read(tx, tenant, it, null) } + context.causes
         val effective = context.copy(causes = CauseSet.of(causes.flatMap { it.origins }.toSet(),
             causes.flatMap { it.actors }.toSet(), causes.any { it.unknown }))
         return Situation(current[identityId], effective)

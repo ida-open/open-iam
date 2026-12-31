@@ -4,4 +4,4 @@ Der Festlegungsslice trägt einen vollständigen Folgebauplan. Die tatsächliche
 slice-572 §2/§3 und dessen Risiko §6; der Messausgang ist offen.
 **Quelle:**
 [Slice-Plan](../../../../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) §6;
-[Bauplan](../../../../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §6.
+[Bauplan](../../../../done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §6.

@@ -274,7 +274,7 @@ class DormancyTest {
         val first = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, principal.principalId)))
         val second = CauseSet.of(setOf(CauseOrigin.APPROVAL), setOf(ActorRecord(principal.issuer, "renewed")))
         val third = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(ActorRecord(principal.issuer, "removed")))
-        val before = welt.tx { welt.standCauses.read(it, welt.tenant, stand) }
+        val before = welt.tx { welt.standCauses.read(it, welt.tenant, stand, null) }
         val afterCreate = CauseSet.of(before.origins + first.origins, before.actors + first.actors, before.unknown)
         val afterRenew = CauseSet.of(afterCreate.origins + second.origins, afterCreate.actors + second.actors,
             afterCreate.unknown)
@@ -282,16 +282,16 @@ class DormancyTest {
             afterRenew.unknown)
         welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.CREATE, first) }
         assertEquals(listOf(true), restricted(relation))
-        assertEquals(afterCreate, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
+        assertEquals(afterCreate, welt.tx { welt.standCauses.read(it, welt.tenant, stand, null) })
         assertEquals(TypedValue.Integer(1), entries().single().fields["version"])
         welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.RENEW, second) }
         assertEquals(listOf(true), restricted(relation))
         assertEquals(TypedValue.Integer(2), entries().single().fields["version"])
-        assertEquals(afterRenew, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
+        assertEquals(afterRenew, welt.tx { welt.standCauses.read(it, welt.tenant, stand, null) })
         welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.REMOVE, third) }
         assertEquals(listOf(false), restricted(relation))
         assertTrue(entries().isEmpty())
-        assertEquals(afterRemove, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
+        assertEquals(afterRemove, welt.tx { welt.standCauses.read(it, welt.tenant, stand, null) })
     }
 
     private fun people(entry: Record): List<Any?> =

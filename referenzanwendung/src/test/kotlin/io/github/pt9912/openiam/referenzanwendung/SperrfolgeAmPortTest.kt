@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
+import io.github.pt9912.openiam.blf.testing.memory.MemoryModuleUseStore
 import io.github.pt9912.openiam.blf.api.ArchiveReport
 import io.github.pt9912.openiam.referenzanwendung.komposition.initialize
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -235,12 +237,14 @@ class SperrfolgeAmPortTest {
         ready = false
         val deletions = MemoryDeletionLog(null)
         val marks = MemoryMarkArchive(null)
-        val modules = referenceModuleRegistry(work, types, listOf("open-iam-provisioning"),
+        val modules = referenceModuleRegistry(
+            ModuleWriteSession(work, MemoryModuleUseStore(database) { _, _ -> true }), types, listOf("open-iam-provisioning"),
             emptyMap(), mapOf("open-iam-provisioning" to participant)) { layouts ->
             MemoryInstallationManifestStore(RecordDeclarations.load(), layouts)
         }
         val replay = ArchiveDeletionReplay(deletions, port, modules, tenants, types.snapshots, null)
         fun start() {
+            modules.close()
             val prepared = IdentityArchiveStartup(deletions, marks, work, tenants, modules::requireReplayBinding,
                 { true }, { deletions.list(tenant, Instant.MIN, null, 1) },
                 { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules,

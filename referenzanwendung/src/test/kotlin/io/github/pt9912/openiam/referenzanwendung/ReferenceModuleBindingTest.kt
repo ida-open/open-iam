@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
+import io.github.pt9912.openiam.blf.testing.memory.MemoryModuleUseStore
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -33,7 +35,8 @@ class ReferenceModuleBindingTest {
         val work = MemoryUnitOfWork(database)
         val layout = CurrentModuleLayout("probe", null, emptyList())
         val manifest = MemoryInstallationManifestStore(RecordDeclarations.load(), listOf(layout))
-        val registry = ModuleRegistry(work, manifest, listOf(InstallationModule(layout)))
+        val registry = ModuleRegistry(work, manifest, listOf(InstallationModule(layout)),
+            MemoryModuleUseStore(database) { _, _ -> true })
         database.faults.failNextCommit(TransactionFailed.Kind.UNAVAILABLE)
         val failure = assertThrows<InitializationFailed> { registry.registerForInitialization(emptyList()) }
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
@@ -56,7 +59,9 @@ class ReferenceModuleBindingTest {
         val unreadable = object : InstallationManifestStore by store {
             override fun write(tx: Transaction) = throw ManifestUnreadable(IllegalStateException("nicht lesbar"))
         }
-        val registry = ModuleRegistry(MemoryUnitOfWork(MemoryDatabase()), unreadable, listOf(InstallationModule(layout)))
+        val database = MemoryDatabase()
+        val registry = ModuleRegistry(MemoryUnitOfWork(database), unreadable, listOf(InstallationModule(layout)),
+            MemoryModuleUseStore(database) { _, _ -> true })
         val failure = assertThrows<InitializationFailed> { registry.registerForInitialization(emptyList()) }
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
         assertEquals("blf_installation_module", failure.parameter)
@@ -65,13 +70,14 @@ class ReferenceModuleBindingTest {
 
     @Test
     fun `Der fehlende Teilnehmer des weiterhin installierten Artefakts hält den Lauf an`() {
-        val work = MemoryUnitOfWork(MemoryDatabase())
+        val database = MemoryDatabase()
+        val work = MemoryUnitOfWork(database)
         val declarations = RecordDeclarations.load()
         val registry = TypeRegistry.register(listOf(SchemaAbleitungTestTypes))
         val artifact = ReferenceTypeArtifact("werkstatt-typen", WerkstattTeilnehmer::class.java)
         val tenant = TenantId("werk-a")
         fun bind(participants: Map<String, MutationParticipant?>) = referenceModuleRegistry(
-            work, registry, emptyList(), mapOf(SchemaAbleitungTestTypes::class.java to artifact), participants,
+            ModuleWriteSession(work, MemoryModuleUseStore(database) { _, _ -> true }), registry, emptyList(), mapOf(SchemaAbleitungTestTypes::class.java to artifact), participants,
             openManifest = { MemoryInstallationManifestStore(declarations, it) },
         )
 

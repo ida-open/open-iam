@@ -71,6 +71,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -85,9 +86,10 @@ import java.util.UUID
 
 /**
  * Object-Komponente: setzt `ObjectCommandPort` und `ObjectQueryPort` als Transaktionsskript um (SPEC-440 Nr. 5).
- * Reihenfolge eines ändernden Aufrufs: Form, Rechtezähler, Mandant und Principal, Ledger, Berechtigung,
- * Existenz und Version, Schema, Objekt, Outbox, Mitschreibende, Ledger-Aufzeichnung und Audit. Eine Abweisung wegen
- * unbekannter Typ- oder Attributkennung oder mit `OBJECT_NOT_FOUND` erfasst ein Ereignis `REJECTED` nach SPEC-442.
+ * Mit [ObjectMutationRights] prüft jeder Versuch den Mandanten vor der Sperrwahl und erneut zwischen Rechtezähler
+ * und Versionsvergleich. [MutationAuthorizationStep.completeMutation] läuft beim Replay oder nach der
+ * Teilnehmersperre. Eine Abweisung wegen unbekannter Typ- oder Attributkennung oder mit `OBJECT_NOT_FOUND`
+ * erfasst ein Ereignis `REJECTED` nach SPEC-442.
  * Bei `CONFLICT` läuft das Skript erneut, insgesamt höchstens [maxAttempts] mal (SPEC-441 Nr. 2 e)).
  *
  * Objekt- und Relationsereignisse gehen über [events] in die Outbox. Das Objekt und seine eingebetteten
@@ -109,7 +111,7 @@ import java.util.UUID
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */
 class ObjectComponent(
-    unitOfWork: UnitOfWork,
+    private val unitOfWork: UnitOfWork,
     objects: ObjectStore,
     events: EventWriter,
     private val authorization: AuthorizationStep,
@@ -140,6 +142,7 @@ class ObjectComponent(
     standCauses: StandCauseStore? = null,
     pseudonymForms: PseudonymVersionForms? = null,
     validations: ObjectValidations? = recalculation?.let { ObjectValidations(it.stands) },
+    private val tenants: TenantRegistry? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val objects = objects.checked()
     private val checkedRelations = relations?.checked()
@@ -181,6 +184,7 @@ class ObjectComponent(
         create(context, command, leading = null)
 
     init {
+        if (rightsMutation != null && tenants == null) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
         for (definition in moduleCreations) {
             require(isManagedType(definition.typeId) == (definition.managedPermission != null))
             definition.bind(BoundObjectCreator { context, commandId, values ->
@@ -400,10 +404,10 @@ class ObjectComponent(
     ): CommandAccess {
         val mode = prepared?.mode ?: changes?.let { writer.prepare(tx, tenantId, it) } ?: CounterMode.SHARED
         counters.lock(tx, tenantId, CounterKey.Rights, mode)
-        if (prepared != null) checkNotNull(rightsMutation).verify(tx, tenantId, prepared)
         val participantAuthorization = authorization as? MutationAuthorizationStep
         val initial = participantAuthorization?.beginMutation(tx, context)
             ?: authorization.resolve(tx, context, LockMode.SHARED)
+        if (prepared != null) checkNotNull(rightsMutation).verify(tx, tenantId, prepared)
         val access = lazy(LazyThreadSafetyMode.NONE) {
             val resolved = participantAuthorization?.completeMutation(tx, context, initial)
                 ?: MutationCaller(initial, ActorRecord(initial.principal.issuer, initial.principal.principalId))
@@ -441,7 +445,7 @@ class ObjectComponent(
         readReplay(replay.result)
     }
 
-    /** Mit gebundener Prüfung bestimmt [prepare] die Sperrart in einer Lesetransaktion vor jedem Versuch. */
+    /** Jeder Versuch mit Rechteprüfung prüft den Mandanten vor der Lesetransaktion für die Sperrart. */
     private fun <T> plannedMutation(
         tenantId: TenantId, correlationId: String, readReplay: (String) -> T,
         prepare: (Transaction) -> ObjectMutationRights.Prepared?,
@@ -450,7 +454,7 @@ class ObjectComponent(
         if (rightsMutation == null) return mutation(tenantId, correlationId, readReplay) { tx -> work(tx, null) }
         return try {
             transactions.executePrepared(tenantId, correlationId, prepare = {
-                readUnitOfWork.execute(TransactionScope.Tenant(tenantId), prepare)
+                prepareObjectMutation(tenantId, checkNotNull(tenants), unitOfWork, readUnitOfWork, prepare)
             }, work = work)
         } catch (replay: ObjectCommandLedger.Replayed) {
             readReplay(replay.result)

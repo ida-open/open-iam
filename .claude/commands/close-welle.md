@@ -49,6 +49,11 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    einmal auf einem frischen Klon des Closure-Stands, dazu `make integration-test` mit Stempeln, wenn es
    eine Integrations- oder Generator-Einheit gibt; Beleg ist Exit 0 mit Commit, ein roter Lauf hält die Closure auf
    ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 c)).
+   `make e2e-embedded` startet dabei über den
+   [Budget-Runner](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen) im Modus `auto` mit
+   `--closure`. Der Beleg nennt Betriebsart und Grund aus dessen Ausgabe. Durchsetzung: Review; Auflösungs-Trigger:
+   [ADR-0241](../../docs/plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) wird abgelöst oder
+   `Deprecated`. · seit slice-567
    **Verifikation je Slice:** Jeder Slice der Welle trägt einen Bericht der Rolle Verifier unter `docs/reviews/`
    (Nummer im Dateinamen), den ein anderer Kontext schrieb als der des Implementers. Fehlt er, ist der Slice nicht
    `done` im Sinn dieses Schritts, und die Welle schließt nicht, außer der Operator nimmt ihn ausdrücklich aus; die

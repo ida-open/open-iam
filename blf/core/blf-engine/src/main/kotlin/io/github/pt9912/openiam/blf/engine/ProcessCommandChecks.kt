@@ -62,7 +62,7 @@ internal class ProcessCommandChecks(
     fun reading(
         tx: Transaction, context: ProcessCommandContext, store: StandCauseStore, checked: List<StandKey>,
     ): ProcessCommandContext = context.copy(causes = checked.fold(context.causes) { causes, stand ->
-        val read = store.read(tx, context.tenantId, stand)
+        val read = store.read(tx, context.tenantId, stand, null)
         CauseSet.of(causes.origins + read.origins, causes.actors + read.actors, causes.unknown || read.unknown)
     })
 
@@ -73,7 +73,7 @@ internal class ProcessCommandChecks(
         protection: List<StandKey.Protection>, withdrawing: Boolean = false,
     ): Pair<ProcessCommandContext, WriteContext> {
         val keys = (protection + hooks.declared(context.tenantId, change)).distinct()
-        val initial = keys.associateWith { key -> store.read(tx, context.tenantId, key) }
+        val initial = keys.associateWith { key -> store.read(tx, context.tenantId, key, null) }
         val checked = reading(tx, context, store, validation.filterNot { it in initial })
         val causes = initial.values.fold(checked.causes) { causes, next ->
             CauseSet.of(causes.origins + next.origins, causes.actors + next.actors, causes.unknown || next.unknown)

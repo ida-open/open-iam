@@ -54,7 +54,7 @@ Tilgung macht Werte aber schon vorher unbestimmt und braucht diesen Ausweg.
 - Kein REST-Zugang nach `SPEC-405` — ihn trägt
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit dem REST-Adapter.
 - Kein Bestätigen der Stände selbst und kein Schreiben von `confirmedBy` — das Schreiben trägt
-  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), das Bestätigen
+  [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), das Bestätigen
   [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md); hier wird `confirmers` gelesen.
 - Kein Vergleich mit `baselineErased` — ihn ergänzt
   [slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) mit seinem Erzeuger.
@@ -142,7 +142,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
 [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
 [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) liegen in
 `done/`: Das Bestätigen prüft gegen die Beiträge am Vermerk und gegen die Urheber einer noch nicht
@@ -156,7 +156,7 @@ gerechneten Regel.
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Lesen und Bestätigen gehen nicht in einem Review durch; dann
   zuerst Liste und Vorschau.
 - `in-progress` → `open` (blockiert): `confirmers` aus
-  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+  [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
   liefert nicht, was `SPEC-403` Nr.
   4 verlangt.
 

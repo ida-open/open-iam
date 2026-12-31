@@ -9,7 +9,8 @@
 # Ausgabe von tools/harness/working-tree-hash.sh), sauber (`ja`, wenn git status ohne Eintrag ausserhalb
 # von stempel/ ist, sonst `nein`; wie in tools/repo/e2e-report.sh) und
 # toolVersion (Name der Gradle-Distribution aus dem Wrapper). `ende` kopiert die JUnit-Berichte nach junit/ und haengt
-# die Zeile `exit\t<exit>` an; ein Lauf ohne diese Zeile ist abgebrochen. Exit 0, sonst 2.
+# die Zeile `exit\t<exit>` an. Beim überwachten Embedded-Lauf ergänzt der Runner den Erfolg erst nach seiner
+# Abschlussprüfung. Ein Lauf ohne diese Zeile ist unvollständig. Exit 0, sonst 2.
 # Kopplung: die Aufrufer tools/repo/durchstich.sh und tools/repo/durchstich-keycloak.sh, der Leser
 # tools/repo/e2e-report.sh, die Liste der Laeufe tools/repo/e2e-report/laeufe.tsv und Beispiele und Mutationen in
 # tools/repo/e2e-report-selbsttest.sh.
@@ -53,7 +54,13 @@ if [ "$aufruf" = beginn ]; then
 fi
 
 [ -f "$ablage/lauf.tsv" ] || die "$ablage/lauf.tsv fehlt — e2e-lauf.sh beginn"
-if [ -d "$junit" ]; then
+if [ "$komposition" = embedded ] && [ "$task" = durchstichTest ] && [ "$code" = 0 ]; then
+	for file in "$junit"/*.xml; do
+		[ -s "$file" ] || die "JUnit-Bericht fehlt"
+		cp -- "$file" "$ablage/junit/" || die "JUnit-Bericht nicht kopierbar"
+	done
+	if [ -n "${OPENIAM_EMBEDDED_CONTROL:-}" ]; then exit 0; fi
+elif [ -d "$junit" ]; then
 	find "$junit" -maxdepth 1 -name '*.xml' -type f -exec cp {} "$ablage/junit/" \; ||
 		die "die JUnit-Berichte von $task sind nicht kopierbar"
 fi

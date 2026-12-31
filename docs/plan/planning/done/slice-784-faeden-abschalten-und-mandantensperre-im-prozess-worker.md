@@ -53,7 +53,7 @@ Eine Übernahme, deren Lease nach einer Sperre des Mandanten abläuft, zählt al
   Worker mit der Frist und nennt
   die Zahl der noch laufenden Aufrufe, die `unfinished` aufnimmt.
 - Keine Behandlung von `java.lang.Error` im Worker —
-  [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 
 ## 2. Definition of Done
 
@@ -205,7 +205,7 @@ Slice in `in-progress/` nennt in §3 `ProcessKernel.kt`, `ProcessWorker.kt`, `Pr
 [Planreview](../../../reviews/2026-12-25-slice-784-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) noch auf
-[slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
@@ -216,18 +216,18 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
   geht voraus: Benennt dieser Slice einen gehaltenen Körper um, meldet `make process-proof-check` den alten Eintrag.
 - [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md) ändert
   `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
-- [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+- [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
   [slice-648](../done/slice-648-entzug-im-zweifel.md),
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md),
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md),
-  [slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
+  [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
   [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
   [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) ändern `ProcessKernel.kt`; sie laufen nicht
   neben diesem Slice.
-- [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+- [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
   ändert `ProcessWorker.kt` und
   die Übernahme; er folgt diesem Slice und gilt für jeden Faden.
-- [slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
+- [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) und
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) ändern
@@ -261,7 +261,7 @@ dasteht.
 - Ein geordnetes Abschalten kostet auch übernommene, noch nicht begonnene Schritte einen Versuch; beim letzten endet die
   Instanz `FAILED`, und ein Entzug bleibt aus. Das Abschalten gibt sie nicht zurück; dass ein wartender Schritt nie
   seinen letzten Versuch verliert, baut
-  [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+  [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
   (`SPEC-486` Nr. 5 e)). — **Ausgang:** weiter offen, Träger slice-567 (W15). Bis dahin rät die Anleitung zu mehr als
   einem erlaubten Versuch.
 - Die Frist begrenzt allein das Warten auf die Prozess-Worker; das Ende von Archivtransport und Brokerrollen begrenzt
@@ -330,12 +330,12 @@ Versuch.
 - **Folge-Slices:** keiner neu.
   - [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) trägt Frist und Zählung
     aller Worker, die Frist für Archivtransport und Brokerrollen und den sichtbaren Startfehler.
-  - [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+  - [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
     trägt mit W15 den letzten Versuch
     eines wartenden Schritts beim Abschalten.
   - `ProcessKernel` steht knapp unter der Grenze der Klassengröße (F-5). Den Hinweis tragen slice-567,
-    [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
-    [slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+    [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+    [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.
 - **Risiken aus §6:** eines entfallen, zwei weiter offen mit Träger; Ausgänge dort.

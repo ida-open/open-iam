@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseConfirmationUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresValueFormUpgrade
 import io.github.pt9912.openiam.referenzanwendung.komposition.StandCauseUpgrade
 import java.nio.file.Files
@@ -158,6 +159,22 @@ object Referenzschema {
                 println("Aufträge der Vermerke " + if (added) "eingerichtet" else "bereits eingerichtet")
             }
             "process-activation-upgrade" -> installProcessActivation(path, connection("OPENIAM_PROCESS_ACTIVATION_UPGRADE_JDBC_URL"))
+            "stand-cause-upgrade-plan", "stand-cause-upgrade", "stand-cause-confirmation-upgrade" ->
+                standCauseUpgrade(profile, path)
+            "value-form-upgrade-plan", "value-form-upgrade" -> valueForms(profile, path)
+            else -> writeSchema(profile, path)
+        }
+    }
+
+    private fun standCauseUpgrade(profile: String, path: Path) {
+        when (profile) {
+            "stand-cause-confirmation-upgrade" -> {
+                val ddl = Files.readString(path)
+                val added = connection("OPENIAM_STAND_CAUSE_CONFIRMATION_UPGRADE_JDBC_URL")().use {
+                    PostgresStandCauseConfirmationUpgrade.install(it, ddl)
+                }
+                println("Bestätigungsfelder " + if (added) "eingerichtet" else "bereits eingerichtet")
+            }
             "stand-cause-upgrade-plan" -> prepareStandCauses(
                 path, causeProfile(), requiredEnv("OPENIAM_STAND_CAUSE_UPGRADE_REVISION"),
                 connection("OPENIAM_STAND_CAUSE_SOURCE_JDBC_URL"), connection("OPENIAM_STAND_CAUSE_TARGET_JDBC_URL"),
@@ -166,8 +183,7 @@ object Referenzschema {
                 val count = installStandCauses(path, causeProfile(), connection("OPENIAM_STAND_CAUSE_UPGRADE_JDBC_URL"))
                 println("Neu kennzeichnende Mandanten: $count")
             }
-            "value-form-upgrade-plan", "value-form-upgrade" -> valueForms(profile, path)
-            else -> writeSchema(profile, path)
+            else -> error("Unbekanntes Upgrade der Urheberträger")
         }
     }
 
@@ -228,6 +244,9 @@ object Referenzschema {
             "recalculation-stand" -> recalculationStands()
             "recalculation-block" -> recalculationBlocks()
             "process-activation" -> processActivation()
+            "stand-cause-confirmation" -> PostgresSchema.deriveExtension(
+                javaClass.classLoader, emptyList(), setOf("blf_stand_cause"),
+            )
             "stand-causes" -> standCauses()
             "replay-catalog" -> PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(),
                 setOf("blf_installation_replay_catalog"))
@@ -240,6 +259,8 @@ object Referenzschema {
             Files.writeString(path.resolveSibling("replay-layouts.manifest"), inventory.manifest)
             val modules = if (profile == "modell") BlfModelComposition.moduleInventory() else null
             if (modules != null) Files.writeString(path.resolveSibling("module-tables.manifest"), modules.manifest)
+            Files.writeString(path.resolveSibling("replay-locks.sql"),
+                PostgresReplayCatalogSetup.beforeInstallation(modules))
             Files.writeString(path.resolveSibling("replay-layouts.sql"),
                 PostgresReplayCatalogSetup.newInstallation(inventory, modules))
         }

@@ -1,7 +1,12 @@
 # Skalierungsmessung und Diagnose der Neuberechnung
 
 `make skalierungsmessung` misst die produktiven PostgreSQL-Profile A und B mit einem und zwei Replikaten.
-Es verwendet die gepinnten Images der [Compose-Umgebung](../../referenzanwendung/compose-messung.yaml).
+Jedes Replikat nennt unter `GRUNDEINSTELLUNG` auch `bindungssitzungen` und `bestaetigte_schreibvorgaenge`.
+Die Messung erkennt die Bindung an der geteilten Sitzungssperre. Sie ordnet die erfolgreiche Prüfung
+der Bindungsverbindung der laufenden Ausleihe im selben Faden zu. Eine fehlende oder weitere
+Bindungssitzung und ein festgeschriebenes Zurückschreiben mit Outbox ohne Bestätigung brechen den Lauf ab.
+Das Vorskript der Ersteinrichtung sperrt die Module vor dem DDL.
+Der Lauf verwendet die gepinnten Images der [Compose-Umgebung](../../referenzanwendung/compose-messung.yaml).
 Das Protokoll und die CSV-/TSV-Dateien bleiben bei fachlichem Befund oder technischem Abbruch erhalten.
 
 ## Diagnosemodus

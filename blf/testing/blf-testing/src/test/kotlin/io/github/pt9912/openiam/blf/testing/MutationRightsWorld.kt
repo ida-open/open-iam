@@ -93,6 +93,7 @@ internal class MutationRightsWorld {
         ),
         ledger = world.ledger { now }, counters = world.counters, relations = world.relations,
         rightsMutation = ObjectMutationRights(stands, model, rights, guard),
+        tenants = world.tenants,
         standCauses = MemoryStandCauseStore(),
     )
     private val runnerGuard = object : RightsChangeGuard by guard {

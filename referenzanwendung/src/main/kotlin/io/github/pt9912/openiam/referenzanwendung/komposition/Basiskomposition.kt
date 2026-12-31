@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleUseStore
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
@@ -220,6 +222,7 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessRea
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
+import io.github.pt9912.openiam.referenzanwendung.komposition.WorkerBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
 import io.github.pt9912.openiam.referenzanwendung.komposition.closeAll
 import io.github.pt9912.openiam.referenzanwendung.komposition.closeWithin
@@ -269,6 +272,8 @@ import java.util.concurrent.atomic.AtomicReference
  * Nr. 5 d)): Der verifizierte Nachrichteneingang legt Neuberechnungsaufträge und Prozessinstanzen an und setzt wartende Instanzen
  * fort. Die Objektmutation hält für die Aufträge die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier
  * ohne Freigabe nach SPEC-408.
+ * Nach einem `VirtualMachineError` in einem ihrer Worker ruft die Komposition [endJvm] mit Status 1. Ohne Angabe endet
+ * die JVM mit `Runtime.halt` ohne Shutdown-Hooks (SPEC-486 Nr. 5 a)).
  */
 class Basiskomposition(
     connections: () -> Connection,
@@ -318,6 +323,7 @@ class Basiskomposition(
     archiveConfiguration: Map<String, String> = emptyMap(),
     archivePolicy: ArchivePolicy? = null,
     val runtime: RuntimeBinding = RuntimeBinding(),
+    endJvm: (Int) -> Unit = Runtime.getRuntime()::halt,
 ) : AutoCloseable {
     private val publishRuntime = runtime.reserve()
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
@@ -364,18 +370,21 @@ class Basiskomposition(
     )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    val unitOfWork: UnitOfWork = PostgresUnitOfWork(connectionsForWork)
+    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections))
+    val unitOfWork: UnitOfWork = writes
     private val rightsReads = if (modelPolicyBound) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
     val tenants: TenantRegistry = PostgresTenantRegistry()
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
     val auditChain: AuditChainStore = PostgresAuditChainStore(effectiveId)
     val pseudonymVault: PseudonymVault = PostgresPseudonymVault()
 
-    /** Der Aufrufer bindet die Initialisierungsprüfung des Frameworks beim Aufbau der OIDC-Komposition. */
+    /** Jede Abfrage verlangt die Bereitschaft der Komposition und die des aufrufenden OIDC-Adapters. */
     fun issuerKeyRecord(
         maxAttempts: Int = AuditIssuerKeyRecord.TRANSACTION_MAX_ATTEMPTS,
         initialized: () -> Boolean,
-    ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
+    ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts) {
+        this.initialized() && initialized()
+    }
 
     private val resources = referenceModuleStores(provisioningEnabled) { artifact ->
         PostgresRecordStore(javaClass.classLoader, listOf(artifact))
@@ -414,16 +423,18 @@ class Basiskomposition(
     ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(effectiveId), effectiveId, clock)
+    private val lifecycle = AtomicReference(LifecycleState.CREATED)
+    private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY && !writes.lost }
+
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
     val operatorBindings = AdoptOperatorBindings(unitOfWork, securityRecords, tenants, counters, audit, clock,
-        sourceProfiles, targetRemoval)
+        sourceProfiles, targetRemoval, initialized)
     val targetBindings: List<ProvisioningTargetBinding> = configuredTargets.map { configured ->
         configured.copy(target = BetreibergebundenesZiel(configured.target, configured.ref(), operatorBindings))
     }
     private val processAudit = ProcessStepAudit(audit)
-    private val lifecycle = AtomicReference(LifecycleState.CREATED)
-    private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY }
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
+    private val workerBinding = WorkerBinding(engineObservability, clock, endJvm)
 
     /** Abweisungen am Aussteller und Sammelarbeit im Audit der Installation (SPEC-352 Nr. 7). */
     val issuerRejections = IssuerRejections(
@@ -432,7 +443,7 @@ class Basiskomposition(
     )
 
     /** Der Aufrufer startet den Worker nach dem Aufbau und schließt ihn vor der Komposition. */
-    fun issuerRejectionWorker() = IssuerRejectionWorker(issuerRejections)
+    fun issuerRejectionWorker() = workerBinding.bind(IssuerRejectionWorker(issuerRejections))
     private val tenantAllowlist =
         TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, effectiveId, initialized)
     val allowlistPort: AllowlistPort = tenantAllowlist
@@ -544,7 +555,10 @@ class Basiskomposition(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
                 objectPersistence.versionProvenance, evaluation, evaluation::samePseudonym,
             ),
-            observability = archiveObservability, state = lifecycle::get,
+            observability = archiveObservability, state = {
+                val current = lifecycle.get()
+                if (current == LifecycleState.READY && writes.lost) LifecycleState.SHUTTING_DOWN else current
+            },
         )
     }
 
@@ -608,7 +622,7 @@ class Basiskomposition(
             put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
             processBrokerHandler?.let { put(BrokerKernelRole.PROCESS, it) }
         }
-        ReferenceBrokerReception(messaging, effectiveId, prozessDeklarationen, roles, unitOfWork, outbox, clock)
+        ReferenceBrokerReception(messaging, effectiveId, prozessDeklarationen, roles, unitOfWork, outbox, clock, initialized)
     }
 
     /** Der Adapter liefert seine unveränderte Nachricht mit dem registrierten Abonnement an diesen Eingang. */
@@ -674,17 +688,9 @@ class Basiskomposition(
         putAll(moduleParticipants)
         put("open-iam-identity", identityParticipant)
     }
-    private val initializers = buildMap<String, TypedInitializationParticipant> {
-        val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
-        put("blf-engine", enginePorts)
-        if ("open-iam-provisioning" in resources) {
-            put("open-iam-provisioning", ProvisioningInitializationPorts(registered))
-        }
-        put("open-iam-access", AccessInitializationPorts("account" in registered))
-        put("open-iam-identity", IdentityInitializationPorts(!archiveSettings.disabled, "account" in registered))
-    }
+    private val initializers = initializers(typeRegistry, resources.keys, enginePorts, archiveSettings.disabled)
     val moduleRegistry = referenceModuleRegistry(
-        unitOfWork, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
+        writes, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
         initializationParticipants = initializers,
     )
     private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
@@ -717,6 +723,7 @@ class Basiskomposition(
         readUnitOfWork = rightsReads,
         modelAttributeChecks = modelPolicyBound,
         rightsMutation = protectedMutations,
+        tenants = tenants,
         validations = evaluation.validations(),
     )
 
@@ -826,8 +833,8 @@ class Basiskomposition(
      * Brokereingang nimmt keine Zustellung mehr an, der Archivtransport beginnt keine Lieferung mehr, und jede andere
      * Hintergrundarbeit weist neue Aufrufe ab, ausgenommen [recalculation] beim direkten Aufruf. Auf laufende
      * Aufrufe der Prozess-Worker wartet er zusammen höchstens [timeout] (0 oder mehr) und nennt die Zahl derer, die noch
-     * laufen. Danach schreibt der Prozesskern nichts mehr fest. Zuletzt enden Archivtransport, Brokerrollen und der
-     * Vorrat der Verbindungen.
+     * laufen. Danach schreibt der Prozesskern nichts mehr fest. Zuletzt enden Archivtransport, Brokerrollen, die
+     * Momentwerte angehaltener Arbeiten und der Vorrat der Verbindungen.
      *
      * Ein weiterer Aufruf hat keine Wirkung, wartet nicht und liefert 0, auch während der erste noch wartet. Seine 0 sagt
      * nichts über laufende Aufrufe; deren Zahl und das Ende der Komposition nennt allein der erste.
@@ -851,6 +858,8 @@ class Basiskomposition(
             { lifecycle.set(LifecycleState.CLOSED) },
             { activeArchive?.transport?.close() },
             { brokerReception?.close() },
+            { workerBinding.close() },
+            { moduleRegistry.close() },
             { pool.close() },
         ))
         return running
@@ -860,17 +869,17 @@ class Basiskomposition(
     fun worker(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
-    ): RecalculationWorker = RecalculationWorker(
+    ): RecalculationWorker = workerBinding.bind(RecalculationWorker(
         recalculation.admittedWhen(initialized), threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
         eventProcessing,
-    )
+    ))
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer, beendet spätestens von [close]. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker =
-        ProcessWorker(
+        workerBinding.bind(ProcessWorker(
             processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
             threads = processWorkerThreads,
-        ).also { processWorkers += it }
+        )).also { processWorkers += it }
 
     /** Abgleich und Ausführung der Läufe mit [pseudonymKeys] (SPEC-236 Nr. 4 und SPEC-241 Nr. 2). */
     val pseudonymizationWork: BackgroundWorkPort? = pseudonymKeys?.let { keys ->
@@ -883,7 +892,7 @@ class Basiskomposition(
 
     /** Worker von [pseudonymizationWork] für dieses Replikat; gestartet wird er vom Aufrufer. */
     fun pseudonymizationWorker(idleWait: Duration = Duration.ofSeconds(1)): PseudonymizationRunWorker? =
-        pseudonymizationWork?.let { PseudonymizationRunWorker(it, idleWait) }
+        pseudonymizationWork?.let { workerBinding.bind(PseudonymizationRunWorker(it, idleWait)) }
 
     private val markLedger = RecordDurableMarkLedger(identityRecords)
     val durableMarkLedger: DurableMarkLedger = markLedger
@@ -931,7 +940,7 @@ class Basiskomposition(
         orderProcessor?.admittedWhen(initialized) ?: missingProvisioning()
 
     /** Worker der Provisionierungsaufträge für alle Mandanten (`ALL_TENANTS`). */
-    fun provisioningWorker() = ProvisioningWorker(provisioningWork)
+    fun provisioningWorker() = workerBinding.bind(ProvisioningWorker(provisioningWork))
 
     init {
         try {
@@ -980,8 +989,9 @@ class Basiskomposition(
             }
             publishRuntime(logic)
         } catch (failure: RuntimeException) {
+            val result = writes.startFailure(failure, lifecycle.get() == LifecycleState.READY)
             close()
-            throw failure
+            throw result
         }
     }
 
@@ -1324,4 +1334,19 @@ private object WorkAndRestoreSettings {
             throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
         }
     }
+}
+
+private fun initializers(
+    typeRegistry: TypeRegistry,
+    resources: Set<String>,
+    enginePorts: TypedInitializationParticipant,
+    archiveDisabled: Boolean,
+) = buildMap<String, TypedInitializationParticipant> {
+    val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
+    put("blf-engine", enginePorts)
+    if ("open-iam-provisioning" in resources) {
+        put("open-iam-provisioning", ProvisioningInitializationPorts(registered))
+    }
+    put("open-iam-access", AccessInitializationPorts("account" in registered))
+    put("open-iam-identity", IdentityInitializationPorts(!archiveDisabled, "account" in registered))
 }

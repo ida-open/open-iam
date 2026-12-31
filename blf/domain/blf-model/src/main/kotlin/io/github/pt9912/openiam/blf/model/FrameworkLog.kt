@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.Registration
+import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import java.util.TreeMap
 
@@ -15,6 +17,13 @@ import java.util.TreeMap
 class FrameworkLog(private val observer: ObservabilityPort?, private val clock: Clock, private val name: String) {
     fun count(metric: String, attributes: Map<String, String>) {
         discarding { observer?.count(metric, 1, attributes) }
+    }
+
+    /** Ohne Adapter oder bei Anmeldefehler bleibt die Abmeldung wirkungslos. */
+    fun gauge(metric: String, read: () -> List<Sample>): Registration {
+        var handle: Registration? = null
+        discarding { handle = observer?.gauge(metric, read) }
+        return Registration { discarding { handle?.unregister() } }
     }
 
     fun log(level: LogLevel, message: String, fields: Map<String, String>) {

@@ -12441,7 +12441,7 @@ obere Schranken: Es gilt die Schnittmenge mit dem, was die SSH-Bibliothek des Co
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, gültige Prozessdefinitionen (SPEC-005 Nr. 2, SPEC-186 Nr. 1, SPEC-401), gültige `segregationRules` (SPEC-311 Nr. 1), unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
 | `SPEC-286` | `make docs-check` (Modul `linelength`) | Anm. 2 |
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
-| `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
+| `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify`, `make a-check-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
 | `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make coverage-fixtures`, `make umzugsbilanz-fixtures`, `make spec-abdeckung-selbsttest`, `make e2e-report-selbsttest`, `make stempel-probe`, `make contract-test`, `make stempel-check` | Anm. 6 |
 | `SPEC-532` | `make port-signaturen-check`, `make port-signaturen-schreiben` | Anm. 7 |
@@ -12481,19 +12481,34 @@ ab; die gemeldete Version prüft `make build-tools-verify`. Was der Build selbst
 Build-Werkzeug über einen Wrapper, Compiler, Plugins, Prüfbibliotheken), pinnt die Build-Konfiguration mit fester
 Version und Prüfsumme. Die Prüfungen der Umgebung und der Versionen (`make environment-check`,
 `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify`) laufen vor jedem inhaltlichen Gate,
-auch bei parallelem Lauf; ist eine rot, startet kein inhaltliches Gate. `make build-tools-verify` holt nichts aus dem
-Netz.
+auch bei parallelem Lauf; ist eine rot, startet kein inhaltliches Gate. Dasselbe gilt für `make a-check-verify` in
+jedem Aufruf, der `make architecture-check` oder `make architecture-fixtures` umfasst, einzeln oder gemeinsam wie
+`make gates`: Es läuft vor jedem inhaltlichen Gate dieses Aufrufs, und ist es rot, startet keines. Andere Aufrufe
+verlangen es nicht.
+`make build-tools-verify` und `make a-check-verify` holen nichts aus dem Netz.
+
+`make a-check-verify` prüft den Prüfer von `make architecture-check` (SPEC-076), der allein als Container-Image
+vorliegt. Version und Digest pinnt allein `a-check.mk`. Verlangt ist beides: Das Image liegt lokal unter genau dem
+gepinnten Digest vor, ein Tag genügt nicht; und a-check, aus diesem Image ohne Netz mit `--version` gestartet, endet mit
+Exit 0 und gibt genau die Zeile `a-check <Version>` aus, mit der gepinnten Version ohne deren führendes `v` (Vergleich
+der ganzen Zeichenkette). Ein fehlendes Image, eine abweichende Version und ein a-check, das nicht startet oder keine
+Version in dieser Form meldet, enden mit Exit 1; ein fehlender oder fehlerhafter Pin und ein nicht erreichbares Docker
+mit Exit 2. Die Meldung nennt den gepinnten Digest, die gepinnte Version und die gemeldete Version, jede dieser Angaben,
+soweit sie vorliegt.
+
+`make build-tools-verify` prüft die abgelegten Build-Werkzeuge.
 Bei unverändertem Merkmal übernimmt es sein letztes grünes Ergebnis (Anm. 6 Satz 11). Es verlangt für
 jeden Eintrag von `tools/repo/tool-pins.txt`, dass das Werkzeug abgelegt ist und genau die gepinnte Version meldet
 (Vergleich der ganzen Zeichenkette), und dass der Wrapper die Gradle-Version startet, die seine Konfiguration nennt, bei
 passender Prüfsumme des Wrapper-JAR. Das Soll liest es aus diesen Pin-Stellen. Ein fehlendes Werkzeug, eine abweichende
 Version, ein Eintrag ohne Prüfweg und ein nicht startendes Gradle enden mit Exit 1, eine unlesbare oder fehlerhafte
 Pin-Datei und ein fehlendes Werkzeugverzeichnis mit Exit 2. Grenze: Ein Wechsel
-zwischen zwei Läufen, Werkzeuge außerhalb der Inventare und ein Digest bei gleicher Version bleiben unbemerkt; geprüft
-wird die Ablage der gepinnten Werkzeuge, nicht, was im `PATH` liegt; die Prüfsumme der Gradle-Distribution prüft der
-Wrapper allein beim Laden. Das Native-Image-Werkzeug (SPEC-995 Nr. 1) stellt nicht der Rechner bereit, sondern ein per
-Digest gepinntes Container-Image einer versionierten Compose-Datei; es steht weder in `tools/repo/tool-pins.txt` noch in
-einem Inventar, `make build-tools-verify` prüft es nicht, und den Pin hält `make compose-pin-check`.
+zwischen zwei Läufen, Werkzeuge außerhalb der Inventare und, außer bei a-check, ein anderer Digest bei gleicher Version
+bleiben unbemerkt; geprüft wird die Ablage der gepinnten Werkzeuge, nicht, was im `PATH` liegt; die Prüfsumme der
+Gradle-Distribution prüft der Wrapper allein beim Laden. Das Native-Image-Werkzeug (SPEC-995 Nr. 1) stellt nicht der
+Rechner bereit, sondern ein per Digest gepinntes Container-Image einer versionierten Compose-Datei; es steht weder in
+`tools/repo/tool-pins.txt` noch in einem Inventar, `make build-tools-verify` prüft es nicht, und den Pin hält `make
+compose-pin-check`.
 
 Anm. 5: Das Modul `reviews` von d-check läuft in `make docs-check`. Jeder Plan unter `docs/plan/planning/done/`, auch in
 Unterverzeichnissen, der in seiner Definition of Done ein Review zusagt, hat unter `docs/reviews/` einen Bericht, dessen
@@ -12521,7 +12536,8 @@ Anm. 6: Stempel je Prüfeinheit.
    `make architecture-check`, der Abgleich der erwarteten E2E-Läufe (Satz 3), die Kernprobe (Satz 10), das Übersetzen
    aller Artefakte samt Quellsätzen `durchstich` und `integration`, jeder Test mit Testumgebung über Docker Compose,
    Netz oder laufenden Dienst außerhalb einer Integrations- oder Generator-Einheit, jeder Contract-Test mit Testumgebung
-   außerhalb einer Integrationseinheit und jeder E2E-Lauf. Ein Test mit Testumgebung liegt in einem eigenen Task, nie in
+   außerhalb einer Integrationseinheit und jeder E2E-Lauf. Die lokale Anrechnung nach SPEC-542 Anm. 10 Nr. 6 b)
+   begründet keine solche Einheit. Ein Test mit Testumgebung liegt in einem eigenen Task, nie in
    einem Test-Task nach Satz 1. Die Fälle des Testkits gegen Testdoubles im Speicher (SPEC-299 Nr. 2) laufen in den
    Test-Tasks von `blf-testing` und `open-iam-testing` und gehören zu deren Einheit; `make contract-test` fährt keinen
    eigenen Lauf, es liest den Bericht dieser Einheit (Satz 2). Das Release-Gate fährt seine Contract-Tests selbst (Satz
@@ -12665,7 +12681,8 @@ Anm. 6: Stempel je Prüfeinheit.
    die Gates nach SPEC-065 gilt es nicht:
    Publikations-Gates, Contract-Tests mit Testumgebung außerhalb einer Integrationseinheit, die Contract-Tests des
    Release-Gates, auch die der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 6 d)), und E2E-Läufe werden
-   nie übernommen.
+   nie übernommen. Die einzige Ausnahme für E2E ist die Anrechnung des Vorabtests an der Slice-Closure nach
+   SPEC-542 Anm. 10 Nr. 6 b). Sie gilt für kein Release-Gate.
 8. **`make stempel-check`** läuft in `make gates` nach `make test` und vor dem Gate-Nachweis. Es fährt die Selbstprobe
    (Exit 2 wie Satz 4) und verlangt, dass jede Datei unter `stempel/` der Stempel einer Einheit des letzten Laufs von
    `make test` — Test-Task oder Fixture-Satz — oder einer Integrations- oder Generator-Einheit (SPEC-542 Anm. 10
@@ -13148,6 +13165,50 @@ Anm. 10: Teststufen.
    (`make publication-check`, `make bom-check`, `make api-compatibility-check`), der Messlauf
    `make durchstich-abdeckung` (SPEC-540) und `make audit-chain-verify` gegen eine Installation; ihre Pflicht steht
    in ihrer Festlegung.
+
+   **Ausführung von `make e2e-embedded`.** Ein Aufruf bleibt ein Lauf. Der Runner verteilt die Testklassen des
+   aktuellen Stands auf zwei nicht leere, parallel laufende Gruppen, wenn deren Isolation und Parallelbetrieb
+   auf dem Rechner belegt sind und er den RAM für beide samt Steuerung und Diensten gemeinsam reservieren kann.
+   Die Ressourcenprüfung nach Nr. 6 b) gilt für den gesamten Lauf. Jede Gruppe hat eigene Testdienste und
+   getrennte schreibbare Testdaten und Berichte. Fehlen die Voraussetzungen für zwei Gruppen, läuft bei erfüllten
+   Voraussetzungen für eine Gruppe der ganze Bestand seriell. Der Messlauf nach SPEC-540 Anm. 9 bleibt seriell.
+   Vor der Aufteilung ermittelt der Runner die Klassen und Testmethoden des vollständigen Targets. Jede gehört
+   genau einer Gruppe. Er prüft die Ausführung gegen diese Vorgabe und die Ergebnisse gegen die tatsächlich
+   registrierten Fälle einschließlich der einzelnen Parameterinstanzen. Ein gemeinsamer Laufnachweis (SPEC-089)
+   belegt jeden Fall genau einmal. Eine fehlende, fremde, doppelte oder übersprungene Ausführung, ein Fehler
+   oder Abbruch einer Gruppe oder ein fehlgeschlagener Abbau verhindert den Erfolg des Laufs (SPEC-088).
+   Nach Beginn der Gruppenausführung gibt es keinen automatischen seriellen Wiederholungslauf.
+
+   **Freigabe für zwei Gruppen.** Den Beleg von Isolation und Parallelbetrieb liefert je Rechner ein Freigabelauf am
+   selben sauberen Stand: eine Abbruchprobe, ein Lauf mit zwei Gruppen und eine serielle Kontrolle mit gleichen
+   Fällen. Neue und geänderte Tests heben die Freigabe nicht auf; ihre Fallmenge, die Zuordnung zu den Gruppen, die
+   Trennung der Testdienste, die Grenzen und den Abbau prüft jeder Lauf.
+   - a) **Geltung:** Die Freigabe gilt, solange CPU-Kapazität, nutzbarer RAM, Systemstart und Grenzen des Profils
+     gleich sind und jede Datei gleich ist, die den Lauf startet, seine Dienste beschreibt, die Gruppen einrichtet oder
+     ihn überwacht: der Befehl des Targets, seine Skripte samt Gradle-Aufruf und JVM-Einstellungen, die Build-Datei der
+     Referenzanwendung, die Compose-Dateien, der Abgleich der Fälle und der Runner mit seinem Rechnerbudget. Aus dem
+     Quellsatz `durchstich` gehört dazu jede Datei, die einen Dienst startet oder die Gruppe einrichtet: Ihr Text
+     enthält `"docker"` oder `openiam.embedded`, und sie trägt keinen Tag, den das Target ausschließt. Der Runner
+     bestimmt sie bei jedem Start am Inhalt. Kommt eine Datei hinzu, fällt eine weg oder ändert sich eine, gilt die
+     Freigabe nicht. Er nennt die Abweichung.
+   - b) **Verstoß im Lauf:** Stellt der Runner im Lauf mit zwei Gruppen eine gemeinsam genutzte Ressource, einen Dienst
+     mit fremden Grenzen oder über der vorgesehenen Zahl, eine abweichende Grenze, einen unvollständigen Abbau oder in
+     irgendeiner Phase einen Speicherabbruch fest, erlischt die Freigabe.
+   - c) **Anderer Fehler:** Endet der Lauf nach Beginn der Gruppen ohne einen Verstoß nach b) mit Fehler, etwa durch
+     einen nicht bestandenen Fall oder die Zeitgrenze des Laufs, bleibt die Freigabe. Die Gruppen beginnen, sobald
+     die Einrichtung der zweiten Umgebung beginnt. Der nächste Aufruf des Runners im selben Arbeitsbaum am
+     unveränderten Stand ist die Kontrolle und läuft seriell. Besteht sie, trat der Fehler nur im
+     Parallelbetrieb auf, und die Freigabe erlischt. Die Kontrolle ordnet den Fehler ein; der rote Lauf bleibt rot,
+     und sie ersetzt ihn nicht als Abschlusslauf.
+   - d) **Ohne Wirkung:** Greift b) nicht, lassen ein Ende vor Beginn der Gruppen, auch beim Warten auf Speicher oder
+     einen Platz, ein Abbruch durch den Aufrufer und ein serieller Lauf, der keine Kontrolle nach c) ist, die Freigabe
+     bestehen. Ausgenommen ist ein neuer Freigabelauf: Er ersetzt die bestehende Freigabe, sobald er seinen Platz
+     gebucht hat, auch wenn er danach scheitert oder abbricht. Bis zur Buchung bleibt sie bestehen.
+   - e) **Speicher:** Reserviert ist die Summe der wirksamen Grenzen aller Prozesse und Dienste, die zugleich laufen
+     können. Mit zwei Gruppen beträgt sie höchstens 8 GiB; mit der Reserve von 2 GiB genügen 10 GiB verfügbarer RAM.
+     Ein Speicherabbruch im Freigabelauf verhindert die Freigabe. Wartet der Runner, nennt er den Grund: fehlenden
+     Speicher mit Bedarf und Bestand, den belegten Platz oder einen vorrangigen Abschluss; erneut nur, wenn der Grund
+     wechselt.
 2. **Integrationseinheit:** je Projekt eines Adapters oder Connectors mit dem Quellsatz `integration`
    (`src/integration/`) eine Einheit, Kennung `integration-<Name des Gradle-Projekts>-jdk<z>`; `<z>` ist der Wert
    des Eintrags des Projekts in `gradle/jvm-targets.properties`, ohne Eintrag der Wert von `default`. Mit `default=21`
@@ -13232,9 +13293,10 @@ Anm. 10: Teststufen.
      Stempel, ohne Docker nachrechenbar (Nr. 5). Gibt es keine Einheit, ist a) ohne Lauf erfüllt.
    - b) **Slice-Closure, E2E:** Ändert der Diff einen Auslöser nach Nr. 7, laufen alle E2E-Targets (Nr. 1) je einmal
      und nacheinander auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig und vor dem
-     Merge nach `main`, nie gestempelt. Beleg ist Exit 0 je Target mit Commit in der Closure-Notiz. Ändert sich danach
-     bis zum Merge nach `main` eine Datei außerhalb der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt
-     keines. Die Reihenfolge gilt je Slice. E2E-Läufe verschiedener Slices dürfen sich überschneiden, wenn die
+     Merge nach `main`. Allein für den ersten Embedded-Lauf gilt die Anrechnung unten. Beleg ist Exit 0 je Target
+     mit Commit in der Closure-Notiz. Ändert sich danach bis zum Merge nach `main` eine Datei außerhalb
+     der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt keines. Die Reihenfolge gilt je Slice.
+     E2E-Läufe verschiedener Slices dürfen sich überschneiden, wenn die
      Isolation und der Parallelbetrieb je Target-Paar auf dem jeweiligen Rechner nachgewiesen sind. Fehlt der
      Nachweis, laufen sie nacheinander. Der Runner reserviert den RAM einschließlich der Testdienste gemeinsam
      im Budget des Rechners und prüft zusätzlich, ob nach Abzug der Reserve genug RAM verfügbar ist. Er setzt
@@ -13242,6 +13304,49 @@ Anm. 10: Teststufen.
      weder zur Reservierung noch als Startbedingung. Er beobachtet die tatsächliche CPU-Nutzung und Drosselung
      je Scope und Dienst. Bei Engpässen passt der Betreiber die CPU-Limits oder die Parallelität an. Der Beleg
      nennt Rechnerprofil, Limits, gleichzeitig laufende Targets, Wartezeit bis zum Start und Laufzeit.
+     **Einmalige Anrechnung des Vorabtests.** Ändert der Diff Start oder Verdrahtung der Komposition,
+     fährt der Implementer vor dem Review `make e2e-embedded`. Nur dieser vollständige, überwachte Pflichtlauf
+     kann bei einem Auslöser nach Nr. 7 im ersten Abschlussversuch desselben Slice den ersten Lauf der Folge
+     erfüllen. Die Closure prüft die Anrechnung nach Review und Verifikation. Der Vorabtest muss nach dem
+     letzten Einbeziehen von `main` liegen und dessen aktuelle Spitze enthalten. Alle übrigen Targets folgen
+     mit echten Läufen. Die bisherigen Berichtspflichten gelten unverändert.
+
+     - (1) Allein der Runner stellt den lokalen Stempel außerhalb der Versionsverwaltung nach beobachtetem
+       Exit 0 und `PASS` aus. Er prüft die vollständige Ausführung nach Nr. 1 einschließlich aller registrierten
+       Instanzen, die frischen JUnit-Berichte, den Abbau und die Restprüfung. Er bindet die vollständige Menge der
+       Originalbelege mit Prüfsummen, auch Auswahl, Häufigkeiten, Ergebnisse und Ressourcenbeleg.
+     - (2) Vor und nach dem Lauf und beim Einlösen prüft der Runner die Gleichheit von Slice, Zweig,
+       Rechner, sauberem Arbeitsbaum einschließlich `stempel/`, Commit und Gesamt-Digest (`artifactDigest`
+       ohne Abzug der Ausnahme). Während der Ausführung und Prüfung schützt er den Prüfstand vor Änderung.
+       Das erfordert keine durchgehende Sperre zwischen Vorabtest und Closure und keine Sperre von `main`. Der
+       versionierte Eingangs-Hash umfasst auch Target, Komposition, Task, Dateitypen, Modi, Linkziele,
+       tatsächliche Build- und Testeingänge einschließlich generierter und ignorierter Eingaben, Werkzeuge,
+       Abhängigkeiten, Image-Digests, Konfiguration, wirksame Umgebungsoptionen, Filter, Klassen, Methodensoll,
+       Rechnerprofil, Limits, Betriebsart und Freigabe. Der Runner ermittelt die Eingänge erneut, prüft die
+       Belege samt Prüfsummen und gleicht die Ausführung erneut mit dem Soll ab. Die Regeln für die Isolation
+       gehören zum Eingang. Erst im Lauf zugewiesene Werte wie zufällige Ports, Container-Kennungen und
+       temporäre Pfade prüft er am ursprünglichen Isolations- und Abbaunachweis. Zum Einlösen richtet er
+       keine Umgebung neu ein. Kein Beleg enthält Geheimnisse.
+     - (3) Der Runner sperrt Ausstellung, Entwertung und Einlösung gegeneinander. Er veröffentlicht atomar,
+       entwertet den Vorgänger vor jedem neuen regulären Embedded-Versuch im Arbeitsbaum und verbraucht die
+       Berechtigung vor der Anrechnung dauerhaft, auch bei Abbruch. Eine Kopie oder ein älterer Stand begründet
+       keine Berechtigung. Ohne Stempel oder bei abweichendem oder unbelegtem Eingang fährt die Closure
+       den echten Lauf und nennt den Grund. Ein Prüffehler oder ein beschädigter, widersprüchlicher oder
+       unvollständiger angebotener Nachweis blockiert den Versuch. Nach Fehler oder Abbruch gibt es keine
+       Übernahme und keinen stillen Neustart. Wechselt der Stand innerhalb der Folge einschließlich einer
+       zugehörigen Berichtsprüfung, läuft die ganze Folge neu. Danach gilt bis zum Merge die Ausnahme nach Nr. 6 fort.
+       Reine Review-Dokumente unter `docs/` dürfen dann ohne neuen Lauf folgen. Änderungen unter
+       `referenzanwendung/` und `referenzanwendung-typen/` verlangen auch bei Markdown die gesamte Folge neu.
+     - (4) Für jede mögliche Anrechnung nennt das Protokoll des Runners den Treffer oder den Grund der
+       Nichtanrechnung, auch bei geänderten Dokumenten oder Stempeln. Die Closure-Notiz nennt je Versuch das
+       Ergebnis und trennt Warte- und Laufzeiten des Vorabtests und etwaiger weiterer Läufe. Bei einem
+       Treffer zählt das beobachtete `PASS` mit Herkunft einmal. Der Bericht vor dem Review und
+       die Closure-Notiz nennen Datum, `runId`, Commit, Gesamt-Digest, Exit und Ressourcenangaben des
+       ursprünglichen Laufs. Die Closure-Notiz nennt zusätzlich Anrechnung, Zeitpunkt, Stempelkennung,
+       Eingangs-Hash und Belegverweis. Für SPEC-089 bleiben die Originalnachweise am selben Commit mit
+       unveränderten Laufdaten erhalten. Eine Anrechnung erzeugt keinen weiteren Lauf.
+     - (5) Keine Anrechnung oder Ausstellung bei direktem Aufruf, Wiederholung, anderen Targets, Mutation,
+       Profilfreigabe, Kontroll-, Abbruch- oder Messprobe, Abdeckung, Welle, Release-Kandidat oder Release.
    - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands und, wenn es eine Einheit nach
      Nr. 2 oder Nr. 8 b) gibt, `make integration-test`.
    - d) **Release:** Das Release-Gate fährt die Einheiten nach Nr. 2 und Nr. 8 b) ohne Stempel und jedes Target der
@@ -14347,9 +14452,16 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert das Gate, eben
 auflöst. Keine Ausnahme erlaubt verstreute kundenspezifische Geschäftslogik oder eine unautorisierte
 Privilegienentscheidung. Der Vertrag gilt für `solid-check`. Für `architecture-check` gibt es keine Ausnahme: Eine
 Konfiguration, die eine einzelne Datei, ein einzelnes Symbol oder eine einzelne Kante aus einer Regel nimmt, ist eine
-Änderung der Regel. Trägt die Konfiguration von a-check einen der Schlüssel, die etwas aus der Prüfung nehmen, endet
-`architecture-check` vor dem Prüfen mit Exit `2` (SPEC-121 Nr. 4): `allow` auf oberster Ebene, `markers.ignore_symbols`,
-`ignore_configurations` oder `acknowledge`, die beiden letzten an jeder Stelle.
+Änderung der Regel. Trägt die Konfiguration von a-check einen der Schlüssel, die etwas aus der Prüfung oder einen
+Befund aus dem Exit nehmen, endet `architecture-check` vor dem Prüfen mit Exit `2` (SPEC-121 Nr. 4): `allow` auf
+oberster Ebene, `markers.ignore_symbols`, `ignore_configurations`, `acknowledge` oder `exceptions`, die drei letzten an
+jeder Stelle. Auf oberster Ebene führt die Konfiguration allein `version`, `languages`, `exclude`, `composition_root`,
+`coverage`, `layers`, `edges`, `forbidden_constructs`, `qualified_names`, `allowed_imports`, `tech`, `constructs`,
+`shapes` und `resolution` (geschlossene Menge, SPEC-121 Nr. 1); jeder andere Schlüssel dort endet ebenso mit Exit `2`,
+auch wenn a-check ihn kennt. Der Aufruf übergibt a-check keinen Schalter, der einen Befund aus der Ausgabe oder dem Exit
+nimmt oder den Stichtag einer Ausnahme setzt. Das Review hält, was darüber hinaus etwas aus der Prüfung nimmt: die Werte
+der zugelassenen Schlüssel, etwa ein enger Glob unter `exclude`, `composition_root` oder `languages`, und einen anderen
+Schlüssel unterhalb der obersten Ebene.
 
 **Auflösender Slice:** Eine Ausnahme gilt nur vorübergehend. `reviewIssue` nennt mit seiner Kennung den einen Slice,
 der sie auflöst. Offen ist er, wenn sein Plan unmittelbar in `open/`, `next/` oder `in-progress/` unter
@@ -14645,8 +14757,10 @@ Die Beispiele von `architecture-check` laufen in einem Lauf von a-check über ei
 sie gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
 `pfad:zeile: regel`. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und überzählige Befunde lassen den Lauf
 fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum und darf keinen Befund erzeugen.
-Im selben Lauf endet `architecture-check` für jeden der vier Schlüssel nach SPEC-080 bei einer Konfiguration, die ihn
-in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`. `ARCH-NEG-06` belegt den
+Im selben Lauf endet `architecture-check` bei einer Konfiguration, die einen der fünf in SPEC-080 abgewiesenen Schlüssel
+in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`, ebenso bei einem Schlüssel oberster Ebene,
+den a-check annimmt und die Liste nach SPEC-080 nicht führt, auch in einer eingerückten Konfiguration und in einem
+Flow-Mapping. Der Lauf verlangt je Form die Meldung der Prüfung, die sie belegt. `ARCH-NEG-06` belegt den
 Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel `SOLID-ZEIT-01`. Die Prüfung von `ARCH-NEG-41` und
 `ARCH-NEG-42` in `make test` vergleicht die vollständige
 neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach derselben Zeilenform. Der reale
@@ -15830,12 +15944,22 @@ Anm. 6:
 
 Anm. 7: Rollenmatrix der Beispieldomäne mit fünf Principals: (1) uneingeschränkte Leseberechtigung für den Typ, (2) auf
 einzelne Objekte eingeschränkte Leseberechtigung, (3) keine Leseberechtigung für den Typ, (4) Leseberechtigung für O,
-aber nicht für das geschützte Attribut A, das einen Canary trägt, (5) uneingeschränkte Leseberechtigung für den Typ wie
+aber nicht für das Attribut A, das einen Canary trägt, (5) uneingeschränkte Leseberechtigung für den Typ wie
 (1), aber für das `@Indexed`-Attribut B eine Attributregel, die die Policy je Objekt entscheidet: B ist für (5) nur bei
 Objekten der Abteilung X lesbar (sonst `HIDE`; die Policy der Fixture entscheidet für (5) auf Typebene `ALLOW` und je
 Objekt der Abteilung Y `HIDE`); für (1) bis (4) ist B bei jedem Objekt lesbar, das sie lesen dürfen.
 Fixture für B: zwei Objekte mit B = v, eines in Abteilung X und eines in Abteilung Y, und ein Objekt in Abteilung X mit
 B = w als einziger Treffer von w.
+
+Festlegung heißt in dieser Anmerkung die Wahl zwischen `HIDE` und `DENY` für den, der A nicht lesen darf (SPEC-126).
+(2) darf O lesen; (1), (2) und (5) dürfen A an jedem Objekt lesen, das sie lesen dürfen.
+Mit Festlegung führt das Modell A mit diesem `onDenied` in `protectedAttributes`; eine Erlaubnis für `attribute.read`,
+die A nennt, trifft (1), (2) und (5) an diesen Objekten, keine trifft (4).
+Ohne Festlegung führt es A dort nicht, und das Framework fragt A ohne `explicit`; dass A nicht gelesen bzw. geschrieben
+werden darf, folgt dann allein aus einem zutreffenden Verbot (SPEC-385 Nr. 7 b)): für `attribute.read` allein bei (4),
+in (b) für `attribute.write` bei jedem der fünf. `object.update` an O ist in (b) jedem der fünf erlaubt. An A sperrt
+damit bei jedem, auch bei (3), allein dieses Verbot: Ohne es folgte A dem Objekt, und die Policy erlaubte
+`attribute.write`. Über weitere Bedingungen des Änderns sagt der Fall nichts.
 
 - Je Principal:
   - (a) O lesen mit der Festlegung `HIDE` für A, mit `DENY` und ohne Festlegung;
@@ -15852,7 +15976,8 @@ B = w als einziger Treffer von w.
 
 Anm. 8:
 
-- (a) `HIDE` und ohne Festlegung: A fehlt, die übrigen Attribute werden geliefert; `DENY`: `ACCESS_DENIED`; nie beides;
+- (a) wer O, aber nicht A lesen darf: bei `HIDE` und ohne Festlegung fehlt A, die übrigen Attribute werden geliefert,
+  bei `DENY` `ACCESS_DENIED`, nie beides; wer O und A lesen darf, erhält beide; wer O nicht lesen darf, `ACCESS_DENIED`;
 - (b) `ACCESS_DENIED`, Zustand unverändert;
 - (c) `ACCESS_DENIED` ohne Werte;
 - (d) `OBJECT_NOT_FOUND` nur für (1) und (5), sonst `ACCESS_DENIED`, und ein nicht lesbares Objekt nie mit einem
@@ -15867,7 +15992,8 @@ Anm. 8:
   Auswahl über B ist für (5) nach v und nach w `ACCESS_DENIED`, auch nach w, dessen einziger Treffer B für (5) lesbar
   trägt (B ist nicht bei jedem Objekt lesbar, das (5) lesen darf, SPEC-238 Nr. 3 c) (2)); für (1) und (4) liefert sie
   nach v beide Objekte und nach w das eine, für (2) nur die lesbaren, für (3) `ACCESS_DENIED`;
-- (g) der Canary fehlt überall;
+- (g) der Canary fehlt überall; ausgenommen ist allein der Wert von A im gelieferten Objekt einer erfolgreichen
+  Leseantwort an einen Principal, der A an diesem Objekt lesen darf;
 - in allen Fällen keine Mutation, keine Outbox (SPEC-126).
 - Die Listenoperationen des REST-Vertrags über Objekte und Aufträge (§6) sind die Gleichheitsauswahl (SPEC-287 und
   SPEC-496, mit denselben Orakeln) und die Sammel-Wiederaufnahme (SPEC-219); sie prüft die Matrix nach (f)
@@ -37751,3 +37877,9 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-29 | Abweisungen je Aussteller bei abweichenden Uhren und Rücksprüngen (SPEC-352 Nr. 7 c) bis f), `SEC-112`, `E2E-056`). Ende und Zahl bleiben je Fenster fest, ein zusammengefasstes Fenster bleibt geschlossen. Der Zeitbereich reicht vom frühesten bis zum spätesten Messwert der Abweisungen oberhalb der Zahl ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)). |
 | 2026-12-29 | E2E-Läufe verschiedener Slices reservieren gemeinsam RAM. CPU-Limits gelten je Scope und Dienst. Überbuchung ist zulässig. Der Beleg trennt Wartezeit und Laufzeit (SPEC-542 Anm. 10 Nr. 6 b)). |
 | 2026-12-29 | Klargestellt, Mandantensperre im letzten zulässigen Versuch eines Provisionierungsauftrags. Der Versuch bleibt gezählt. Für jede Fachdomäne hält `retryAfterSuspension` fest, ob ein weiterer Versuch aussteht. Allein für andere Fachdomänen als `iam` gilt daneben die einmalige Ausnahme bei einer Rückfrage ohne Antwort (SPEC-301 Nr. 6 a) (1), SPEC-119 Nr. 3, SPEC-165, SPEC-451, SPEC-674 Nr. 3, SPEC-677 Nr. 2 h) (2), SPEC-679 Nr. 3) ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-31 | `make e2e-embedded` führt bei belegter Isolation, nachgewiesenem Parallelbetrieb und gemeinsam reserviertem RAM zwei Gruppen mit einem Laufnachweis aus. Der Messlauf mit Agent bleibt seriell (SPEC-542 Anm. 10 Nr. 1). |
+| 2026-12-31 | Die Slice-Closure kann den vollständigen Vorabtest von `make e2e-embedded` bei unverändertem Prüfungseingang einmal als ersten Lauf desselben Slice anrechnen (SPEC-513 Anm. 6 Nr. 1 und 7, SPEC-542 Anm. 10 Nr. 6 b)). |
+| 2026-12-31 | Klargestellt, `SEC-29`: Ohne Festlegung heißt, dass das Modell das Attribut nicht in `protectedAttributes` führt und allein ein Verbot es sperrt; in (b) ist `object.update` erlaubt; Orakel (a) und (g) nach dem Leserecht des Principals (SPEC-057, SPEC-385 Nr. 7 b)) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)). |
+| 2026-12-31 | `make a-check-verify` verlangt ohne Netz das Image von a-check unter dem gepinnten Digest und die gepinnte Version in der Ausgabe von `--version`; Exit 1 bei fehlendem Image und abweichender Version, Exit 2 bei fehlerhaftem Pin und nicht erreichbarem Docker; vor jedem inhaltlichen Gate eines Aufrufs mit Architekturprüfung (SPEC-487 Anm. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)). |
+| 2026-12-31 | `make e2e-embedded`: Die Freigabe für zwei Gruppen hängt an Rechner, Grenzen, Startskripten, Diensten und den Dateien des Quellsatzes, die Dienste starten oder die Gruppe einrichten, nicht an den Tests; sie erlischt bei einem Verstoß gegen die Isolation und bei einem Fehler, der nur im Parallelbetrieb auftritt. Reserviert sind mit zwei Gruppen höchstens 8 GiB. Der Runner nennt beim Warten den Grund (SPEC-542 Anm. 10 Nr. 1) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)). |
+| 2026-12-31 | `architecture-check` endet auch bei dem Schlüssel `exceptions` in der Konfiguration von a-check vor dem Prüfen mit Exit 2, ebenso bei jedem Schlüssel oberster Ebene außerhalb einer geschlossenen Liste; der Aufruf übergibt keinen Schalter, der einen Befund herausnimmt oder den Stichtag setzt (SPEC-080, SPEC-082) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)). |

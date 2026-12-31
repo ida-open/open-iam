@@ -11,6 +11,8 @@ CREATE TABLE "blf_installation_stand_cause_upgrade" (
 
 CREATE TABLE "blf_stand_cause" (
     "causes" TEXT NOT NULL,
+    "confirmed_by" TEXT,
+    "confirmed_from" TEXT,
     "object_id" UUID,
     "object_type_id" TEXT,
     "related_object_id" UUID,

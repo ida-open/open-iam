@@ -192,6 +192,7 @@ class RulePackageCatalog private constructor(
     override fun deletionDeclarations(typeId: String) = types.deletionDeclarations(typeId)
 
     override fun submit(context: SecurityContext, packageFile: ByteArray, approval: PackageApproval): SubmitResult {
+        approvals.requireReady()
         val tenantId = checkForm(context)
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
@@ -373,6 +374,7 @@ class RulePackageCatalog private constructor(
     }
 
     override fun activate(context: SecurityContext, packageId: String, version: String, digest: String): RuleStand {
+        approvals.requireReady()
         val tenantId = checkForm(context)
         return try {
             approvals.ordered(tenantId) {
