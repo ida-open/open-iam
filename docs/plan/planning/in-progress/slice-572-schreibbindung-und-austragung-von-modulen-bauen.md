@@ -170,6 +170,7 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `tools/repo/process-proof/soll.tsv`, `tools/repo/ports/signaturstand.txt`, `blf-persistence-postgresql/src/integration/fixtures/ddl/`, `docs/developer/spec-abdeckung.md`, `stempel/` | prüfen bzw. erzeugen | Gemeinsamer Stand nach §4. Kein geänderter Port und kein neues Fachschema vorgesehen. |
 | `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
 | `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `TabellenDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
+| `tools/repo/durchstich-schema.sh` (allein SQL-Zusammenbau), `docs/referenzanwendung/registry-text-upgrade.md` | ergänzen | K4 bindet das Vorskript zur Ersteinrichtung vor dem vom Generator gelieferten DDL. |
 | `blf-persistence-postgresql/src/test/` mit `PostgresProcessActivationUpgradeTest.kt` | ergänzen | K4 bindet den Ausschluss in der JDBC-Probe vor der Tabellensperre. |
 | `blf-persistence-postgresql` mit `PostgresModuleInventory.kt`, `AdvisoryLockKeys.kt`, `PostgresModuleUseStore.kt` und neu `ModuleSchemaExclusion.kt` | ergänzen | K4 bindet den Ausschluss an die Artefakte des Schemawechsels. |
 
@@ -345,6 +346,11 @@ und Upgrade aus 562, Prozessfortsetzung, Audit und Tests aus 699 sowie die zugeh
 Deskriptoren, Sensoren, DDL und Erzeugnisse an 572 B. Die drei Vorgänger liegen in `done/`.
 Die Kompositionen bleiben für 799 und 567 bis zu ihrer jeweiligen Übergabe gesperrt.
 
+
+**Ergänzende Übergabe am 2026-12-31.** Die Koordination übergibt 572 in
+`tools/repo/durchstich-schema.sh` allein den SQL-Zusammenbau ab `BEGIN` vor dem erzeugten DDL.
+Die beiden Generatoraufrufe und ihre Ressourcen und Kennungen gehören 816. Der Vergleich mit
+dem Zweig von 816 bestätigt die Trennung. `DerivedSchemaProbe.kt` bleibt unverändert.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination
