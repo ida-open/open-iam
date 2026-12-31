@@ -354,7 +354,7 @@ liest §3 dann gegen den Stand auf `main`.
 Beim erneuten Abgleich sind ausschließlich folgende Nennungen späterer Arbeit ohne Anspruch zulässig.
 [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
 `ProcessKernel.kt` für die Übernahme,
-[slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B
+[slice-791](../done/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B
 `ProcessStandwahl.kt` für die Prüfung der Lesungen und
 [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B
 `ProcessKernel.kt` für die Sperre von `advance` und `runDue`. Diese Pfade bleiben für die Genannten
