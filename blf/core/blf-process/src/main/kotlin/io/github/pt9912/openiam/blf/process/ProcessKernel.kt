@@ -661,9 +661,7 @@ class ProcessKernel(
             is Step.EmitEvent -> checkNotNull(emission).emit(continuation, step)
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> error("Schritt benötigt keine Lease")
         }
-        val following = WorkFailure.uncounted {
-            settleBranches(definition, next, results.associate { it.stepId to it.matched })
-        }
+        val following = settleBranches(definition, next, results.associate { it.stepId to it.matched })
         val now = clock.now()
         if (current.leaseUntil?.let { now >= it } == true) throw Fenced()
         if (following == ProcessDefinition.END) clearCommands(tx, current)

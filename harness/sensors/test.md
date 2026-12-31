@@ -736,6 +736,7 @@ Vorrang vor einer früheren oder späteren Ausnahme. Nur die Ausnahme zählt und
 Ein VM-Fehler, fehlende Bereitschaft, Fadenabbruch oder ein `Error` beim Zählen beendet den Lauf sofort.
 Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelastet. · seit slice-567
 
+`ProcessWorkerThreadsTest` prüft die ungezählte Verzweigung im Übergang eines Schritts mit Lease.
 Die Zählung pro Aufruf und Mandant hält `WorkFailureTest` auch bei wiederverwendeten Fehlerobjekten fest.
 `TenantFailureChecks`, `ProcessUnavailableStandTest` und `IamBackgroundWorkPortTest` prüfen den ersten Fehler,
 den sofortigen Abbruch bei einem VM-Fehler und die Zähler der Mandantenausfälle an den Arbeitseingängen.

@@ -7,6 +7,12 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
+import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.Trigger
+import io.github.pt9912.openiam.blf.model.WorkFailure
+import io.github.pt9912.openiam.blf.model.WorkerErrors
+import io.github.pt9912.openiam.blf.process.settleBranches
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -24,6 +30,26 @@ import org.junit.jupiter.api.assertThrows
 class ProcessWorkerThreadsTest {
     private val time = ManualWorkerTime()
     private val origin = time.nanoTime()
+
+    /** @spec SPEC-486 Nr. 5 c) BRANCH entscheidet ohne eigenen Versuch im Übergang des vorherigen Schritts. */
+    @Test
+    fun `die Verzweigung erbt die Zählung des vorherigen Schritts nicht`() {
+        val branch = Step.Branch("wahl", "regel", "END", "END")
+        val definition = ProcessDefinition("test", Trigger("ObjectChanged.v2", "identity", "CREATED"),
+            listOf(Step.EvaluateRule("regel", "wahl", "r"), branch), 2, null)
+        val results = object : Map<String, Boolean> by emptyMap() {
+            override fun get(key: String): Boolean = throw LinkageError()
+        }
+        val errors = WorkerErrors()
+        val work = BackgroundWork.PROCESS_STEP.name
+        errors.run(work, { error("VM-Fehler") }) {
+            WorkFailure.counted {
+                settleBranches(definition, branch.stepId, results)
+                WorkResult(1, false)
+            }
+        }
+        assertFalse(errors.allowed(work))
+    }
 
     private fun worker(withAdapter: Boolean = false, port: BackgroundWorkPort) =
         ProcessWorker(port, HOUR, withAdapter, HOUR, threads = 2, time) { Duration.ofSeconds(it) }
