@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 1 „Freigabe für zwei Gruppen“ a) bis e).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (slice-821)
 
 **Autor:** Claude (Architect). **Datum:** 2026-12-31.
 
