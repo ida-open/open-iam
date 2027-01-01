@@ -302,7 +302,8 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     den Ausgang (Code, Stand, Ereignis, Wiederholung oder unveränderte Weitergabe) und den geschuldeten Fall, der die
     Ausnahme an dieser Stelle auslöst. „Alle Fehler“ oder die Liste der schon gefangenen Typen ist keine Zuordnung.
     Legt kein Satz die Folge einer Art fest, ist das eine Lücke der Spezifikation nach Schritt 9. Die Regel ordnet
-    geschuldete Fälle zu und schafft keine neue Fallpflicht. · seit slice-574 — Durchsetzung: Review und Verifikation;
+    geschuldete Fälle zu und schafft keine neue Fallpflicht. Eine Lücke gehört im Register zu
+    `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`. · seit slice-574 — Durchsetzung: Review und Verifikation;
     permanent.
     Ein Fall gegen einen Port, für den das Testkit Vertragsfälle führt, nutzt das gebundene Double aus den Test-Fixtures
     des Testkits ([ADR-0108](../../docs/plan/adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md));

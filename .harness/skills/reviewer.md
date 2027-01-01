@@ -209,8 +209,9 @@ ArchUnit-Pendant, das du nicht kennst").
   ab, was unverändert weitergehen soll, etwa den Ausfall der Transaktion.
   (4) Fall oder Double zählt jede Ausnahme als die erwartete oder löst sie an einer anderen Stelle aus.
   Der Bericht nennt je Stelle Satz, Ausgang und Fall. Weicht der Code ab oder fehlt ein geschuldeter Fall, ist das ein
-  Befund mit der Klasse „Ausnahme eines Ports ohne zugesagten Ausgang“; legt kein Satz die Folge einer Art fest,
-  ist es eine Spec-Lücke. · seit slice-574 — Durchsetzung: Review; permanent.
+  Befund mit der Klasse „Ausnahme des Adapters außerhalb der Abbildung“ (Register
+  `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`); legt kein Satz die Folge einer Art fest, ist es eine
+  Spec-Lücke. · seit slice-574 — Durchsetzung: Review; permanent.
 
 ## Was dieser Skill NICHT macht
 
