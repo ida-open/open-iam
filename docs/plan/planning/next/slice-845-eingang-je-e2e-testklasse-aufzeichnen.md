@@ -32,7 +32,7 @@ ein.
 abhängt, auch im Kindprozess. Der Messbericht sagt danach, ob sich das Überspringen bei E2E lohnt.
 
 **Anlass.** Hochgerechnet blieben bei E2E 65 bis 67 % der Laufzeit, aus 15 bis 18 von 99 Klassen und 24 Slices. Ob
-[slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) gebaut wird, entscheidet der Nutzer auf gemessenen
+[slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) gebaut wird, entscheidet der Nutzer auf gemessenen
 Zahlen. Werkzeug, Gründe und Vorschau kommen aus
 [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md).
 
@@ -40,9 +40,9 @@ Zahlen. Werkzeug, Gründe und Vorschau kommen aus
 
 - Kein Test wird übersprungen, und der Schalter bleibt aus: Kein Pflichtlauf ändert sich, also braucht es keine ADR.
 - Keine Änderung an Auswahl, Ausnahmeliste, `einmalig.tsv` und Stempel der Integration; sie gehören zu
-  [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md), das daneben laufen darf.
+  [slice-843](../open/slice-843-unveraenderte-testklassen-uebernehmen.md), das daneben laufen darf.
 - Kein eigener Freigabelauf für zwei Gruppen, solange
-  [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md)
+  [slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md)
   noch folgt (§4); gemessen wird seriell.
 
 ## 2. Definition of Done

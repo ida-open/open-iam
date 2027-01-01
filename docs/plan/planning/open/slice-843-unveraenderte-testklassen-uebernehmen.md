@@ -43,7 +43,7 @@ schaltet dieser Slice beides zugleich ein, und eine Grenze auf die gesamte Zeit 
   Auswahl übersehen könnte.
 - Kein E2E-Target. Die Ersparnis ist dort kleiner und noch nicht gemessen; das entscheidet der Nutzer für
   [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) nach den Zahlen aus
-  [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md).
+  [slice-845](../next/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md).
 - `make test` bleibt, wie es ist; der Unit-Lauf ist je Projekt gestempelt.
 - Keine Übernahme von einem anderen Rechner. Die Einträge nennen Umgebung und Werkzeuge dieses Rechners.
 - Kein allgemeiner Zweifel als Grund für einen Lauf. Es gilt die geschlossene Liste aus
