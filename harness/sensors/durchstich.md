@@ -123,6 +123,9 @@ Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Sc
 der öffentliche Schemaport identische Snapshot-Versionen für dieselben Typen. Der Fall prüft den vollständigen
 kompatiblen Felddiff für ein zusätzliches nullbares Feld. Ein inkompatibler Typstand startet am Altschema und
 liefert seinen Snapshot am Schemaport. Der physische Katalog, Altobjekt und Historie halten ihre bisherigen Werte.
+`SchemaRestartDurchstichTest` startet dafür Datenhaltung und Regelkatalog der Basiskomposition über
+`KatalogAusschnitt`. Den Start der vollen Anwendung am Altschema belegt ein eigener Fall in `GanzerWegTest` unter
+`make keycloak-e2e-embedded`. · seit slice-848
 Der Text-Upgrade-Fall liest die
 historischen Ausgangs- und Zielstände der Registry ein und lässt d-migrate das Upgrade erzeugen. Er prüft
 Katalog und Altwerte nach einem Abbruch und nach erfolgreichem Commit.
@@ -751,11 +754,14 @@ mehrere Seiten.
 
 ## Freigabeschlüssel der Installation
 
-`TenantAllowlistInstallationPostgresTest` übernimmt Listen für die Installation über zwei Instanzen der
-Basiskomposition, je Fall in einer leeren Datenbank mit dem abgeleiteten Schema: Änderung und Kette der Installation,
+`TenantAllowlistInstallationPostgresTest` übernimmt Listen für die Installation über zwei Instanzen aus
+Datenhaltung und Regelkatalog der Basiskomposition (`KatalogAusschnitt`), je Fall in einer leeren Datenbank mit dem
+abgeleiteten Schema: Änderung und Kette der Installation,
 gescheitertes Erfassen, zwei gleichzeitige Übergaben derselben und verschiedener Listen und eine Abweisung während einer
 Übernahme. In den gleichzeitigen Fällen hält die erste Instanz vor dem Commit, bis die zweite an einer Sperre der
 Datenbank wartet. · seit slice-743
+`TenantAllowlistPostgresTest` fährt die Fälle der Mandantenliste über denselben Ausschnitt in einer eigenen Datenbank.
+· seit slice-848
 
 Für eine eingefügte Zeile mit fremder Installationskennung meldet die Operator-JVM `CHAIN_BROKEN` mit der
 `auditId` der Zeile und Exit 1. Die fremde Kennung bleibt verdeckt.

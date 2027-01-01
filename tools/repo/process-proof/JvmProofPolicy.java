@@ -59,7 +59,10 @@ final class JvmProofPolicy {
             exact("referenzanwendung/WorkAndRestoreSettings", "validate"),
             exact("referenzanwendung/ReferenceModuleRegistryKt", "referenceModuleStores"),
             exact("referenzanwendung/Referenzschema", "<clinit>", "getModule"),
-            SelectionEntry.part("referenzanwendung/Basiskomposition$", "$catalog$"),
+            exact("referenzanwendung/komposition/Datenhaltung", "<init>"),
+            exact("referenzanwendung/komposition/Regelkatalog", "<init>"),
+            SelectionEntry.part("referenzanwendung/komposition/Regelkatalog$", "$catalog$"),
+            SelectionEntry.part("referenzanwendung/Basiskomposition$", "$processActivation$"),
             SelectionEntry.part("referenzanwendung/Basiskomposition$", "$processBrokerHandler$"));
     private static final List<SelectionEntry> ENTRIES =
             Stream.concat(CLOSED.stream().map(JvmProofPolicy::outer), SELECTED.stream()).toList();

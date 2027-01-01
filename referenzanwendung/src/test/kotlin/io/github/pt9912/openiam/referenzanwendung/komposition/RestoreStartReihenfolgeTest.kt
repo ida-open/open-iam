@@ -41,6 +41,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
 import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
+import io.github.pt9912.openiam.referenzanwendung.IAM_PARTICIPANT_TYPES
 import io.github.pt9912.openiam.referenzanwendung.referenceModuleRegistry
 import java.time.Instant
 import java.util.UUID
@@ -192,6 +193,7 @@ class RestoreStartReihenfolgeTest {
         private val manifest = mutableListOf<MemoryInstallationManifestStore>()
         private val modules = referenceModuleRegistry(
             ModuleWriteSession(work, MemoryModuleUseStore(database) { _, _ -> true }), Basiskomposition.registry(), setOf("open-iam-identity"), emptyMap(),
+            IAM_PARTICIPANT_TYPES,
         ) { layouts -> MemoryInstallationManifestStore(RecordDeclarations.load(), layouts).also { manifest += it } }
         var reachable = true
         var deletionFails = false

@@ -106,9 +106,12 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 | `K/ReferenceModuleRegistry.kt` | update | C: zwei Klassenlader ohne `Basiskomposition`; die Teilnehmertypen der drei IAM-Module nennt der Aufrufer |
 | `T/komposition/KatalogAusschnitt.kt` | create | C: der schmale Start, für Unit und E2E |
 | `T/komposition/KatalogAusschnittTest.kt` | create | C: Zellen K1 und K2 |
-| `T/KompositionsStartTest.kt`, `T/BasiskompositionTest.kt` | update | A, B: Zellen S1 bis S4, V1 |
+| `T/KompositionsStartTest.kt` | update | A: Zelle S4 |
+| `T/komposition/BausteinUebergabenTest.kt` | create | B: Zelle V1, neue Fälle |
+| `K/BlfModelComposition.kt`, `T/ReferenceModuleBindingTest.kt`, `T/SperrfolgeAmPortTest.kt`, `T/ProvisioningModuleStartTest.kt`, `T/komposition/RestoreStartReihenfolgeTest.kt` | update | C: Aufrufer des Modulverzeichnisses nennen die Teilnehmertypen |
 | `D/TenantAllowlistPostgresTest.kt`, `D/TenantAllowlistInstallationPostgresTest.kt`, `D/SchemaRestartDurchstichTest.kt` | update | C: bauen den Ausschnitt |
 | `D/GanzerWegTest.kt` | update | C: Zelle V2 |
+| `D/Altschema.kt` | create | C: Typstände und Abfrage des physischen Katalogs für V2 und K4 |
 | `tools/repo/process-proof/JvmProofPolicy.java`, `tools/repo/process-proof/AuthorityRules.java`, `tools/repo/process-proof/soll.tsv` | update | A, B: gehaltene Körper am neuen Ort (unten) |
 | `harness/sensors/process-proof-check.md` | update | nennt die Orte der gehaltenen Körper |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md` | update | neue Fälle, auch der Zeile von `make keycloak-e2e-embedded`; die drei Klassen starten Datenhaltung und Regelkatalog statt der Basiskomposition |
@@ -126,7 +129,8 @@ der alle Teile enden, bestimmt weiter die Basiskomposition.
 **Baustein Regelkatalog.** Eingang: Datenhaltung, Speicher von `blf-catalog`, `AuthorizationStep`, `TypeRegistry` und
 getrennt davon die Typstände des Katalogs; ohne übergebene Registry ist das wie heute allein `identity`, obwohl die
 Registry auch `org_unit` führt. Dazu Auftragsspeicher, Kennung der Installation, Altschlüssel, Form der Korrelation,
-größte Tiefe. Zwei Eingänge dürfen fehlen: der Modellübersetzer (ohne Typ `role`) und der `ActivationParticipant`
+größte Tiefe. Kennung und Uhr gibt die Datenhaltung weiter, damit beide Bausteine nicht verschiedene erhalten. Zwei
+Eingänge dürfen fehlen: der Modellübersetzer (ohne Typ `role`) und der `ActivationParticipant`
 (ohne Prozesse). Ausgang: `AllowlistPort`, `RulePackageCatalog`, `SchemaQueryPort`. Kein Start, kein Ende. Der
 Teilnehmer, der an den Prozesskern weitergibt, bleibt ein eigenes Objekt in der Basiskomposition und wird übergeben.
 

@@ -120,7 +120,7 @@ class BlfModelComposition(
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
     private val records = PostgresRecordStore(javaClass.classLoader, MODULES)
-    val moduleRegistry = referenceModuleRegistry(writes, REGISTRY, MODULES, emptyMap())
+    val moduleRegistry = referenceModuleRegistry(writes, REGISTRY, MODULES, emptyMap(), emptyMap())
     private val store = PostgresRegisteredObjectStore(REGISTRY.snapshots)
     private val counters = PostgresCounterStore()
     private val jobs = PostgresRecalculationStore()

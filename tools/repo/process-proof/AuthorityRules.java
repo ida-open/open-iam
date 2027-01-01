@@ -49,7 +49,7 @@ final class AuthorityRules {
             edge(CATALOG, "publishRegular", CAT + "PackageStates", "publish"),
             edge(CATALOG, "activate", CAT + "PackageStates", "publishModel"),
             edge(CATALOG, "publishRegular", API + "ActivationParticipant", "activated"),
-            edge("referenzanwendung/Basiskomposition$catalog$1", "activated", KERNEL, "activated"),
+            edge("referenzanwendung/Basiskomposition$processActivation$1", "activated", KERNEL, "activated"),
             edge(KERNEL, "activated", ACTIVATION, "activated"),
             edge(KERNEL, "definitions", PROC + "LoadedProcessDefinition$Companion", "read"),
             edge(BOOKING, "claim", PROC + "ContinueProcess$Companion", "checked"),
