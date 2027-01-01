@@ -230,6 +230,7 @@ eingang "secrets" "$ki" gemeinsam/geheim.txt aendert
 eingang "Compose-Datei" "$ki" adapter/src/integration/compose.yaml aendert
 eingang "Huelle" "$ki" adapter/Quelle.kt aendert
 eingang "Laufskript" "$ki" tools/repo/integration-test.sh aendert
+eingang "Auswahl je Testklasse" "$ki" tools/repo/klassenauswahl.sh aendert
 eingang "ausserhalb" "$ki" anderes/Datei.kt gleich
 eingang "Generator: Schema" "$kd" adapter/src/integration/fixtures/ddl/schema.yaml aendert
 eingang "Generator: DDL" "$kd" adapter/src/integration/fixtures/ddl/schema.sql aendert
@@ -239,11 +240,11 @@ eingang "Generator: ausserhalb" "$kd" adapter/Quelle.kt gleich
 
 # --- Vorbedingungen (Nr. 4): Exit 2 vor docker, stempel/ unveraendert ---
 
-# vorbedingung <Name> <Meldung> : Aenderung am Baum vorher ueber $1-spezifische Befehle des Aufrufers.
+# vorbedingung <Name> <Meldung> [<projekt>]: Aenderung am Baum vorher ueber $1-spezifische Befehle des Aufrufers.
 vorbedingung() {
 	local vorher
 	vorher="$(stempel_stand)"
-	lauf
+	lauf "${@:3}"
 	ist "Vorbedingung $1: Exit" "$RC" 2
 	meldung "Vorbedingung $1" "$2"
 	docker_gerufen "Vorbedingung $1" nein
@@ -454,6 +455,103 @@ ist "Aufzeichnung: ungueltiger Stempel bleibt ungueltig" \
 baum
 OPENIAM_AUFZEICHNUNG=ja vorbedingung "Aufzeichnung mit fremdem Wert" "OPENIAM_AUFZEICHNUNG=ja"
 OPENIAM_AUFZEICHNUNG=1 OPENIAM_DURCHSTICH_ABDECKUNG=x vorbedingung "Aufzeichnung und Abdeckung" "schliessen sich aus"
+
+# --- Klasseneintraege und voller Lauf (Nr. 13 g) und h)) ---
+
+# baum_frei: baum mit einer Zeile in freigabe.tsv fuer $ki, committet; das Laufskript legt den Bericht der Einheit ab und
+# haelt seinen Modus in $modi fest. PROBE_AN=1 berichtet eine Aufzeichnung.
+modi="$tmp/modi"
+voller="$t/build/reports/integration-test/voller-lauf.tsv"
+commit_t() {
+	git -C "$t" add -A
+	GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -C "$t" -c user.name=probe -c user.email=probe@example.invalid \
+		commit -qm "$1" --allow-empty
+}
+baum_frei() {
+	baum
+	rm -f "$modi"
+	mkdir -p "$t/tools/repo/aufzeichnung"
+	printf '%s\tx\n' "$ki" >"$t/tools/repo/aufzeichnung/freigabe.tsv"
+	cat >"$t/tools/repo/integration-test.sh" <<'EOF'
+printf '%s\n' "$*" >>"$PROBE_PROTOKOLL"
+printf '%s %s\n' "$1" "${OPENIAM_KLASSENAUSWAHL_MODUS:-ohne}" >>"$PROBE_MODI"
+if [ "$1" = integration ]; then
+	b="${BASH_SOURCE[0]%/*}/../../build/reports/integration-test/$3"
+	mkdir -p "$b"
+	an=aus
+	[ -z "${PROBE_AN:-}" ] || an=an
+	echo "Aufzeichnung $an" >"$b/aufzeichnung.txt"
+	echo "Auswahl: $3, Modus voll, Aufzeichnung $an, Uebernahme $an" >"$b/auswahl.txt"
+fi
+exit "${PROBE_RC:-0}"
+EOF
+	export PROBE_MODI="$modi"
+	commit_t probe
+}
+# modus <art>: der Modus, mit dem das Laufskript diese Art zuletzt fuhr.
+modus() {
+	sed -n "s/^$1 //p" "$modi" | tail -n 1
+}
+baum_frei
+lauf
+ist "Freigabe: Modus" "$(modus integration)" auswahl
+ist "Freigabe: Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$ki")" "$(hash "$ki")"
+printf '# x\n' >>"$t/adapter/Quelle.kt"
+rm -f "$p" "$d"
+lauf
+ist "Freigabe, allein diese Einheit: gefahren" "$(gefahren)" integration
+docker_gerufen "Freigabe, allein diese Einheit" nein
+# Voller Lauf: an Welle und Release-Kandidat die Einheit mit Eintraegen trotz Stempel, im Release jede.
+for fall in welle-closure:integration release-kandidat:integration "release:ddl integration"; do
+	baum_frei
+	lauf
+	commit_t stempel
+	vorher="$(stempel_stand)"
+	rm -f "$p"
+	VOLLER_LAUF="${fall%%:*}" check_fall "${fall%%:*} ohne Lauf" 1 "kein voller Lauf ${fall%%:*}"
+	VOLLER_LAUF="${fall%%:*}" lauf
+	ist "${fall%%:*}: Exit" "$RC" 0
+	ist "${fall%%:*}: gefahren" "$(gefahren)" "${fall#*:}"
+	ist "${fall%%:*}: Modus" "$(modus integration)" voll
+	ist "${fall%%:*}: stempel/" "$(stempel_stand)" "$vorher"
+	VOLLER_LAUF="${fall%%:*}" check_fall "${fall%%:*}" 0 ""
+done
+VOLLER_LAUF=welle-closure check_fall "andere Angabe" 1 "nennt nicht 'angabe welle-closure'"
+commit_t spaeter
+VOLLER_LAUF=release check_fall "anderer Commit" 1 "nennt nicht 'commit"
+check_fall "ohne Angabe" 0 ""
+VOLLER_LAUF=anders check_fall "fremde Angabe" 2 "VOLLER_LAUF=anders"
+VOLLER_LAUF=release PROBE_AN=1 lauf
+VOLLER_LAUF=release check_fall "Nachweis mit Aufzeichnung" 1 "ohne vollen Lauf ohne Aufzeichnung und Uebernahme"
+printf 'neu\n' >"$t/anderes/neu"
+VOLLER_LAUF=release lauf
+VOLLER_LAUF=release check_fall "geaenderter Arbeitsbaum" 1 "nennt nicht 'arbeitsbaum sauber'"
+rm "$t/anderes/neu"
+VOLLER_LAUF=release PROBE_RC=1 lauf
+ist "voller Lauf rot: Exit" "$RC" 1
+ist "voller Lauf rot: Stempel geloescht" "$(ls "$t/stempel")" ""
+VOLLER_LAUF=release check_fall "voller Lauf rot" 1 "nennt nicht 'ergebnis PASS'"
+# Ohne passenden Stempel schreibt der volle Lauf auch keinen.
+VOLLER_LAUF=release lauf
+ist "voller Lauf ohne Stempel: kein neuer" "$(ls "$t/stempel")" ""
+baum_frei
+VOLLER_LAUF=welle-closure vorbedingung "voller Lauf eines Projekts" "allein fuer make integration-test" adapter
+VOLLER_LAUF=anders vorbedingung "fremde Angabe" "VOLLER_LAUF=anders"
+VOLLER_LAUF=release OPENIAM_AUFZEICHNUNG=1 vorbedingung "voller Lauf mit Aufzeichnung" "allein fuer make integration-test"
+# Die Stichprobe einer Einheit mit Eintraegen faehrt voll, mit und ohne passenden Stempel, und schreibt keinen.
+for zustand in mit ohne; do
+	baum_frei
+	lauf
+	[ "$zustand" = mit ] || rm "$t/stempel/$ki"
+	vorher="$(stempel_stand)"
+	rm -f "$p"
+	STICHPROBE_INTEGRATION="$ki" lauf
+	ist "Stichprobe mit Eintraegen, $zustand Stempel: gefahren" "$(gefahren)" integration
+	ist "Stichprobe mit Eintraegen, $zustand Stempel: Modus" "$(modus integration)" voll
+	ist "Stichprobe mit Eintraegen, $zustand Stempel: stempel/" "$(stempel_stand)" "$vorher"
+done
+ist "voller Lauf: Bericht nur mit Angabe" "$([ -e "$voller" ] && echo ja || echo nein)" nein
+unset PROBE_MODI
 
 # --- Generator-Einheit ohne Huelle und mit zwei Paaren (Nr. 8 b)) ---
 

@@ -13,9 +13,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * `src/integration/compose.yaml` unter dem Compose-Projekt des Laufs. Je Paar unter `ddl/` (Nr. 8) entsteht eine
  * Vorlagen-Datenbank gleichen Namens, `-` als `_`; jede Datenbank eines Falls ist eine frische Kopie einer Vorlage. Den
  * Hinweg eines Migrationspaars installiert der Fall ([hinweg]). Den Generator ruft sie nicht.
- * Die Dienste entfernt `tools/repo/integration-test.sh`.
+ * Die Dienste entfernt allein `tools/repo/integration-test.sh`, nachdem es nach dem Lauf ihren Zustand gelesen hat.
  */
-class PersistenzTestumgebung : AutoCloseable {
+class PersistenzTestumgebung {
     private val compose = listOf("docker", "compose", "-p", eigenschaft("openiam.integration.composeProjekt"),
         "-f", eigenschaft("openiam.integration.composeDatei"))
     private val laufende = AtomicInteger()
@@ -23,21 +23,16 @@ class PersistenzTestumgebung : AutoCloseable {
     private val port: Int
 
     init {
-        try {
-            run("up", "-d", "--wait", "--pull", "never", "postgres")
-            port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
-            val paare = listOf(
-                AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, PROZESSAKTIVIERUNG_VORHER,
-                URHEBERSTAENDE_VORHER, URHEBERVERTRAG, URHEBERVERTRAG_VORHER,
-                FORMTABELLEN_VORHER, GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
-                MODULHERKUNFT_VORHER, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
-            )
-            for (name in paare) {
-                vorlage(name, ddl(name))
-            }
-        } catch (failure: Throwable) {
-            runCatching { close() }
-            throw failure
+        run("up", "-d", "--wait", "--pull", "never", "postgres")
+        port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
+        val paare = listOf(
+            AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, PROZESSAKTIVIERUNG_VORHER,
+            URHEBERSTAENDE_VORHER, URHEBERVERTRAG, URHEBERVERTRAG_VORHER,
+            FORMTABELLEN_VORHER, GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
+            MODULHERKUNFT_VORHER, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
+        )
+        for (name in paare) {
+            vorlage(name, ddl(name))
         }
     }
 
@@ -118,10 +113,6 @@ class PersistenzTestumgebung : AutoCloseable {
 
     fun sql(url: String, sql: String) {
         DriverManager.getConnection(url).use { connection -> connection.createStatement().use { it.execute(sql) } }
-    }
-
-    override fun close() {
-        run("down", "-v", "--remove-orphans")
     }
 
     private fun run(vararg args: String): String {

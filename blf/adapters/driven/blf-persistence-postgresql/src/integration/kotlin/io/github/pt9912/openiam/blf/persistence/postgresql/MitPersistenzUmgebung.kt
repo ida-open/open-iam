@@ -6,8 +6,8 @@ import org.junit.jupiter.api.extension.ParameterResolver
 
 /**
  * Gibt jedem Parameter vom Typ [PersistenzTestumgebung] dieselbe Testumgebung des Laufs: Der erste Fall, der sie
- * braucht, startet sie im Store der Wurzel, und das Ende des Laufs schließt sie dort. Jede Klasse der Einheit bezieht
- * sie über diese Erweiterung, keine startet eine eigene, denn alle teilen das Compose-Projekt des Laufs.
+ * braucht, startet sie im Store der Wurzel. Jede Klasse der Einheit bezieht sie über diese Erweiterung, keine startet
+ * eine eigene, denn alle teilen das Compose-Projekt des Laufs.
  */
 internal class MitPersistenzUmgebung : ParameterResolver {
     override fun supportsParameter(parameter: ParameterContext, context: ExtensionContext): Boolean =

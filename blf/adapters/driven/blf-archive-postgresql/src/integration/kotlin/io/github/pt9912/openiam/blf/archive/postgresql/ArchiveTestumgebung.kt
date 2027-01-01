@@ -178,13 +178,10 @@ internal class ArchiveTestumgebung : AutoCloseable {
 
     fun revokeLeaf() = issuer.revoke(leaf.certificate)
 
+    /** Die Dienste entfernt allein `tools/repo/integration-test.sh`, nachdem es ihren Zustand gelesen hat. */
     override fun close() {
-        try {
-            run("down", "-v", "--remove-orphans")
-        } finally {
-            pki.close()
-            directory.toFile().deleteRecursively()
-        }
+        pki.close()
+        directory.toFile().deleteRecursively()
     }
 
     private fun run(vararg args: String, input: String? = null): String {

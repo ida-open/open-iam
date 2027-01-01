@@ -3,6 +3,7 @@
 # Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|audit-chain-verify
 #         gradle.sh solid <liste> <konfig> <bericht> <zeitliste>
 #         gradle.sh integration <projekt> <compose-projekt> <bericht>
+#         gradle.sh klassenauswahl <projekt> <compose-projekt> <bericht>
 #         gradle.sh ddl-ableitung <projekt> <ausgabe>
 #         gradle.sh gestellt <verzeichnis>
 #         gradle.sh process-proof-inputs
@@ -42,6 +43,8 @@
 # `integration` faehrt den Task integrationTest des Projekts (openiam.integration) mit dem Compose-Projekt und dem
 # Verzeichnis des Berichts als Eigenschaften, ohne Netz; Aufrufer ist tools/repo/integration-test.sh, das die
 # Testumgebung entfernt.
+# `klassenauswahl` schreibt mit denselben Eigenschaften die Vorgaben der Auswahl je Testklasse (Task
+# klassenauswahlVorgabe) und faehrt keinen Test.
 # `gestellt` konfiguriert den gestellten Build unter <verzeichnis> (Task help) ohne Netz mit strenger Pruefung der
 # Pruefsummen; Aufrufer ist tools/repo/integration-probe.sh.
 # `vorabversion` faehrt den gleichnamigen Task (openiam.vorabversion) mit seinen vier Angaben als Eigenschaften, ohne
@@ -89,6 +92,9 @@ ohne_docker() {
 
 command="${1:-}"
 case "$command" in
+klassenauswahl)
+	[ $# -eq 4 ] || die "Aufruf: gradle.sh klassenauswahl <projekt> <compose-projekt> <bericht>"
+	;;
 integration) [ $# -eq 4 ] || die "Aufruf: gradle.sh integration <projekt> <compose-projekt> <bericht>" ;;
 vorabversion) [ $# -eq 5 ] || die "Aufruf: gradle.sh vorabversion <version> <ablage> <matrix> <ausgelassen>" ;;
 ddl-ableitung) [ $# -eq 3 ] || die "Aufruf: gradle.sh ddl-ableitung <projekt> <ausgabe>" ;;
@@ -156,7 +162,7 @@ if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstic
 	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] ||
 	[ "$command" = schema ] || [ "$command" = solid ] || [ "$command" = audit-chain-verify ] ||
 	[ "$command" = integration ] || [ "$command" = gestellt ] || [ "$command" = ddl-ableitung ] ||
-	[ "$command" = process-proof-inputs ] || [ "$command" = vorabversion ]; then
+	[ "$command" = process-proof-inputs ] || [ "$command" = vorabversion ] || [ "$command" = klassenauswahl ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -200,6 +206,10 @@ keycloak | ganzer-weg)
 audit-chain-verify) args+=(--offline --dependency-verification strict :referenzanwendung:auditVerifikationKlassenpfad) ;;
 integration)
 	args+=(--offline --dependency-verification strict ":$2:integrationTest"
+		"-Popeniam.integration.composeProjekt=$3" "-Popeniam.integration.bericht=$4")
+	;;
+klassenauswahl)
+	args+=(--offline --dependency-verification strict ":$2:klassenauswahlVorgabe"
 		"-Popeniam.integration.composeProjekt=$3" "-Popeniam.integration.bericht=$4")
 	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;

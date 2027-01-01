@@ -74,12 +74,9 @@ internal class KeycloakTestumgebung : AutoCloseable {
     /** [prefix] und [realm] als ein Segment, prozentkodiert in UTF-8. */
     private fun realmPath(prefix: String, realm: String): String = URI(null, null, "$prefix/$realm", null).toASCIIString()
 
+    /** Die Dienste entfernt allein `tools/repo/integration-test.sh`, nachdem es ihren Zustand gelesen hat. */
     override fun close() {
-        try {
-            run("down", "-v", "--remove-orphans")
-        } finally {
-            directory.toFile().deleteRecursively()
-        }
+        directory.toFile().deleteRecursively()
     }
 
     private fun run(vararg args: String): String {

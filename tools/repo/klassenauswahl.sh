@@ -26,6 +26,13 @@ klassenauswahl_fehler() {
 	return 2
 }
 
+# klassenauswahl_ablage: wahr, wenn sich die Ablage der Eintraege anlegen und beschreiben laesst; sonst faehrt das
+# Laufskript jede Testklasse ohne Auswahl und nennt den Grund.
+klassenauswahl_ablage() {
+	local ort="${OPENIAM_KLASSENAUSWAHL_ABLAGE:-${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen}" probe
+	mkdir -p "$ort" 2>/dev/null && probe="$(mktemp -d "$ort/.probe.XXXXXX" 2>/dev/null)" && rmdir "$probe"
+}
+
 klassenauswahl_beginnen() {
 	local ablage="${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen" wechselnd
 	[ "$#" -eq 5 ] || { klassenauswahl_fehler "beginnen: fuenf Angaben erwartet"; return 2; }

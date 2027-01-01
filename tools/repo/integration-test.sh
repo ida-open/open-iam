@@ -10,7 +10,7 @@
 # das Schreibtarget in repo.mk.
 # integration: faehrt den Task integrationTest des Projekts ueber tools/repo/gradle.sh unter einem Compose-Projekt je
 # Lauf (openiam-it-<pid>-<zufall>) mit allein der Datei src/integration/compose.yaml und ohne COMPOSE_FILE; die Faelle
-# legen ihre Dienste an und starten sie, dieses Skript entfernt sie samt Volumes beim Ende, auch nach einem Fehler. Der
+# legen ihre Dienste an und starten sie, dieses Skript entfernt sie samt Volumes, auch nach einem Fehler. Der
 # Bericht der Faelle nach SPEC-081 liegt danach unter build/reports/integration-test/<kennung>/contract-test.json. PASS
 # verlangt Gradle-Exit 0, einen Bericht mit Status PASS, genau die Ports aus src/integration/ports des Projekts und je
 # Port dieselbe Menge der ruleId wie im Bericht von make contract-test (build/reports/contract-test/contract-test.json).
@@ -32,6 +32,14 @@
 # Abschluss oder aendert sich im Lauf eine Datei des Arbeitsbaums, bleibt die vorige Aufzeichnung, und ein sonst
 # gruener Lauf endet mit Exit 2. Der Bericht jeder Einheit nennt in aufzeichnung.txt, ob die Aufzeichnung an war.
 # Ablage und Vorschau beschreibt harness/sensors/aufzeichnung.md.
+# Auswahl je Testklasse (SPEC-542 Anm. 10 Nr. 13): OPENIAM_KLASSENAUSWAHL_MODUS ist auswahl (Vorgabe), aus, voll oder
+# freigabelauf. Nennt tools/repo/aufzeichnung/freigabe.tsv die Einheit, zeichnet integration auf, faehrt allein die
+# Testklassen mit einem Grund und uebernimmt die uebrigen; voll faehrt jede ohne Aufzeichnung und haelt ihr Ergebnis
+# gegen die Eintraege; freigabelauf waehlt ohne Freigabe aus, mit eigener Ablage der Eintraege. Sonst, im Probelauf
+# und im Messlauf der Abdeckung faehrt jede Testklasse ohne Auswahl. Der Bericht der Einheit nennt Auswahl, Grund und
+# je Testklasse gelaufen oder uebernommen in auswahl.txt. Faehrt keine, startet Docker nicht. Den Bericht der
+# Vertragsfaelle liefert die eine Testklasse, deren Quelltext openiam.integration.bericht nennt; ist sie uebernommen,
+# gilt der gespeicherte. Schnittstelle: tools/repo/klassenauswahl.sh.
 # Exit 0 PASS, 1 FAIL (Vertragsfaelle weichen ab, Faelle rot, DDL weicht ab), 2 ERROR (Aufruf, Docker, Image, Werkzeug,
 # Bericht fehlt, Gegenprobe des Vergleichs greift nicht).
 set -euo pipefail
@@ -127,6 +135,153 @@ aufzeichnung_schalter() {
 	echo "Aufzeichnung $AUFZEICHNUNG" >"$1/aufzeichnung.txt"
 }
 
+# auswahl_entscheiden <kennung>: setzt MODUS und OHNE, den Grund, warum jede Testklasse ohne Auswahl faehrt, oder leer.
+auswahl_entscheiden() {
+	MODUS="${OPENIAM_KLASSENAUSWAHL_MODUS:-auswahl}" OHNE=""
+	case "$MODUS" in
+	auswahl | aus | voll | freigabelauf) ;;
+	*) die "OPENIAM_KLASSENAUSWAHL_MODUS=$MODUS, erwartet auswahl, aus, voll oder freigabelauf" ;;
+	esac
+	if [ "$MODUS" = freigabelauf ]; then
+		[ "$AUFZEICHNUNG" = aus ] && [ -z "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ] ||
+			die "ein Freigabelauf ist weder Probelauf noch Messlauf der Abdeckung"
+	elif [ "$AUFZEICHNUNG" = an ]; then
+		OHNE="Probelauf der Aufzeichnung"
+	elif [ -n "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ]; then
+		OHNE="Messlauf der Abdeckung"
+	elif [ "$MODUS" = aus ]; then
+		OHNE="im Aufruf abgeschaltet"
+	elif ! grep -q "^$1"$'\t' "$root/tools/repo/aufzeichnung/freigabe.tsv" 2>/dev/null; then
+		OHNE="keine Freigabe fuer $1"
+		[ "$MODUS" != voll ] || OHNE="voller Lauf, $OHNE"
+	fi
+}
+
+# umgebung_ausfall <gradle-exit>: setzt DIENST auf die Dienste des Compose-Projekts, die nicht laufen oder nicht gesund
+# sind, sonst auf -. Hat keine Testklasse einen Dienst angelegt, ist das ein Ausfall, wenn Gradle rot endete.
+umgebung_ausfall() {
+	local da soll dienst ausfall=""
+	DIENST=-
+	if ! soll="$(docker compose -p "$name" -f "$compose" config --services 2>/dev/null)" ||
+		! da="$(docker compose -p "$name" -f "$compose" ps -a --format '{{.Service}} {{.State}} {{.Health}}' 2>/dev/null)"; then
+		DIENST="Docker antwortet nicht"
+		return 0
+	fi
+	if [ -z "$da" ]; then
+		[ "$1" -eq 0 ] || DIENST="Einrichtung ohne Dienst"
+		return 0
+	fi
+	while IFS= read -r dienst; do
+		grep -qE "^$dienst running ?(healthy)?\$" <<<"$da" || ausfall+="${ausfall:+, }$dienst"
+	done <<<"$soll"
+	[ -z "$ausfall" ] || DIENST="$ausfall"
+}
+
+# umgebung_abbauen: entfernt die Dienste samt Volumes; ABBAU ist -, wenn danach nichts vom Projekt steht, sonst der Rest.
+umgebung_abbauen() {
+	local rest art
+	ABBAU=-
+	docker compose -p "$name" -f "$compose" down -v --remove-orphans >/dev/null 2>&1 || ABBAU="docker compose down scheitert"
+	for art in "ps -a" "volume ls" "network ls"; do
+		# shellcheck disable=SC2086
+		rest="$(docker $art -q --filter "label=com.docker.compose.project=$name" 2>/dev/null)" || rest=unbekannt
+		[ -z "$rest" ] || ABBAU="docker $art nennt noch Teile von $name"
+	done
+}
+
+# runde <kennung> <projekt> <verz> <nummer>: faehrt den Test-Task mit der geltenden Auswahl, haelt die Dienste fest,
+# baut sie ab und legt die JUnit-Berichte unter $tmp/ergebnisse-<nummer> ab. Mit Auswahl zeichnet sie auf; ein Fehler
+# der Aufzeichnung ist gemeldet und aendert das Ergebnis nicht.
+runde() {
+	local junit="$root/$3/build/test-results/integrationTest" neu="$root/build/aufzeichnung/auswahl/$1-$4" rc=0
+	rm -rf "$junit" "$neu"
+	unset OPENIAM_AUFZEICHNUNG OPENIAM_AUFZEICHNUNG_ABLAGE
+	if klassenauswahl_an; then
+		AUFZEICHNUNGEN+=("$neu")
+		if mkdir -p "$neu" 2>/dev/null; then
+			export OPENIAM_AUFZEICHNUNG=1 OPENIAM_AUFZEICHNUNG_ABLAGE="$neu"
+		else
+			echo "Aufzeichnung: $neu laesst sich nicht anlegen" >&2
+		fi
+	fi
+	bash "$root/tools/repo/gradle.sh" integration "$2" "$name" "$bericht" || rc=$?
+	umgebung_ausfall "$rc"
+	umgebung_abbauen
+	[ "$DIENST" = - ] || DIENSTE="$DIENST"
+	[ "$ABBAU" = - ] || ABGEBAUT="$ABBAU"
+	[ "$rc" -eq 0 ] || GRADLE="$rc"
+	[ -d "$junit" ] || die "$1: Gradle-Exit $rc ohne Ergebnis einer Testklasse"
+	cp -R "$junit" "$tmp/ergebnisse-$4"
+	ERGEBNISSE+=("$tmp/ergebnisse-$4")
+	[ -n "${OPENIAM_AUFZEICHNUNG:-}" ] || return 0
+	aufzeichnung_bilden "$neu" "$1" "$compose" "$rc" ||
+		echo "Aufzeichnung: ungueltig; die Ergebnisse gelten, und die Testklassen fahren wieder" >&2
+}
+
+# vertragsklasse <verz>: die Testklasse, die den Bericht der Vertragsfaelle schreibt.
+vertragsklasse() {
+	local quelle="$root/$1/src/integration/kotlin" datei
+	datei="$(grep -rlF --include='*.kt' 'openiam.integration.bericht' "$quelle")" ||
+		die "$1: keine Testklasse schreibt den Bericht der Vertragsfaelle"
+	[ "$(wc -l <<<"$datei")" -eq 1 ] || die "$1: mehrere Testklassen schreiben den Bericht der Vertragsfaelle"
+	datei="${datei#"$quelle/"}"
+	datei="${datei%.kt}"
+	echo "${datei//\//.}"
+}
+
+# vertragsbericht_kopieren <von> <nach>
+vertragsbericht_kopieren() {
+	local datei
+	for datei in contract-test.json contract-test.xml; do
+		[ ! -f "$1/$datei" ] || cp "$1/$datei" "$2/"
+	done
+}
+
+# auswahl_fahren <projekt> <kennung> <verz>: ein Lauf mit Auswahl. Rueckgabe 0, wenn jede Testklasse gelaufen und
+# bestanden oder uebernommen ist, sonst 1; contract-test.json im Bericht ist danach der geltende der Vertragsfaelle.
+auswahl_fahren() {
+	local projekt="$1" kennung="$2" verz="$3" aufz="$root/tools/repo/aufzeichnung" nummer=1 rc=0 vertrag beigaben=-
+	local ergebnisse an=aus
+	AUFZEICHNUNGEN=() ERGEBNISSE=() DIENSTE=- ABGEBAUT=- GRADLE=0
+	vertrag="$(vertragsklasse "$verz")" || exit 2
+	export OPENIAM_KLASSENAUSWAHL_TASK=integrationTest
+	klassenauswahl_beginnen "$kennung" "$tmp/auswahl" "$aufz/integration.regelsatz" "$aufz/freigabe.tsv" "$MODUS" || exit 2
+	bash "$root/tools/repo/gradle.sh" klassenauswahl "$projekt" "$name" "$bericht" ||
+		die "$kennung: Gradle scheitert vor den Tests"
+	klassenauswahl_waehlen "$compose" || exit 2
+	! klassenauswahl_an || an=an
+	if klassenauswahl_offen; then
+		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
+		runde "$kennung" "$projekt" "$verz" 1
+		while [ "$an" = an ]; do
+			klassenauswahl_nachschau "${AUFZEICHNUNGEN[@]}" || exit 2
+			klassenauswahl_nachlauf || break
+			nummer=$((nummer + 1))
+			[ "$nummer" -le 2 ] || die "$kennung: nach dem Nachlauf ist noch eine Testklasse offen"
+			echo "Auswahl: Nachlauf, $(wc -l <"$tmp/auswahl/nachlauf") Eintraege passen nicht zur Einrichtung dieses Laufs"
+			runde "$kennung" "$projekt" "$verz" "$nummer"
+		done
+	else
+		echo "Auswahl: keine Testklasse faehrt, Docker startet nicht"
+	fi
+	if [ -f "$bericht/contract-test.json" ]; then
+		beigaben="$tmp/beigaben"
+		mkdir -p "$beigaben/$vertrag"
+		vertragsbericht_kopieren "$bericht" "$beigaben/$vertrag"
+	elif [ -d "$tmp/auswahl/uebernommen/$vertrag" ]; then
+		vertragsbericht_kopieren "$tmp/auswahl/uebernommen/$vertrag" "$bericht"
+	fi
+	ergebnisse="$(IFS=: && echo "${ERGEBNISSE[*]}")"
+	klassenauswahl_abschliessen "$(date -u +%Y%m%dT%H%M%SZ)-$name" "$(git -C "$root" rev-parse HEAD)" "$DIENSTE" \
+		"$ABGEBAUT" "$beigaben" "${ergebnisse:--}" "${AUFZEICHNUNGEN[@]}" >"$tmp/auswahl.txt" || rc=$?
+	echo "Aufzeichnung $an" >"$bericht/aufzeichnung.txt"
+	{ echo "Auswahl: $kennung, Modus $MODUS, Aufzeichnung $an, Uebernahme $an" && cat "$tmp/auswahl.txt"; } |
+		tee "$bericht/auswahl.txt"
+	[ "$rc" -le 1 ] || exit 2
+	[ "$GRADLE" -eq 0 ] || echo "integration-test: $kennung Gradle-Exit $GRADLE" >&2
+	[ "$rc" -eq 0 ] && [ "$GRADLE" -eq 0 ]
+}
+
 # arbeitsbaum <ziel>: je Datei des Arbeitsbaums, versioniert oder nicht ignoriert, Pruefsumme und Pfad.
 arbeitsbaum() {
 	(cd "$root" && git ls-files -coz --exclude-standard | LC_ALL=C sort -zu |
@@ -134,11 +289,23 @@ arbeitsbaum() {
 		xargs -0r sha256sum -z | tr '\0' '\n') >"$1"
 }
 
+# aufzeichnung_bilden <ablage> <kennung> <compose> <exit>: schliesst die Ablage eines Laufs ab.
+aufzeichnung_bilden() {
+	local java pfad ergebnis=PASS baum=sauber
+	[ -f "$1/werkzeug" ] || { echo "Aufzeichnung: kein Testprozess ist gestartet" >&2 && return 1; }
+	java="$(sed -n 's/^java\t//p' "$1/werkzeug")/bin/java"
+	pfad="$(sed -n 's/^klassenpfad\t//p' "$1/werkzeug")"
+	[ "$4" -eq 0 ] || ergebnis=FAIL
+	[ -z "$(git -C "$root" status --porcelain)" ] || baum=geaendert
+	"$java" -cp "$pfad" openiam.aufzeichnung.Hauptprogramm abschliessen "$1" "$root" "$3" \
+		"$root/tools/repo/aufzeichnung/einmalig.tsv" "$2" "$(git -C "$root" rev-parse HEAD)" "$baum" "$ergebnis"
+}
+
 # aufzeichnung_abschliessen <kennung> <projektverzeichnis> <compose> <exit> <bericht>: schliesst den Lauf unter
 # $OPENIAM_AUFZEICHNUNG_ABLAGE ab und ruft die Vorschau gegen die vorige Aufzeichnung. Rueckgabe 1, wenn keine gueltige
 # Aufzeichnung entsteht oder die Vorschau scheitert.
 aufzeichnung_abschliessen() {
-	local neu="$OPENIAM_AUFZEICHNUNG_ABLAGE" ziel="$root/build/aufzeichnung/$1" java pfad ergebnis=PASS baum=sauber
+	local neu="$OPENIAM_AUFZEICHNUNG_ABLAGE" ziel="$root/build/aufzeichnung/$1" java pfad
 	arbeitsbaum "$tmp/baum-nachher" || return 1
 	if ! cmp -s "$tmp/baum-vorher" "$tmp/baum-nachher"; then
 		echo "Aufzeichnung: verworfen, im Lauf geaenderte Dateien des Arbeitsbaums:" >&2
@@ -148,10 +315,7 @@ aufzeichnung_abschliessen() {
 	[ -f "$neu/werkzeug" ] || { echo "Aufzeichnung: verworfen, kein Testprozess ist gestartet" >&2 && return 1; }
 	java="$(sed -n 's/^java\t//p' "$neu/werkzeug")/bin/java"
 	pfad="$(sed -n 's/^klassenpfad\t//p' "$neu/werkzeug")"
-	[ "$4" -eq 0 ] || ergebnis=FAIL
-	[ -z "$(git -C "$root" status --porcelain)" ] || baum=geaendert
-	"$java" -cp "$pfad" openiam.aufzeichnung.Hauptprogramm abschliessen "$neu" "$root" "$3" \
-		"$root/tools/repo/aufzeichnung/einmalig.tsv" "$1" "$(git -C "$root" rev-parse HEAD)" "$baum" "$ergebnis" ||
+	aufzeichnung_bilden "$neu" "$1" "$3" "$4" ||
 		{ echo "Aufzeichnung: verworfen" >&2 && return 1; }
 	rm -f "$neu/konfiguration" "$neu/klassenpfad" "$neu/werkzeug" && rm -rf "$ziel.vorher" || return 1
 	[ ! -d "$ziel" ] || mv -T "$ziel" "$ziel.vorher" || return 1
@@ -179,6 +343,7 @@ integration)
 	name="openiam-it-$$-$RANDOM"
 	unset COMPOSE_FILE COMPOSE_PROJECT_NAME OPENIAM_AUFZEICHNUNG_ABLAGE
 	aufzeichnung_schalter "$bericht"
+	auswahl_entscheiden "$kennung"
 	abschluss=0
 	if [ "$AUFZEICHNUNG" = an ]; then
 		export OPENIAM_AUFZEICHNUNG_ABLAGE="$root/build/aufzeichnung/.$kennung.neu"
@@ -188,7 +353,23 @@ integration)
 	fi
 	trap 'docker compose -p "$name" -f "$compose" down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 	rc=0
-	bash "$root/tools/repo/gradle.sh" integration "$projekt" "$name" "$bericht" || rc=$?
+	if [ -z "$OHNE" ]; then
+		# shellcheck source=tools/repo/klassenauswahl.sh
+		. "$root/tools/repo/klassenauswahl.sh"
+		if ! klassenauswahl_ablage; then
+			[ "$MODUS" != freigabelauf ] || die "die Ablage der Eintraege ist nicht beschreibbar"
+			OHNE="die Ablage der Eintraege ist nicht beschreibbar"
+		fi
+	fi
+	if [ -z "$OHNE" ]; then
+		auswahl_fahren "$projekt" "$kennung" "$verz" || exit 1
+		[ -f "$bericht/contract-test.json" ] ||
+			{ echo "integration-test: $kennung: kein Bericht der Vertragsfaelle, auch nicht im Eintrag" >&2 && exit 1; }
+	else
+		echo "Auswahl: $kennung faehrt jede Testklasse, Uebernahme aus: $OHNE" | tee "$bericht/auswahl.txt"
+		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
+		bash "$root/tools/repo/gradle.sh" integration "$projekt" "$name" "$bericht" || rc=$?
+	fi
 	if [ "$AUFZEICHNUNG" = an ]; then
 		aufzeichnung_abschliessen "$kennung" "$verz" "$compose" "$rc" "$bericht" || abschluss=1
 	fi

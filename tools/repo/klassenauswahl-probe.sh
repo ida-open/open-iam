@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # klassenauswahl-probe.sh — Proben der Auswahl je Testklasse ohne Docker, Netz und Gradle (ADR-0249).
-# Aufruf: klassenauswahl-probe.sh
+# Aufruf: klassenauswahl-probe.sh [laufskript]; mit laufskript allein die Faelle von integration-test.sh
 # Aufbau: javac des gepinnten JDK uebersetzt build-logic/src/main/java/openiam/aufzeichnung/ und die gestellten
 # Testklassen unter tools/repo/klassenauswahl-probe/. Ein Laufskript der Probe folgt der Reihenfolge aus
 # klassenauswahl.sh; jeder Lauf ist eine eigene JVM mit dem Agenten der Aufzeichnung.
@@ -67,7 +67,7 @@ baum() {
 		grenze-zeit 50 >"$b/tools/repo/aufzeichnung/probe.regelsatz"
 	: >"$b/tools/repo/aufzeichnung/einmalig.tsv"
 	: >"$b/tools/repo/aufzeichnung/ausnahmen.tsv"
-	printf 'probe.schalter\tgesetzt\tProbe\nPROBE_ADRESSE\tadresse\tProbe\n' >"$b/tools/repo/aufzeichnung/wechselnd.tsv"
+	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' $'PROBE_ADRESSE\tteil\t//[^/?#]+\t<adresse>\tProbe' >"$b/tools/repo/aufzeichnung/wechselnd.tsv"
 	printf 'eins\n' >"$b/liste.txt"
 	bauen "$1"
 }
@@ -90,12 +90,13 @@ aendern() {
 }
 
 # lauf <baum>: ein Lauf nach klassenauswahl.sh. Einstellbar: MODUS, ABLAGE, ARGUMENTE, UMGEBUNG, JDK, DIENST, ABBAU,
-# IM_LAUF (Befehl vor dem Abschluss), OHNE_AGENT. Ausgabe in $aus, Exit in $rc, Arbeitsverzeichnis in $w.
+# IM_LAUF (Befehl vor dem Abschluss), OHNE_AGENT, COMPOSE, ARCHIV (fremdes Archiv im Klassenpfad), UMGEKEHRT.
+# Ausgabe in $aus, Exit in $rc, Arbeitsverzeichnis in $w.
 zaehler=0
 FREIGABE="$arbeit/freigabe.tsv"
 zuruecksetzen() {
 	MODUS=freigabelauf ABLAGE="$arbeit/eintraege" DIENST=- ABBAU=- IM_LAUF='' ARGUMENTE=() UMGEBUNG=() JDK=jdk
-	OHNE_AGENT=0
+	OHNE_AGENT=0 COMPOSE=- ARCHIV='' UMGEKEHRT=0
 }
 zuruecksetzen
 lauf() {
@@ -109,14 +110,14 @@ einlauf() {
 	# shellcheck source=tools/repo/klassenauswahl.sh
 	. "$b/tools/repo/klassenauswahl.sh"
 	klassenauswahl_beginnen probe "$w" "$b/tools/repo/aufzeichnung/probe.regelsatz" "$FREIGABE" "$MODUS" || exit 2
-	pfad="$p/build/classes/java/test:$p/build/resources/test:$arbeit/laufklasse:$junit"
+	pfad="$p/build/classes/java/test:$p/build/resources/test:$arbeit/laufklasse:$junit${ARCHIV:+:$ARCHIV}"
 	argumente=("-Dprobe.schalter=$arbeit/schalter" "-Dprobe.baum=$b" "${ARGUMENTE[@]}")
 	printf '%s' "$pfad" >"$w/klassenpfad"
 	printf '%s' "$p/build/classes/java/test" >"$w/testklassen"
 	printf 'java\t%s\nklassenpfad\t%s\n' "$java_home" "$arbeit/werkzeug:$asm" >"$w/werkzeug"
 	env "${UMGEBUNG[@]}" "$java_home/bin/java" -cp "$arbeit/laufklasse:$arbeit/werkzeug" probe.Vorgaben "$w/vorgabe" \
 		"$ABLAGE" "$b" "$OPENIAM_KLASSENAUSWAHL_WECHSELND" "$JDK" "${argumente[@]}" || exit 2
-	klassenauswahl_waehlen || exit 2
+	klassenauswahl_waehlen "$COMPOSE" || exit 2
 	mkdir "$w/ergebnisse" "$w/beigaben"
 	rm -f "$arbeit/schalter/daten"
 	cp "$w/laufen" "$w/fahren"
@@ -129,17 +130,19 @@ einlauf() {
 			mkdir "$w/aufzeichnung-$runde"
 			auf+=("$w/aufzeichnung-$runde")
 			printf '%s\n' "kern=$arbeit/kern.jar" "werkzeug=$arbeit/werkzeug:$asm" "ablage=$w/aufzeichnung-$runde" \
-				"wurzel=$b" "einmalig=$b/tools/repo/aufzeichnung/einmalig.tsv" "klassenpfad=$pfad" >"$w/konfiguration"
+				"wurzel=$b" "einmalig=$b/tools/repo/aufzeichnung/einmalig.tsv" "klassenpfad=$pfad" \
+				"wechselnd=$OPENIAM_KLASSENAUSWAHL_WECHSELND" >"$w/konfiguration"
 			[ "$OHNE_AGENT" -eq 1 ] || agent=(-Xshare:off "-javaagent:$arbeit/agent.jar=$w/konfiguration")
 			printf '%s' "$pfad" >"$w/aufzeichnung-$runde/klassenpfad"
 		fi
 		mapfile -t klassen <"$w/fahren"
+		[ "$UMGEKEHRT" -eq 0 ] || mapfile -t klassen < <(tac "$w/fahren")
 		sed 's/^/g\t/' "$w/fahren" >>"$w/reihenfolge"
 		(cd "$p" && env "${UMGEBUNG[@]}" "$java_home/bin/java" "${agent[@]}" "${argumente[@]}" -cp "$pfad" \
 			probe.Faelle "$w/ergebnisse" "${klassen[@]}") || [ "$?" -eq 1 ] || exit 2
 		if klassenauswahl_an && [ "$OHNE_AGENT" -eq 0 ]; then
 			"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Hauptprogramm abschliessen \
-				"$w/aufzeichnung-$runde" "$b" - "$b/tools/repo/aufzeichnung/einmalig.tsv" "lauf-$zaehler" probe sauber \
+				"$w/aufzeichnung-$runde" "$b" "$COMPOSE" "$b/tools/repo/aufzeichnung/einmalig.tsv" "lauf-$zaehler" probe sauber \
 				PASS || exit 2
 		fi
 		: >"$w/fahren"
@@ -189,6 +192,208 @@ erster() {
 	erwarte "$1 erster Lauf" 0 "$ALLE"
 }
 eintrag() { find "$ABLAGE/probe/$P.$1" -name "${2:-pass}-*.gz" | head -n 1; }
+
+# --- Das Laufskript der Integration mit Stellvertretern von gradle.sh und docker; die Testklassen fahren wirklich. ---
+# DateiTest und KindTest fehlen hier, damit ein Lauf ohne fahrende Testklasse moeglich ist. EinsTest schreibt den Bericht
+# der Vertragsfaelle.
+baum i
+i="$arbeit/i" ki=integration-einheit
+ie="$i/build/reports/integration-test/$ki"
+rm "$i/projekt/src/java/$V/"{DateiTest,KindTest}.java
+bauen i
+ALLE_I="AufbauTest DienstTest EinsTest InnenTest InnenTest\$EigeneTest RessourceTest UmgebungTest ZweiTest"
+mkdir -p "$i/einheit/src/integration/kotlin/$V" "$i/build/reports/contract-test" "$i/build/stellvertreter"
+cp "$root/tools/repo/integration-test.sh" "$i/tools/repo/"
+mv "$i/tools/repo/aufzeichnung/probe.regelsatz" "$i/tools/repo/aufzeichnung/integration.regelsatz"
+printf 'services:\n  a:\n    image: x\n' >"$i/einheit/src/integration/compose.yaml"
+echo Port >"$i/einheit/src/integration/ports"
+echo '// openiam.integration.bericht' >"$i/einheit/src/integration/kotlin/$V/EinsTest.kt"
+vertragsbericht() {
+	printf '{"gate":"contract-test","status":"PASS","befunde":[\n{"ruleId":"%s","portId":"Port"}\n]}\n' "$1"
+}
+vertragsbericht R1 >"$i/build/reports/contract-test/contract-test.json"
+printf 'build/\n' >"$i/.gitignore"
+cat >"$i/tools/repo/gradle.sh" <<'G'
+# Stellvertreter von gradle.sh: klassenauswahl schreibt die Vorgaben, integration faehrt die Testklassen.
+set -euo pipefail
+echo "gradle $1" >>"$PROBE_PROTOKOLL"
+pfad="$PROBE_PFAD" argumente=("-Dprobe.schalter=$PROBE_SCHALTER" "-Dprobe.baum=$PROBE_BAUM")
+werkzeug() { printf 'java\t%s\nklassenpfad\t%s\n' "$PROBE_JAVA" "$PROBE_WERKZEUG" >"$1"; }
+if [ "$1" = klassenauswahl ]; then
+	w="$OPENIAM_KLASSENAUSWAHL"
+	printf '%s' "$pfad" >"$w/klassenpfad"
+	printf '%s' "$PROBE_BAUM/projekt/build/classes/java/test" >"$w/testklassen"
+	werkzeug "$w/werkzeug"
+	exec "$PROBE_JAVA/bin/java" -cp "$PROBE_LAUFKLASSE:$PROBE_WERKZEUG" probe.Vorgaben "$w/vorgabe" \
+		"$OPENIAM_KLASSENAUSWAHL_EINTRAEGE" "$PROBE_BAUM" "$OPENIAM_KLASSENAUSWAHL_WECHSELND" jdk "${argumente[@]}"
+fi
+klassen=()
+while IFS= read -r klasse; do
+	[ -z "${OPENIAM_KLASSENAUSWAHL:-}" ] || ! grep -qxF "$klasse" "$OPENIAM_KLASSENAUSWAHL/uebernehmen" || continue
+	klassen+=("$klasse")
+done <<<"$PROBE_KLASSEN"
+printf 'gefahren %s\n' "${klassen[@]}" >>"$PROBE_PROTOKOLL"
+ablage="${OPENIAM_AUFZEICHNUNG_ABLAGE:-}" agent=()
+if [ -n "$ablage" ] && [ -z "${PROBE_OHNE_AGENT:-}" ]; then
+	printf '%s\n' "kern=$PROBE_KERN" "werkzeug=$PROBE_WERKZEUG" "ablage=$ablage" "wurzel=$PROBE_BAUM" \
+		"einmalig=$PROBE_BAUM/tools/repo/aufzeichnung/einmalig.tsv" "klassenpfad=$pfad" \
+		"wechselnd=$OPENIAM_KLASSENAUSWAHL_WECHSELND" >"$ablage/konfiguration"
+	printf '%s' "$pfad" >"$ablage/klassenpfad"
+	werkzeug "$ablage/werkzeug"
+	agent=(-Xshare:off "-javaagent:$PROBE_AGENT=$ablage/konfiguration")
+fi
+ergebnisse="$PROBE_BAUM/einheit/build/test-results/integrationTest"
+mkdir -p "$ergebnisse"
+[ -z "${PROBE_VERTRAG:-}" ] || ! grep -qx "gefahren .*EinsTest" "$PROBE_PROTOKOLL" ||
+	printf '%s\n' "$PROBE_VERTRAG" >"$4/contract-test.json"
+rc=0
+(cd "$PROBE_BAUM/projekt" && "$PROBE_JAVA/bin/java" "${agent[@]}" "${argumente[@]}" -cp "$pfad" probe.Faelle \
+	"$ergebnisse" "${klassen[@]}") || rc=$?
+exit "$rc"
+G
+cat >"$arbeit/docker" <<'D'
+#!/usr/bin/env bash
+# Stellvertreter von docker: ein Dienst a, dessen Zustand PROBE_ZUSTAND nennt; PROBE_REST bleibt nach dem Abbau.
+echo "docker $*" >>"$PROBE_PROTOKOLL"
+case "$*" in
+*"config --services") echo a ;;
+*"ps -a --format"*) [ -z "$PROBE_ZUSTAND" ] || echo "$PROBE_ZUSTAND" ;;
+"ps -a -q"*) [ -z "${PROBE_REST:-}" ] || echo "$PROBE_REST" ;;
+esac
+D
+mkdir "$arbeit/bin"
+mv "$arbeit/docker" "$arbeit/bin/docker"
+chmod +x "$arbeit/bin/docker"
+git_i() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -C "$i" -c user.name=p -c user.email=p@example.invalid "$@"; }
+# belege: gueltige Belege eines Freigabelaufs; freigeben <datei> <regelsatz> <ziel> schreibt daraus die Zeile.
+belege() {
+	local art
+	printf 'reihenfolge\tgleich\n'
+	for art in METHODE AUFBAU RESSOURCE SCHEMA EINRICHTUNG BIBLIOTHEK DIENST JVM UMGEBUNG; do
+		printf 'fehler\tF-%s\t%s\tx.A\tx.A,x.B\n' "$art" "$art"
+	done
+	printf 'zeit\ts%s\t100\t50\tgefahren\n' 1 2 3
+	printf 'anteil\t2\t100\n'
+}
+freigeben() {
+	rc=0
+	aus="$arbeit/freigeben.aus"
+	"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Klassenauswahl freigeben "ziel=$3" \
+		"regelsatz=$2" "freigabe=$1" "belege=$arbeit/belege" "commit=$(printf '%040d' 1)" >"$aus" 2>&1 || rc=$?
+}
+belege >"$arbeit/belege"
+freigeben "$i/tools/repo/aufzeichnung/freigabe.tsv" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
+[ "$rc" -eq 0 ] || die "Freigabe der Einheit: $(cat "$aus")"
+git_i init -q && git_i add -A && git_i commit -qm probe
+
+# einheit [<variable=wert>...]: ein Lauf der Einheit; Ausgabe in $aus, Exit in $rc, Protokoll in $protokoll.
+protokoll="$arbeit/protokoll"
+einheit() {
+	zaehler=$((zaehler + 1)) rc=0 aus="$arbeit/einheit-$zaehler.aus"
+	: >"$protokoll"
+	env "PATH=$arbeit/bin:$PATH" "OPENIAM_KLASSENAUSWAHL_ABLAGE=$arbeit/eintraege-i" "PROBE_PROTOKOLL=$protokoll" \
+		"PROBE_BAUM=$i" "PROBE_SCHALTER=$arbeit/schalter" "PROBE_JAVA=$java_home" "PROBE_WERKZEUG=$arbeit/werkzeug:$asm" \
+		"PROBE_LAUFKLASSE=$arbeit/laufklasse" "PROBE_KERN=$arbeit/kern.jar" "PROBE_AGENT=$arbeit/agent.jar" \
+		"PROBE_PFAD=$i/projekt/build/classes/java/test:$i/projekt/build/resources/test:$arbeit/laufklasse:$junit" \
+		"PROBE_KLASSEN=$(tr ' ' '\n' <<<"$ALLE_I" | sed "s/^/$P./")" "PROBE_VERTRAG=$(vertragsbericht R1)" \
+		"PROBE_ZUSTAND=a running healthy" "$@" \
+		bash "$i/tools/repo/integration-test.sh" integration einheit "$ki" einheit >"$aus" 2>&1 || rc=$?
+}
+# fuhr <zelle> <exit> <Klassen>
+fuhr() {
+	local soll ist
+	[ "$rc" -eq "$2" ] || fehlt "$1" "Exit $rc statt $2: $(tail -n 4 "$aus" | tr '\n' ' ')"
+	soll="$(tr ' ' '\n' <<<"$3" | sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')"
+	ist="$(sed -n "s/^gefahren $P\.//p" "$protokoll" | LC_ALL=C sort | tr '\n' ' ')"
+	[ "$ist" = "$soll" ] || fehlt "$1" "gefahren '$ist', erwartet '$soll'"
+}
+neu_i() {
+	rm -rf "$arbeit/eintraege-i" "$arbeit/schalter"
+	mkdir "$arbeit/schalter"
+}
+neu_i
+einheit
+fuhr "Lauf erster" 0 "$ALLE_I"
+sagt "Lauf erster" "Auswahl: $ki, Modus auswahl, Aufzeichnung an, Uebernahme an"
+grep -qx "Aufzeichnung an" "$ie/aufzeichnung.txt" || fehlt "Lauf erster" "Bericht ohne Aufzeichnung an"
+einheit
+fuhr "Lauf A1" 0 ""
+if grep -q "^docker\( compose.*\)\? \(info\|up\|ps\|config\)\|gradle integration" "$protokoll"; then
+	fehlt "Lauf A1" "Docker oder Test-Task gestartet: $(tr '\n' ' ' <"$protokoll")"
+fi
+grep -q "uebernommen $P.EinsTest aus Lauf" "$ie/auswahl.txt" || fehlt "Lauf A1" "Bericht ohne uebernommene Klasse"
+cmp -s "$ie/contract-test.json" <(vertragsbericht R1) || fehlt "Lauf A19" "Vertragsfaelle der uebernommenen Klasse"
+touch "$arbeit/schalter/ZweiTest"
+einheit
+fuhr "Lauf Schalter zaehlt nicht" 0 ""
+rm "$arbeit/schalter/ZweiTest"
+
+# Was die Auswahl abschaltet, faehrt alles auf dem Weg ohne Auswahl und nennt den Grund.
+for fall in "OPENIAM_KLASSENAUSWAHL_MODUS=aus|im Aufruf abgeschaltet" "OPENIAM_DURCHSTICH_ABDECKUNG=x|Messlauf der Abdeckung" \
+	"OPENIAM_KLASSENAUSWAHL_ABLAGE=/dev/null/x|Ablage der Eintraege ist nicht beschreibbar"; do
+	einheit "${fall%%|*}"
+	fuhr "Lauf ${fall%%|*}" 0 "$ALLE_I"
+	sagt "Lauf ${fall%%|*}" "Uebernahme aus: "
+	sagt "Lauf ${fall%%|*}" "${fall#*|}"
+	grep -qx "Aufzeichnung aus" "$ie/aufzeichnung.txt" || fehlt "Lauf ${fall%%|*}" "Aufzeichnung nicht aus"
+done
+einheit OPENIAM_KLASSENAUSWAHL_MODUS=voll
+fuhr "Lauf voll" 0 "$ALLE_I"
+head -n 1 "$ie/auswahl.txt" | grep -q "Uebernahme aus" || fehlt "Lauf voll" "$(head -n 1 "$ie/auswahl.txt")"
+grep -qx "Aufzeichnung aus" "$ie/aufzeichnung.txt" || fehlt "Lauf voll" "Aufzeichnung nicht aus"
+einheit OPENIAM_KLASSENAUSWAHL_MODUS=anders
+[ "$rc" -eq 2 ] || fehlt "Lauf Modus" "Exit $rc statt 2"
+frei="$i/tools/repo/aufzeichnung/freigabe.tsv"
+mv "$frei" "$arbeit/freigabe-i"
+einheit
+fuhr "Lauf ohne Freigabe" 0 "$ALLE_I"
+sagt "Lauf ohne Freigabe" "keine Freigabe fuer $ki"
+mv "$arbeit/freigabe-i" "$frei"
+
+# A14: Ein Fehler der Aufzeichnung aendert das Ergebnis nicht.
+neu_i
+einheit PROBE_OHNE_AGENT=1
+fuhr "Lauf A14" 0 "$ALLE_I"
+sagt "Lauf A14" "Aufzeichnung: ungueltig"
+einheit
+fuhr "Lauf A14 danach" 0 "$ALLE_I"
+
+# A18, A8: Dienst nicht erreichbar, Einrichtung gescheitert, Abbau mit Rest.
+for fall in "PROBE_ZUSTAND=a exited |Ausfall der Testumgebung: a" "PROBE_ZUSTAND=a running unhealthy|Ausfall der Testumgebung: a" \
+	"PROBE_ZUSTAND=|Ausfall der Testumgebung: Einrichtung ohne Dienst"; do
+	neu_i
+	touch "$arbeit/schalter/EinsTest"
+	einheit "${fall%%|*}"
+	fuhr "Lauf A18 ${fall%%|*}" 1 "$ALLE_I"
+	sagt "Lauf A18 ${fall%%|*}" "${fall#*|}"
+	rm "$arbeit/schalter/EinsTest"
+	einheit
+	fuhr "Lauf A18 danach" 0 "$ALLE_I"
+	einheit
+	fuhr "Lauf A18 nicht wechselnd" 0 ""
+done
+neu_i
+einheit PROBE_REST=abc
+fuhr "Lauf A8" 0 "$ALLE_I"
+sagt "Lauf A8" "Abbau gescheitert: docker ps -a nennt noch Teile"
+einheit
+fuhr "Lauf A8 danach" 0 "$ALLE_I"
+
+# A19: Ohne Bericht der Vertragsfaelle oder mit einem fehlenden Fall ist die Einheit nicht PASS, auch aus einem Eintrag.
+for fall in "|kein Bericht der Vertragsfaelle" "$(vertragsbericht R2)|weichen vom Fake-Lauf ab"; do
+	neu_i
+	einheit "PROBE_VERTRAG=${fall%|*}"
+	fuhr "Lauf A19" 1 "$ALLE_I"
+	einheit
+	fuhr "Lauf A19 uebernommen" 1 ""
+	sagt "Lauf A19 uebernommen" "${fall##*|}"
+done
+if [ "${1:-}" = laufskript ]; then
+	[ "$fehler" -eq 0 ] || exit 1
+	echo "klassenauswahl-probe: $zaehler Laeufe des Laufskripts, jede Erwartung trifft zu"
+	exit 0
+fi
+zaehler=0
 
 baum a
 
@@ -252,6 +457,96 @@ lauf a
 erwarte "A2-JVM JDK" 0 "$ALLE"
 grund "A2-JVM JDK" EinsTest JVM "JDK geändert"
 zuruecksetzen
+
+# Datei ausserhalb des Arbeitsbaums: ihr Inhalt zaehlt fuer die Testklasse, die sie las. Nennt ihr Pfad einen Wert, der
+# je Lauf wechselt, ist er vor dem Lauf nicht bekannt.
+mkdir "$arbeit/temp"
+ARGUMENTE=("-Djava.io.tmpdir=$arbeit/temp")
+echo eins >"$arbeit/extern.txt"
+lesen='java.nio.file.Files.readString(java.nio.file.Path.of(System.getProperty('
+aendern a ZweiTest "s|Schalter.pruefen|${lesen}\"probe.baum\")).resolveSibling(\"extern.txt\")); Schalter.pruefen|"
+erster Aussen a
+lauf a
+erwarte "Aussen gleich" 0 "$IMMER"
+echo zwei >"$arbeit/extern.txt"
+lauf a
+erwarte Aussen 0 "$IMMER ZweiTest"
+grund Aussen ZweiTest RESSOURCE "extern.txt"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+aendern a ZweiTest "s|Schalter.pruefen|${lesen}\"probe.schalter\"), \"lesen\")); Schalter.pruefen|"
+neu
+echo eins >"$arbeit/schalter/lesen"
+lauf a
+lauf a
+erwarte "Aussen Ort" 0 "$IMMER ZweiTest"
+grund "Aussen Ort" ZweiTest UNGUELTIG "Ort erst im Lauf bekannt"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+bauen a
+zuruecksetzen
+
+# Ein neuer Klassenname in einem Archiv zaehlt fuer jede Testklasse, der Inhalt einer Klasse, die keine lud, fuer keine.
+# archivieren <version> <Klasse=Rueckgabe>...
+archivieren() {
+	local ort="$arbeit/fremd-$1" angabe
+	mkdir -p "$ort/quelle" "$ort/klassen"
+	for angabe in "${@:2}"; do
+		echo "package fremd; public class ${angabe%%=*} { public int w() { return ${angabe#*=}; } }" \
+			>"$ort/quelle/${angabe%%=*}.java"
+	done
+	"$java_home/bin/javac" -d "$ort/klassen" "$ort/quelle/"*.java || die "javac scheitert am Archiv"
+	ARCHIV="$arbeit/probefremd-$1.jar"
+	"$java_home/bin/jar" cf "$ARCHIV" -C "$ort/klassen" .
+}
+archivieren 1 A=1
+erster Archivnamen a
+archivieren 2 A=2
+lauf a
+erwarte "Archivnamen Inhalt" 0 "$IMMER"
+archivieren 3 A=2 B=1
+lauf a
+erwarte Archivnamen 0 "$ALLE"
+grund Archivnamen EinsTest BIBLIOTHEK "probefremd: Klassennamen"
+zuruecksetzen
+erster Fremdklasse a
+mkdir "$arbeit/a/projekt/src/java/fremd"
+echo 'package fremd; class Neu { }' >"$arbeit/a/projekt/src/java/fremd/Neu.java"
+bauen a
+lauf a
+erwarte Fremdklasse 0 "$ALLE"
+grund Fremdklasse EinsTest RESSOURCE "fremd/Neu.class neu"
+rm -r "$arbeit/a/projekt/src/java/fremd"
+bauen a
+
+# Angaben der Compose-Datei und die Variablen, die sie nennt.
+mkdir -p "$arbeit/a/projekt/src/integration"
+COMPOSE="$arbeit/a/projekt/src/integration/compose.yaml"
+printf '%s\n' 'services:' '  datenbank:' '    image: db:1' '    command: ["-p", "${PROBE_ANSCHLUSS:-1}"]' >"$COMPOSE"
+UMGEBUNG=(PROBE_ANSCHLUSS=1)
+erster A2-DIENST a
+lauf a
+erwarte "A2-DIENST gleich" 0 "$IMMER"
+UMGEBUNG=(PROBE_ANSCHLUSS=2)
+lauf a
+erwarte "A2-DIENST Variable" 0 "$ALLE"
+grund "A2-DIENST Variable" EinsTest UMGEBUNG "PROBE_ANSCHLUSS"
+sed -i 's/db:1/db:2/' "$COMPOSE"
+lauf a
+erwarte A2-DIENST 0 "$ALLE"
+grund A2-DIENST EinsTest DIENST "datenbank Image"
+rm -r "$arbeit/a/projekt/src/integration"
+zuruecksetzen
+
+# Ein Schema zaehlt fuer jede Testklasse; die Ursache nennt die Tabelle.
+echo 'CREATE TABLE konto (id int);' >"$arbeit/a/projekt/src/ressourcen/schema.sql"
+bauen a
+erster A2-SCHEMA a
+echo 'CREATE TABLE konto (id bigint);' >"$arbeit/a/projekt/src/ressourcen/schema.sql"
+bauen a
+lauf a
+erwarte A2-SCHEMA 0 "$ALLE"
+grund A2-SCHEMA EinsTest SCHEMA "Tabelle konto"
+rm "$arbeit/a/projekt/src/ressourcen/schema.sql"
+bauen a
 
 # Diensteintrag nach dem Regelsatz: fuer jede Klasse, oder allein fuer die, die ihn liest. Liest ihn eine
 # Initialisierung, zaehlt er auch mit `benutzt` fuer jede.
@@ -370,7 +665,116 @@ erwarte Vereinigung 0 "$IMMER EinsTest"
 grund Vereinigung EinsTest METHODE "Hilfe.ungenutzt"
 lauf a
 erwarte "Vereinigung danach" 0 "$IMMER"
+
+# Zweige teilen sich die Ablage: Ein anderer bestandener Lauf erreichte eine Methode, die der passende Eintrag nicht
+# kennt. Sie zaehlt, wenn sie sich seit dem Lauf des passenden geaendert hat; der Wert im anderen Zweig zaehlt nicht.
+aendern a Hilfe 's/return 10;/return 1;/'
+neu
+lauf a
+touch "$arbeit/schalter/manchmal"
+cp -R "$arbeit/a" "$arbeit/d"
+aendern d Hilfe 's/return 1;/return 20;/'
+aendern d Hilfe 's/return 11;/return 21;/'
+lauf d
+erwarte "Zweige zweiter" 0 "$IMMER EinsTest"
+rm "$arbeit/schalter/manchmal"
+lauf a
+erwarte "Zweige unveraendert" 0 "$IMMER"
+aendern a Hilfe 's/return 11;/return 21;/'
+lauf a
+erwarte "Zweige dritter" 0 "$IMMER EinsTest"
+grund "Zweige dritter" EinsTest METHODE "Hilfe.ungenutzt geändert"
+lauf a
+erwarte "Zweige danach" 0 "$IMMER"
+find "$ABLAGE/probe.staende" -name '*.gz' -exec sh -c 'echo x >"$1"' _ {} \;
+lauf a
+erwarte "Zweige Stand" 0 "$ALLE"
+grund "Zweige Stand" EinsTest UNGUELTIG "der übersetzte Stand von Lauf"
+lauf a
+erwarte "Zweige Stand danach" 0 "$IMMER"
+neu
+lauf a
+[ "$(ls "$ABLAGE/probe.staende" | wc -l)" -eq 1 ] || fehlt "Zweige Stand" "nicht ein Stand je Lauf"
 cp "$probe/quelle/java/$V/EinsTest.java" "$arbeit/a/projekt/src/java/$V/"
+
+# Freigabelauf: Vergleich zweier gleicher Laeufe und eines umgekehrten. Merker.fuellen laeuft je JVM einmal; WandertTest
+# benutzt den Merker allein ohne den Schalter.
+q="$arbeit/a/projekt/src/java/$V"
+cat >"$q/Merker.java" <<'JAVA'
+package io.github.pt9912.openiam.probe;
+
+final class Merker {
+    private static Integer wert;
+
+    private Merker() {
+    }
+
+    static int wert() {
+        if (wert == null) {
+            wert = fuellen();
+        }
+        return wert;
+    }
+
+    private static int fuellen() {
+        return 1;
+    }
+}
+JAVA
+for name in ZuletztTest WandertTest; do
+	sed -e "s/class EinsTest/class $name/" -e 's/Schalter.pruefen("EinsTest");/Merker.wert();/' \
+		"$probe/quelle/java/$V/EinsTest.java" >"$q/$name.java"
+done
+sed -i 's/Merker.wert();/if (!java.nio.file.Files.exists(java.nio.file.Path.of(System.getProperty("probe.schalter"), "ohne"))) { Merker.wert(); }/' \
+	"$q/WandertTest.java"
+bauen a
+# aufnehmen: ein voller Lauf; $w/aufzeichnung-1 ist seine Aufzeichnung.
+aufnehmen() {
+	rm -rf "$ABLAGE"
+	lauf a
+	[ "$rc" -eq 0 ] || fehlt B4 "Lauf endet mit $rc"
+	eval "$1=\"\$w/aufzeichnung-1\""
+}
+# reihenfolge <zelle> <exit> <aufzeichnung>...
+reihenfolge() {
+	local IFS=:
+	rc=0 aus="$arbeit/reihenfolge.aus"
+	"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Klassenauswahl reihenfolge \
+		"aufzeichnungen=${*:3}" >"$aus" 2>&1 || rc=$?
+	[ "$rc" -eq "$2" ] || fehlt "$1" "Exit $rc statt $2: $(tail -n 3 "$aus" | tr '\n' ' ')"
+}
+neu
+aufnehmen eins
+aufnehmen zwei
+UMGEKEHRT=1
+aufnehmen rueck
+UMGEKEHRT=0
+touch "$arbeit/schalter/ohne"
+aufnehmen schwankt
+rm "$arbeit/schalter/ohne"
+reihenfolge "B4 wandert" 1 "$eins" "$zwei" "$rueck"
+sagt "B4 wandert" "ungeklaert $P.WandertTest $P.Merker.fuellen"
+sagt "B4 wandert" "ungeklaert $P.ZuletztTest $P.Merker.fuellen"
+reihenfolge "B4 wandert zwischen gleichen" 1 "$eins" "$schwankt" "$eins"
+sagt "B4 wandert zwischen gleichen" "ungeklaert $P.WandertTest $P.Merker.fuellen"
+printf '%s\n' "$P.Merker"$'\tfuellen\teinmalig\tprojekt\tProbe' >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+aufnehmen eins
+aufnehmen zwei
+UMGEKEHRT=1
+aufnehmen rueck
+UMGEKEHRT=0
+reihenfolge "B4 Liste" 0 "$eins" "$zwei" "$rueck"
+sagt "B4 Liste" "Reihenfolge: 0 Abweichungen"
+touch "$arbeit/schalter/ohne"
+aufnehmen schwankt
+rm "$arbeit/schalter/ohne"
+reihenfolge "B4 schwankt" 0 "$eins" "$schwankt" "$rueck"
+sagt "B4 schwankt" "schwankt   $P.WandertTest $P.Merker.wert"
+reihenfolge "B4 allein umgekehrt" 1 "$eins" "$zwei" "$schwankt"
+reihenfolge "B4 zwei Laeufe" 2 "$eins" "$zwei"
+: >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+rm "$q/Merker.java" "$q/ZuletztTest.java" "$q/WandertTest.java"
+bauen a
 
 # VORGAENGER: VorTest hinterlaesst Daten, an denen ZuletztTest scheitert; ZweiTest laeuft danach. Die Daten leben je Lauf.
 satz="$arbeit/a/tools/repo/aufzeichnung/probe.regelsatz"
@@ -532,24 +936,9 @@ MODUS=auswahl
 lauf a
 erwarte "A15 ohne Datei" 0 "$ALLE"
 sagt A15 "Übernahme aus: keine Freigabedatei"
-belege() {
-	local art
-	printf 'reihenfolge\tgleich\n'
-	for art in METHODE AUFBAU RESSOURCE SCHEMA EINRICHTUNG BIBLIOTHEK DIENST JVM UMGEBUNG; do
-		printf 'fehler\tF-%s\t%s\tx.A\tx.A,x.B\n' "$art" "$art"
-	done
-	printf 'zeit\ts%s\t100\t50\tgefahren\n' 1 2 3
-	printf 'anteil\t2\t100\n'
-}
-freigeben() {
-	rc=0
-	aus="$arbeit/freigeben.aus"
-	"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Klassenauswahl freigeben ziel=probe \
-		"regelsatz=$satz" "freigabe=$1" "belege=$arbeit/belege" "commit=$(printf '%040d' 1)" >"$aus" 2>&1 || rc=$?
-}
 ablehnen() {
 	belege | sed "$2" >"$arbeit/belege"
-	freigeben "$arbeit/abgelehnt.tsv"
+	freigeben "$arbeit/abgelehnt.tsv" "$satz" probe
 	abbruch "A17 $1"
 	sagt "A17 $1" "$3"
 	[ ! -e "$arbeit/abgelehnt.tsv" ] || fehlt "A17 $1" "Freigabedatei geschrieben"
@@ -561,8 +950,15 @@ ablehnen "Reihenfolge" 's/gleich/x.A weicht ab/' "umgekehrte Reihenfolge"
 ablehnen "Zeit" 's/\t50\t/\t51\t/' "Zeit mit Übernahme 51.0 %"
 ablehnen "zu wenige" '/\ts3\t/s/gefahren/gerechnet/' "aus 2 gefahrenen"
 ablehnen "Anteil" 's/^anteil\t2\t100/anteil\t201\t10000/' "nicht bestimmbare Gründe brauchen 2.1 %"
+# Mit grenze-zeit keine zaehlt die Zeit nicht; der Anteil der nicht bestimmbaren Gruende zaehlt weiter.
+sed -i 's/^grenze-zeit.*/grenze-zeit\tkeine/' "$satz"
+belege | sed 's/\t50\t/\t90\t/; /\ts3\t/d' >"$arbeit/belege"
+freigeben "$arbeit/ohne-grenze.tsv" "$satz" probe
+[ "$rc" -eq 0 ] && [ -s "$arbeit/ohne-grenze.tsv" ] || fehlt "A17 ohne Grenze" "$(cat "$aus")"
+ablehnen "ohne Grenze Anteil" 's/^anteil\t2\t100/anteil\t201\t10000/' "nicht bestimmbare Gründe brauchen 2.1 %"
+sed -i 's/^grenze-zeit.*/grenze-zeit\t50/' "$satz"
 belege >"$arbeit/belege"
-freigeben "$FREIGABE"
+freigeben "$FREIGABE" "$satz" probe
 [ "$rc" -eq 0 ] || fehlt A15 "Freigabe: $(cat "$aus")"
 lauf a
 erwarte "A15 frei" 0 "$IMMER"
@@ -618,7 +1014,7 @@ printf 'ausnahmen\tausnahmen.tsv\nwechselnd\twechselnd.tsv\n' >"$g/tools/x.regel
 gate() {
 	rc=0 aus="$arbeit/gate.aus"
 	printf '%s\n' "${@:5}" | tr '/' '\t' >"$g/tools/$4.tsv"
-	LISTEN_WURZEL="$g" bash "$root/tools/repo/aufzeichnung/listen-pruefen.sh" "$g/tools/x.regelsatz" >"$aus" 2>&1 || rc=$?
+	LISTEN_WURZEL="$g" bash "$root/tools/repo/aufzeichnung/listen-pruefen.sh" --muster "$g/tools/x.regelsatz" >"$aus" 2>&1 || rc=$?
 	[ "$rc" -eq "$2" ] || fehlt "$1" "Exit $rc statt $2: $(cat "$aus")"
 	[ -z "$3" ] || sagt "$1" "$3"
 }
@@ -632,12 +1028,15 @@ gate "A9 Slice" 2 "nicht die Form" ausnahmen "$P.EinsTest/DATEI/U/"
 gate "A10 fehlt" 2 "liegt nicht in" ausnahmen "$P.EinsTest/DATEI/U/slice-003"
 gate "A10 abgeschlossen" 2 "ist abgeschlossen" ausnahmen "$P.EinsTest/DATEI/U/slice-002"
 gate "A9 gueltig" 0 "" ausnahmen "# x" "$P.EinsTest/WECHSELND/U/slice-001"
-gate "Werte Felder" 2 "wechselnd.tsv:1: erwartet" wechselnd "PROBE_NAME/gesetzt"
-gate "Werte Regel" 2 "unbekannte Regel 'egal'" wechselnd "PROBE_NAME/egal/G"
-gate "Werte Grund" 2 "ohne Grund" wechselnd "PROBE_NAME/gesetzt/"
-gate "Werte doppelt" 2 ":2: doppelte Zeile" wechselnd "PROBE_NAME/gesetzt/G" "PROBE_NAME/nichts/G"
-gate "Werte verwaist" 2 "ist verwaist" wechselnd "PROBE_FEHLT/gesetzt/G"
-gate "Werte gueltig" 0 "" wechselnd "PROBE_NAME/gesetzt/G"
+gate "Werte Felder" 2 "wechselnd.tsv:1: erwartet" wechselnd "PROBE_NAME/wert"
+gate "Werte Regel" 2 "unbekannte Regel 'egal'" wechselnd "PROBE_NAME/egal/m/<m>/G"
+gate "Werte Grund" 2 "ohne Grund" wechselnd "PROBE_NAME/wert/m/<m>/"
+gate "Werte Muster" 2 "ohne Muster" wechselnd "PROBE_NAME/wert//<m>/G"
+gate "Werte Ersatz" 2 "hat nicht die Form" wechselnd "PROBE_NAME/wert/m/m/G"
+gate "Werte doppelt" 2 ":2: doppelte Zeile" wechselnd "PROBE_NAME/wert/m/<m>/G" "PROBE_NAME/wert/m/<n>/G"
+gate "Werte verwaist" 2 "ist verwaist" wechselnd "PROBE_FEHLT/wert/m/<m>/G"
+gate "Werte beliebig" 2 "trifft beliebigen Text" wechselnd "PROBE_NAME/wert/.*/<m>/G"
+gate "Werte gueltig" 0 "" wechselnd "PROBE_NAME/wert/m/<m>/G" "*/teil/m/<m>/G"
 
 [ "$fehler" -eq 0 ] || exit 1
 echo "klassenauswahl-probe: $zaehler Laeufe, jede Erwartung trifft zu"

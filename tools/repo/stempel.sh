@@ -55,13 +55,18 @@
 # integration-<projekt>-jdk<z>. Die Einheit ddl-<projekt> hat jedes Projekt mit einer versionierten schema.yaml oder
 # before.yaml unter src/integration/fixtures/ddl/, mit oder ohne Huelle; ohne Huelle ist <projekt> der Name seines
 # Verzeichnisses. Eingang der Integrationseinheit sind RAHMEN, die Verzeichnisse der Huelle, die Dateien, die
-# src/integration/compose.yaml einbringt, und INTEGRATION_LAUF; Eingang der Generator-Einheit je Paar neutrales Schema
+# src/integration/compose.yaml einbringt, INTEGRATION_LAUF und AUSWAHL_LAUF; Eingang der Generator-Einheit je Paar neutrales Schema
 # (schema.yaml) und DDL (schema.sql daneben), je Migrationspaar before.yaml, after.yaml, up.sql und down.sql,
 # GENERATOR_COMPOSE samt eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die Make-Dateien. Vor dem Hash prueft
 # compose_form die Form
 # der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
 # Stempel und im Aggregat dazu die, die STICHPROBE_INTEGRATION nennt (ADR-0213), schreibt nach PASS den Stempel einer
 # Einheit, die keinen passenden hat, und loescht ihn, wenn sie nicht PASS ist. Ohne solche Einheit startet kein Docker.
+# Eine Einheit mit Zeile in FREIGABE faehrt mit Auswahl je Testklasse (Nr. 13); Docker prueft dann ihr Laufskript, weil
+# eine Einheit, deren Testklassen alle uebernommen sind, es nicht braucht. VOLLER_LAUF=welle-closure, release-kandidat
+# oder release faehrt im Aggregat jede solche Einheit, im Release jede, mit allen Testklassen und ohne Stempel, Eintraege
+# und Aufzeichnung und schreibt VOLLER_BERICHT; check mit derselben Angabe verlangt diesen Bericht am Commit. Ebenso
+# ohne Stempel faehrt eine solche Einheit, die STICHPROBE_INTEGRATION nennt.
 # Mit OPENIAM_AUFZEICHNUNG=1 faehrt integration jede gewaehlte Einheit als Probelauf; stempel/ bleibt unveraendert.
 set -euo pipefail
 
@@ -117,6 +122,9 @@ declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b)).
 INTEGRATION="$root/build/stempel/integration"
 INTEGRATION_LAUF=tools/repo/integration-test.sh
+AUSWAHL_LAUF=tools/repo/klassenauswahl.sh
+FREIGABE=tools/repo/aufzeichnung/freigabe.tsv
+VOLLER_BERICHT="$root/build/reports/integration-test/voller-lauf.tsv"
 GENERATOR_COMPOSE=tools/repo/integration/compose-generator.yaml
 SPEC_DATEI=spec/specification.md
 # Werte der Einheit, die einheit_hash gerade rechnet, je Eintrag name=wert; leer bei Test-Einheiten.
@@ -585,7 +593,7 @@ integration_hash() {
 	else
 		compose="$verz/src/integration/compose.yaml"
 		compose_form "$compose"
-		pfade=("${RAHMEN[@]}" "$INTEGRATION_LAUF")
+		pfade=("${RAHMEN[@]}" "$INTEGRATION_LAUF" "$AUSWAHL_LAUF")
 		[ -z "${I_AUSSEN[$kennung]:-}" ] || GRUND="Quellverzeichnis ausserhalb von $verz: ${I_AUSSEN[$kennung]}"
 		while IFS= read -r q; do
 			[ -z "$q" ] || pfade+=("$q")
@@ -606,11 +614,75 @@ vertrag_vorbedingung() {
 		die "Vorbedingung: build/reports/contract-test/contract-test.json fehlt oder traegt keinen Status PASS — make contract-test"
 }
 
+# mit_eintraegen <kennung>: wahr, wenn die Einheit Klasseneintraege benutzt (Zeile in FREIGABE, SPEC-542 Anm. 10 Nr. 13 a)).
+mit_eintraegen() {
+	[[ "$1" == integration-* ]] && grep -q "^$1"$'\t' "$root/$FREIGABE" 2>/dev/null
+}
+
+# voller_lauf_angabe: prueft VOLLER_LAUF, die Angabe des vollen Laufs nach Nr. 13 h).
+voller_lauf_angabe() {
+	case "${VOLLER_LAUF:-}" in
+	'' | welle-closure | release-kandidat | release) ;;
+	*) die "VOLLER_LAUF=$VOLLER_LAUF, erwartet welle-closure, release-kandidat, release oder leer" ;;
+	esac
+}
+
+# voll_faellig <kennung>: wahr, wenn die Einheit mit der Angabe ohne Stempel und Eintraege faehrt; im Release jede.
+voll_faellig() {
+	[ -n "${VOLLER_LAUF:-}" ] && { [ "$VOLLER_LAUF" = release ] || mit_eintraegen "$1"; }
+}
+
+# voller_lauf_bericht <commit> <status-vorher> <rot>: schreibt VOLLER_BERICHT mit Angabe, Commit, Stand des Arbeitsbaums
+# und je Einheit aus VOLL Ergebnis und ob Aufzeichnung und Uebernahme an waren, wie ihr Laufskript es berichtet.
+voller_lauf_bericht() {
+	local kennung an baum=sauber ergebnis=PASS bericht="${VOLLER_BERICHT%/*}"
+	[ -z "$2" ] || baum=geaendert
+	[ "$3" -eq 0 ] || ergebnis=FAIL
+	mkdir -p "$bericht"
+	{
+		printf 'angabe\t%s\ncommit\t%s\narbeitsbaum\t%s\n' "$VOLLER_LAUF" "$1" "$baum"
+		for kennung in "${I_KENNUNGEN[@]}"; do
+			[ -n "${VOLL[$kennung]+x}" ] || continue
+			an="Aufzeichnung aus, Uebernahme aus"
+			if [[ "$kennung" == integration-* ]]; then
+				grep -qx "Aufzeichnung aus" "$bericht/$kennung/aufzeichnung.txt" 2>/dev/null &&
+					head -n 1 "$bericht/$kennung/auswahl.txt" 2>/dev/null | grep -q "Uebernahme aus" ||
+					an="Aufzeichnung oder Uebernahme an"
+			fi
+			printf 'einheit\t%s\t%s\t%s\n' "$kennung" "${VOLL[$kennung]}" "$an"
+		done
+		printf 'ergebnis\t%s\n' "$ergebnis"
+	} >"$VOLLER_BERICHT"
+	cat "$VOLLER_BERICHT"
+}
+
+# voller_lauf_check: haelt den Bericht des vollen Laufs gegen Angabe, Commit und jede faellige Einheit; Rueckgabe 1 mit
+# dem Grund, wenn er fehlt oder abweicht.
+voller_lauf_check() {
+	local commit kennung zeile
+	[ -f "$VOLLER_BERICHT" ] ||
+		{ echo "stempel-check: kein voller Lauf $VOLLER_LAUF — VOLLER_LAUF=$VOLLER_LAUF make integration-test" >&2 && return 1; }
+	commit="$(git -C "$root" rev-parse HEAD)" || die "git scheitert"
+	for zeile in "angabe"$'\t'"$VOLLER_LAUF" "commit"$'\t'"$commit" "arbeitsbaum"$'\t'"sauber" "ergebnis"$'\t'"PASS"; do
+		grep -qxF "$zeile" "$VOLLER_BERICHT" || {
+			echo "stempel-check: ${VOLLER_BERICHT#"$root/"} nennt nicht '${zeile/$'\t'/ }'" >&2
+			return 1
+		}
+	done
+	for kennung in "${I_KENNUNGEN[@]}"; do
+		voll_faellig "$kennung" || continue
+		grep -qxF "einheit"$'\t'"$kennung"$'\t'"PASS"$'\t'"Aufzeichnung aus, Uebernahme aus" "$VOLLER_BERICHT" || {
+			echo "stempel-check: $kennung ohne vollen Lauf ohne Aufzeichnung und Uebernahme in ${VOLLER_BERICHT#"$root/"}" >&2
+			return 1
+		}
+	done
+}
+
 # integration [<projekt>]: Lauf der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 4).
 integration() {
-	local auswahl="${1:-}" kennung os arch rc status rot=0 fehler=0 probelauf="${OPENIAM_AUFZEICHNUNG:-0}"
+	local auswahl="${1:-}" kennung os arch rc status modus baum commit rot=0 fehler=0 probelauf="${OPENIAM_AUFZEICHNUNG:-0}"
 	local -a gewaehlt=() formfehler=()
-	declare -A ENTSCHEIDUNG=() H=() G=()
+	declare -A ENTSCHEIDUNG=() H=() G=() VOLL=()
 	if entzug_offen; then die "offener Belegentzug — make test"; fi
 	case "$probelauf" in
 	0 | 1) ;;
@@ -618,6 +690,14 @@ integration() {
 	esac
 	[ "$probelauf" = 0 ] || [ -z "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ] ||
 		die "OPENIAM_AUFZEICHNUNG und OPENIAM_DURCHSTICH_ABDECKUNG schliessen sich aus"
+	voller_lauf_angabe
+	if [ -n "${VOLLER_LAUF:-}" ]; then
+		[ -z "$auswahl" ] && [ "$probelauf" = 0 ] && [ -z "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ] ||
+			die "VOLLER_LAUF gilt allein fuer make integration-test ohne Aufzeichnung und Abdeckung"
+		rm -f "$VOLLER_BERICHT"
+		commit="$(git -C "$root" rev-parse HEAD)" || die "git scheitert"
+		baum="$(git -C "$root" status --porcelain)" || die "git scheitert"
+	fi
 	selbstprobe
 	[ -d "$INTEGRATION" ] || die "Vorbedingung: $INTEGRATION fehlt — make test"
 	integration_einheiten
@@ -660,15 +740,22 @@ integration() {
 	# Stichprobe von Hand, allein im Aggregat: STICHPROBE_INTEGRATION nennt eine Einheit, die trotz passendem Stempel
 	# faehrt. Eine Einheit ohne passenden Stempel faehrt ohnehin und schreibt ihn.
 	if [ -z "$auswahl" ] && [ -n "${STICHPROBE_INTEGRATION:-}" ] &&
+		mit_eintraegen "$STICHPROBE_INTEGRATION"; then
+		ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=voll
+	elif [ -z "$auswahl" ] && [ -n "${STICHPROBE_INTEGRATION:-}" ] &&
 		[ "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]}" = uebernommen ]; then
 		ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
 	fi
+	for kennung in "${gewaehlt[@]}"; do
+		! voll_faellig "$kennung" || ENTSCHEIDUNG[$kennung]=voll
+	done
 	# Mit Schalter faehrt jede gewaehlte Einheit als Probelauf: Er liest und schreibt keinen Stempel.
 	if [ "$probelauf" = 1 ]; then
 		for kennung in "${gewaehlt[@]}"; do ENTSCHEIDUNG[$kennung]=probelauf; done
 	fi
 	for kennung in "${gewaehlt[@]}"; do
 		[ "${ENTSCHEIDUNG[$kennung]}" = uebernommen ] && continue
+		case "${ENTSCHEIDUNG[$kennung]}" in gelaufen | nicht-stempelbar) ! mit_eintraegen "$kennung" || continue ;; esac
 		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
 		break
 	done
@@ -679,16 +766,22 @@ integration() {
 			continue
 			;;
 		esac
-		rc=0
+		rc=0 modus="${OPENIAM_KLASSENAUSWAHL_MODUS:-auswahl}"
+		[ "${ENTSCHEIDUNG[$kennung]}" != voll ] || modus=voll
 		if [[ "$kennung" == ddl-* ]]; then
 			compose_form "$GENERATOR_COMPOSE"
 			bash "$root/$INTEGRATION_LAUF" ddl "${I_VERZ[$kennung]}" "$BILD" || rc=$?
 		else
-			bash "$root/$INTEGRATION_LAUF" integration "${I_NAME[$kennung]}" "$kennung" "${I_VERZ[$kennung]}" || rc=$?
+			OPENIAM_KLASSENAUSWAHL_MODUS="$modus" \
+				bash "$root/$INTEGRATION_LAUF" integration "${I_NAME[$kennung]}" "$kennung" "${I_VERZ[$kennung]}" || rc=$?
 		fi
 		case "$rc" in 0) status=PASS ;; 1) status=FAIL ;; *) status=ERROR ;; esac
 		if [ "${ENTSCHEIDUNG[$kennung]}" = probelauf ]; then
 			echo "integration: $kennung Probelauf mit Aufzeichnung $status, kein Stempel"
+		elif [ "${ENTSCHEIDUNG[$kennung]}" = voll ]; then
+			echo "integration: $kennung voller Lauf $status, ohne Stempel"
+			VOLL[$kennung]="$status"
+			[ "$status" = PASS ] || loeschen "$kennung" voll - "ist im vollen Lauf $status" || fehler=1
 		elif [ "${ENTSCHEIDUNG[$kennung]}" = nicht-stempelbar ]; then
 			echo "integration: $kennung nicht stempelbar (${G[$kennung]}) $status"
 		else
@@ -703,6 +796,7 @@ integration() {
 		fi
 		case "$status" in PASS) ;; FAIL) rot=1 ;; *) [ "$rot" -eq 2 ] || rot=2 ;; esac
 	done
+	[ -z "${VOLLER_LAUF:-}" ] || voller_lauf_bericht "$commit" "$baum" "$rot"
 	[ "$fehler" -eq 0 ] || die "Stempel konnte nicht geloescht werden"
 	[ "$rot" -ne 2 ] || exit 2
 	[ "$rot" -eq 0 ] || exit 1
@@ -1437,6 +1531,8 @@ check() {
 	tabelle "$root"
 	integration_check
 	[ "$BEFUND_I" -eq 0 ] || befund=1
+	voller_lauf_angabe
+	[ -z "${VOLLER_LAUF:-}" ] || voller_lauf_check || befund=1
 	[ "$befund" -eq 0 ] || exit 1
 	echo "stempel-check: Selbstprobe und Stempel gueltig"
 }
