@@ -104,16 +104,35 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `build-logic/src/main/kotlin/openiam.vorabversion.gradle.kts` <!-- d-check:ignore (geplante Datei) --> | neu | Publikation je Modul, Auswahl nach `SPEC-1015` Nr. 2, POM und JAR nach Nr. 4, Einträge des BOM; wirkt allein mit gesetzter Gradle-Eigenschaft |
+| `build-logic/src/main/kotlin/openiam.vorabversion.gradle.kts` | neu | Publikation je Modul, Auswahl nach `SPEC-1015` Nr. 2, POM und JAR nach Nr. 4, Einträge des BOM; wirkt allein mit gesetzter Gradle-Eigenschaft |
 | `build-logic/src/main/kotlin/openiam.vertragsverbraucher.gradle.kts` | update | keine Publikation `vertrag`, wenn die Eigenschaft gesetzt ist. Gradle 9.9.3 bricht bei zwei Publikationen mit verschiedenen Koordinaten an einem Modul ab, sobald es eine Projektkante in eine Koordinate umsetzt |
 | `build.gradle.kts` | update | Plugin anwenden |
-| `tools/repo/vorabversion.sh` <!-- d-check:ignore (geplante Datei) --> | neu | Stand prüfen, Version bilden, in ein Zwischenverzeichnis bauen, in einem Schritt umbenennen |
-| `tools/repo/vorabversion-probe.sh` <!-- d-check:ignore (geplante Datei) --> und `tools/repo/vorabversion/` | neu | Verbraucher mit Gradle und Maven, Gegenproben |
+| `tools/repo/vorabversion.sh` | neu | Stand prüfen, Version bilden, Matrix lesen, in ein Zwischenverzeichnis der Ablage bauen, in einem Schritt umbenennen |
+| `tools/repo/vorabversion-probe.sh` | neu | Zellen am Klon des Commits, Verbraucher mit Gradle und Maven, Gegenproben |
+| `tools/repo/vorabversion/Ablagepruefer.java` | neu | hält den Inhalt der Ablage gegen Verzeichnisse und Build-Dateien des Checkouts, unabhängig von Gradle |
+| `tools/repo/vorabversion/verbraucher/` | neu | ein Satz Quellen für beide Verbraucher: `anwendung`, `alle`, `testkit` |
 | `tools/repo/gradle.sh` | update | Aufruf für die Publikation ohne Netz |
-| `repo.mk`, `harness/README.md` | update | `make vorabversion` und `make vorabversion-probe`, beide kein Gate |
+| `tools/repo/environment-inventory.txt` | update | `sha1sum` neu; `mv` und `realpath` nennen den Aufrufer |
+| `repo.mk`, `harness/README.md`, `harness/sensors/vorabversion.md` | update, neu | `make vorabversion` und `make vorabversion-probe`, beide kein Gate |
 | `docs/developer/bauen-und-testen.md` | update | Anleitung |
 
+**Gemessen vor dem Bau:** Ein Build aus zwei Modulen mit einer Projektkante und je zwei Publikationen verschiedener
+Version endet in Gradle 9.9.3 mit „Publishing is not able to resolve a dependency on a project with multiple
+publications that have different coordinates“. Die Änderung an `openiam.vertragsverbraucher` bleibt deshalb nötig.
+
+**Regel der Modulmenge:** `vorabversion.sh` liest die erste Spalte der Matrix `SPEC-107`; der Build legt daraus jedes
+Projekt mit Hauptquellen ab. Ausgelassen und genannt ist jedes andere Modul der Matrix, auch eines ohne Gradle-Projekt.
+Ein internes Testprojekt steht nicht in der Matrix und braucht keine Ausnahme. Ein Projekt unter `blf/` mit Hauptquellen
+außerhalb der Matrix bricht den Lauf ab, statt still zu fehlen.
+
+**Kriterien der Anforderungen:** Die Boundary- und Negative-Kriterien der beiden im Kopf zuerst genannten Anforderungen
+sprechen über das Release und sein Gate; die Vorabversion ist keines (`SPEC-1015` Nr. 1). Ihr Träger ist
+`wave-008-release`.
+
+**Gelesen wurden:** `SPEC-059`, `SPEC-065`, `SPEC-542` Anm. 10 Nr. 6 und Nr. 7.
+
 **Bau-Zellen:** Lauf ist, wo nicht anders genannt, `make vorabversion-probe`.
+Die Mutationen zu V-10 bis V-13 ändern die Ablage, nicht den Code; die Probe fährt sie in jedem Lauf als Gegenprobe.
 
 | Zelle | Träger, Fall | Erwartung | Rote Mutation |
 |---|---|---|---|
