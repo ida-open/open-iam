@@ -3,16 +3,19 @@ package io.github.pt9912.openiam.referenzanwendung.komposition
 import io.github.pt9912.openiam.blf.api.AllowlistState
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.referenzanwendung.Referenzschema
 import io.github.pt9912.openiam.referenzanwendung.TabellenDatenbank
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -60,20 +63,30 @@ class KatalogAusschnittTest {
         Lebenslauf().run()
     }
 
-    /** Übernahme einer leeren Liste vor dem Start, danach und nach dem Ende. */
+    /** Übernahme einer leeren Liste und Schemaabfrage vor dem Start, danach und nach dem Ende. */
     class Lebenslauf : Runnable {
         private val database = TabellenDatenbank(Referenzschema.registry(Referenzwerte.registry()).toByteArray())
         private var opened = 0
         private var closed = 0
+        private val caller = SecurityContext(
+            principalId = "admin", principalType = "USER", issuer = "https://idp.example", tenantId = "ausschnitt",
+            identityId = null, permissions = setOf("iam-admin"), authenticatedAt = Instant.EPOCH,
+            correlationId = UUID.randomUUID().toString(),
+        )
 
         override fun run() {
             val tenant = TransactionScope.Tenant(TenantId("ausschnitt"))
-            val app = KatalogAusschnitt(::open, persistence = PersistenceSettings(connections = 1))
+            val app = KatalogAusschnitt(
+                ::open, grants = listOf(Grant("iam-admin", "schema.read", typeId = null)),
+                persistence = PersistenceSettings(connections = 1),
+            )
             val apply = { scope: TransactionScope -> app.allowlistPort.apply(scope, emptyList()) }
+            val type = { app.schemaQueries.getType(caller, "identity")?.typeId }
             fun rejected() {
                 for (scope in listOf(tenant, TransactionScope.Installation)) {
                     assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { apply(scope) }.code)
                 }
+                assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { type() }.code)
             }
             rejected()
 
@@ -83,6 +96,7 @@ class KatalogAusschnittTest {
             }
             assertEquals(AllowlistState(0, false), apply(tenant))
             assertEquals(AllowlistState(0, false), apply(TransactionScope.Installation))
+            assertEquals("identity", type())
             val modules = database.rows("blf_installation_module").map { it["module_name"] }.toSet()
             assertEquals(setOf("blf-catalog", "blf-engine", "open-iam-identity-types", "referenzanwendung"), modules)
             assertEquals(0, closed)
