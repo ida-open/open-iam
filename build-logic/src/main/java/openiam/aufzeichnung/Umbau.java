@@ -39,10 +39,13 @@ public final class Umbau implements ClassFileTransformer {
     /** Der Abschnitt einer Methode, deren Arbeit wie eine Initialisierung allein für die Benutzer ihrer Klasse zählt. */
     private static final String INITIALISIERUNG = "initialisierung";
 
+    /** Meldungen, denen nach gelungenem Aufruf {@code gelungen} folgt: Die Stelle kann einen Pfad schreiben oder anlegen. */
+    private static final Set<String> SCHREIBENDE = Set.of("wahlfrei", "kanal", "geschrieben", "angelegt", "umbenannt");
+
     /** Je Klasse und Methode (Name mit Beginn des Deskriptors) Meldung, Typ und Platz des Arguments, Platz der Schalter oder des Ziels. */
     private static final Map<String, Map<String, String[]>> STELLEN = new TreeMap<>(Map.of(
         "java/io/FileInputStream", Map.of("open(Ljava/lang/String;)", new String[] {"datei", "Object", "1"}),
-        "java/io/RandomAccessFile", Map.of("open(Ljava/lang/String;I)", new String[] {"datei", "Object", "1"}),
+        "java/io/RandomAccessFile", Map.of("open(Ljava/lang/String;I)", new String[] {"wahlfrei", "Object", "1", "2"}),
         "java/io/File", Map.of("normalizedList()", new String[] {"datei", "Object", "0"}),
         "sun/nio/fs/UnixNativeDispatcher", Map.of(
             "open(Lsun/nio/fs/UnixPath;I", new String[] {"kanal", "Object", "0", "1"},
@@ -293,6 +296,16 @@ public final class Umbau implements ClassFileTransformer {
                             deskriptor += "I";
                         }
                         super.visitMethodInsn(Opcodes.INVOKESTATIC, SONDE, meldung[0], "(" + deskriptor + ")V", false);
+                    }
+
+                    @Override
+                    public void visitInsn(int befehl) {
+                        if (befehl >= Opcodes.IRETURN && befehl <= Opcodes.RETURN && SCHREIBENDE.contains(meldung[0])) {
+                            // Eine Stelle mit Wahrheitswert meldet damit, ob sie gelang; jede andere wirft.
+                            super.visitInsn(d.endsWith(")Z") ? Opcodes.DUP : Opcodes.ICONST_1);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, SONDE, "gelungen", "(Z)V", false);
+                        }
+                        super.visitInsn(befehl);
                     }
                 };
             }

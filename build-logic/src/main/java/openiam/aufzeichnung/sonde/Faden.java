@@ -18,6 +18,8 @@ final class Faden {
     /** Aufruf und ursprüngliche Argumente des Prozesses, den dieser Faden gerade startet. */
     ProcessBuilder startet;
     java.util.List<String> argumente;
+    /** Was dieser Faden gerade zum Schreiben öffnet, anlegt oder umbenennt: Pfad, Art und früherer Name, oder null. */
+    String[] schreibt;
 
     Faden(Abschnitt[] herkunft) {
         this.herkunft = herkunft;

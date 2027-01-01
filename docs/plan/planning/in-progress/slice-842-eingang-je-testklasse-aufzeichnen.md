@@ -232,13 +232,14 @@ Testklasse. Ausgenommen sind `PgPassParser` und `PgServiceConfParser`; sie lesen
 Ein Archiv, das ein eigener Klassenlader außerhalb des Klassenpfads öffnet, bleibt offen und zählt für jede
 Testklasse, mit seinen Einträgen ohne Zeiten.
 
-**Wer schrieb.** Die Sonde hält je Pfad mit Zeit fest, welcher Abschnitt ihn anlegte, leerte, weiter beschrieb oder
-umbenannte, auch in einer weiteren JVM; die zählt zu der Testklasse, die sie startete. Eine gelesene Datei zählt nicht,
-wenn sie zuvor entstand oder geleert wurde und seitdem allein der Lesende oder `einmalig` sie schrieb. Sonst zählt ihr
-Inhalt bei jedem Lesen: wenn eine andere Testklasse sie schrieb, ihr Erzeuger unbekannt ist, etwa ein Programm oder ein
-Skript vor dem Lauf, oder vorhandener Inhalt blieb. Bei einem Verzeichnis gilt das je Name. Eine Initialisierung gilt
-als fremder Schreiber, weil ihr Code nicht für jede Testklasse zählt. Für Dateien unter `build/`, die niemand in diesem
-Lauf schrieb, bleibt `DATEI`.
+**Wer schrieb.** Die Sonde hält je Pfad mit Zeit fest, welche Abschnitte ihn anlegten, leerten, weiter beschrieben oder
+umbenannten, sobald das gelang, auch in einer weiteren JVM. Die zählt zu den Abschnitten, die sie startete, und zu dem,
+der lief, als sie schrieb. Eine gelesene Datei zählt nicht, wenn sie zuvor entstand oder geleert wurde und seitdem für
+jedes Schreiben allein der Lesende oder `einmalig` in Frage kommt. Sonst zählt ihr Inhalt bei jedem Lesen: wenn eine
+andere Testklasse beteiligt sein kann, der Erzeuger unbekannt ist, etwa ein Programm oder ein Skript vor dem Lauf, unter
+dem Pfad eine andere Datei oder ein Verweis liegt, oder vorhandener Inhalt blieb. Bei einem Verzeichnis gilt das je
+Name. Eine Initialisierung gilt als fremder Schreiber, weil ihr Code nicht für jede Testklasse zählt. Für Dateien unter
+`build/`, die niemand in diesem Lauf schrieb, bleibt `DATEI`.
 
 **Nicht gezählt.** Jede Stelle in Sonde, Ablage, Auswertung und Vorschau, die etwas verwirft, filtert oder nur bei
 beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
@@ -261,7 +262,7 @@ beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
 | Sonde, Dateien | JDK, `/proc`, `/sys`, `/dev` | Version des JDK zählt; der Rest sind Sichten des Kerns, keine Dateien eines Stands | B8 Keine, B12 Version |
 | Sonde, Dateien | Ordner für temporäre Dateien, außer einem Verzeichnis der Liste wechselnder Werte | entsteht im Lauf | B8 Keine, B11 |
 | Sonde, Dateien | Öffnen über `SecureDirectoryStream`, Frage nach Existenz, Größe oder Alter | Grenze, in der Sensor-Beschreibung genannt | keine |
-| Sonde, Dateien | Datei, Verzeichnis oder Name darin, die der Lesende samt seiner weiteren JVM oder einmalige Arbeit zuvor erzeugt hat | der Inhalt folgt aus Eingängen, die für ihn schon zählen; Regel unter „Wer schrieb“ | B8 Keine, B12 selbst, einmalig schrieb, kind liest, kind schrieb; gezählt: andere schrieb, kind einer anderen schrieb, Programm schrieb, vorher gelesen, vorher da, umbenannt vorher da |
+| Sonde, Dateien | Datei, Verzeichnis oder Name darin, die der Lesende samt seiner weiteren JVM oder einmalige Arbeit zuvor erzeugt hat | der Inhalt folgt aus Eingängen, die für ihn schon zählen; Regel unter „Wer schrieb“ | B8 Keine, B12 selbst, einmalig schrieb, kind liest, kind schrieb; gezählt: andere schrieb, kind einer anderen schrieb, Programm schrieb, vorher gelesen, vorher da, umbenannt vorher da, Faden oder kind aus einmaliger Arbeit schrieb, RandomAccessFile schrieb, Faden der anderen schrieb, Schreiben scheiterte, Verweis |
 | Sonde, Dateien | allein zum Schreiben geöffnet | kein Eingang | B8 Keine |
 | Sonde, Dateien | `.cache-gradle/` Ordner der Archive und der Gradle-Distribution | der Pfad nennt Version oder Prüfsumme | B8 Keine |
 | Sonde, Dateien | übriges `.cache-gradle/`, gelesen von Gradle oder JUnit ohne Projektcode auf dem Stapel oder vor dem ersten Test | Gradle liest es für sich; seine Archive zählen als `BIBLIOTHEK` | A14, B12 gradle-lader |

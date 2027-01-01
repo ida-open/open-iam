@@ -1,6 +1,9 @@
 package io.github.pt9912.openiam.probe;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -34,6 +37,10 @@ final class Kind {
         }
         if (args[0].equals("geteilt")) {
             Lesen.geteilt(Path.of(System.getProperty("probe.aussen")));
+        }
+        if (args[0].equals("zuruf")) {
+            Files.writeString(Gemeinsam.ziel(), new BufferedReader(new InputStreamReader(System.in)).readLine());
+            System.out.println("da");
         }
         if (args[0].equals("pfad")) {
             Kind.class.getResourceAsStream("/fremd/text").close();

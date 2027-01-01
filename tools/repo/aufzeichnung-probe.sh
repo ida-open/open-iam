@@ -95,6 +95,7 @@ printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komp
 	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
 	"$P.Behalten	rechnen	initialisierung	projekt	Probe" \
 	"$P.Lesen	einmal	einmalig	projekt	Probe" "$P.Lesen	anmelden	einmalig	projekt	Probe" \
+	"$P.Gemeinsam	<init>	einmalig	projekt	Probe" \
 	"$P.Starter	starten	einmalig	projekt	Probe" "$P.Wechsel	starten	einmalig	projekt	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	projekt	Probe" >"$arbeit/einmalig.tsv"
 
 # uebersetzen <baum>: <baum>/projekt/src/test/{java,kotlin} nach <baum>/projekt/build/classes/{java,kotlin}/test und
@@ -784,7 +785,7 @@ LESE=(-Dprobe.merker=build/resources/test/probe/eins.txt)
 leselauf l-alt merker
 hat "B12 merker Klassenpfad" "$arbeit/l-alt/jvm-1/einmalig.tsv" "r	probe/eins.txt"
 rm -rf "$arbeit/l-alt"
-LESE=("-Djava.util.logging.config.file=$arbeit/aussen/protokoll")
+LESE=()
 leselauf l-alt protokoll
 echo '# neu' >>"$arbeit/aussen/protokoll"
 leselauf l-neu protokoll
@@ -808,7 +809,7 @@ schreiblauf() {
 	local zelle="$1" wer="$2" was="$3" name
 	shift 3
 	for name in l-alt l-neu; do
-		rm -rf "$arbeit/aussen/neu" "$basis/projekt/build/geteilt"
+		rm -rf "$arbeit/aussen/"{neu,vorher,ziel} "$basis/projekt/build/geteilt"
 		cp "$arbeit/aussen/merker" "$arbeit/aussen/vorher"
 		leselauf "$name" "$@"
 		echo zwei >"$arbeit/aussen/merker"
@@ -828,7 +829,15 @@ schreiblauf "Programm schrieb" LeseEins \
 schreiblauf "vorher gelesen" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-lesen
 schreiblauf "vorher da" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-anhaengen
 schreiblauf "umbenannt vorher da" LeseEins "RESSOURCE Datei aussen/neu/datei geändert" vorher-umbenennen
-rm -rf "$arbeit/aussen/"{neu,vorher} "$basis/projekt/build/geteilt"
+# Kommt ein anderer Schreiber in Frage, zaehlt der Inhalt, auch wenn einmalige Arbeit oder der Lesende beteiligt ist.
+ziel="RESSOURCE Datei aussen/ziel geändert"
+schreiblauf "Faden aus einmaliger Arbeit schrieb" "LeseEins LeseZwei" "$ziel" ziel-pool ziel
+schreiblauf "kind aus einmaliger Arbeit schrieb" "LeseEins LeseZwei" "$ziel" ziel-kind ziel
+schreiblauf "RandomAccessFile schrieb" "LeseEins LeseZwei" "$ziel" ziel-wahlfrei ziel
+schreiblauf "Faden der anderen schrieb" "LeseEins LeseZwei" "$ziel" ziel-eigener-faden ziel-faden
+schreiblauf "Schreiben scheiterte" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-gesperrt
+schreiblauf "Verweis" LeseEins "$ziel" verweis
+rm -rf "$arbeit/aussen/"{neu,vorher,ziel} "$basis/projekt/build/geteilt"
 # System.getenv() als Ganzes, ohne Projektcode auf dem Stapel.
 PROBE_FREI=eins leselauf l-alt umfeld
 PROBE_FREI=zwei leselauf l-neu umfeld

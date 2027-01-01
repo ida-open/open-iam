@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.probe;
 
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -23,7 +26,12 @@ final class Lesen {
             case "merker" -> fremd.Merker.wert();
             case "initialisierung" -> kotlin.gestellt.Merker.wert();
             case "rufer" -> fremd.Rufer.ausgabe();
-            case "protokoll" -> LogManager.getLogManager().readConfiguration();
+            case "protokoll" -> {
+                // Die Initialisierung des JDK liest seine eigene Datei, erst der Aufruf danach diese.
+                LogManager protokoll = LogManager.getLogManager();
+                System.setProperty("java.util.logging.config.file", aussen.resolve("protokoll").toString());
+                protokoll.readConfiguration();
+            }
             case "baum" -> baum(aussen.resolve("baum"));
             case "umfeld" -> fremd.Umfeld.lesen();
             case "gradle-umfeld" -> org.gradle.gestellt.Umfeld.lesen();
@@ -76,9 +84,57 @@ final class Lesen {
                 Files.readString(aussen.resolve("neu/datei"));
                 Files.readString(aussen.resolve("merker"));
             }
+            case "ziel" -> Files.readString(Gemeinsam.ziel());
+            case "ziel-faden" -> {
+                Gemeinsam.LOS.countDown();
+                Gemeinsam.DA.await();
+                Files.readString(Gemeinsam.ziel());
+            }
+            case "ziel-pool" -> {
+                String inhalt = Files.readString(aussen.resolve("merker"));
+                Gemeinsam.da("").faden.submit(() -> Files.writeString(Gemeinsam.ziel(), inhalt)).get();
+            }
+            case "ziel-kind" -> Gemeinsam.da("kind").kindSchreibt(Files.readString(aussen.resolve("merker")).strip());
+            case "ziel-wahlfrei" -> {
+                Gemeinsam.da("datei");
+                try (RandomAccessFile datei = new RandomAccessFile(Gemeinsam.ziel().toFile(), "rw")) {
+                    datei.write(Files.readAllBytes(aussen.resolve("merker")));
+                }
+            }
+            case "ziel-eigener-faden" -> {
+                String inhalt = Files.readString(aussen.resolve("merker"));
+                new Thread(() -> spaeter(inhalt)).start();
+            }
+            case "vorher-gesperrt" -> {
+                aussen.resolve("vorher").toFile().setReadOnly();
+                try {
+                    new FileOutputStream(aussen.resolve("vorher").toFile()).close();
+                    throw new IllegalStateException("beschreibbar");
+                } catch (FileNotFoundException e) {
+                    Files.readString(aussen.resolve("vorher"));
+                }
+                Files.readString(aussen.resolve("merker"));
+            }
+            case "verweis" -> {
+                Files.writeString(Gemeinsam.ziel(), "eigen");
+                Files.delete(Gemeinsam.ziel());
+                Files.createSymbolicLink(Gemeinsam.ziel(), aussen.resolve("merker"));
+                Files.readString(Gemeinsam.ziel());
+                Files.readString(aussen.resolve("merker"));
+            }
             case "anmelden" -> anmelden(aussen);
             case "kind" -> Kind.starten("pfad", 0);
             default -> throw new IllegalArgumentException(was);
+        }
+    }
+
+    private static void spaeter(String inhalt) {
+        try {
+            Gemeinsam.LOS.await();
+            Files.writeString(Gemeinsam.ziel(), inhalt);
+            Gemeinsam.DA.countDown();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
         }
     }
 
