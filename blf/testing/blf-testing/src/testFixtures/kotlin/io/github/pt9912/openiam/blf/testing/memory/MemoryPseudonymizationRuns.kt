@@ -74,6 +74,7 @@ class MemoryPseudonymizationRuns(
             checkBeforeReady(context, runId, commandId, limit)
             if (defect != readyUnchecked[operation]) throw BlfException(ErrorCode.NOT_INITIALIZED)
         }
+        if (operation == "resume") refuseActivity()
         tenants.admit(context, operation, isRepetition = {
             commandId != null && live(recordKey(context, commandId)) != null
         }) { refusal(context, runId, commandId) }

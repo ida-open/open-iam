@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 3 · `SPEC-531` Nr. 3 · `SPEC-336` Nr. 1 · `SPEC-357` Nr. 2 · `SPEC-484` · `SPEC-300` Nr. 2 e) · `SPEC-128` —
 gelesen, nicht geändert.
 
-**Verantwortlich:** Codex (slice-776)
+**Verantwortlich:** Claude (slice-776)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -43,6 +43,13 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
 Er liegt davor, damit keine Activity läuft, bevor
 die Ports sie abweisen.
+
+**Nachtrag aus dem [Code-Review](../../../reviews/2027-01-01-slice-776-review.md), F-3:** `AdoptOperatorBindings` warnt
+wegen `changedBy` ohne Principal auch dann, wenn es die Übergabe vor der Bereitschaft mit `NOT_INITIALIZED` abweist.
+`SPEC-357` Nr. 2 verlangt den Eintrag für jede solche Übergabe, „auch eine abgewiesene“, ohne einen Code auszunehmen;
+`SPEC-336` Nr. 1 sagt dasselbe für die Allowlist, und `TenantAllowlist` hält es. Die Korrektur gehört hierher, weil
+dieser Slice die Reihenfolge am Eingang der Übergabe festlegt und der Satz zu G1c sonst nur für eine von zwei
+Abweisungen gilt. Die Bereitschaft geht der Sperre weiter vor.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -66,30 +73,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Kontext:** Er gilt für den Thread der Activity und alle, die sie startet, und endet, wenn ihr `execute` endet.
-      G2 bis G4 sind belegt, ihre Mutationen rot.
-- [ ] **Sperre:** Jede ändernde Operation jedes Driving Ports prüft ihn vor jeder Wirkung. G1 und G6 sind belegt, ihre
-      Mutationen rot.
+- [x] **Kontext:** Er gilt für den Thread der Activity und alle, die sie startet, und endet, wenn ihr `execute` endet.
+      G2 bis G4 sind belegt, ihre Mutationen rot. Beleg: `ActivityAllowlistTest`, `ActivityPortsTest`,
+      `ActivityObjectPortTest`; Verifikation M1, M2 und M12.
+- [x] **Sperre:** Jede ändernde Operation jedes Driving Ports prüft ihn vor jeder Wirkung. G1 und G6 sind belegt, ihre
+      Mutationen rot. Beleg: `ActivityPortsTest`, `ActivityDoublesTest`, `DrivingPortInventoryTest`; Verifikation M3 bis
+      M11 und M13 bis M17.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
-      in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
-      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein. Beleg: Tabelle „Gebaute Fälle und gesehene Mutationen“ in §3 und die
+      Verifikation.
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt. Beleg: `24a8f809b`.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
-      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Beleg: Lauf auf `24a8f809b`, Exit 0.
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] `make gates` grün. Beleg: `24a8f809b`, Exit 0; danach ändern sich nur Markdown-Dateien unter `docs/` und `spec/`.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Beleg: Review, Nachschau und
+      Verifikation vom 2027-01-01, in §7 verlinkt.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -148,19 +159,39 @@ Stands. Die Erzeugnisse bleiben dort. Die lesende Operation aus G3, die anderen 
 
 ### B. Übrige Ports und Gesamtprüfung nach Übergabe
 
-Die folgenden Dateien sind bis zur Übergabe nach §4 gesperrt. Die Nennung begründet keinen Anspruch.
+Die Übergabe nach §4 liegt vor. Die Liste der Umsetzungen ist am Stand `ec2af1723` neu erhoben.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ObjectComponent.kt`, `RulePackageCatalog.kt`, `AdoptOperatorBindings.kt`, `BrokerMessageIntake.kt` | ändern | Prüfung vor jeder ändernden Operation |
-| `ProcessKernel.kt` mit `advance` und `runDue`, `EventProcessing.kt`, `RuleActivationWork.kt`, `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `IssuerRejections.kt`, `PseudonymKeyWork.kt`, `OrderProcessor.kt` | ändern | Jede Umsetzung von `BackgroundWorkPort` und `IamBackgroundWorkPort` am übergebenen Stand prüfen |
-| `DefaultReidentification.kt`, `GrantTransactions.kt`, `DefaultPseudonymizationRuns.kt` in `blf-security` | ändern | G1d an `request`, `decide`, `execute` und `resume`, G3 an den Lesewegen |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/ActivityBarrier.kt` | neu | Eine Abweisung für alle Umsetzungen: Log mit Operation, Code und Geltungsraum, dann `ACCESS_DENIED`. `TenantAllowlist.kt` benutzt sie statt des eigenen Zweigs. |
+| `ObjectComponent.kt` mit den herausgezogenen Prüfungen der Form in `ObjectCallForm.kt`, `RulePackageCatalog.kt`, `AdoptOperatorBindings.kt`, `BrokerMessageIntake.kt` | ändern | Prüfung vor jeder ändernden Operation. Am Objektport deckt sie auch die Anlage über `BoundObjectCreator`. Am Nachrichteneingang entspricht `RETRY` ohne Annahme dem `NOT_INITIALIZED`. |
+| `ProcessKernel.kt` mit `advance` und `runDue` und dem herausgezogenen Eingang `ProcessEntry.kt`, `EventProcessing.kt`, `RuleActivationWork.kt`, `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `IssuerRejections.kt`, `PseudonymKeyWork.kt`, `OrderProcessor.kt` | ändern | Jede Umsetzung von `BackgroundWorkPort` und `IamBackgroundWorkPort` am übergebenen Stand prüfen |
+| `DefaultReidentification.kt`, `GrantTransactions.kt`, `DefaultPseudonymizationRuns.kt` in `blf-security` | ändern | G1d an `request`, `read`, `decide`, `execute` und `resume`, G3 an `list` und `read` der Läufe |
 | `IssuerRejections.kt` in `blf-security` | ändern | G1d auch an `record` vor dem Zähler und vor dem Audit |
 | `Abschalten.kt` in der Referenzanwendung | lesen | Beide Varianten von `admittedWhen` für G1b |
-| neue Klassen in `referenzanwendung/src/test/` | neu | G1b am gebundenen Port. G6 findet die Umsetzungen aller Module über den Klassenpfad. |
+| `ActivityPorts.kt`, `ActivityPortsTest.kt`, `DrivingPorts.kt` und `DrivingPortInventoryTest.kt` in `referenzanwendung/src/test/` | neu | G1b am gebundenen Port. G6 findet die Umsetzungen aller Module über den Klassenpfad. |
+| Doubles der BLF-Ports in `blf/testing/blf-testing/src/testFixtures/` | ändern | Dieselbe Abweisung wie im Kern, unmittelbar nach `NOT_INITIALIZED` |
+| `soll.tsv` und `JvmProofPolicy.java` in `tools/repo/process-proof/` | ändern | Vier gehaltene Körper tragen die Sperre; `ProcessEntry.step` kommt dazu, damit die Bereitschaft am Prozessschritt gehalten bleibt |
 | `docs/user/autorisierung-einrichten.md` | update | Ende des Kontexts, Grenze zu Thread-Pools |
-| neue Klassen in `blf-engine`, `blf-process`, `blf-catalog`, `blf-security` und `open-iam-provisioning` (Tests), je Port-Umsetzung | neu / ergänzen | Zellen der Stufe Unit, einschließlich `OrderProcessor` |
+| `ActivityObjectPortTest.kt` und `ActivityDoublesTest.kt` in `blf/testing/blf-testing/src/test/` | neu | Objektport mit echtem Kern und Bestand (G1, G3, G4), dieselben Aufrufe an den Doubles |
+| `harness/sensors/process-proof-check.md` | update | Gehaltener Eingang des Prozessschritts mit Bereitschaft und Sperre |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Umsetzungen am übergebenen Stand.** Ändernd und hier zu sperren sind die Klassen der Tabelle oben.
+Lesend bleiben `BusinessLogicRuntime`, `ObjectQueryPort`, `ProcessInstanceQueryPort`, `SchemaQueryPort`,
+`IssuerKeyRecordPort`, `AuditVerifier` und `list` und `read` am `PseudonymizationRunPort`. Die Hüllen der Komposition
+(`admittedWhen`, `CalculationMessaging.kt`, `Basiskomposition.kt`) reichen an diese Klassen weiter. Für die übrigen
+Ports aus `SPEC-279` Nr. 1 gibt es keine produktive Umsetzung. G6 ordnet ihre Operationen ein und wird mit der ersten
+Umsetzung ohne Fall rot.
+
+**`read` am `ReidentificationPort` ist ändernd.** Es schreibt eine abgelaufene Freigabe als `EXPIRED` fest und
+damit mehr als ein Audit-Ereignis. Nach `SPEC-401` Nr. 3 d) fällt es unter die Sperre; die Spezifikation geht der
+früheren Fassung von G1d vor, die `read` zugänglich ließ.
+
+**Form der Fälle.** Ein Aufbau in der Referenzanwendung baut jede Umsetzung über Ports, die jeden Zugriff
+aufzeichnen. Im Kontext bleibt die Aufzeichnung leer, ohne Kontext erreicht derselbe Aufruf einen Port oder endet mit
+dem Fehler seiner Eingabe. Jeder Fall vergleicht Code, Text, Ursache und den ganzen Logeintrag. G6 nimmt die Umsetzungen
+aus dem Klassenpfad und verlangt für jede einen Eintrag in diesem Aufbau.
 
 #### Gegenfälle zum Vorrang der Sperre
 
@@ -173,12 +204,14 @@ einem anderen Modul.
 |---|---|---|---|
 | G1a | Eigene und fremde Arbeit jeweils mit zulässigem und unzulässigem Geltungsraum. Im Kontext und bereit. | Immer `ACCESS_DENIED`, vor `TenantRun` und Mandantenliste, kein Arbeitsbeginn. Ohne Kontext liefern die ungültigen Paare `SCHEMA_VALIDATION_FAILED`. | Je Eingang erst `work` oder erst `scope` prüfen, in `TenantRun` verlegen oder die Abweisung in einen Mandantenfehler übersetzen. |
 | G1b | Dieselben Paare im Kontext vor der Initialisierung und nach der Freigabe. Bei `IssuerRejections` auch mit fehlender Installationskennung. | Vorher `NOT_INITIALIZED`, danach `ACCESS_DENIED` auch vor dem Fehler der Kennung. | Sperre vor Bereitschaft oder erst nach der Prüfung der Installationskennung. |
-| G1c | `AdoptOperatorBindings.apply` im Kontext mit gültiger Übergabe bzw. ungültigen Bindungen. `changedBy` fehlt, nennt einen Principal oder keinen. | Immer `ACCESS_DENIED`, Log der Abweisung ohne Inhalt, kein Audit und keine Übernahme. Zusätzlich genau eine Warnung wegen `changedBy` allein bei übergebener Angabe ohne Principal. Sie nennt `operation` und `tenant_id` ohne den Eingabewert. | Abweisung überspringt `warnActor`, warnt doppelt oder nennt den Wert. |
-| G1d | `request`, `decide`, `execute`, `resume` und `record` je vor und nach Initialisierung im Kontext. Gültige und fehlerhafte Eingaben, an `request` auch die Leseprobe aus A1 für `attributeIds`. | `NOT_INITIALIZED` vor `ACCESS_DENIED`, keine Kopie, Transaktion oder Prüfung der Eingaben. Kein Verbrauch der Freigabe, kein neuer Lauf oder Zählereintrag. Die Lesewege `read` und `list` bleiben zugänglich, soweit berechtigt. | Je Eingang Sperre auslassen, erst nach Eingabeprüfung oder `session.consume` prüfen, bei `record` allein das Audit unterdrücken oder alle Lesungen sperren. |
+| G1c | `AdoptOperatorBindings.apply` im Kontext mit gültiger Übergabe bzw. ungültigen Bindungen, dazu vor der Bereitschaft mit und ohne Kontext. `changedBy` fehlt, nennt einen Principal oder keinen. | Bereit immer `ACCESS_DENIED`, Log der Abweisung ohne Inhalt, kein Audit und keine Übernahme. Vor der Bereitschaft `NOT_INITIALIZED` ohne Eintrag zur Activity. Zusätzlich genau eine Warnung wegen `changedBy` allein bei übergebener Angabe ohne Principal. Sie nennt `operation` und `tenant_id` ohne den Eingabewert. | Abweisung überspringt `warnActor`, warnt doppelt oder nennt den Wert. Warnung erst nach der Bereitschaft. |
+| G1e | Je gesperrter Operation eine Eingabe, die an einer Formprüfung der Umsetzung scheitert, je Prüfung eine eigene: `commandId`, `correlationId`, Typ, Merkmal, Relationstyp in `relations`, `addRelations` und `removeRelations`, Paketangaben, Kopffelder der Nachricht. Nicht bereit und aus dem Kontext; am Objektport Kern und Double. | `NOT_INITIALIZED` vor `ACCESS_DENIED`, beide vor `SCHEMA_VALIDATION_FAILED`. Ohne Kontext gilt der Fehler der Eingabe. | Je Prüfung: vor Bereitschaft und Sperre gezogen. |
+| G1d | `request`, `read`, `decide`, `execute`, `resume` und `record` je vor und nach Initialisierung im Kontext. Gültige und fehlerhafte Eingaben, an `request` auch die Leseprobe aus A1 für `attributeIds`. | `NOT_INITIALIZED` vor `ACCESS_DENIED`, keine Kopie, Transaktion oder Prüfung der Eingaben. Kein Verbrauch der Freigabe, kein neuer Lauf oder Zählereintrag. `read` und `list` der Läufe bleiben zugänglich, soweit berechtigt. | Je Eingang Sperre auslassen, erst nach Eingabeprüfung oder `session.consume` prüfen, bei `record` allein das Audit unterdrücken oder alle Lesungen sperren. |
 
-G1a läuft auch direkt an `RecalculationRunner` und `OrderProcessor`. Beide haben dort keine
-Bereitschaftsabfrage. G1b prüft bei diesen beiden die gebundenen Ports mit den beiden Varianten
-von `admittedWhen` aus `Abschalten.kt` in den Unit-Fällen der Referenzanwendung. Die Hüllen bleiben
+G1a läuft auch direkt an `RecalculationRunner` und `OrderProcessor`. `OrderProcessor` hat dort keine
+Bereitschaftsabfrage, `RecalculationRunner` allein mit einer Schreibsitzung der Module. G1b prüft bei
+diesen beiden die gebundenen Ports mit den beiden Varianten von `admittedWhen` aus `Abschalten.kt` in den
+Unit-Fällen der Referenzanwendung. Die Hüllen bleiben
 unverändert. Bei den übrigen Umsetzungen steht G1b am jeweiligen Eingang. In G1c muss die Meldung
 aus `applyLocked` auch dann erhalten bleiben, wenn die Sperre schon in `apply` vor den Sperren für
 Restore und Mandant greift. Kontrollfälle ohne Kontext halten die einfache Warnung auch dort.
@@ -195,6 +228,28 @@ Restore und Mandant greift. Kontrollfälle ohne Kontext halten die einfache Warn
 
 Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_INITIALIZED` und vor jeder anderen, bei
 `runDue` vor der Prüfung von `work` und `scope` und vor `TenantRun`.
+
+**Gebaute Fälle und gesehene Mutationen.** Der Lauf fuhr in einer Wegwerfkopie des Commits `1fd6698c5`, je Mutation
+mit genau einem Treffer ihres Musters je Datei; alle 119 wurden rot. Nach dem Review kamen 63 Mutationen zu G1c, G1e
+und den Doubles dazu, in einer Kopie, die dem Commit `a58f7f3a6` bis auf den Umbruch von `harness/sensors/test.md`
+gleicht; alle wurden rot. Die Zeilen „aus der Verifikation“ fuhr der Verifier am Stand `24a8f809b`
+([Bericht](../../../reviews/2027-01-01-slice-776-verifikation.md), M2, M6 und M8).
+
+| Zelle | Fälle | Rote Mutationen |
+|---|---|---|
+| A1, A2 | `ActivityAllowlistTest`, `ActivityPortsTest` | Sperre fehlt, steht vor der Bereitschaft, nach der Installationskennung oder nach der Kopie der Liste. Warnung nach der Sperre oder doppelt, falscher Geltungsraum, Eingabe im Log. |
+| A3, A4, G2, G4 | `ActivityAllowlistTest`, `ActivityPortsTest`, `ActivityObjectPortTest` | Marke nicht vererbt, im ganzen Prozess, Ende nur am ersten Thread, Ende nur nach Rückkehr, gemeinsame Marke, äußere Marke gelöscht. |
+| G1 | `ActivityPortsTest`, `ActivityObjectPortTest` | Je Operation jeder Umsetzung: Sperre fehlt. Je Eingang: Sperre vor der Bereitschaft und, wo er Form oder Mandant prüft, danach. Transaktion oder Audit bei der Abweisung, kein Log, Mandant ohne Form oder falscher Geltungsraum im Log, zusätzlicher Text der Ausnahme. |
+| G1a | `ActivityPortsTest` | Je `runDue`: `work` oder `scope` zuerst geprüft. Am `RecalculationRunner` Sperre erst in `TenantRun`, am `ProcessKernel` allein `PROCESS_STEP` gesperrt. |
+| G1b | `ActivityPortsTest` | Sperre vor der Bereitschaft, beide Varianten von `admittedWhen` ohne Bereitschaft, Installationskennung zuerst. |
+| G1c | `ActivityPortsTest` | Sperre überspringt die Warnung, Warnung doppelt, Listen vor der Sperre gelesen, Sperre erst hinter Restore- und Mandantensperre. |
+| G1d | `ActivityPortsTest` | Je Operation der Rückführung, an `resume` und `record`: Sperre fehlt. Kopie der Merkmale oder Mandantenprüfung zuerst, Installationskennung an `record` zuerst, Lesungen der Läufe gesperrt. |
+| G1c vor der Bereitschaft | `ActivityPortsTest` | Warnung erst nach der Bereitschaft oder erst nach der Sperre, doppelt oder ohne Angabe; Sperre vor der Bereitschaft. |
+| A3, G1c, G1d aus der Verifikation | `ActivityAllowlistTest`, `ActivityPortsTest` | M2: Vererbung endet an einem virtuellen Thread, sein Kind ist frei (A3). M8: Betreiberübergabe nennt den Wert von `changedBy` (G1c). M6: `record` prüft erst beim Bilden des Audit-Ereignisses, nach dem Zähler (G1d). |
+| G1e | `ActivityPortsTest`, `ActivityObjectPortTest`, `ActivityDoublesTest` | Je Formprüfung zuerst geprüft: 15 Eingaben der Objektbefehle je an Kern und Double, Relationstypen an `create` und `update` vor Bereitschaft und Sperre, ganze Formprüfung zwischen Bereitschaft und Sperre, `correlationId` je Eingang, Modulanlage, Paketangaben, Rückführung, `resume`, entfernte Bindung, Kopffelder. An den übrigen Doubles je Form von Kennung, Liste oder Digest. |
+| G3 | `ActivityPortsTest`, `ActivityObjectPortTest`, `ActivityDoublesTest` | Kontext im ganzen Prozess, Lesungen am Objektport und an den Doubles gesperrt. |
+| G6 | `DrivingPortInventoryTest` | Operation oder Port ohne Einordnung, neue Operation am Port, neue Umsetzung, Umsetzung ohne Eintrag. |
+| Doubles | `ActivityDoublesTest`, `ActivityObjectPortTest` | Je Double und Operation: Sperre fehlt; an zwei Doubles Sperre vor der Bereitschaft. Form entfernter Relationstypen und entfernter Bindungen nicht geprüft; beide prüfen sie jetzt wie der Kern. |
 
 **Satztabelle:**
 
@@ -266,6 +321,12 @@ die Prüfkopien und den Prüfbaum von 816 erneut abgeglichen. Die Erweiterung de
 allein für ihre eigenen Angaben. Für die spätere Arbeit an Prozesskern und Objektkomponente
 gelten die Nennungssperren mit den Klarstellungen auf `main` in §4 von 699 und 799.
 
+**Abgleich des Implementers vor A.** Auf `dd7a404b7` sind die drei Kotlin-Pfade aus §3 A frei.
+Geprüft sind §§3 und 4 auf `main` und den Zweigen, die Diffs zu `main` und der Arbeitsstand
+einschließlich neuer Dateien für 562, 567, 572, 699, 791, 799 und 816 samt Prüfbäumen.
+`Allowlist.kt`, `FrameworkLog.kt` und `CatalogFixture.kt` stimmen mit dem Ausgangsstand überein.
+567 B behält die Änderung am Logger. Der Abgleich für B steht aus.
+
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die Dateien aus §3 A ändern, in den beiden
 Sensoren allein die eigenen Angaben im Fall-Commit. Die übrigen Ports, Worker, Kompositionen, die
 Referenzanwendung, gemeinsame Tests und Fixtures, Signaturen, Deskriptoren, Sensorzusammenführung,
@@ -295,6 +356,13 @@ der Portumsetzungen gegen G6, die Fälle und Mutationen aus A erneut am gemeinsa
 führt Sensorangaben, Matrix und Stempel aus den Läufen zusammen. Bei einer fehlenden Übergabe,
 geändertem Vertrag oder weiteren Überschneidung meldet er dies vor einer Änderung. Die betroffene
 Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
+
+**Übergabe für B am 2027-01-01.** Die Koordination übergibt den integrierten Stand `ec2af1723`. Er enthält den
+Hauptzweig `aaadba6f9` mit 562, 567, 572, 699, 791 und 799 sowie den abgeschlossenen
+[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
+Übergeben sind alle in §3 B genannten Pfade, dazu Tests, Fixtures, Signaturen, Deskriptoren, Sensorangaben, Matrix und
+Stempel. Nach Angabe der Koordination ändert kein anderer Lauf Hauptquelltext. Der Stand ist mit `2141906e1` in den
+Zweig übernommen. Gegenüber `ec2af1723` weichen allein die Dateien aus A und dieser Plan ab.
 
 **Berührung:** `ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
 [Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
@@ -327,7 +395,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein später gebauter Driving Port lässt die Prüfung aus; G6 findet Ports, Operationen und Umsetzungen über den
-  Klassenpfad. — **Ausgang:** bei der Closure.
+  Klassenpfad. Grenze: Eine Umsetzung als Lambda findet G6 nicht. Möglich ist sie an `BackgroundWorkPort`,
+  `IamBackgroundWorkPort`, `MessageIntakePort` und `ProcessStepPort`; die heutigen Lambdas der Hauptquellen reichen an
+  gesperrte Klassen weiter, eine neue hält das Review. — **Ausgang:** weiter offen, allein für Lambdas. Eine neue
+  Klasse, ein neuer Port und eine neue Operation ohne Eintrag machen `DrivingPortInventoryTest` rot. Ein Lambda ohne
+  Sperre bleibt grün (Verifikation V-3, M18); es steht als Beleg in `BEO-ALL/pruefumfang-kleiner-als-die-zusage`.
 
 ## 7. Closure-Notiz
 
@@ -343,7 +415,110 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+### Geliefert
+
+Jede ändernde Operation eines Driving Ports weist einen Aufruf aus einer laufenden Activity mit `ACCESS_DENIED` ab,
+unmittelbar nach der Bereitschaft und vor jeder anderen Prüfung oder Wirkung. Das gilt auch für Threads, die die
+Activity startet, und endet mit ihrem `execute`. Die Abweisung steht mit Operation und Geltungsraum im Log, ohne
+Inhalt und ohne Audit-Ereignis. Die Doubles des Testkits verhalten sich ebenso. Die Betreiberübergabe warnt wegen
+`changedBy` ohne Principal jetzt auch, wenn sie vor der Bereitschaft abgewiesen wird.
+Den Aufruf einer Activity baut slice-297.
+
+### Abschlussläufe am 2027-01-01
+
+Beide Targets liefen nacheinander auf `24a8f809b59e3e5ec5e2469bdc3b17c9101d1ad0`. Alle drei Laufnachweise nennen ihn mit
+sauberem Baum und `artifactDigest` `sha256:e9b7cf6e8c95c237f8e4f1d20bf4f127ecb392faf9fc694ca44c966b6001325d`. Rechner
+`legion7i16` mit 20 logischen CPUs und 32.580.616 KiB RAM. Zeiten in MEZ.
+
+| Target | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---:|---:|---:|
+| `make e2e-embedded` | 04:53:48 bis 05:14:15 | 0 | 516 | 0,163 s | 1.226,93 s |
+| `make keycloak-e2e-embedded` | 05:14:15 bis 05:17:11 | 0 | 14 und 1 | 0 s | 176 s |
+
+- **Betriebsart:** Embedded startete über den Runner mit `auto --closure` und lief mit zwei Gruppen. Die Zeile `Profil`
+  nennt als Grund `Freigabe`. Verfügbar waren 16.853.590.016 Bytes RAM, kein Platz war belegt.
+- **`runId`:** `openiam-durchstich-989518-428`, `openiam-keycloak-1656272-31679`, `openiam-keycloak-1697741-8647`.
+- **Limits Embedded:** Gradle samt Testprozessen 3 GiB und 600 % CPU, je Gruppe PostgreSQL mit 1 GiB und 200 % und bis
+  zu vier Archive mit je 256 MiB und 100 %, je Schemagenerator 384 MiB und 100 %, Steuerung 256 MiB und 100 %.
+- **Limits Keycloak:** Scope 6 GiB und 300 %, PostgreSQL 1 GiB und 200 %, Keycloak 1,5 GiB und 200 %. Das Target
+  startete direkt nach Embedded, ohne Runner und ohne Warten.
+- **Verbrauch:** Der Gradle-Scope von Embedded brauchte 885 s CPU-Zeit bei 1,7 s Drosselung und höchstens 1.553 MiB.
+- **Zeitgleich:** Kein anderes E2E-Target; der Runner fand beim Start keinen Lauf im gemeinsamen Budget. Zeitweise
+  liefen daneben Gradle-Läufe der Verifikation und der Nachschau.
+- **Keine Anrechnung** nach [ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md): Einen
+  Vorabtest gab es nicht. Der Slice ändert weder den Start noch die Verdrahtung der Komposition; die Läufe löst der
+  Testquellsatz unter `referenzanwendung/` aus.
+
+`24a8f809b` enthält `main` bis `ec2af1723`. Danach kamen die Berichte, Nachträge in diesem Plan und in der
+Anwenderdokumentation und mit `d4004d679` der Stand `aa4592151` von `main` hinzu. Zwischen `24a8f809b` und `d4004d679`
+ändern sich allein Markdown-Dateien unter `docs/` und `spec/`, mit der Closure allein solche unter `docs/`. Sie fallen
+unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6; die Läufe gelten weiter.
+
+### Weitere Belege
+
+- **Gates und Integration am 2027-01-01**, je Exit 0: `make gates` auf `6d1fa9993` und `24a8f809b`,
+  `make integration-test` auf `caf8ec420` mit fünf Einheiten, danach `make spec-abdeckung`, und `make stempel-check` auf
+  `24a8f809b`. Keine Integrations- oder Generator-Einheit hat einen ungültigen Stempel.
+- **Mutationen:** 119 vor und 63 nach dem Review, alle rot, jede mit genau einem Treffer je Datei. Die Verifikation fuhr
+  18 eigene: 17 rot, M18 grün (Lambda, §6).
+- **Prüfung:** [Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md),
+  [Planreview zum Parallelstart](../../../reviews/2026-12-30-slice-776-plan-review-parallel.md) mit
+  [Nachschau](../../../reviews/2026-12-30-slice-776-plan-review-parallel-r2.md),
+  [Review](../../../reviews/2027-01-01-slice-776-review.md) mit
+  [Nachschau](../../../reviews/2027-01-01-slice-776-review-r2.md) und
+  [Verifikation](../../../reviews/2027-01-01-slice-776-verifikation.md), ohne HIGH und MEDIUM. F-1 bis F-3 und V-1 bis
+  V-3 sind behoben oder nachgetragen, F-4 verlangt nichts.
+- **Offen aus der Nachschau:** F-5, eine KDoc-Zeile mit 128 Zeichen in `AdoptOperatorBindings.kt`. Der Umbruch hätte
+  Gates und E2E-Läufe erneut verlangt.
+  [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) ändert die Datei und nimmt ihn
+  mit.
+- **Plan gegen Diff:** Jede Datei aus `ec2af1723..24a8f809b` steht in §3. `harness/sensors/process-proof-check.md` kam
+  nach der Verifikation in die Tabelle, `ActivityRefusal.kt` gehört zur Zeile der Doubles. `Abschalten.kt` und die
+  Signaturen der Ports sind unverändert, wie geplant. Aus dem Ausschluss in §1 ist nichts gebaut.
+- **Grenze:** Mit laufender Activity ist `SEC-57` nicht belegt, das bringt slice-297; den Import von Driving Ports in
+  Activity-Modulen weist erst slice-781 ab.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Der Kontext und die Sperre am Katalog entstanden vorab in Teil A. Teil B übernahm danach
+  einen festen Stand und musste am Kontext nichts ändern.
+- **Was ging anders als geplant:**
+  - `ReidentificationPort.read` galt im Plan als lesend. Die Operation schreibt den Ablauf einer Freigabe fest und ist
+    deshalb gesperrt.
+  - Die ersten 119 Mutationen prüften die Formprüfungen nicht einzeln. Das Review fand eine, die vor Bereitschaft und
+    Sperre stehen konnte, ohne dass ein Fall rot wurde; G1e kam hinzu.
+  - Zwei Doubles prüften entfernte Relationstypen und entfernte Bindungen nicht auf ihre Form. Sie tun es jetzt wie der
+    Kern.
+- **Neuer Sensor:** `DrivingPortInventoryTest` hält jede Operation und jede als Klasse gebaute Umsetzung der Driving
+  Ports gegen ihre Einordnung, `ActivityPortsTest` die Sperre an jeder davon;
+  liegt in `harness/sensors/test.md §Driving Ports aus einer Activity`.
+- **Gelernt:**
+  - Ob eine Operation liest oder ändert, sagt ihre Wirkung, nicht ihr Name. Vor einer Sperre über alle Ports steht
+    deshalb eine Einordnung je Operation, die ein Fall gegen den Code hält.
+  - Eine Zusage zur Reihenfolge („vor jeder anderen Prüfung“) braucht je Prüfung eine Eingabe, die genau dort scheitert,
+    und eine Mutation, die genau diese Prüfung vorzieht.
+  - Eine Suche über den Klassenpfad findet kein Lambda. Hat ein Port nur eine Methode, gehört diese Grenze in die
+    Beschreibung des Falls und in den Blick des Reviews.
+
+### Register und Folgen
+
+- **Wieder aufgetreten:** `BEO-ALL/tragende-stelle-ohne-fall` (F-1),
+  `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (F-2, V-1), `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (F-5),
+  `BEO-ALL/pruefumfang-kleiner-als-die-zusage` (V-3) und `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`.
+- **Ohne neuen Beleg:** F-3 bestand vor dem Slice und ist behoben. V-2 waren drei Mutationen, die in der Tabelle
+  fehlten.
+- **Folge-Slices:** keine neuen.
+- **Nachfolger:** [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+  hat mit der Übernahme dieses Slice auf `main` alle Vorgänger seines Teils B.
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) wartet noch auf
+  [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und darauf, dass slice-568 und
+  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) den Prozesskern und die Engine
+  freigeben. [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) wartet noch auf
+  slice-297. Die Pläne zu 568, 297 und 781 nennen, was sie von hier übernehmen.
+- **Risiko aus §6:** weiter offen für Lambdas, im Register.
+- **Paarungen:** Die Zielorte tragen `seit slice-776`, die Kennungen haben ihren Beleg im Register, die genannten Slices
+  liegen in `open/` und `in-progress/`. Das Kästchen in §2 setzt die Closure der Welle.
+- **Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -83,6 +83,7 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
     @Synchronized
     override fun apply(scope: TransactionScope, entries: List<AllowlistEntry>, changedBy: Actor?): AllowlistState {
         if (!ready && defect != AL_READY_UNCHECKED) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        refuseActivity()
         if (scope is TransactionScope.Tenant) requireTenant(scope.tenantId)
         if (defect != AL_INSTALLATION_VALIDATED_LATE) requireInstallationId(scope)
         val stand = stand(scope)

@@ -476,7 +476,7 @@ slice-642 wartet nach seinem Plan auf die drei übrigen. Dieser Slice geht vor T
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md). Teil A dort ändert
 allein eine Testklasse zur Neuberechnung und Sensorangaben. Teil B wartet ohnehin auf
 [slice-791](../done/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) und
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Die Fragefolge und ihre Codes
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Die Fragefolge und ihre Codes
 ändert allein dieser Slice; slice-568 prüft `RightsChangeGuard`, `ObjectWriter` und die Folge von Ereignis und
 Teilnehmer danach. Gemeinsam sind `ObjectComponent.kt` (`createRelation`, `deleteRelation`), Tests des Kerns und
 Sensorangaben; `ObjectProcessRelationCommands.kt` prüft dieser Slice nur. Bei der Übergabe übernimmt slice-568:

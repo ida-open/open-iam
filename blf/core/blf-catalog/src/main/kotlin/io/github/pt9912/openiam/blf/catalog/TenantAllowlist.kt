@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ActingPrincipal
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -46,11 +47,13 @@ class TenantAllowlist(
     private val activationBlocked = ConcurrentHashMap.newKeySet<TransactionScope>()
     private val locks = Array(LOCK_COUNT) { Any() }
     private val log = FrameworkLog(null, clock, TenantAllowlist::class.java.name)
+    private val barrier = ActivityBarrier(log)
 
     override fun apply(scope: TransactionScope, entries: List<AllowlistEntry>, changedBy: Actor?): AllowlistState {
         val principal = ActingPrincipal.of(changedBy)
         if (changedBy != null && principal == null) warnActor(scope)
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        barrier.check("applyAllowlist", scope)
         val objectId = objectId(scope)
         val supplied = entries.toList()
         val valid = ApprovalKeys.validAllowlist(supplied)

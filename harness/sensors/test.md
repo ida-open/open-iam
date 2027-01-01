@@ -1229,7 +1229,30 @@ Angaben eines bereits geprüften Tokens und die eigene Telemetrie gegen `OBS-CT`
 laufen am Double, und kein Fall prüft ein Token.
 · seit slice-805
 
+## Driving Ports aus einer Activity
+
+`ActivityPortsTest` in der Referenzanwendung ruft jede ändernde Operation jeder produktiven Umsetzung eines Driving
+Ports im Ausführungskontext einer Activity, auf einem davon gestarteten Plattform- und virtuellen Thread und auf
+dessen Kind. Die Ports hinter der Umsetzung zeichnen jeden Zugriff auf. Die Fälle halten Code, Text, Ursache und den
+ganzen Logeintrag, den Vorrang von Bereitschaft und Sperre vor jeder Prüfung der Eingabe, die Warnung der
+Betreiberübergabe auch vor der Bereitschaft und das Ende des Kontexts nach Rückkehr und Ausnahme. Zu den ändernden
+Operationen zählt `read` am `ReidentificationPort`; es schreibt den Ablauf der Freigabe fest. Derselbe Aufruf erreicht
+ohne Kontext und auf einem unabhängigen Thread einen Port oder endet mit dem Fehler seiner Eingabe.
+`DrivingPortInventoryTest` hält die Schnittstellen beider API-Module und die Klassen auf dem Klassenpfad gegen die
+Einordnung in `DrivingPorts` und die Aufrufe in `ActivityPorts`. Ein Port, eine Operation oder eine Umsetzung ohne
+Eintrag wird rot. Ein Lambda einer Port-Schnittstelle führt keine Klasse und fällt nicht darunter.
+`ActivityObjectPortTest` in `blf-testing` ruft Befehle und Lesungen am Objektport des Kerns und des Doubles an einem
+gefüllten Bestand, auch mit je einer Eingabe für jede Formprüfung, `ActivityDoublesTest` die ändernden Operationen der
+übrigen Doubles. Den Aufruf einer registrierten Activity durch den Prozesskern prüfen diese Fälle nicht.
+· seit slice-776
+
 ## Testbindung der Freigeberschlüssel
+
+`ActivityAllowlistTest` prüft am Port des Katalogs die Abweisung aus dem Ausführungskontext einer Activity
+für Mandant und Installation vor dem Lesen der Liste, den Vorrang der Initialisierung und die Logmeldungen.
+Die Fälle trennen unabhängige und geschachtelte Aufrufe, prüfen die Vererbung auf Plattform- und virtuelle Threads
+und übergeben nach Rückkehr und Ausnahme auf denselben Threads erneut.
+· seit slice-776
 
 `TenantAllowlistInputTest` in `blf-catalog` prüft an der Übernahme über den Aufbau im Speicher den Urheber im Ereignis,
 den Logeintrag je Übergabe und die ausgeschlossenen Zeichen von `keyId` und `principal`, danach eine Aktivierung gegen

@@ -57,6 +57,7 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         if (!ready && defect != EntryDefect.JOB_READY_UNCHECKED && defect != EntryDefect.JOB_READY_AFTER_PERMISSION) {
             throw BlfException(ErrorCode.NOT_INITIALIZED)
         }
+        if (!forList) refuseActivity()
         val tenantId = tenantOf(context)
         if (defect == EntryDefect.JOB_SUSPENDED_AFTER_PERMISSION && context.permissions.isEmpty()) {
             throw BlfException(ErrorCode.ACCESS_DENIED)
