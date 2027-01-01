@@ -53,6 +53,13 @@ public final class Sonde {
     /** Umgebung, die das JDK, die C-Bibliothek oder Docker ohne {@code System.getenv} liest. */
     private static final Pattern UMGEBUNG = Pattern.compile(
         "JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|LANG|LC_.*|TZ|DOCKER_.*|COMPOSE_.*|PG[A-Z]+|OPENIAM_.*");
+    /**
+     * Die Aufrufer von {@code System.getenv()} ohne Namen, deren Variablen feststehen, mit genau diesen Variablen. Die
+     * Probe hält die Liste gegen den Treiber, den das Repository pinnt. Jeder andere Aufrufer liest die ganze Umgebung.
+     */
+    private static final Map<String, List<String>> UMGEBUNG_LESER = Map.of(
+        "org.postgresql.jdbcurlresolver.PgPassParser", List.of("PGPASSFILE"),
+        "org.postgresql.jdbcurlresolver.PgServiceConfParser", List.of("PGSERVICEFILE", "PGSYSCONFDIR"));
     /** Variablen, die den Lauf nennen, nicht den Stand; die letzten vier setzt jede Shell je Aufruf anders. */
     private static final Pattern UMGEBUNG_LAUF = Pattern.compile("OPENIAM_AUFZEICHNUNG.*|PWD|OLDPWD|SHLVL|_");
     /** Je Eigenschaft steht der Grund in Plan und Sensor-Beschreibung; jede andere zählt. */
@@ -115,6 +122,8 @@ public final class Sonde {
     private static String agent;
     private static String wurzel;
     private static String javaHome;
+    /** Der Pfad aus {@code JAVA_HOME}, wenn er auf das JDK dieser JVM führt, sonst {@link #javaHome}. */
+    private static String javaHomeGenannt;
     private static String arbeit;
     private static String[] klassenpfad;
     private static Path ablage;
@@ -141,6 +150,7 @@ public final class Sonde {
         agent = eigenes;
         wurzel = eingabe.getProperty("wurzel");
         javaHome = System.getProperty("java.home");
+        javaHomeGenannt = genanntesJdk(System.getenv("JAVA_HOME"));
         arbeit = System.getProperty("user.dir");
         temporaer = System.getProperty("java.io.tmpdir");
         // Das JDK trägt später eigene Werte nach, etwa user.timezone; gezählt wird, was der Aufruf der JVM ergab.
@@ -722,9 +732,16 @@ public final class Sonde {
         }
     }
 
-    /** {@code System.getenv()}: Welche Variablen der Aufrufer ansieht, ist nicht bestimmbar; jede zählt. */
+    /** {@code System.getenv()}: Außer bei {@link #UMGEBUNG_LESER} ist nicht bestimmbar, was der Aufrufer ansieht. */
     public static void ganzeUmgebung() {
         if (!bereit || ganzeUmgebung || FADEN.get().arbeitet || !projektAufStapel()) {
+            return;
+        }
+        List<String> bekannt = UMGEBUNG_LESER.get(StackWalker.getInstance().walk(rahmen ->
+            rahmen.map(StackWalker.StackFrame::getClassName)
+                .filter(n -> !n.equals("java.lang.System") && !beginnt(n, VERMITTLER)).findFirst()).orElse(""));
+        if (bekannt != null) {
+            bekannt.forEach(Sonde::umgebung);
             return;
         }
         ganzeUmgebung = true;
@@ -1049,10 +1066,13 @@ public final class Sonde {
         }
     }
 
-    /** Der Inhalt eines Archivs oder Verzeichnisses, aus dem Klassen kamen. */
+    /** Der Inhalt eines Archivs oder Verzeichnisses, aus dem Klassen kamen, ohne Zeiten und Reihenfolge darin. */
     private static String klassen(String ort) {
-        if (temporaer(ort) || !Files.isDirectory(Path.of(ort))) {
+        if (temporaer(ort)) {
             return inhalt(ort);
+        }
+        if (!Files.isDirectory(Path.of(ort))) {
+            return archivinhalt(ort);
         }
         try (Stream<Path> alle = Files.walk(Path.of(ort))) {
             StringBuilder text = new StringBuilder();
@@ -1063,6 +1083,21 @@ public final class Sonde {
         } catch (IOException e) {
             return "-";
         }
+    }
+
+    /** Gradle packt {@code gradle-worker.jar} je Cache neu; gleich ist daran allein der Inhalt der Einträge. */
+    private static String archivinhalt(String ort) {
+        List<String> eintraege = new ArrayList<>();
+        try (java.util.zip.ZipFile archiv = new java.util.zip.ZipFile(ort)) {
+            for (var alle = archiv.entries(); alle.hasMoreElements();) {
+                var eintrag = alle.nextElement();
+                eintraege.add(eintrag.getName() + "\t" + geheim(archiv.getInputStream(eintrag).readAllBytes()));
+            }
+        } catch (IOException e) {
+            return inhalt(ort);
+        }
+        java.util.Collections.sort(eintraege);
+        return geheim(String.join("\n", eintraege));
     }
 
     /** Die Argumente der JVM; {@code java.management} ist hier kein Teil der Testlaufzeit mehr. */
@@ -1079,6 +1114,15 @@ public final class Sonde {
         }
     }
 
+    private static String genanntesJdk(String pfad) {
+        try {
+            return pfad != null && pfad.startsWith("/") && Path.of(pfad).toRealPath().equals(Path.of(javaHome).toRealPath())
+                ? ohneEnde(pfad) : javaHome;
+        } catch (IOException | java.nio.file.InvalidPathException e) {
+            return javaHome;
+        }
+    }
+
     /** Der Wert ohne Laufkennung, Pfad und Port, in einer Zeile. */
     private static String einzeilig(String wert) {
         return einzeilig("", wert);
@@ -1087,7 +1131,7 @@ public final class Sonde {
     private static String einzeilig(String name, String wert) {
         wechselnd.merken(System::getProperty, n -> System.getenv().get(n));
         String ergebnis = wechselnd.anwenden(name, wert);
-        ergebnis = ergebnis.replace(javaHome, "<jdk>").replace(wurzel, "<wurzel>");
+        ergebnis = ergebnis.replace(javaHome, "<jdk>").replace(javaHomeGenannt, "<jdk>").replace(wurzel, "<wurzel>");
         ergebnis = ergebnis.replaceAll("(?<![\\w.>-])" + Pattern.quote(temporaer) + "/[^/:\\s]+", "<tmp>");
         ergebnis = ergebnis.replace(System.getProperty("user.home"), "<home>");
         ergebnis = ergebnis.replaceAll("(127\\.0\\.0\\.1|localhost):\\d+", "$1:<port>");

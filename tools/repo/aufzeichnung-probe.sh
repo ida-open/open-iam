@@ -42,7 +42,7 @@ alle() {
 }
 
 [ -x "$java_home/bin/javac" ] || die "$java_home fehlt — ./.viper.sh"
-arbeit="$(mktemp -d)"
+arbeit="$(cd "$(mktemp -d)" && pwd)"
 trap 'rm -rf "$arbeit"' EXIT
 
 asm="$(version asm)" junit="$(version junit)" kotlin="$(version kotlin)"
@@ -662,6 +662,55 @@ vorschau "$arbeit/v-ku-archiv" "$arbeit/ku-alt" "$basis.stand" "$arbeit/ku-baum.
 ist "A10 Archiv" "$(cut -f2,3 "$arbeit/v-ku-archiv/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" \
 	"2 BIBLIOTHEK	fremd-1.0.jar -> fremd-1.0.jar"
 
+# Ein Archiv ausserhalb des Klassenpfads zaehlt mit seinen Eintraegen, nicht mit ihren Zeiten; JAVA_HOME ueber einen
+# anderen Pfad zum selben JDK ist derselbe Wert.
+archivlauf() {
+	lauf "$basis" "$arbeit/ar-$1" ArchivFremdTest GanzeUmgebungTest
+	ist "A12 Archivlauf $1" "$rc" 0
+	abschliessen "$basis" "$arbeit/ar-$1"
+}
+"$java_home/bin/jar" --create --date=2001-02-03T04:05:06Z --file "$arbeit/aussen/selbst-1.0.jar" -C "$arbeit/fremd" .
+ln -s "$JAVA" "$arbeit/aussen/jdk"
+JAVA_HOME="$JAVA" archivlauf alt
+"$java_home/bin/jar" --create --date=2011-02-03T04:05:06Z --file "$arbeit/aussen/selbst-1.0.jar" -C "$arbeit/fremd" .
+JAVA_HOME="$arbeit/aussen/jdk" archivlauf zeit
+vorschau "$arbeit/v-ar-zeit" "$arbeit/ar-alt" "$basis.stand" "$basis.stand" "$arbeit/ar-zeit"
+ist "A12 Archivzeit" "$(cut -f2,3 "$arbeit/v-ar-zeit/vorschau.tsv" | sort -u)" "-	wäre übernommen"
+"$java_home/bin/jar" cf "$arbeit/aussen/selbst-1.0.jar" -C "$arbeit/fremd-text" .
+JAVA_HOME="$arbeit/aussen" archivlauf inhalt
+vorschau "$arbeit/v-ar-inhalt" "$arbeit/ar-alt" "$basis.stand" "$basis.stand" "$arbeit/ar-inhalt"
+ist "A12 Archivinhalt" "$(cut -f2,3 "$arbeit/v-ar-inhalt/vorschau.tsv" | sort -u)" "BIBLIOTHEK	selbst-1.0.jar: geändert
+UMGEBUNG	JAVA_HOME: geändert"
+
+# Der PostgreSQL-Treiber ruft System.getenv() ohne Namen; es zaehlt allein, was er daraus liest. Die Liste der Sonde
+# stimmt mit dem gepinnten Treiber ueberein.
+pgjdbc="$(version postgresql)"
+treiber="$(archiv org.postgresql postgresql "$pgjdbc")"
+# treiberliest <Klasse>: die Konstanten, deren Namen die Klasse in System.getenv() sucht, je Aufruf eine.
+treiberliest() {
+	"$java_home/bin/javap" -c -p -cp "$treiber" "org.postgresql.jdbcurlresolver.$1" |
+		sed -n 's/.*PGEnvironment\.\([A-Z_]*\):.*/\1/p; s/.*System\.getenv:()Ljava.*/getenv/p' |
+		awk '$0 == "getenv" { print vorher } { vorher = $0 }'
+}
+ist "B2 Treiber PgPassParser" "$(treiberliest PgPassParser)" PGPASSFILE
+ist "B2 Treiber PgServiceConfParser" "$(treiberliest PgServiceConfParser)" "PGSERVICEFILE
+PGSYSCONFDIR"
+ARGUMENTE+=("-Dprobe.treiber=$treiber")
+treiberlauf() {
+	lauf "$basis" "$arbeit/tr-$1" TreiberUmgebungTest
+	ist "B2 Treiber $1" "$rc" 0
+	abschliessen "$basis" "$arbeit/tr-$1"
+}
+PROBE_FREI=eins PGSYSCONFDIR=/eins treiberlauf alt
+hat "B2 Treiber" "$arbeit/tr-alt/jvm-1/gemeinsam.tsv" "umgebung	benannt"
+PROBE_FREI=zwei PGSYSCONFDIR=/eins treiberlauf frei
+vorschau "$arbeit/v-tr-frei" "$arbeit/tr-alt" "$basis.stand" "$basis.stand" "$arbeit/tr-frei"
+ist "B2 Treiber frei" "$(cut -f2,3 "$arbeit/v-tr-frei/vorschau.tsv")" "-	wäre übernommen"
+PROBE_FREI=eins PGSYSCONFDIR=/zwei treiberlauf gelesen
+vorschau "$arbeit/v-tr-gelesen" "$arbeit/tr-alt" "$basis.stand" "$basis.stand" "$arbeit/tr-gelesen"
+ist "B2 Treiber gelesen" "$(cut -f2,3 "$arbeit/v-tr-gelesen/vorschau.tsv" | sort)" "RESSOURCE	Datei /eins/pg_service.conf entfallen
+UMGEBUNG	PGSYSCONFDIR: geändert"
+
 # --- B10: kein Wert im Klartext -----------------------------------------------------------------------------------------
 # geheimlauf <name>: ein Lauf, der das Geheimnis als Variable, Eigenschaft, Argument und Aufruf von docker sieht.
 geheimlauf() {
@@ -809,7 +858,7 @@ ist "B11 gleich" "$(verschieden w-eins w-zwei)" ""
 g="$arbeit/w-eins/jvm-1/gemeinsam.tsv"
 ist "B11 Datei" "$(alles w-eins | grep -c '^o	Datei <lauf>/\(datei\|cid\)	[0-9a-f]\{64\}$')" 2
 ist "B11 Aufruf" "$(grep -c "docker run --label probe=#[0-9a-f]* --cidfile <lauf>/cid -v <lauf>/innen:/x -p <projekt>-iam-<nummer>-g2$" "$g")" 1
-ist "B11 Klartext" "$(alles w-eins | grep -c "1111\|tmp\.Aa")" 0
+ist "B11 Klartext" "$(alles w-eins | grep -c "111111\|:1111\|tmp\.Aa")" 0
 wechsellauf w-drei "$lauf_b" 2 neben
 ist "B11 Datenbank" "$(verschieden w-eins w-drei)" "JVM	Systemeigenschaft probe.jdbc"
 echo anders >"$lauf_b/datei"

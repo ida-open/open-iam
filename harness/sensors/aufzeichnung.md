@@ -39,8 +39,8 @@ Tabulator getrennt, Zeilen in fester Ordnung. Daneben liegt `.schluessel`, siehe
 | `jvm-<n>/laufzeit.tsv` | Millisekunden je Testklasse |
 
 Zeilen eines Eingangs: `m` Methode mit Abschnitt, `c` geladene Klasse, `n` gesuchter Name, `r` Ressource, `d` Datei des
-Arbeitsbaums, `o` Datei oder Programm außerhalb mit der Prüfsumme des Inhalts bei der ersten Benutzung, `k` weitere JVM. Das Feld `suche` kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test
-lud oder fand.
+Arbeitsbaums, `o` Datei oder Programm außerhalb mit der Prüfsumme des Inhalts bei der ersten Benutzung, `k` weitere
+JVM. Das Feld `suche` kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test lud oder fand.
 
 Eine Testklasse benutzt die Klassen, die sie lädt oder sucht und die eine ihrer ausgeführten Methoden nennt, dazu die
 Kette ihrer Typen. Aus `init.tsv` kommen die Methoden dieser Klassen hinzu und was sie nennen, bis nichts mehr
@@ -118,7 +118,9 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
 - Ein Compose-Wert mit absolutem Pfad oder einem Pfad außerhalb des Arbeitsbaums zählt als Text, nicht mit dem Inhalt
   der Datei.
 - Eine Variable, die kein Code liest und deren Name weder das JDK, die Sprache, Docker, PostgreSQL noch das Repository
-  betrifft, zählt nicht. Liest Projektcode die ganze Umgebung, zählt jede.
+  betrifft, zählt nicht. Liest Projektcode die ganze Umgebung, zählt jede. Ausgenommen sind `PgPassParser` und
+  `PgServiceConfParser` des PostgreSQL-Treibers: Dort zählen allein `PGPASSFILE`, `PGSERVICEFILE` und `PGSYSCONFDIR`.
+  Die Probe hält diese Liste gegen den gepinnten Treiber.
 - Dateien im Ordner der JVM für temporäre Dateien zählen nicht, außer in einem Verzeichnis aus der Liste wechselnder
   Werte.
 - Die Version des Betriebssystemkerns zählt nicht, Name und Architektur des Betriebssystems zählen.

@@ -97,6 +97,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts`, `openiam.integration.gradle.kts` daneben | create, update | A: baut das Agent-JAR; hängt es mit `OPENIAM_AUFZEICHNUNG` in der Umgebung an `integrationTest` |
 | `tools/repo/integration-test.sh` | update | A: Dienste und Einrichtung festhalten, Ablage abschließen; zusammen mit `OPENIAM_DURCHSTICH_ABDECKUNG` Exit 2; B: Vorschau rufen |
 | `tools/repo/aufzeichnung/einmalig.tsv` | create | A: Methoden, deren Arbeit je JVM einmal geschieht, je mit Grund; der Agent öffnet und schließt dort den Abschnitt. Beim Anlegen: Aufbau von `PersistenzTestumgebung` und `ArchiveTestumgebung`, dazu nach A5 dessen Aufruf in `MitPersistenzUmgebung` und der `ClassValue` in `JdbcTransaction`. Jede Zeile nennt ihre Einheit; eine Zeile ohne ihre Klasse oder Methode und eine unbekannte Einheit sind Exit 2 |
+| `tools/repo/aufzeichnung/wechselnd-e2e.tsv` | create | A: Werte, die erst ein Lauf von `make e2e-embedded` vergibt, aus drei Aufzeichnungen in zwei Arbeitsbäumen |
 | `tools/repo/stempel.sh` | update | A: `integration` fährt mit Schalter jede Einheit und schreibt keinen Stempel |
 | `tools/repo/aufzeichnung/probe/quelle/` | create | Probeklassen in Java und Kotlin |
 | `tools/repo/integration-probe.sh` | update | A13 und A15: Agent allein mit Schalter, Probelauf lässt `stempel/` byte-gleich |
@@ -134,7 +135,8 @@ Komposition.
 `FileInputStream`, `RandomAccessFile`, Kanäle und Verzeichnislisten. Damit zählt auch, was eine fremde Bibliothek oder
 das JDK selbst liest. Ein Pfad im Arbeitsbaum ergibt `DATEI` mit diesem Pfad. Auf dem Klassenpfad ist er eine
 Ressource, auch als Wurzel, Paket oder ganzes Archiv. Ein Pfad außerhalb des Arbeitsbaums zählt mit seinem Inhalt bei
-der Testklasse, die ihn benutzt, als `RESSOURCE`; aus `init` und `einmalig` bei jeder. Was nicht zählt, steht mit Grund in der Tabelle „Nicht gezählt“. An
+der Testklasse, die ihn benutzt, als `RESSOURCE`; aus `init` und `einmalig` bei jeder. Was nicht zählt,
+steht mit Grund in der Tabelle „Nicht gezählt“. An
 `Class.forName` und `ClassLoader.loadClass` hält die Sonde jeden gesuchten Namen samt Ergebnis fest. Ein vergeblich
 gesuchter Name zählt als Eingang; gibt es die Klasse später, ist der Grund `AUFBAU`. Diensteinträge unter
 `META-INF/services/` und `junit-platform.properties` aus Projekten des Klassenpfads zählen gemeinsam, weil JUnit sie für
@@ -223,6 +225,7 @@ beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
 |---|---|---|---|
 | Sonde, Umgebung | `OPENIAM_AUFZEICHNUNG*`, `PWD`, `OLDPWD`, `SHLVL`, `_`, solange kein Code sie beim Namen liest | nennen den Aufruf der Shell, nicht den Stand | A12 |
 | Sonde, Umgebung | übrige Variablen, die kein Code liest und deren Namen das JDK, die C-Bibliothek, Docker, PostgreSQL oder das Repository nicht kennt | ungelesen ohne Wirkung; `System.getenv()` als Ganzes zählt jede | B2 ungelesen, ganze Umgebung |
+| Sonde, Umgebung | `System.getenv()` aus `PgPassParser` und `PgServiceConfParser` des PostgreSQL-Treibers: alles außer `PGPASSFILE`, `PGSERVICEFILE`, `PGSYSCONFDIR` | der Bytecode des gepinnten Treibers sucht in der Abbildung allein diese Namen; die Liste ist geschlossen | B2 Treiber |
 | Vorschau, Umgebung | Variable, die allein der neue Lauf liest | keine Testklasse der alten Aufzeichnung las sie; der lesende Code ist geändert und zählt | B2 |
 | Sonde, Eigenschaften | `user.home`, `user.dir`, `user.name`, `java.io.tmpdir` | Ort und Benutzer des Laufs; was dort gelesen wird, zählt als Datei | A12, B2 benutzer |
 | Sonde, Eigenschaften | `java.class.path` | steht im Stand, Eintrag für Eintrag | B2 Archiv |
@@ -238,6 +241,7 @@ beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
 | Sonde, Dateien | `.cache-gradle/` Ordner der Archive und der Gradle-Distribution | der Pfad nennt Version oder Prüfsumme | B8 Keine |
 | Sonde, Dateien | übriges `.cache-gradle/` ohne Projektcode im Aufruf | Gradle liest es für sich; seine Archive zählen als `BIBLIOTHEK` | A14 |
 | Sonde, Dateien | was ein Klassenlader des JDK öffnet | zählt als Klasse, gesuchter Name, Ressource oder Archiv | B3, B8 Archiv |
+| Sonde, Archive außerhalb des Klassenpfads | Zeiten und Reihenfolge der Einträge | Gradle packt `gradle-worker.jar` je Cache neu | A12 Archivzeit |
 | Sonde, Dateien | Ablage und Archive der Aufzeichnung | gehören nicht zum Test | A10 eigene Dateien |
 | Sonde, Klassen | Klassen und Module des JDK, zur Laufzeit erzeugte Klassen ohne Quelle, Stellvertreter | Version des JDK zählt; Erzeugtes folgt aus gezähltem Code | A12 |
 | Sonde, Fäden | Fäden, die Gradle und JUnit vor dem ersten Test starten | tragen keinen Projektcode; einer aus Projektcode zählt zu `einmalig` | A6 vor dem ersten Test |
