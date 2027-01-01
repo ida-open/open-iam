@@ -170,7 +170,7 @@ der Ausnahme ist kein Beleg zu `SPEC-428` Nr. 4 (§1).
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist noch nicht freigegeben; der Nutzer gibt ihn frei.
+**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 erlaubt.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 

@@ -131,6 +131,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - `wave-014-nachtraege-am-kern` ist eröffnet.
 - Kein anderer laufender Slice ändert `RecalculationRunner.kt` oder `ProcessKernel.kt`.
 
+**Bindung nach außen:** Dieser Slice liegt vor dem ersten Release in `done/`
+([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
+
 **Rückführungen:**
 
 - `in-progress` → `next`: Der Port der Speicher braucht eine neue Operation; dann geht sie mit ihrem Vertragsfall

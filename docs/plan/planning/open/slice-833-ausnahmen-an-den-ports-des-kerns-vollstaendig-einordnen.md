@@ -189,7 +189,7 @@ beim Laden des Modells als `POLICY_UNAVAILABLE`, und der Auftrag bleibt wie heut
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist noch nicht freigegeben; der Nutzer gibt ihn frei.
+**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 erlaubt.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
