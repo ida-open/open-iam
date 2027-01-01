@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 freigegebenen Entzug für genau diesen Stand. Ändert sich das Objekt vorher, geschieht nichts. Es gilt danach nicht
 wieder als eigenes.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) angelegt. Er setzt die verlorene
 Kennung (slice-692), öffnendes Löschen (slice-658), Werte je Versuch (slice-669), Koordination (slice-663) und
@@ -73,7 +73,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aller vorigen Teile bleiben grün. Den Übergangsfall „Bestätigter Stand bis slice-693“ aus
-      slice-541 ersetzt BE-3; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+      slice-839 ersetzt BE-3; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -101,8 +101,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 

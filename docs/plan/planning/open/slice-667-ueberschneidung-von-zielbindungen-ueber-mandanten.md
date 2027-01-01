@@ -31,14 +31,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Zwei Zielbindungen schreiben nie in denselben Bereich eines Ziels, auch nicht aus zwei Mandanten und auch
 nicht nach zwei gleichzeitigen Freigaben; die andere Bindung erfährt allein der Betreiber.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Der Operator hat den Schnitt als Planung freigegeben, nicht den Bau.
 
 **Reihenfolge:** vor [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) und
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md): Beide erweitern das Verzeichnis, das hier
 entsteht, um Teile und um die Ziele von `iam`. Spätestens mit slice-657 schreibt eine zweite Fachdomäne; vorher genügt
-die Prüfung im selben Mandanten aus slice-541, weil ohne Zugangsdaten niemand schreibt (G-1).
+die Prüfung im selben Mandanten aus slice-541, weil ohne Zugangsdaten niemand schreibt (G-1, slice-839).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -80,10 +80,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677 und 682 bleiben
-      grün, auch G-1 bis G-3, G-4 mit der Ausnahme für den Quellsatz `durchstich`, und `PRV-CT-20`, `PRV-CT-28` und
-      `PRV-CT-34` im selben Mandanten. Den Übergangsfall „Überschneidung über Mandanten bis slice-667“ aus slice-541
-      ersetzen O-1 und O-16; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677 und
+      682 bleiben grün, auch G-1 bis G-3, G-4 mit der Ausnahme für den Quellsatz `durchstich`, und `PRV-CT-20`,
+      `PRV-CT-28` und `PRV-CT-34` im selben Mandanten. Den Übergangsfall „Überschneidung über Mandanten bis slice-667“
+      aus slice-541 ersetzen O-1 und O-16; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -113,8 +113,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
@@ -122,8 +122,8 @@ und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 |---|---|---|
 | `blf/ports/blf-api/` | update | Vertrag `TenantErasureParticipant` (`SPEC-440` Nr. 6 m)); er entsteht hier und nicht in slice-541, weil die Bibliothek hier die erste Umsetzung stellt; slice-510 beginnt später |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Tabellen `blf_installation_prov_area` und `blf_installation_prov_lock` ohne `tenant_id`, Prüfung unter der Sperrzeile, Abgleich in `checkBindings`, Umsetzung von `TenantErasureParticipant` (`SPEC-675` Nr. 3 d), `SPEC-679` Nr. 3) |
-| `referenzanwendung/src/durchstich/` | neu | Träger P: `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit O-1 bis O-14 an PostgreSQL, dazu `PRV-CT-210` (O-18, O-19) mit einem eigenen Datensatz der Beispiel-Fachdomäne. Allein dieser Quellsatz bindet Bibliothek und Beispiel-Fachdomäne; die Anwendung selbst bindet die Bibliothek erst mit slice-660 |
-| `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-referenzanwendung.gradle.kts`, `tools/repo/architecture/beispiele/` | update | Kanten auf die zwei Module der Bibliothek allein am Quellsatz `durchstich`; G-4 prüft weiter die Hauptquelle. Build-Datei und Sollform ändern sich gemeinsam (`SPEC-061`) |
+| `referenzanwendung/src/durchstich/` | update | Träger P: `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit O-1 bis O-14 an PostgreSQL, dazu `PRV-CT-210` (O-18, O-19) mit einem eigenen Datensatz der Beispiel-Fachdomäne. Allein dieser Quellsatz bindet Bibliothek und Beispiel-Fachdomäne; die Anwendung selbst bindet die Bibliothek erst mit slice-660 |
+| `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-referenzanwendung.gradle.kts`, `tools/repo/architecture/beispiele/` | update | Die Kanten auf die zwei Module der Bibliothek allein am Quellsatz `durchstich` bestehen seit slice-541; hier kommt ihr rotes Beispiel (O-17) hinzu, und was die neuen Fälle brauchen. G-4 prüft weiter die Hauptquelle. Build-Datei und Sollform ändern sich gemeinsam (`SPEC-061`) |
 | neutrales Schema und DDL für den E2E-Lauf | update | Tabellen der Bibliothek und der Installation |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md` | update | `make e2e-embedded` fährt die Überschneidung über Mandanten und den Befund im Rückruf |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit den Teilfällen aus O-1 bis O-14, `PRV-CT-20` über Mandanten (O-1) |

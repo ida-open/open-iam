@@ -32,8 +32,9 @@ Konflikt wiederholt, hält sich daran. Ohne Angabe gilt weiter 5.
 **Ist im Code,** geprüft am 2026-12-23: Die `Basiskomposition` reicht den Wert allein an den Prozesskern
 (`processTransactionAttempts`). `ObjectComponent`, `RulePackageCatalog`, `SchemaQuery`, `RecalculationRunner` und
 `AdoptOperatorBindings` nehmen ihn an, erhalten ihn dort aber nicht. `TenantAllowlist`, `RecalculationCatchup`,
-`RuleActivationWork` und `ReplaySubjectBinding` lesen die Konstante. In der ausgelieferten Einstellung weicht nichts
-ab, denn überall gilt 5.
+`RuleActivationWork` und `ReplaySubjectBinding` lesen die Konstante, mit
+[slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) auch `ModuleRegistry`. In der
+ausgelieferten Einstellung weicht nichts ab, denn überall gilt 5.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -78,7 +79,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-catalog`: `TenantAllowlist.kt`; `blf-engine`: `RecalculationCatchup.kt`, `RuleActivationWork.kt` | update | Wert als Parameter statt Konstante |
+| `blf-catalog`: `TenantAllowlist.kt`; `blf-engine`: `RecalculationCatchup.kt`, `RuleActivationWork.kt`, `ModuleRegistry.kt` | update | Wert als Parameter statt Konstante |
 | `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, `ReplaySubjectBinding.kt` | update | ein Parameter für alle Bausteine; `processTransactionAttempts` geht darin auf |
 | `ProzessPseudonymFixture.kt` (`referenzanwendung/src/durchstich`) | update | neuer Name des Parameters |
 | Unit-Fälle je Baustein, ein Fall über die Komposition | update / neu | T1 bis T3 |

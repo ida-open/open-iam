@@ -154,8 +154,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) liegen in `done/`, die angenommenen
 [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) und
 [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) liegen auf `main`,
-[slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md)
-und
+[slice-829](../done/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md)
+(erfüllt) und
 [slice-834](slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) liegen in `done/`; beide ändern
 `RulePackageCatalog.kt`. Kein Slice in `in-progress/` nennt in §3 `RulePackageCatalog.kt`
 oder ändert den Port `RecalculationStore`.
@@ -187,7 +187,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Lädt der Vorgänger nicht, gelten nach `SPEC-041` f) (4) alle Attribute als geändert; den Ablauf baut
-  [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md),
+  [slice-829](../done/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md),
   A7 prüft `attributeIds`. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

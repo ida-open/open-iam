@@ -180,8 +180,7 @@ den Hauptquelltext von `blf-engine`. Ebenso liegen
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) in `done/`: 825 ändert
 `RelationExpressionReads.kt` und legt mit `SPEC-461` Nr. 6 den Ausgang fest, auf dem PF-1 und TA-1 aufsetzen, 774 ändert
 Tests der Neuberechnung, die auch dieser Slice ändert. Zwischen 825 und 774 geht
-[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), und nach 774
-[slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md). Auch
+[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md). Auch
 [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md),
 [slice-822](slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) und
 [slice-832](../in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md)

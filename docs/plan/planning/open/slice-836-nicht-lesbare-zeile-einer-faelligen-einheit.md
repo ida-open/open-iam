@@ -54,7 +54,7 @@ unverändert sind. Beide fehlen, wenn die Zeile nicht lesbar ist. Der Ausgang vo
 - Ein Ausfall der Datenhaltung — er trifft nicht eine Zeile und bleibt ein Scheitern des Mandanten.
 - Das Reparieren der Zeile — dafür ist der Betreiber zuständig.
 - Die Anlage neuer Instanzen aus einem aktiven Stand, der nicht lädt — das Ersetzen des Stands liefert
-  [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md).
+  [slice-829](../done/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md).
 - Dieselbe Regel für Provisionierungsaufträge, fällige Zuweisungen und die Rollenneuberechnung — sie braucht eine eigene
   Festlegung; [slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md).
 
@@ -118,7 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `EventProcessingTest.kt` | read | Ladeabweisung eines anderen `WaitingProcesses` behält Scheitern und Audit |
 | `InMemory.kt`, `RecalculationClaimWindowTest.kt`, `CheckedRecalculationStoreTest.kt`, `RuleGraphCalculationPreviewTest.kt` in `blf-engine` | update | Umsetzungen des Ports in den Tests |
 | `RecalculationStoreContract.kt`, `RecalculationStoreScope.kt`, `RecalculationStoreSupport.kt` | update | `PERS-CT-37` samt Eingriff der Fixture |
-| Signal für `blf.work.row.unreadable` in `blf-engine` und `blf-process` | create | Zähler je Aufruf, Logeintrag höchstens einer je Replikat, Arbeit und Zeile in 300 s |
+| Signal für `blf.work.row.unreadable` in `blf-engine` und `blf-process` | create | Zähler je Aufruf, Logeintrag höchstens einer je Replikat, Arbeit und Zeile in 300 s. Übergehen und Melden nutzt den gemeinsamen Baustein in `blf-model` neben `TenantRun.kt`, mit dem Namen des Zählers als Parameter; wer zuerst baut, dieser Slice oder slice-839, legt ihn an |
 | Signaturstand der Ports | update | `make port-signaturen-schreiben` |
 | Testquellen von `blf-engine`, `blf-process`, `blf-testing`, `blf-persistence-postgresql` | create, update | NZ-1 bis NZ-25 |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Erkennen und Beheben |
@@ -275,8 +275,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) liegt in `done/`; er baut die
   Prüfung auf demselben Übernahmeweg. Ihm gehen slice-833 und slice-774 voraus.
-- [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`; beide
-  ändern `tools/repo/process-proof/soll.tsv`.
+- [slice-829](../done/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`
+  (erfüllt); beide ändern `tools/repo/process-proof/soll.tsv`.
 - Die Sätze zu den Spec-Stellen im Kopf liegen gegengelesen auf `main` (erfüllt).
 - Das unabhängige Planreview ist bestanden ([Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md),
   erfüllt).

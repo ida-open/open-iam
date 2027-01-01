@@ -106,7 +106,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
 Die Pfade der Bibliothek entstehen mit
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), slice-839 und
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); vor `next/` wird die Tabelle gegen den
 Bestand und gegen das Ergebnis aus Teil A gelesen.
 

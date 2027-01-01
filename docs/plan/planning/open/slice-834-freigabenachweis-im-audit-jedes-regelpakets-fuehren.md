@@ -60,7 +60,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       mit `transition`, `version`, `digest` und je Rolle dem Principal und Schlüssel der zuletzt entgegengenommenen
       Unterschrift; `outcome` bleibt `EXECUTED` (FN-1 bis FN-5, FN-9).
 - [ ] **Abgewiesene Vorgänge:** Das Ereignis zu einem lesbaren Paket trägt `transition`, `version` und `digest` ohne
-      Unterzeichner; zu einer nicht lesbaren Datei fehlt das Feld (FN-6 bis FN-9).
+      Unterzeichner; zu einer nicht lesbaren Datei fehlt das Feld (FN-6 bis FN-9). Auch ein
+      Fehlercode nach bestandener Prüfung steht im Audit, ein Ausfall der Datenhaltung nicht (FN-11).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -92,10 +93,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt` | update | `successEvent` ohne Unterscheidung nach Modell und Paket; `publishRegular` nutzt es mit `ACTIVATED`; `submit` und `activate` geben jeder Abweisung eines lesbaren Stands das Feld mit; KDoc der Klasse |
+| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt` | update | `successEvent` ohne Unterscheidung nach Modell und Paket; `publishRegular` nutzt es mit `ACTIVATED`; `submit` und `activate` geben jeder Abweisung eines lesbaren Stands das Feld mit; `keepTolerated` macht jede `BlfException` außer einer mit `PERSISTENCE_UNAVAILABLE` zur Abweisung, auch ohne vorgemerkte Ereignisse; `PORT_NOT_CONFIGURED` bei fehlendem Modell-Compiler ist ebenso geprüft; KDoc der Klasse |
 | `blf/core/blf-catalog/src/test/kotlin/io/github/pt9912/openiam/blf/catalog/FremderVertragInDerAktivierungTest.kt`, `FreigabenachweisTest.kt` | update | Erwartung nach `SPEC-041` h): `ACTIVATED` mit Version und Digest des angefragten Stands, ohne Unterzeichner; kein Stand eines anderen Vertrags |
-| `blf/core/blf-catalog/src/test/` (neue Klasse) | create | FN-1 bis FN-8, FN-10 |
+| `blf/core/blf-catalog/src/test/` (neue Klasse) | create | FN-1 bis FN-8, FN-10, FN-11 |
 | `blf/testing/blf-testing/src/test/` (`AbloesungsWelt.kt`, `RegelpaketAbloesungTest.kt` mit ihren Nachbarn, `ProcessValidationKernelWorld.kt`) | update | FN-9; Folgen der Ereignisse nennen `RECEIVED` bzw. `ACTIVATED`; Helfer, die Ladeabweisungen am Vorhandensein des Felds erkennen, wählen nach `LOADED` |
+| `blf/testing/blf-testing/src/test/` (`RegelpaketAbloesungAusnahmenTest.kt` aus slice-829) | update | Der Fall zur abgewiesenen Anlage ohne nicht ladenden Stand erwartet nach FN-11 ein Ereignis; Name und Tag ändern sich mit |
 | `referenzanwendung/src/durchstich/` (`MutationRightsPostgresTest.kt`, `ValidierungDurchstichTest.kt`) | read, update wenn nötig | Erwartungen, die am Vorhandensein von `ruleApproval` hängen |
 | `tools/repo/process-proof/soll.tsv` | update, wenn nötig | Sollform des Katalogs neu abgeleitet, falls sich Aufrufe ändern |
 | `docs/user/regelpakete.md` | update | Erfolg der Übergabe und Aktivierung: `outcome` und `ruleApproval` richtig zugeordnet. slice-829 beschreibt dort offen, dass die Angabe fehlt; dieser Slice berichtigt den Text mit dem Bau |
@@ -127,6 +129,7 @@ handelt und unterschreibt nicht.
 | FN-8 | Übergabe einer nicht lesbaren Datei, je mit und ohne lesbare `packageId`, auch mit ungültigem Nachweis | `REJECTED` wie im Bestand, `ruleApproval` fehlt | Feld mit leeren Angaben | Unit |
 | FN-9 | Ablösung eines nicht ladenden Stands 1 durch Stand 2: a) gelingt, b) danach aus einem anderen Grund abgewiesen | a) `LOADED` mit Stand 1, danach `ACTIVATED` mit Stand 2 und dessen Unterzeichnern; b) `LOADED` mit Stand 1 und `REJECTED` mit `ACTIVATED` und Stand 2 | Reihenfolge vertauscht; Stand 1 in beiden Ereignissen | Unit |
 | FN-10 | Lesen der Entgegennahme für das Ereignis scheitert, je Zeile der Zuordnung | wie dort | Ereignis ohne Feld statt Abbruch | Unit |
+| FN-11 | alle Stände laden, Stand 2 führt eine geänderte Regel; a) kein Zugang zu den Aktivierungsaufträgen, b) Anlage wirft `BlfException` mit einem anderen Code als `PERSISTENCE_UNAVAILABLE`, c) Anlage endet mit `TransactionFailed` `UNAVAILABLE`, in einem zweiten Lauf mit `BlfException` `PERSISTENCE_UNAVAILABLE` | a) und b) genau ein `REJECTED` mit dem Code, `ACTIVATED`, Version und Digest von Stand 2, ohne Unterzeichner; c) `PERSISTENCE_UNAVAILABLE` ohne Ereignis; je bleibt Stand 1 aktiv, kein Auftrag angelegt | a), b) `BlfException` verlässt die Veröffentlichung unverändert; c) Ausfall wird erfasst | Unit |
 
 **Satztabelle:**
 
@@ -139,10 +142,11 @@ handelt und unterschreibt nicht.
 | `SPEC-041` g) (2): je Rolle die zuletzt entgegengenommene Unterschrift | FN-4 |
 | `SPEC-041` g) (4): kein Ereignis bei `ACCESS_DENIED` | Bestand; E2E: [slice-709](slice-709-regelpaket-und-prozess-im-e2e-belegen.md) U7 und U8 |
 | `SPEC-041` e), f): Aktivierung des schon aktiven Stands; ungültige Form der Anfrage an `activate` | kein Ereignis, Bestand |
+| `SPEC-041` e): Fehlercode nach bestandener Prüfung | FN-11 |
 | `SPEC-041` i): `LOADED` vor `ACTIVATED`, bei späterer Abweisung mit deren Ereignis | FN-9 |
 | `SPEC-123`: Ereignis ohne Attributwerte; Speichern und Kette | Bestand: Vektor `approval` der Audit-Ergänzungen in der Integration der Persistenz |
 | Berechtigungsmodell unverändert | Bestand: `ModellKatalogTest`, `TenantModelPostgresTest` |
-| DoD Gelungene / Abgewiesene Vorgänge | FN-1 bis FN-5, FN-9, FN-10 / FN-6 bis FN-9 |
+| DoD Gelungene / Abgewiesene Vorgänge | FN-1 bis FN-5, FN-9, FN-10 / FN-6 bis FN-9, FN-11 |
 
 ## 4. Trigger
 
@@ -153,8 +157,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`; beide
-  ändern `RulePackageCatalog.kt`, und FN-9 setzt dessen Ablösung voraus.
+- [slice-829](../done/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`
+  (erfüllt); beide ändern `RulePackageCatalog.kt`, und FN-9 setzt dessen Ablösung voraus.
 - Das unabhängige Planreview ist bestanden ([Nachschau](../../../reviews/2027-01-01-slice-833-834-835-nachschau.md),
   erfüllt).
 - Kein anderer laufender Slice ändert `RulePackageCatalog.kt`.

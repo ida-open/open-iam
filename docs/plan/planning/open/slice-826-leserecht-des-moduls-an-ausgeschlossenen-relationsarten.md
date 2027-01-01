@@ -9,7 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md).
+**Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant). Der Slice liegt vor dem
+ersten Release in `done/`; `wave-004-kern` schließt ohne ihn, und er wartet nicht auf deren Closure.
 
 **Bezug:**
 [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) ·
@@ -145,7 +146,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   liegt in `done/`.
 - Beide Punkte aus §3 „Vorab zu klären“ sind entschieden, und §3 trägt die Zellen.
 - Der Nutzer hat die Folge-ADR und die Texte der Spezifikation angenommen; zuvor hat ein Review beide gemeinsam gelesen.
-- Der Nutzer hat den Bau freigegeben. Bisher ist allein die Planung freigegeben (2027-01-01).
+- Der Nutzer hat den Bau am 2027-01-01 freigegeben (erfüllt).
 - Kein anderer Lauf ändert den Hauptquelltext von `blf-engine`. Das betrifft vor allem
   [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
 

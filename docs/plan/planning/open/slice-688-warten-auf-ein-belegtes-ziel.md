@@ -31,7 +31,7 @@ sobald das Ziel frei ist. Dasselbe gilt, wenn das Ziel das Ende einer nötigen S
 Verwerfen eines eigenen Rests abweist. Dauert es an, wird es gemeldet. Eine Schutzmaßnahme, die in Quarantäne endet, ist
 immer gemeldet.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) angelegt. Er setzt Ausgang und Grund
 (slice-678), das Löschen eines Quellobjekts (slice-666) und die Abweisung wegen der Teile (slice-663) voraus. Der
@@ -75,8 +75,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682, 691, 695,
-      667, 663, 683, 684 und 685 bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Den
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682,
+      691, 695, 667, 663, 683, 684 und 685 bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Den
       Übergangsfall „Belegtes Ziel bis slice-688“ aus slice-678 ersetzen BZ-1 und BZ-3, „Schutzmaßnahme in Quarantäne
       bis slice-688“ aus slice-675 ersetzt BZ-13; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -104,8 +104,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 

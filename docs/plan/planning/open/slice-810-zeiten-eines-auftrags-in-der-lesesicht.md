@@ -37,8 +37,8 @@ Warten in der Bibliothek.
 seit dem 2026-12-26 ergänzt; er gehört nicht zum Diff dieses Slice.
 
 **Ist:** Bibliothek und Lesesicht sind noch nicht gebaut. Auftrag, Tabelle und Speicher kommen mit
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), offener Aufruf und verlorene
-Lease mit [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md) und
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), die Ausführung mit slice-839,
+offener Aufruf und verlorene Lease mit [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md) und
 [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md), die Leseoperationen mit
 [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md). Vor `next/` wird §3 gegen den
 dann gebauten Bestand gelesen.
