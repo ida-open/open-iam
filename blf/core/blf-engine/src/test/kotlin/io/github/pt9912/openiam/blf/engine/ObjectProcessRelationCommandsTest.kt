@@ -50,6 +50,7 @@ internal class ObjectProcessRelationCommandsTest : RelationCommandsFixture() {
      * `causes` der Instanz. Besteht sie schon, ist es `NO_EFFECT` ohne Prüfung und Audit.
      *
      * @spec SPEC-401 Nr. 1 CREATE_RELATION
+     * @spec SPEC-440 Nr. 6 b) `actor` des Prozesses, Urheber allein in `causes`
      * @spec SPEC-401 Nr. 2 MutationGuard und Prüfung auf Vorteile ohne Frage an den Port
      * @spec SPEC-348 Nr. 11
      * @spec SPEC-388 Nr. 1 b) Kontext PROCESSING

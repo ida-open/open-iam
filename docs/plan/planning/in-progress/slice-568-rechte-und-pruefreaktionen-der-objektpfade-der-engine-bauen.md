@@ -220,7 +220,7 @@ Matrix bleiben. Vorhandene Fälle:
 | `ObjectMutationRights.kt`, `ObjectProcessObjectCommands.kt`, `RecalculationRightCheck.kt`, `ObjectWriteBack.kt` in `blf-engine`, `AssignmentGate.kt` in `open-iam-access` | lesen | Abbildung des Codes, Urheber und Handelnde je Weg |
 | `ObjectUnknownRightsAnswerTest.kt`, `RelationUnknownRightsAnswerTest.kt` mit `UnknownRightsAnswer.kt`, `ObjectWriterPreconditionsTest.kt`, `ObjectWriterActorsTest.kt`, `UncheckedModelInputTest.kt`, `RelationEventsBeforeParticipantTest.kt`, `GuardedPseudonymTest.kt` in den Tests von `blf-engine` | neu | RC-1 / SV-1 / SV-3, SV-4 / BE-1, BE-2 / RE-1 / MG-1 |
 | `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` in den Tests von `blf-engine` | update | wählbare Antwort der Rechteprüfung, Stand der Outbox beim Aufruf des Teilnehmers, Principal am Port |
-| `RecalculationRightCheckTest.kt`, `EngineObjectWriterTest.kt`, `ObjectMutationCommandRightsTest.kt` in den Tests von `blf-engine` | update | VU-1, Tags zu MG-1 |
+| `RecalculationRightCheckTest.kt`, `EngineObjectWriterTest.kt`, `ObjectMutationCommandRightsTest.kt`, `ObjectProcessRelationCommandsTest.kt` in den Tests von `blf-engine` | update | VU-1, Tags zu MG-1 und SV-4 |
 | `ProcessStepDeferralTest.kt`, `ArchiveDeletionReplayTest.kt` in `blf-testing`, `AssignmentGateTest.kt` in `open-iam-access`, `MutationGuardTest.kt` in `open-iam-identity` | update | RC-1 am Prozessschritt und bei `END_ASSIGNMENT` mit leerer Liste, Tags zu SV-4 und MG-1 |
 | `harness/README.md` §Sensors, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` | ergänzen | Fälle im jeweiligen Commit und neu erzeugte Matrix |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -247,6 +247,19 @@ muss den jeweiligen Fall brechen.
 | SV-4 | Nr. 11: `actor` je Weg, den der Hauptquelltext führt: Principal, Prozess, Neuberechnung, Anwenden des Löschprotokolls | der Eintrag, den `SPEC-440` Nr. 6 b) je Weg nennt; die Urheber allein in `causes` | Unit | Urheber als `actor` |
 | MG-1 | Nr. 18: genanntes pseudonymisiertes Attribut: Vergleich gleich, verschieden, fehlt; geführtes Attribut ohne Pseudonymisierung | gespeicherte Form und genannt; genannt mit neuer Form, `ATTRIBUTE_SOURCE_MANAGED`; nicht genannt, `PSEUDONYMIZATION_UNAVAILABLE`; `ATTRIBUTE_SOURCE_MANAGED` | Unit | nicht verglichenes Attribut genannt |
 | RE-1 | Anlegen und Löschen einer Relation über den Objektport, Relationsbefehl eines Prozesses, je mit einem Teilnehmer, der sperrt | die Ereignisse sind angehängt, bevor der Teilnehmer läuft (`SPEC-440` Nr. 5 l)) | Unit | Teilnehmer zuerst, je Weg |
+
+**Gegenproben.** Je Zelle einzeln in einem Klon von `833673e95`, jede mit Treffer des Musters und rotem Fall:
+
+- RC-1 je an Objektpfaden und `END_ASSIGNMENT`: fremder Code, erfundenes Modell; an den Objektpfaden verlorene
+  Auswertung; am Prozessschritt gezählter Versuch, verlorene Auswertung und verlorenes Ereignis.
+- RC-2: fremder Code gehalten, weitergereicht oder als Freigabe gelesen; Versuch gezählt; Vermerk trotz Freigabe
+  behalten.
+- VU-1: Urheber des anderen Vermerks fehlen bei endender, haltender und gemeinsamer Prüfung.
+- BE-1: Prüfung entfällt, je am Port und am Prozess; Abhängigkeit zählt nicht. BE-2: Zurückschreiben abgewiesen.
+- SV-1: jede der sechs Prüfungen entfällt oder wirft `IllegalStateException`; Kennung im Text; Katalog vorher gelesen.
+- SV-3: letzter Handelnder im Audit; allein der erste in Wächter und Vergleich. SV-4: anderer `actor` je Weg.
+- MG-1: nicht Verglichenes genannt, Verschiedenes verschwiegen, falsche Form bei Gleichheit und bei Abweichung.
+- RE-1: Teilnehmer zuerst, je beim Anlegen, beim Löschen und am Prozessbefehl.
 
 **Satztabelle:**
 
