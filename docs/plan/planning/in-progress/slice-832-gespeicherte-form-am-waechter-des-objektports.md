@@ -254,7 +254,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 bestanden, mit zwei LOW (F-1, F-2) und zwei INFO (F-3, F-4). F-2 ist behoben, F-1 steht als hingenommene Grenze in §6.
 Die [Verifikation](../../../reviews/2027-01-01-slice-832-verifikation.md) ist bestanden; V-1 und V-3 schließen vier neue
 Fälle, V-2 ist unten nachgetragen, und der Nachtrag im Bericht bestätigt das auf `5425da259`. Die Übernahme von
-slice-825 kam danach; dazu gehört WF-16. Vor dem Bau las ein
+slice-825 mit WF-16 kam danach und ist auf `fd47fb0c9` bestätigt. Vor dem Bau las ein
 [Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md) den Plan. Das Ergebnis der E2E-Läufe steht aus.
 
 ### Geliefert
@@ -283,7 +283,7 @@ Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/
   Slice allein ein Kommentar. Die sechs zu WF-12 bis WF-15 und die Messung vor dem Bau dazu liefen auf `f6f8d9b79`.
   WF-16 entstand nach der Übernahme von slice-825; Messung vor dem Bau und beide Mutationen liefen auf `b9a65cf41`.
   Keine Stelle der 14 Mutationen ändert sich durch slice-825.
-- **Gates und Verträge:** Nach der Übernahme von slice-825 endet `make gates` auf `b9a65cf41` mit 0. Auf `b873295ae`
+- **Gates und Verträge:** Nach der Übernahme von slice-824 endet `make gates` auf `98fd7524a` mit 0. Auf `1947108d7`
   enden `make contract-test`, `make integration-test`, `make spec-abdeckung` und `make stempel-check` nacheinander
   mit 0.
 - **Nach dem Merge von slice-829:** `make process-proof-check` Exit 0 mit der Sollform von `main`.
