@@ -396,6 +396,7 @@ class EngineObjectWriterTest {
      * `PSEUDONYMIZATION_UNAVAILABLE`.
      *
      * @spec SPEC-356 Nr. 7
+     * @spec SPEC-366 Nr. 1 a) fehlender Vergleich
      */
     @Test
     fun `der Quellschutz behaelt den gespeicherten Wert bei Gleichheit und weist sonst ab`() {

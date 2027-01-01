@@ -473,7 +473,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Reihenfolge, vom Nutzer am 2026-12-31 entschieden:** slice-567, slice-798, dieser Slice, dann slice-791, slice-776,
 slice-568 und slice-642. Betroffen sind slice-791, slice-776, slice-568 und slice-642;
 slice-642 wartet nach seinem Plan auf die drei übrigen. Dieser Slice geht vor Teil B von
-[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md). Teil A dort ändert
+[slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md). Teil A dort ändert
 allein eine Testklasse zur Neuberechnung und Sensorangaben. Teil B wartet ohnehin auf
 [slice-791](../done/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) und
 [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Die Fragefolge und ihre Codes

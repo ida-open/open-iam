@@ -378,6 +378,11 @@ den Broker im Speicher gegen die Umsetzung des Eingangs. Die Szenarien von `Proc
 Der Engine-Fall zum bestehenden Neuberechnungsvermerk prüft bei neu geschriebenen Eingaben den Fehlercode
 `POLICY_UNAVAILABLE` und ausbleibende Änderungen am Vermerk. Bei `Allow` liefert dieselbe Berechnung den
 neuen Wert und entfernt den Vermerk mit seiner gespeicherten Version.
+`RecalculationUnknownRejectionTest` vergleicht im Testkit `ACCESS_DENIED` mit `POLICY_UNAVAILABLE` am Läufer.
+Nach jeder Abweisung prüft er den gespeicherten Auftrag samt Versuchszähler und die ausbleibende Fachwirkung
+mit und ohne Vermerk. Nach erneuter Fälligkeit durch den Test und Freigabe prüft er den neuen Wert ohne
+Vermerk und bei vollständig neu geschriebener Eingabe das Ende des Vermerks.
+`RecalculationRightCheckTest` zählt bei zwei Vermerken die Urheber des jeweils anderen.
 
 Die regulären Runner-Fälle beobachten Standard-Lease, Wiederholungstermine, Backoff und das Ende nach
 acht Versuchen. Ein delegierender Testport meldet Lease-CAS bei Übernahme, Abschluss und Fehler als
@@ -1182,6 +1187,27 @@ Datenhaltung nach der Abweisung, den Urheber im Ereignis und den Logeintrag je �
 `blf-model-tests` hält die Zeichenklassen der Angabe, `ChainedAuditWriterTest` dieselben im Audit-Ereignis. Grenze: Die
 Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `OperatorBindingPostgresTest`.
 · seit slice-602
+
+## Rechteprüfung und Schreiber an den Objektpfaden
+
+`blf-engine` führt jeden ändernden Befehl des Objektports und die Objekt- und Relationsbefehle des Prozesses gegen
+einen Rechtevergleich, der mit `ACCESS_DENIED` ablehnt, einem Code außerhalb seines Vertrags: Der Aufrufer erhält
+`POLICY_UNAVAILABLE`, das Audit allein die gemeldeten Auswertungen, und nichts wirkt
+(`ObjectUnknownRightsAnswerTest`, `RelationUnknownRightsAnswerTest`). `AssignmentGateTest` prüft dasselbe ohne
+gemeldete Auswertung beim Beenden einer Zuweisung. `ProcessStepDeferralTest` reicht dem Prozessschritt die fertige
+Abweisung mit `POLICY_UNAVAILABLE` ein und belegt seine Wiederholung ohne Versuch.
+`UncheckedModelInputTest` ändert die Eingabe eines rechterelevanten berechneten Attributs ohne gebundenen Vergleich:
+Principal und Prozess werden abgewiesen, das Zurückschreiben der Berechnung nicht.
+`ObjectWriterPreconditionsTest` belegt vor jedem Datenzugriff die verletzten Vorbedingungen von `ObjectWriter` (leere
+Änderungsmenge, leeres `actors`, fremdes und verwendetes Handle) und die Abweisungen an der Grenze des Baustands.
+`ObjectWriterActorsTest` belegt zwei Handelnde in Wächter und Vergleich und den ersten im Audit, dazu Principal und
+Prozess.
+`RelationEventsBeforeParticipantTest` belegt die Ereignisse in der Outbox vor dem Aufruf des Teilnehmers.
+`GuardedPseudonymTest` belegt bei gleichem, verschiedenem und fehlendem Vergleich das Vergleichsergebnis am Wächter und
+am Prozessbefehl die Form im Nachher; am Objektport steht die gespeicherte Form allein bei Gleichheit.
+Grenze: Die Doubles der Teilnehmer sperren nicht. Mehrere Änderungen je Aufruf weist der Schreiber ab (Träger
+slice-770), `NONE` auch auf den Wegen, die es zulassen (Träger slice-705). Form im Nachher am Objektport: Folge-Slice.
+· seit slice-568
 
 ## Antworten der Speicher an den Objektpfaden
 
