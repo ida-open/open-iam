@@ -232,7 +232,7 @@ liegt flach unter `docs/plan/planning/` auf `main`), [wave-004-kern](../wave-004
 `blf/core/blf-policy/` (`grep -l 'blf-policy' docs/plan/planning/in-progress/*.md` ohne Treffer).
 
 Der eigenständige Harness-Träger
-[slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`; seine
+[slice-574](../next/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`; seine
 belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
