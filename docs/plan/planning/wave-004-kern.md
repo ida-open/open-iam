@@ -254,7 +254,7 @@ vergessen wird.
 | [slice-745](done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)                                                     | Abweisungen am Aussteller erfassen und begrenzen                                                  | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)                                                                                                                    |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)                                    | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen                                | SPEC-236, SPEC-461, SPEC-460, SPEC-441                                                                                                                                                                                                         |
 | [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) | Leserecht des Moduls an ausgeschlossenen Relationsarten | SPEC-253, SPEC-383, SPEC-440, SPEC-456, [ADR-0246](../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md) und eine Folge-ADR |
-| [slice-832](open/slice-832-gespeicherte-form-am-waechter-des-objektports.md) | Gespeicherte Form am Wächter des Objektports | SPEC-366, SPEC-440, SPEC-235 |
+| [slice-832](next/slice-832-gespeicherte-form-am-waechter-des-objektports.md) | Gespeicherte Form am Wächter des Objektports | SPEC-366, SPEC-440, SPEC-235 |
 | [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) | Ausnahmen an den Ports des Kerns vollständig einordnen | SPEC-004, SPEC-238, SPEC-388, SPEC-454, SPEC-486, SPEC-492 |
 | [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) | Freigabenachweis im Audit jedes Regelpakets führen | SPEC-041, SPEC-123, SPEC-442 |
 | [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) | Übernahmen, Arbeitsfäden und Start nach jeder Ausnahme geregelt beenden | SPEC-336, SPEC-357, SPEC-428, SPEC-486 |
@@ -825,7 +825,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     ändert. Er geht vor 709, 626 und 748 (`wave-014-nachtraege-am-kern`) und 712 (`wave-005-iam`).
     [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt auf
     568 und 642 (beide erfüllt), weil alle drei den Hauptquelltext von `blf-engine` ändern; er läuft nicht neben 569.
-    Mit [slice-832](open/slice-832-gespeicherte-form-am-waechter-des-objektports.md) teilt er `ObjectComponent.kt`;
+    Mit [slice-832](next/slice-832-gespeicherte-form-am-waechter-des-objektports.md) teilt er `ObjectComponent.kt`;
     beide laufen nacheinander, die Folge ist frei. Beide gehen vor 569.
     [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) folgt auf 822 und 569 und
     läuft neben keinem Slice, der `blf-engine` ändert. Er wartet auf eine Folge-ADR samt Spezifikation und auf die

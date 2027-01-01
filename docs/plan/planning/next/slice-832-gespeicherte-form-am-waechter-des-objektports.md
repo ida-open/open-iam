@@ -157,13 +157,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Das unabhängige Planreview ist bestanden ([Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md),
   erfüllt).
 - Kein Slice in `in-progress/` nennt in §3 `ObjectComponent.kt` oder `EngineObjectWriter.kt`. Das betrifft
-  [slice-822](slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md); die Folge beider
+  [slice-822](../open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md); die Folge beider
   ist frei.
 
 **Bindung nach außen:** Dieser Slice geht jedem weiteren Wächter voraus:
-[slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) (Zugriffsschranke) und dem Wächter der
+[slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) (Zugriffsschranke) und dem Wächter der
 Provisionierung. Er geht auch
-[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) voraus, der an
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) voraus, der an
 derselben Stelle Folge und Fehler von `addRef` belegt. Dieser Slice liegt vor dem ersten Release in `done/`
 ([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
 
