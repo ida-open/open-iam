@@ -88,7 +88,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
       Targets, Wartezeit, Laufzeit, Betriebsart und deren Grund.
 - [ ] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
+- [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor. Das
+      [Code-Review](../../../reviews/2027-01-01-slice-848-review.md) hat keinen blockierenden Befund.
 - [ ] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste Welle-Closure prüft die
       drei Paarungen.
 

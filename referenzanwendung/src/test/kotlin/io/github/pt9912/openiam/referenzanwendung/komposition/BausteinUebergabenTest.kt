@@ -60,7 +60,11 @@ class BausteinUebergabenTest {
         }
     }
 
-    /** Ohne eigene Registry zielt ein Regelpaket allein auf `identity`, obwohl die Anwendung auch `org_unit` führt. */
+    /**
+     * Ohne eigene Registry zielt ein Regelpaket allein auf `identity`, obwohl die Anwendung auch `org_unit` führt. Die
+     * Wirkung ist `DECIDE`, weil die Regelprüfung `REJECT` auf einem verwalteten Typ immer abweist. Dem Schema fehlt
+     * `blf_deletion_log`: Ohne Registry liest die Anwendung kein Löschprotokoll und startet mit dieser Tabelle nicht.
+     */
     @Test
     fun `ohne übergebene Registry weist der Katalog ein Regelpaket auf org_unit ab`() {
         val file = """{"formatVersion":"1","packageId":"einheit","version":"1","schemaRefs":["org_unit"],"rules":[
