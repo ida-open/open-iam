@@ -46,6 +46,7 @@ internal enum class ConnectorDefect {
     CREATES_DRAFT, UPDATES_DRAFT, ADDS_IN_DRAFT, REMOVES_IN_DRAFT, DISABLES_DRAFT, ENABLES_DRAFT, DELETES_DRAFT,
     FIXED_VALUE_CLEARING_APPLIED, FIXED_VALUE_CHANGE_APPLIED, FIXED_VALUE_CHANGED_DESPITE_REJECTION,
     CREDENTIAL_IN_LIST_REASON, REFUSED_READ_AS_ABSENT, REFUSAL_AS_APPLIED, READS_NOTHING, SENDS_NOTHING,
+    READS_INSTEAD_OF_WRITING,
 }
 
 /** Wie der Connector eine Änderung zwischen Lesen und Schreiben behandelt; beide Wege sind zulässig. */
@@ -239,7 +240,9 @@ internal class FakeTargetConnector(
                 return WriteOutcome.Rejected(code, null)
             }
         }
-        if (broken(ConnectorDefect.SENDS_NOTHING)) {
+        val readsOnly = broken(ConnectorDefect.READS_INSTEAD_OF_WRITING)
+        if (readsOnly) runCatching { target.get(resource.resourceClass, resource.externalKey) }
+        if (readsOnly || broken(ConnectorDefect.SENDS_NOTHING)) {
             return WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
         }
         if (operation.targetIdentity != identity(operation)) {

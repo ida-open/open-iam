@@ -112,6 +112,46 @@ class TargetConnectorProofTest {
             }
         }
 
+    /**
+     * Jeder Aufruf gilt einem Objekt, an dem die Operation etwas ändert: Ein zu entfernendes Mitglied steht am Ziel,
+     * ein hinzuzufügendes nicht, ein zu aktivierendes Objekt ist inaktiv, ein zu deaktivierendes aktiv.
+     *
+     * @spec SPEC-682 Nr. 2 g) Operation, die am Objekt möglich ist
+     */
+    @TestFactory
+    fun `jede Operation trifft ein Objekt, an dem sie möglich ist`(): List<DynamicTest> = listOf(
+        Operation.ADD_MEMBER, Operation.REMOVE_MEMBER, Operation.DISABLE, Operation.ENABLE,
+    ).map { op ->
+        dynamicTest(op.name) {
+            val member = op in ConnectorCase.MEMBER_OPERATIONS
+            val name = if (member) FakeConnectorWorld.GROUP else FakeConnectorWorld.RULE
+            val world = if (member) FakeConnectorWorld(groupOperations = setOf(op))
+            else FakeConnectorWorld(ruleOperations = setOf(op))
+            val possible = mutableListOf<Boolean>()
+            val run = world.run {
+                lateinit var target: ConnectorTargetAccess
+                world.subject(access = { real -> real.also { target = it } }) { real ->
+                    object : TargetConnector by real {
+                        override fun apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard) =
+                            target.snapshot(operation.resource.resourceClass, operation.resource.externalKey).let {
+                                val own = operation.op == op && operation.resource.resourceClass == name
+                                if (own && it != null) possible += possible(operation, it)
+                                real.apply(session, operation, guard)
+                            }
+                    }
+                }
+            }
+            assertTrue(run.labels(RowResult.PASS).containsAll(appliedChecks.map { it.label }))
+            assertTrue(possible.isNotEmpty() && possible.all { it }, "$possible")
+        }
+    }
+
+    private fun possible(operation: WriteOperation, present: ConnectorTargetObject) = when (operation.op) {
+        Operation.ADD_MEMBER -> operation.members.none { it in present.members }
+        Operation.REMOVE_MEMBER -> present.members.containsAll(operation.members)
+        else -> present.active == (operation.op == Operation.DISABLE)
+    }
+
     /** @spec SPEC-682 Nr. 2 g) Klasse ohne mögliche Operation */
     @Test
     fun `ohne mögliche Operation entfallen die Zeilen zu apply`() {
