@@ -34,7 +34,8 @@ allein die Form der Typen: [ADR-0177](../../adr/0177-vertragsmodul-und-konfigura
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 und Nr. 5 · `SPEC-675` Nr. 1 und Nr. 3 (Form der Typen) · `SPEC-678` ·
 `SPEC-682` Einleitung und Nr. 2 · `SPEC-299` Nr. 2 und Nr. 6 · `SPEC-279` Nr. 1, Nr. 2 d), `HEX-03`, `HEX-05` ·
-`SPEC-082` · `SPEC-107` · `SPEC-532` · `SPEC-539` · `SPEC-001` · `SPEC-646` Nr. 3 (`PrincipalRef`) ·
+`SPEC-082` · `SPEC-107` · `SPEC-532` · `SPEC-539` · `SPEC-001` · `SPEC-646` Nr. 1 und
+Nr. 3 (`PrincipalRef`) · `SPEC-087` ·
 `ARC-222`, `ARC-223`
 
 **Verantwortlich:** —
@@ -92,7 +93,7 @@ Zielsystem wird darüber beschrieben.
 keinen Driven Port aufrufen: den Zuständen und Übergängen eines Auftrags (`OrderStateMachine`, `SPEC-674` Nr. 2) und der
 Zusammenführung der Bedarfe je Feld (`SPEC-675` Nr. 1 und Nr. 5). Beide sind reine Logik mit Unit-Fällen. Worker,
 Speichern, Audit und Schleife gehören nicht dazu: Sie rufen Driven Ports auf, brauchen die Regel aus
-[slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)
+[slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)
 und den Arbeitsbereich aus [slice-661](slice-661-eigene-datensaetze-externer-module.md).
 Dieser Schnitt hat keinen Plan und keine Freigabe; slice-824 setzt ihn nicht voraus.
 
@@ -118,7 +119,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität),
       [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
 - [ ] **Connector-Dokumentation:** `docs/user/eigenen-adapter-schreiben.md` nennt Port, Einstieg, Aufbau und die
-      Regeln D-1 bis D-3 aus §3.
+      Regeln D-1 bis D-4 aus §3.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -169,11 +170,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-provisioning-api/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/api/TargetBinding.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Typen, die `TargetSession.binding` erreicht (`SPEC-675` Nr. 1 und Nr. 3) |
 | `blf/ports/blf-provisioning-api/src/test/kotlin/io/github/pt9912/openiam/blf/provisioning/api/ConnectorTypesTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Unit: Pflichtangaben und Wertgleichheit der Typen (A-9) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Errors.kt` | update | `CONNECTOR_RETRYABLE`, `CONNECTOR_PERMANENT_FAILURE`, `CAPABILITY_MISSING`, `FIELD_NOT_MANAGED`, `WRITE_LOCKED`, `OWNERSHIP_MISSING`: die Codes, die `SPEC-678` einem Connector zuweist und die fehlen. Jeder weitere Code der Bibliothek kommt mit slice-541 |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt` | update | `PrincipalRef` mit `issuer` und `principalId` (`SPEC-646` Nr. 3) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/decision/PrincipalRef.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PrincipalRef` mit `issuer` und `principalId` im Paket `io.github.pt9912.openiam.blf.api.decision` (`SPEC-646` Nr. 1 und Nr. 3) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Schema.kt` | update | `ValueType` mit `TEXT`, `BOOLEAN`, `INTEGER`, `UUID`, `ENUM` neben `DataType` (`SPEC-001`) |
 | `blf/testing/blf-testing/build.gradle.kts` | update | `api(project(":blf-provisioning-api"))` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Fälle mit `PORT_ID` `target-connector`; der Einstieg liefert den Bericht wie `ProcessExecutionContract` und daneben den Nachweis |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorEvidence.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Nachweis als Daten nach `SPEC-682` Nr. 2: Kontext, Zeilen, Ergebnis je Zeile (C-7, C-20 bis C-22). `EvidenceGuarantees` kommt mit slice-674, das die Garantien belegt |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorEvidence.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Nachweis als Daten nach `SPEC-682` Nr. 2: Kontext, `EvidenceGuarantees`, Zeilen, Ergebnis je Zeile (C-7, C-20 bis C-22). Die Garantien stehen auf `NONE`, ohne Grenze und `NONE`, weil hier kein Fall sie belegt; slice-674 setzt die belegten Werte |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractCases.kt` | update | Klassenname und Stelle statt der Meldung einer Ausnahme, allein für `target-connector` (`SPEC-682` Nr. 2 f)); die Diagnose der übrigen Ports bleibt (`SPEC-087`) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorTargetAccess.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Mittel des Aufrufers: Objekte am Ziel setzen und lesen, Zielaufrufe zählen, zwischen Lesen und Schreiben eingreifen, Antwort verlieren, Seite ausfallen lassen; dazu Zielprodukt, Produktversion und `configurationDigest` des Nachweises und der Grund je nicht anwendbarer Zeile. Kein Name beginnt mit `TargetConnector`, soweit es eine Schnittstelle ist (`HEX-05`) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeTargetConnector.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Fake-Connector mit Ziel im Speicher und wählbarem `ConnectorDefect`; Testquellsatz, nicht veröffentlicht |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Happy, Boundary und Negative: Lauf der Fälle gegen den Fake-Connector in den Ausprägungen der Matrix |
@@ -188,7 +190,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` | update | Untergrenze des Moduls in `SPEC-539` mit Historie-Zeile |
 | `harness/README.md` | update | drei Port-Module bei `make port-signaturen-check` und `make port-signaturen-schreiben`; neue Fälle bei `make test` und `make contract-test` |
 | `harness/sensors/contract-test.md`, `harness/sensors/test.md` | update | Fälle und Einstieg des Connector-Vertrags |
-| `docs/user/eigenen-adapter-schreiben.md` | update | Zeile unter den Driven Ports und Besonderheiten des Ports (D-1 bis D-3) |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Zeile unter den Driven Ports und Besonderheiten des Ports (D-1 bis D-4) |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | neu erzeugt, nie von Hand |
 
 Kein Build-Eingang kommt von außen hinzu; `gradle/verification-metadata.xml` bleibt. `ProofInput.java` prüft eine feste
@@ -202,8 +204,8 @@ Modulmenge ohne dieses Modul und bleibt ebenso.
 `ClassOperations`, `ResourceClass`, `FieldDecl`, `PartField` und `OperationDecl`. Es fehlen allein die Angaben aus §1.
 `TypedValue`, `TenantId`, `SecretRef` und `ErrorCode` gibt es in `blf-api`, `ValueType` kommt dort hinzu;
 `UUID` und `ENUM` stehen als
-`TypedValue.Text` (`SPEC-001`). `PrincipalRef` braucht auch `ModuleAuditEvent` aus slice-661, der den Typ dann
-vorfindet.
+`TypedValue.Text` (`SPEC-001`). `PrincipalRef` liegt in `blf-api` im Paket `blf.api.decision`
+(`SPEC-646` Nr. 1). Auch `ModuleAuditEvent` aus slice-661 braucht ihn und findet ihn dann dort vor.
 
 ### Zustandsraum
 
@@ -248,25 +250,36 @@ Verletzungstest.
 | C-4 Unvollständige Seite | C, `PTC-CT-04` | Je eigener Lauf: unvollständig `complete = false`, nicht lesbar `UNREADABLE`; über mehrere Seiten erst die letzte vollständig | `complete` auf jeder Seite wahr; nicht lesbar als leere Seite |
 | C-5 Zugangsdaten | C, `PTC-CT-05` | Der Wert aus der Antwort steht in keinem Ergebnis von `read`, `list` und `apply`, in keiner Ausnahme, keinem Log und keinem `toString`. Gegenprobe: Ein Feld mit `secret` aus `fields` nennen `read` und `list` mit seinem Wert, sonst nichts | Je Ausgabe: Wert übernommen |
 | C-6 Deskriptor | C, `PTC-CT-06` | Nicht leere, über zwei Aufrufe gleiche Identität, volle SemVer 2.0 auch mit Build-Metadaten, Zielart der Komposition. Beigelegte Beschreibung als Teilvermerk | Leere Identität; `1.0`; andere Zielart; Identität je Aufruf neu |
-| C-7 Nachweis je Kontext | C, `PTC-CT-07` | Der Nachweis nennt Identität, Version, Zielprodukt, Produktversion und `configurationDigest`. Ändert sich eine der fünf Angaben, ist es ein anderer Kontext; ein leerer `configurationDigest` ist ein eigener Wert. Leeres Zielprodukt oder leere Produktversion: Fehler des Prüfaufbaus | Je Angabe: fehlt oder zählt beim Vergleich nicht; leeres Produkt angenommen |
+| C-7 Nachweis je Kontext | C, `PTC-CT-07` | Der Nachweis nennt Identität, Version, Zielprodukt, Produktversion und `configurationDigest`. Ändert sich eine der fünf Angaben, ist es ein anderer Kontext; ein leerer `configurationDigest` ist ein eigener Wert. Leeres Zielprodukt oder leere Produktversion: Fehler des Prüfaufbaus. `guarantees` nennt `NONE`, keine Grenze und `NONE`, auch wenn der Deskriptor mehr angibt | Je Angabe: fehlt oder zählt beim Vergleich nicht; leeres Produkt angenommen; `guarantees` aus dem Deskriptor übernommen |
 | C-8 Mehrere Einträge | C, `PTC-CT-01`; E-6 | Zwei setzen, einen entfernen, mit leerer Menge leeren; der doppelte Eintrag steht einmal im Ergebnis und fehlt nach dem Entfernen ganz | Ein Vorkommen bleibt; leere Menge ohne Wirkung |
 | C-9 Höchstzahl | C, `PTC-CT-01`; E-6 | Menge darüber: `REJECTED` mit `CONNECTOR_PERMANENT_FAILURE`, null schreibende Zielaufrufe | Menge gekürzt und gesendet |
 | C-10 Ausgefallene Seite | C, `PTC-CT-01`; E-6 | `UNREADABLE` mit `CONNECTOR_RETRYABLE` | Kürzere Menge als `FOUND` |
 | C-11 Eingesetzter Wert | C, `PTC-CT-01`; E-7 | „alle“ wird immer genannt, „keine“ nie | „alle“ weggelassen; „keine“ als Wert |
-| C-12 Leeres Feld öffnet | C, `PTC-CT-01`; E-7 | Die sechs Paare der Matrix: allein `NOT_UNRESTRICTED` an einem öffnenden Feld ist `FAIL` mit `OPENS`, und der Fall ist `FAIL`; die Zeile zum Lesen des Felds bleibt `PASS`. Weist das Ziel das Leeren ab oder ist das Feld nicht änderbar, nennt der Nachweis `EMPTYING_REJECTED` bzw. `IMMUTABLE` | Öffnendes Feld als `NOT_UNRESTRICTED` bestanden; mit der Angabe geht auch der Nachweis des Lesens verloren |
+| C-12 Leeres Feld öffnet | C, `PTC-CT-01`; E-7 | Die sechs Paare der Matrix: allein `NOT_UNRESTRICTED` an einem öffnenden Feld ist `FAIL` mit `OPENS`, und der Fall ist `FAIL`; die Zeile zum Lesen des Felds bleibt `PASS`. Weist das Ziel das Leeren ab oder ist das Feld nicht änderbar, ist die Zeile `PASS` mit `EMPTYING_REJECTED` bzw. `IMMUTABLE` | Zeile mit `IMMUTABLE` oder `EMPTYING_REJECTED` als `OMITTED` geführt; öffnendes Feld als `NOT_UNRESTRICTED` bestanden; mit der Angabe geht auch der Nachweis des Lesens verloren |
 | C-13 Letztes Mitglied | C, `PTC-CT-01`; E-7 | Wie C-12 für `membersWhenEmpty` je Klasse mit `REMOVE_MEMBER` | Öffnende leere Menge als `NOT_UNRESTRICTED` bestanden |
 | C-14 Nur das genannte Mitglied | C, `PTC-CT-12` | `ADD_MEMBER` und `REMOVE_MEMBER` ändern allein das genannte; ein entferntes kehrt nicht zurück, das fremde bleibt | Gemerkte Liste geschrieben; fremdes entfernt |
 | C-15 Änderung dazwischen | C, `PTC-CT-12` mit `VERSION_TAG` | Nicht geschrieben oder neu gelesen; beide Wege bestehen. Mit `NONE` ist die Zeile `OMITTED` mit Grund: Die Bedingung `VERSION_TAG` nennt der Fall selbst | Trotz geändertem Stand geschrieben; Zeile mit `NONE` als `PASS` geführt |
 | C-16 Anlage neben Vorhandenem | C, `PTC-CT-22` | Das Objekt des Tests bleibt unverändert, auch im nicht geführten Feld; Ergebnis `ALREADY_PRESENT` oder `RETRYABLE`, bei verlorener Antwort `UNKNOWN`. Vergibt das Ziel die Kennung selbst, ist die Zeile `NOT_APPLICABLE` mit diesem Grund | Liest und legt überschreibend an; meldet `APPLIED`; verlorene Antwort als `RETRYABLE` |
 | C-17 Allein Felder des Deskriptors | C, `PTC-CT-38` (a) | Das Ziel liefert ein Feld, das der Deskriptor nicht nennt: Es steht weder in `FOUND` noch in einem `InventoryItem`; die Angabe unter `identityField` bleibt | Feld übernommen |
 | C-18 Ziel behält den Wert | C, `PTC-CT-19` | Das Ziel ersetzt einen Wert nur durch einen anderen. Entfernen neben einem anderen Inhalt, in einer Operation und in zweien: `REJECTED` mit `CONNECTOR_PERMANENT_FAILURE`, der Wert steht unverändert, der andere Inhalt fehlt. Ersetzen danach: `APPLIED`, allein der neue Wert. Ziel ohne ein solches Feld: ganzer Fall `NOT_APPLICABLE` | `APPLIED` beim Entfernen; übriges Entfernen nicht gesendet |
-| C-19 Aktivsein nicht bestimmbar | C, `PTC-CT-38` (b) | Klasse mit `DISABLE`, das Ziel nennt den Zustand nicht: `read` ist `UNREADABLE`; die Seite von `list` bleibt lesbar und nennt das Objekt mit leerem `active` | `FOUND` ohne `active` oder mit angenommenem Wert; Seite `UNREADABLE`; Objekt ausgelassen |
-| C-20 Ergebnis je Zeile | U am Testkit, `SPEC-682` Nr. 2 b) und e) | Zwei Klassen, an einer scheitert eine Zeile: `FAIL` allein an dieser Klasse, die übrigen Zeilen des Falls sind gelaufen, der Fall im Bericht ist `FAIL`. Eine nicht ausführbare Zeile: Der Fall ist `ERROR`, auch neben einer mit `FAIL` | Fall endet an der ersten gescheiterten Zeile; Zeile ohne Klasse; `FAIL` vor `ERROR` |
+| C-19 Aktivsein nicht bestimmbar | C, `PTC-CT-38` (b) | Klasse mit `DISABLE`, das Konto darf den Zustand lesen, das Ziel nennt ihn nicht: `read` ist `UNREADABLE`; die Seite von `list` bleibt lesbar und nennt das Objekt mit leerem `active` | `FOUND` ohne `active` oder mit angenommenem Wert; Seite `UNREADABLE`; Objekt ausgelassen |
+| C-20 Ergebnis je Zeile | U am Testkit, `SPEC-682` Nr. 2 b) und e) | Zwei Klassen, an einer scheitert eine Zeile: `FAIL` allein an dieser Klasse, die übrigen Zeilen des Falls sind gelaufen, der Fall im Bericht ist `FAIL`. Eine nicht ausführbare Zeile: Der Fall ist `ERROR`, auch neben einer mit `FAIL`. Je eigener Lauf nach „Ausnahmen an den Aufrufstellen“ | Fall endet an der ersten gescheiterten Zeile; Zeile ohne Klasse; `FAIL` vor `ERROR`; je Zeile der Zuordnung der andere Ausgang |
 | C-21 Nicht anwendbar und entfallen | U am Testkit, `SPEC-682` Nr. 2 c) und e), `SPEC-299` Nr. 2 c) | `NOT_APPLICABLE` und `OMITTED` mit Grund, je einzeln: Fall `PASS`, `teil` nennt Zeile und Grund, auch bei einem Fall, der an anderer Stelle `FAIL` ist. Alle Zeilen so: Der Fall steht im Bericht, `teil` nennt den ganzen Fall. Grund fehlt oder ist leer: Zeile und Fall `FAIL` | Je Ergebnis: ohne Grund angenommen; `teil` fehlt; `OMITTED` als `PASS` geführt; ganzer Fall fehlt im Bericht |
-| C-22 Nachweis ohne Werte | C, Lauf mit Feldwert, Zugangsdaten und Fehlertext des Ziels als Suchwerten, je auch in einer gescheiterten Zeile | Keiner der drei steht in einem `detail`; der Grund nennt die Ursache | Text der Ausnahme in `detail` übernommen |
+| C-22 Nachweis ohne Werte | C, Lauf mit Feldwert, Zugangsdaten und Fehlertext des Ziels als Suchwerten, je auch in einer gescheiterten Zeile | Keiner der drei steht in einem `detail`, in `toJson`, in `toJUnitXml` oder in der Meldung von `assertPassed`, auch nicht aus einer Ursache der Ausnahme oder aus einem Mittel des Aufrufers. `detail`, `toJUnitXml` und die Meldung von `assertPassed` nennen Operation des Ports oder Mittel, dazu je Ausnahme und Ursache den einfachen Klassennamen mit Klasse, Methode und Zeile. Gegenprobe: Bei einem anderen Port steht die Meldung weiter im Bericht | Text der Ausnahme in `detail` übernommen; allein in der Meldung des Berichts; Text der Ursache; `teil` mit Feldwert; Klassenname, Operation oder Zeile fehlt; Meldung auch beim anderen Port entfernt |
 
 Ein Fall schreibt dem Connector keinen Weg vor, den `SPEC-678` offen lässt, etwa die Zahl seiner lesenden Aufrufe. Der
 Fake-Connector läuft deshalb in zwei Bauformen, mit bedingtem Schreiben und mit neuem Lesen; beide bestehen.
+
+### Ausnahmen an den Aufrufstellen
+
+Das Testkit ruft in `TargetConnectorContract.kt` die vier Operationen `descriptor`, `read`, `list` und `apply` auf. Der
+Ausgang gilt für jede gleich; die Fälle stehen in C-20, die Diagnose in C-22.
+
+| Ausnahme | Satz in `SPEC-087` | Ausgang |
+|---|---|---|
+| Jede `Exception`, die das Orakel nicht erwartet | „Jede andere `Exception` des Adapters …“ | `FAIL` |
+| `java.lang.Error` an einem Aufruf mit ausgelöstem Ausfall (Seite fällt aus, Antwort geht verloren) | „Ein `java.lang.Error` am Adapteraufruf …“ | `ERROR` |
+| Nicht erreichbare Infrastruktur: Ausnahme aus Fabrik oder Mittel des Aufrufers, Ende einer Frist, Probe der Testinstanz ohne Erfolg | „Nicht erreichbare Infrastruktur zeigen allein an …“ | `ERROR`; nach einem `FAIL` bleibt es `FAIL`, das Detail nennt die Testinstanz |
 
 ### Regeln der Connector-Dokumentation
 
@@ -276,6 +289,8 @@ Fake-Connector läuft deshalb in zwei Bauformen, mit bedingtem Schreiben und mit
 - **D-3:** Eine Zeile eines Vertragsfalls ist allein dann nicht anwendbar, wenn es ihren Gegenstand am Ziel nicht gibt.
   Dass der Connector oder sein Client sie nicht erfüllen kann, ist kein Grund. Ob ein Grund zutrifft, prüft, wer den
   Nachweis führt.
+- **D-4:** Zu einer Ausnahme nennen Bericht und Nachweis Klassenname und Stelle, nicht ihren Text, weil er Werte des
+  Ziels tragen kann.
 
 ### Satztabelle
 
@@ -354,7 +369,8 @@ Jede Zeile umfasst alle Sätze des genannten Absatzes, soweit sie nichts anderes
 | `SPEC-682` Einleitung, Ort und Lauf | Bericht von `make contract-test` unter `target-connector` |
 | `SPEC-682` Einleitung, Voreinstellungen des Fake-Connectors | `NOT_UNRESTRICTED` hier, belegt mit C-12; Nachweise anderer Fälle mit den Slices, die sie bauen |
 | `SPEC-682` Einleitung, `notApplicable` | D-3, C-21 |
-| `SPEC-682` Nr. 2 a) bis f), Nachweis | C-7; C-20; C-15, C-16, C-21; C-12, C-13; C-20, C-21; C-22. `guarantees` und Wege eines Belegs: Ausnahme, slice-674 und die Slices der Fälle |
+| `SPEC-682` Nr. 2 a) bis f), Nachweis | C-7; C-20; C-15, C-16, C-21; C-12, C-13; C-20, C-21; C-22. Belegte Werte in `guarantees`: Ausnahme, slice-674; Wege eines Belegs: Ausnahme, die Slices der Fälle |
+| `SPEC-087`, Status und Detail einer Ausnahme | C-20, C-22 |
 | `SPEC-682` Nr. 2, `PTC-CT-01` | C-1, C-3, C-8 bis C-13; Setzen, Ändern und Entfernen je Feld als Teilvermerk, slice-678 |
 | `SPEC-682` Nr. 2, `PTC-CT-02`, `04` bis `07`, `12`, `19`, `22`, `38` | C-2, C-4 bis C-7, C-14, C-15, C-18, C-16, C-17, C-19 |
 | `SPEC-299` Nr. 2 und Nr. 6, Einstieg, Aufbau, Bericht, `portId` | Lauf im Testkit, `driven.tsv`, Anwenderdokumentation; übrige Fälle des Ports nach ihrem Slice |
@@ -362,7 +378,7 @@ Jede Zeile umfasst alle Sätze des genannten Absatzes, soweit sie nichts anderes
 | `SPEC-532`, Modulliste, Folge, Pflichtfälle | A-1 bis A-3; `SIG-02`, `SIG-03`, `SIG-05`, `SIG-07`, `SIG-08` laufen unverändert mit |
 | DoD, Port-Modul | A-1 bis A-9 |
 | DoD, Connector-Vertrag | C-1 bis C-22 |
-| DoD, Connector-Dokumentation | D-1 bis D-3; Review gegen `SPEC-678` und `SPEC-682` |
+| DoD, Connector-Dokumentation | D-1 bis D-4; Review gegen `SPEC-678` und `SPEC-682` |
 
 ### Fitness Function der zitierten ADRs
 
@@ -391,7 +407,7 @@ Jede Zeile umfasst alle Sätze des genannten Absatzes, soweit sie nichts anderes
 | `tools/repo/ports/signaturstand.txt` | [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), slice-297, 767, 774 | Eigener Abschnitt des neuen Moduls. Wer später integriert, übernimmt `main` und erzeugt die Datei mit `make port-signaturen-schreiben` neu, statt sie zu mischen |
 | `harness/README.md`, `harness/sensors/test.md` | slice-568, 642, 776 (in Arbeit), 767, 774, 780, 781, 790 | Jeder ändert seine Angabe; der spätere löst den Konflikt auf und behält beide |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | alle | Nach dem Merge von `main` neu erzeugen; Stempel schreibt allein der Lauf |
-| `Errors.kt`, `Authorization.kt`, `Schema.kt` in `blf-api` | slice-541, 661, 539 (nach `wave-004-kern`) | Sie finden die Typen vor |
+| `Errors.kt`, `decision/PrincipalRef.kt`, `Schema.kt` in `blf-api` | slice-541, 661, 539 (nach `wave-004-kern`) | Sie finden die Typen vor |
 
 `settings.gradle.kts` und `build-logic/` gehen in jede Einheit ein. Nach dem Merge verfallen die Stempel jedes anderen
 Zweigs, der `main` übernimmt; die Läufe dort fallen einmal zusätzlich an. Umgekehrt braucht dieser Slice die E2E-Läufe
@@ -406,16 +422,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 der Bericht liegt nach der Vorlage unter `docs/reviews/`, und seine blockierenden Befunde sind behoben.
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert nach seinem §3 `.a-check.yml`,
-`tools/repo/architecture/beispiele/`, `settings.gradle.kts` oder `build-logic/`, und ein Arbeitsbaum ist frei (höchstens
-vier zugleich). Die Freigabe des Nutzers vom 2027-01-01 steht im Drift-Log der
+`tools/repo/architecture/beispiele/`, `settings.gradle.kts` oder `build-logic/`, und in höchstens drei
+anderen Arbeitsbäumen wird gearbeitet. Vier ist die Höchstzahl; ein ruhender Arbeitsbaum zählt nicht (Vorgabe des
+Nutzers vom 2027-01-01). Die Freigabe des Nutzers vom 2027-01-01 steht im Drift-Log der
 [Roadmap](../in-progress/roadmap.md#historische-trigger-verschiebungen).
 
 **Keine Startbedingung:**
 
 - Closure von `wave-004-kern`: Der Slice setzt nichts aus den offenen Lieferungen der Welle voraus.
-- [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md):
-  Seine Regel gilt Aufrufstellen an Driven Ports im Produktcode. Dieser Slice baut den Port, seine Vertragsfälle und
-  einen Fake im Testquellsatz, aber keine solche Aufrufstelle. Bedingung bleibt slice-574 für slice-541.
+- [slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md):
+  Der Slice ruft `TargetConnector` allein im Testkit auf; der Ausgang je Ausnahme steht in `SPEC-087`, die Zuordnung in
+  §3 unter „Ausnahmen an den Aufrufstellen“. Bedingung bleibt slice-574 für slice-541.
 - slice-661: Kein Typ und kein Fall hier braucht den Arbeitsbereich.
 
 **Bindung nach außen:** in `done/`, bevor
