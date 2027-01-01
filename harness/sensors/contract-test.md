@@ -8,8 +8,8 @@ Für `audit-log` umfasst `PERS-CT-07` auch eine Kette aus bisheriger und ausgela
 prüft die gelesenen Entwürfe, die feste Prüfsumme der ersten Auswahl, den Anschluss der zweiten und ihre
 vollständigen kanonischen Bytes ohne Attribut und Wert.
 
-Für `target-connector` laufen die Fälle des Connector-Vertrags am Fake-Connector des Testkits: Lesen, Schreiben, Lesen je
-Operation samt mehreren Einträgen und der Wirkung leerer Felder und Mitgliedermengen, nicht beschriebene Operationen,
+Für `target-connector` laufen die Fälle des Connector-Vertrags am Fake-Connector des Testkits: Lesen, Schreiben, Lesen
+je Operation samt mehreren Einträgen und der Wirkung leerer Felder und Mitgliedermengen, nicht beschriebene Operationen,
 Bestandsseiten, Zugangsdaten in Antworten, Deskriptor, Kontext des Nachweises, Schreiben allein des genannten Mitglieds,
 Werte, die das Ziel nur ersetzt, Anlage neben einem vorhandenen Objekt und Inhalt außerhalb des Deskriptors
 (`SPEC-682` Nr. 2). Ein Fall ist `ERROR`, wenn eine seiner Zeilen nicht ausführbar war, sonst `FAIL`, wenn eine
