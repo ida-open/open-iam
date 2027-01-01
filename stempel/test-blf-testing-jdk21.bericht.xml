@@ -153,7 +153,7 @@
   <testcase classname="memory.target-connector" name="PTC-CT-01 (Teil)"/>
   <testcase classname="memory.target-connector" name="PTC-CT-02"/>
   <testcase classname="memory.target-connector" name="PTC-CT-04"/>
-  <testcase classname="memory.target-connector" name="PTC-CT-05"/>
+  <testcase classname="memory.target-connector" name="PTC-CT-05 (Teil)"/>
   <testcase classname="memory.target-connector" name="PTC-CT-06 (Teil)"/>
   <testcase classname="memory.target-connector" name="PTC-CT-07"/>
   <testcase classname="memory.target-connector" name="PTC-CT-12 (Teil)"/>

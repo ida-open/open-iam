@@ -505,10 +505,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PSEUDO-E2E-020](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
 | [PSEUDO-E2E-023](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 5 |
 | [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 1 | 0 | 0 | 7 |
-| [PTC-CT-01](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-01](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 3 | 1 | 0 | 0 |
 | [PTC-CT-02](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
-| [PTC-CT-04](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
-| [PTC-CT-05](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
+| [PTC-CT-04](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-05](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
 | [PTC-CT-06](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
 | [PTC-CT-07](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
 | [PTC-CT-12](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
@@ -632,7 +632,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) | 4 | 0 | 0 | 0 |
 | [SPEC-083](../../spec/specification.md#spec-083--e2e-szenarioformat) | 3 | 0 | 0 | 1 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 5 |
-| [SPEC-087](../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery) | 31 | 0 | 0 | 0 |
+| [SPEC-087](../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery) | 32 | 0 | 0 | 0 |
 | [SPEC-094](../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz) | 3 | 0 | 0 | 2 |
 | [SPEC-095](../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) | 9 | 0 | 0 | 0 |
 | [SPEC-101](../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung) | 4 | 0 | 0 | 0 |
@@ -822,8 +822,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-536](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 1 |
 | [SPEC-542](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | 20 | 0 | 0 | 0 |
 | [SPEC-675](../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) | 3 | 0 | 0 | 0 |
-| [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) | 1 | 0 | 0 | 0 |
-| [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 15 | 0 | 0 | 0 |
+| [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) | 2 | 0 | 0 | 0 |
+| [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 24 | 0 | 0 | 0 |
 | [SPEC-684](../../spec/specification.md#5-metriken-und-tracing-felder) | 2 | 0 | 0 | 4 |
 | [SPEC-992](../../spec/specification.md#5-metriken-und-tracing-felder) | 3 | 0 | 0 | 0 |
 | [SPEC-993](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
