@@ -163,7 +163,18 @@ fährt die Testklasse im nächsten Lauf mit `UNGUELTIG`. Erwartung je Zelle (Pro
 | Datei, nach dem Lesen geschrieben | – | die lesende, `UNGUELTIG` |
 | Verzeichnis | anderer Inhalt einer Datei darin | neuer Name: die lesende, `RESSOURCE` |
 | Archiv eines eigenen Klassenladers | andere Zeit eines Eintrags | anderer Inhalt: jede, `RESSOURCE` |
-| Klassenpfad einer weiteren JVM | andere Zeit, neue Klasse der Projekte | anderer Inhalt: jede, `RESSOURCE` |
+| Klassenpfad einer weiteren JVM | andere Zeit, neue Klasse der Projekte | anderer Inhalt: die startende, `RESSOURCE` |
+
+**Nachgezogen im Kern: Methoden, die allein nach Vorgängerinnen laufen.** In den E2E führt eine Testklasse eine Methode
+aus, wenn frühere Testklassen Daten hinterließen, und allein nicht. Erwartung je Zelle:
+
+| Zelle | Erwartung | Rote Mutation |
+|---|---|---|
+| Neun Läufe mit Auswahl nach einem mit allen | Der Eintrag des Laufs mit allen bleibt; eine Änderung der Methode lässt die Testklasse fahren | Er fällt wie jeder andere weg; jeder Lauf gilt als einer mit allen |
+| Ein Lauf mit Auswahl und gleichem Eingang ersetzt ihn | Der neue gilt weiter als Eintrag eines Laufs mit allen | Kennzeichen geht beim Ersetzen verloren |
+| Vergleich der Reihenfolge, Lauf ohne Vorgängerin da | Fehlt die Methode dort, ist die Abweichung erklärt und genannt; lief sie dort, ist sie ungeklärt | Jede Abweichung gilt als erklärt |
+| Die Methode wandert zu einer anderen Testklasse | Ungeklärt, auch mit einem Lauf ohne Vorgängerin | Wandern wird nicht geprüft |
+| Freigabelauf | Je genannter Testklasse ein Lauf mit ihr an erster Stelle, danach zweiter Vergleich | Andere Folge |
 
 **Nachgezogen im Kern: gemeinsamer Eingang bei Teilauswahl.** Variablen, Archive und Aufrufe der Einrichtung zählen für
 jede Testklasse, auch wenn eine weitere JVM sie benutzt. Fährt die Testklasse nicht mit, die diese JVM startet, fehlt

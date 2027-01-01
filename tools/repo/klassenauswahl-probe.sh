@@ -67,7 +67,7 @@ baum() {
 		grenze-zeit 50 >"$b/tools/repo/aufzeichnung/probe.regelsatz"
 	: >"$b/tools/repo/aufzeichnung/einmalig.tsv"
 	: >"$b/tools/repo/aufzeichnung/ausnahmen.tsv"
-	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' $'PROBE_ADRESSE\tteil\t//[^/?#]+\t<adresse>\tProbe' >"$b/tools/repo/aufzeichnung/wechselnd.tsv"
+	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' $'PROBE_ADRESSE\tteil\t//probehost:[0-9]+\t<adresse>\tProbe' >"$b/tools/repo/aufzeichnung/wechselnd.tsv"
 	printf 'eins\n' >"$b/liste.txt"
 	: >"$b/projekt/build.gradle.kts"
 	bauen "$1"
@@ -630,7 +630,7 @@ lauf a
 erwarte "Aussen Archiv" 0 "$ALLE"
 grund "Aussen Archiv" EinsTest RESSOURCE "selbst.jar"
 cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
-# Klassenpfad einer weiteren JVM: wie ein Archiv, ohne die Klassen der Projekte. Beide
+# Klassenpfad einer weiteren JVM: wie ein Archiv ohne die Klassen der Projekte, fuer die startende Testklasse. Beide
 # Testklassen warten auf ihre JVM, deshalb ist auch der Eingang von KindTest bestimmbar.
 aendern a KindTest "s/start()/start().waitFor()/"
 aendern a ZweiTest "s|Schalter.pruefen|new ProcessBuilder(System.getProperty(\"java.home\") + \"/bin/java\", \"-Djava.io.tmpdir=$arbeit/temp\", \"-cp\", \
@@ -646,8 +646,8 @@ lauf a
 erwarte "Aussen Klassenpfad Projekt" 0 DateiTest
 packen drei 2022-01-01
 lauf a
-erwarte "Aussen Klassenpfad" 0 "$ALLE"
-grund "Aussen Klassenpfad" EinsTest RESSOURCE "Klassenpfad"
+erwarte "Aussen Klassenpfad" 0 "DateiTest ZweiTest"
+grund "Aussen Klassenpfad" ZweiTest RESSOURCE "Klassenpfad"
 cp "$probe/quelle/java/$V/KindTest.java" "$arbeit/a/projekt/src/java/$V/"
 cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
 bauen a
@@ -802,12 +802,12 @@ bauen a
 
 # Liste wechselnder Werte.
 aendern a UmgebungTest 's/PROBE_GELESEN/PROBE_ADRESSE/'
-UMGEBUNG=(PROBE_ADRESSE=jdbc:x://h:1/a)
+UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:1/a)
 erster Werte a
-UMGEBUNG=(PROBE_ADRESSE=jdbc:x://h:2/a)
+UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:2/a)
 lauf a
 erwarte "Werte Port" 0 "$IMMER"
-UMGEBUNG=(PROBE_ADRESSE=jdbc:x://h:2/b)
+UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:2/b)
 lauf a
 erwarte "Werte Datenbank" 0 "$ALLE"
 grund "Werte Datenbank" UmgebungTest UMGEBUNG "PROBE_ADRESSE"
@@ -1021,9 +1021,21 @@ UMGEKEHRT=0
 touch "$arbeit/schalter/ohne"
 aufnehmen schwankt
 rm "$arbeit/schalter/ohne"
+# allein <zelle> <exit> <Testklasse> <aufzeichnung>: dazu die Aufzeichnung eines Laufs ohne Vorgaengerin.
+allein() {
+	rc=0 aus="$arbeit/reihenfolge.aus"
+	"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Klassenauswahl reihenfolge \
+		"aufzeichnungen=$eins:$zwei:$rueck" "allein=$P.$3=$4" >"$aus" 2>&1 || rc=$?
+	[ "$rc" -eq "$2" ] || fehlt "$1" "Exit $rc statt $2: $(tail -n 3 "$aus" | tr '\n' ' ')"
+}
 reihenfolge "B4 wandert" 1 "$eins" "$zwei" "$rueck"
 sagt "B4 wandert" "ungeklaert $P.WandertTest $P.Merker.fuellen"
 sagt "B4 wandert" "ungeklaert $P.ZuletztTest $P.Merker.fuellen"
+# In einem der beiden fehlt Merker.fuellen; eine wandernde Methode erklaert auch das nicht.
+for ort in "$eins" "$rueck"; do
+	allein "B4 wandert allein" 1 WandertTest "$ort"
+	sagt "B4 wandert allein" "ungeklaert $P.WandertTest $P.Merker.fuellen"
+done
 reihenfolge "B4 wandert zwischen gleichen" 1 "$eins" "$schwankt" "$eins"
 sagt "B4 wandert zwischen gleichen" "ungeklaert $P.WandertTest $P.Merker.fuellen"
 printf '%s\n' "$P.Merker"$'\tfuellen\teinmalig\tprojekt\tProbe' >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
@@ -1055,15 +1067,9 @@ aufnehmen rueck
 reihenfolge "B4 nach anderen ohne Lauf" 1 "$eins" "$zwei" "$rueck"
 sagt "B4 nach anderen ohne Lauf" "ungeklaert $P.NachTest $P.Hilfe.ungenutzt()I"
 sagt "B4 nach anderen ohne Lauf" "ohne Vorgaengerin zu fahren: $P.NachTest"
-allein() {
-	rc=0 aus="$arbeit/reihenfolge.aus"
-	"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Klassenauswahl reihenfolge \
-		"aufzeichnungen=$eins:$zwei:$rueck" "allein=$P.NachTest=$3" >"$aus" 2>&1 || rc=$?
-	[ "$rc" -eq "$2" ] || fehlt "$1" "Exit $rc statt $2: $(tail -n 3 "$aus" | tr '\n' ' ')"
-}
-allein "B4 nach anderen" 0 "$rueck"
+allein "B4 nach anderen" 0 NachTest "$rueck"
 sagt "B4 nach anderen" "nach anderen $P.NachTest $P.Hilfe.ungenutzt()I"
-allein "B4 nach anderen auch allein" 1 "$eins"
+allein "B4 nach anderen auch allein" 1 NachTest "$eins"
 sagt "B4 nach anderen auch allein" "ungeklaert $P.NachTest $P.Hilfe.ungenutzt()I"
 
 # Was allein der Lauf mit allen Testklassen zeigt, bleibt im Eingang, auch nach mehr Laeufen mit Auswahl, als Eintraege
@@ -1074,6 +1080,11 @@ UMGEKEHRT=1
 neu
 lauf a
 erwarte "Nach anderen alle" 0 "$ALLE NachTest VorTest"
+# Ein Lauf mit Auswahl und gleichem Eingang ersetzt den Eintrag; er zaehlt weiter als der des Laufs mit allen.
+printf '%s\tDATEI\tProbe\tslice-001\n' "$P.NachTest" "$P.VorTest" >"$arbeit/a/tools/repo/aufzeichnung/ausnahmen.tsv"
+lauf a
+erwarte "Nach anderen ersetzt" 0 "$IMMER NachTest VorTest"
+: >"$arbeit/a/tools/repo/aufzeichnung/ausnahmen.tsv"
 for wert in 31 32 33 34 35 36 37 38 39; do
 	sed -i "s/class NachTest {/class NachTest { int f$wert = $wert;/" "$q/NachTest.java"
 	bauen a

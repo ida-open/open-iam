@@ -27,7 +27,9 @@ Ziel bringt mit:
 
 Arbeit im Hintergrund erreicht nicht in jedem Lauf dieselben Methoden. Ein Eintrag führt deshalb auch die Methoden,
 Initialisierungen, Metadaten und Ressourcen, die allein ein früherer gespeicherter bestandener Lauf derselben
-Testklasse benutzte; der Lauf nennt ihre Zahl. Je Testklasse bleiben höchstens acht bestandene Einträge.
+Testklasse benutzte; der Lauf nennt ihre Zahl. Je Testklasse bleiben höchstens acht bestandene Einträge, dazu der
+jüngste eines Laufs, in dem alle Testklassen fuhren. Allein ein solcher Lauf zeigt, was eine Testklasse nur nach ihren
+Vorgängerinnen ausführt, etwa weil diese Daten in einer gemeinsamen Datenbank hinterlassen.
 
 Auch ein Lauf eines anderen Zweigs kann eine Methode erreicht haben, die der passende Eintrag nicht kennt. Jeder Eintrag
 nennt deshalb den übersetzten Stand seines Laufs, der je Prüfsumme einmal neben den Einträgen liegt. Hat sich die
@@ -36,7 +38,9 @@ einem anderen Zweig stammen kann. Fehlt der Stand, ist der Grund `UNGUELTIG`.
 
 `Klassenauswahl reihenfolge` hält drei Aufzeichnungen gegeneinander, zwei gleicher und eine umgekehrter Reihenfolge der
 Testklassen. Was schon zwischen den gleichen schwankt, gilt als schwankend. Eine Methode, die allein mit der Reihenfolge
-zu einer anderen Testklasse wandert, ist ungeklärt; sie gehört in die Liste einmaliger Arbeit (Exit 1).
+zu einer anderen Testklasse wandert, ist ungeklärt; sie gehört in die Liste einmaliger Arbeit (Exit 1). Jede andere
+Abweichung ist erklärt, wenn die Methode in einem Lauf fehlt, in dem die Testklasse ohne Vorgängerin fuhr (`allein`);
+der Bericht nennt sie mit Testklasse und Methode als `nach anderen`. Fehlt dieser Lauf, nennt er die Testklasse.
 
 Mit `vorgaenger` auf `ja` hält ein roter Eintrag fest, welche Testklassen in derselben Gruppe vor der roten liefen. Sie
 fahren mit dem Grund `VORGAENGER` mit, bis die rote einmal nach ihnen bestanden hat, auch wenn sich deren Eingang
@@ -65,9 +69,10 @@ Docker; `bash tools/repo/klassenauswahl-probe.sh laufskript` fährt ihn allein.
 schreibt ihre Zeile in `freigabe.tsv`. Das Target läuft Stunden, braucht Docker und den Bericht von
 `make contract-test`, ist kein Gate und kein Pflichtlauf. Es arbeitet in einem Klon außerhalb des Arbeitsbaums und mit
 eigener Ablage; `stempel/` und die Einträge des Benutzers bleiben unberührt. Den Ablauf nennt der Kopf von
-[`aufzeichnung-freigabe.sh`](../../tools/repo/aufzeichnung-freigabe.sh): drei Läufe zur Reihenfolge, ein voller Lauf und
-zwei mit Auswahl am selben Stand, je eingebautem Fehler aus `fehler-<projekt>.tsv` ein voller und einer mit Auswahl,
-je Änderung unter `aenderungen/` die Zeiten. Nach einem Abbruch setzt ein neuer Aufruf am selben Commit fort.
+[`aufzeichnung-freigabe.sh`](../../tools/repo/aufzeichnung-freigabe.sh): drei Läufe zur Reihenfolge und je Testklasse,
+die der Vergleich nennt, einer mit ihr an erster Stelle, ein voller Lauf und zwei mit Auswahl am selben Stand, je
+eingebautem Fehler aus `fehler-<projekt>.tsv` ein voller und einer mit Auswahl, je Änderung unter `aenderungen/` die
+Zeiten. Nach einem Abbruch setzt ein neuer Aufruf am selben Commit fort.
 
 Keine Zeile entsteht (Exit 1), wenn ein Fehler im vollen Lauf keine Testklasse rot macht, eine dort rote mit Auswahl
 nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenfolge ungeklärt abweicht oder ein Wert
@@ -98,6 +103,8 @@ nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenf
   die Testklasse fährt dann immer.
 - Nennt der Regelsatz `grenze-zeit` als `keine`, hält die Freigabe keine Zeit gegen die vollen Läufe; der Anteil der
   nicht bestimmbaren Gründe zählt weiter.
+- Ein roter Lauf löscht das bestandene Ergebnis mit gleichem Eingang. Zeigte allein dieses, was die Testklasse nach
+  ihren Vorgängerinnen ausführt, fehlt es, bis sie wieder in einem Lauf mit allen besteht.
 - Steht `vorgaenger` im Regelsatz auf `nein`, fährt nach einem roten Lauf allein die rote Testklasse, auch wenn sie an
   Daten einer anderen scheiterte.
 - Das Gate findet einen Namen auch in einem Kommentar; ob der Wert je Lauf wechselt, hält das Review.
