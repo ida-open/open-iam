@@ -4,11 +4,40 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.provisioning.api.TargetConnector
 import io.github.pt9912.openiam.blf.provisioning.api.TargetSession
 
+/** Eingriffe und Störungen, die der Aufrufer am Ziel herstellt, während der Connector arbeitet. */
+interface ConnectorTargetDisturbance {
+    /**
+     * Führt [action] einmal aus, nachdem der Connector zuletzt gelesen hat und bevor sein nächster schreibender
+     * Zielaufruf wirkt, auch wenn er dann eine Sperre hält. Das Schließen hebt eine nicht ausgelöste Vormerkung auf.
+     */
+    fun beforeNextWrite(action: () -> Unit): AutoCloseable
+
+    /**
+     * Führt [action] einmal aus, unmittelbar bevor der Connector die nächste Sperre nimmt, die andere Schreiber
+     * ausschließt. Nimmt er keine, läuft [action] nicht, und die Zeilen zum Eingriff vor der Sperre sind `OMITTED`. Ob
+     * der Connector wirklich keine nimmt, prüft allein der Aufrufer. Das Schließen hebt eine nicht ausgelöste
+     * Vormerkung auf.
+     */
+    fun beforeNextLock(action: () -> Unit): AutoCloseable
+
+    /** Stellt [fault] für das Objekt her, ohne [externalKey] für den Bestand der Klasse; das Schließen hebt es auf. */
+    fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?): AutoCloseable
+
+    /**
+     * Ab jetzt enthält jede Antwort des Ziels an den Connector [ConnectorContractSetup.credential]. Die Zielaufrufe des
+     * Connectors, deren Nummer seit Beginn in [refused] liegt (der erste hat die Nummer 1), weist das Ziel ab; sie
+     * ändern nichts, und ihr Fehlertext enthält den Wert ebenso. Gezählt wird jeder Aufruf, den
+     * [ConnectorTargetAccess.calls] zählt, gleich welcher Art und zu welchem Objekt. Das Schließen hebt die Störung
+     * auf.
+     */
+    fun exposeCredential(refused: IntRange): AutoCloseable
+}
+
 /**
  * Mittel des Aufrufers am Ziel, an dem [TargetConnector] geprüft wird. Sie wirken am Connector vorbei, ihre eigenen
  * Zielaufrufe zählt [calls] nicht.
  */
-interface ConnectorTargetAccess {
+interface ConnectorTargetAccess : ConnectorTargetDisturbance {
     /** Zugang zur geprüften Bindung; sie deklariert jede Klasse des Deskriptors. */
     fun session(): TargetSession
 
@@ -31,18 +60,6 @@ interface ConnectorTargetAccess {
     fun calls(): ConnectorTargetCalls
 
     /**
-     * Führt [action] einmal aus, nachdem der Connector zuletzt gelesen hat und bevor sein nächster schreibender
-     * Zielaufruf wirkt, auch wenn er dann eine Sperre hält. Das Schließen hebt eine nicht ausgelöste Vormerkung auf.
-     */
-    fun beforeNextWrite(action: () -> Unit): AutoCloseable
-
-    /**
-     * Führt [action] einmal aus, unmittelbar bevor der Connector die nächste Sperre nimmt, die andere Schreiber
-     * ausschließt. Nimmt er keine, läuft [action] nicht. Das Schließen hebt eine nicht ausgelöste Vormerkung auf.
-     */
-    fun beforeNextLock(action: () -> Unit): AutoCloseable = AutoCloseable {}
-
-    /**
      * Setzt das Objekt wie [put] auf dem Weg eines anderen Schreibers, während der Connector arbeitet. Weist das Ziel
      * das allein wegen einer Sperre des Connectors ab, ist das Ergebnis [ConnectorIntervention.LOCKED_OUT]; jede andere
      * Abweisung ist eine Ausnahme.
@@ -55,9 +72,6 @@ interface ConnectorTargetAccess {
         put(resourceClass, externalKey, content)
         return ConnectorIntervention.EFFECTIVE
     }
-
-    /** Stellt [fault] für das Objekt her, ohne [externalKey] für den Bestand der Klasse; das Schließen hebt es auf. */
-    fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?): AutoCloseable
 
     /**
      * Ob das Objekt, dessen [field] bzw. ohne Angabe dessen Mitgliedermenge jetzt leer ist, am Ziel etwas zulässt, das
@@ -87,7 +101,7 @@ enum class ConnectorIntervention {
  */
 data class ConnectorTargetCalls(val reading: Int, val writing: Int, val withCredential: Int)
 
-/** Störungen, die der Aufrufer am Ziel herstellt. */
+/** Störungen, die [ConnectorTargetDisturbance.impose] am Ziel herstellt. */
 enum class ConnectorFault {
     /** Das Ziel liefert nur einen Teil des Bestands und sagt das. */
     INVENTORY_INCOMPLETE,
@@ -103,27 +117,6 @@ enum class ConnectorFault {
      * bei einem Entwurf die Übernahme.
      */
     WRITE_DELAYED,
-
-    /** Jede Antwort zum Objekt und zum Bestand seiner Klasse enthält [ConnectorContractSetup.credential]. */
-    CREDENTIAL_IN_ANSWER,
-
-    /**
-     * Das Ziel lehnt jeden Aufruf zum Objekt und zum Bestand seiner Klasse ab; sein Fehlertext enthält
-     * [ConnectorContractSetup.credential].
-     */
-    CREDENTIAL_IN_ERROR,
-
-    /**
-     * Die Antwort auf jeden Aufruf, der das Objekt schreibt oder einen Entwurf dazu füllt, enthält
-     * [ConnectorContractSetup.credential]; jedes Lesen gelingt ohne sie.
-     */
-    CREDENTIAL_IN_WRITE_ANSWER,
-
-    /**
-     * Das Ziel lehnt jeden Aufruf ab, der das Objekt schreibt oder einen Entwurf dazu füllt; sein Fehlertext enthält
-     * [ConnectorContractSetup.credential]. Jedes Lesen gelingt ohne sie.
-     */
-    CREDENTIAL_IN_WRITE_ERROR,
 
     /** Das Ziel nennt nicht, ob das Objekt aktiv ist; das Konto darf es lesen. */
     STATE_NOT_SHOWN,

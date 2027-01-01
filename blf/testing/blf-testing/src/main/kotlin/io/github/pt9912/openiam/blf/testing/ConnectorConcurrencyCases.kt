@@ -25,47 +25,99 @@ internal fun ConnectorCase.namedMembers() {
             }
         }
         for (op in ConnectorCase.MEMBER_OPERATIONS) {
-            rows.row(ConnectorCheck.CHANGE_BETWEEN, name, op) {
+            val change = changeBetween(described, op)
+            fun check(check: ConnectorCheck, body: () -> RowOutcome) = rows.row(check, name, op) {
                 when {
                     op !in described.operations -> notDescribed(op)
                     descriptor.concurrency != Concurrency.VERSION_TAG ->
                         RowOutcome.omitted("Connector ohne VERSION_TAG")
-                    else -> changeBetween(described, op)
+                    else -> body()
                 }
             }
+            check(ConnectorCheck.CHANGE_BETWEEN, change::afterRead)
+            check(ConnectorCheck.CHANGE_BEFORE_LOCK, change::beforeLock)
         }
     }
 }
 
+/** Was der Nachweis zu einem Eingriff nennt, den das Ziel abwies. */
+private const val LOCKED_OUT = "Eingriff unter der Sperre des Connectors wegen der Sperre abgewiesen"
+private const val NO_LOCK = "das Mittel sah keine Sperre"
+
+/**
+ * Ein `apply` mit einem Eingriff des Tests, je Zeile in eigenem Durchgang: nach dem letzten Lesen und unmittelbar vor
+ * der Sperre, soweit der Connector eine nimmt (SPEC-682 Nr. 2 g)). Jeder Durchgang beginnt mit [prepare]; [verify]
+ * prüft Ergebnis und Ziel, gleich ob der Eingriff wirkte oder die Sperre ihn abwies.
+ */
+private class Intervened<S>(
+    private val case: ConnectorCase,
+    private val prepare: () -> S,
+    private val attempt: (S) -> ConnectorIntervention,
+    private val apply: (S) -> WriteOutcome,
+    private val verify: (S, WriteOutcome, ConnectorIntervention) -> Unit,
+) {
+    /** Ob das Ziel den Eingriff nach dem letzten Lesen wegen einer Sperre abwies. */
+    private var lockedOut = false
+
+    private fun pass(at: InterventionPoint): ConnectorIntervention? {
+        val state = prepare()
+        val (outcome, intervention) = case.withIntervention(at, { attempt(state) }) { apply(state) }
+        if (at == InterventionPoint.WRITE) lockedOut = intervention == ConnectorIntervention.LOCKED_OUT
+        if (intervention != null) verify(state, outcome, intervention)
+        return intervention
+    }
+
+    fun afterRead(): RowOutcome {
+        pass(InterventionPoint.WRITE)
+        return if (lockedOut) RowOutcome(RowResult.PASS, LOCKED_OUT) else RowOutcome.PASSED
+    }
+
+    fun beforeLock(): RowOutcome = when (pass(InterventionPoint.LOCK)) {
+        ConnectorIntervention.EFFECTIVE -> RowOutcome.PASSED
+        ConnectorIntervention.LOCKED_OUT -> throw SetupIncomplete("Der Eingriff vor der Sperre ist abgewiesen")
+        null -> if (!lockedOut) RowOutcome.omitted(NO_LOCK)
+        else throw SetupIncomplete("Das Mittel beforeNextLock löst vor der Sperre nicht aus")
+    }
+}
+
 private fun ConnectorCase.oneMember(described: ConnectorClass, op: Operation): RowOutcome {
+    states(described).forEach { oneMember(described, op, it) }
+    return RowOutcome.PASSED
+}
+
+private fun ConnectorCase.oneMember(described: ConnectorClass, op: Operation, active: Boolean) {
     val name = described.resourceClass
     val (former, kept, named, foreign) = members(described, ConnectorCase.MEMBER_SAMPLES)
     val adding = op == Operation.ADD_MEMBER
     val known = if (adding) setOf(former, kept) else setOf(former, kept, named)
-    val key = placed(name, filled(described, known))
+    val key = placed(name, filled(described, known, active))
     expectMembers(found(name, key).members, known)
     val drifted = known - former + foreign
-    place(name, key, filled(described, drifted))
+    place(name, key, filled(described, drifted, active))
     expectApplied(change(op, name, key, members = setOf(named)))
-    expectStored(described, key, filled(described, if (adding) drifted + named else drifted - named))
-    return RowOutcome.PASSED
+    expectStored(described, key, filled(described, if (adding) drifted + named else drifted - named, active))
 }
 
-private fun ConnectorCase.changeBetween(described: ConnectorClass, op: Operation): RowOutcome {
+/** Ein anderes Mitglied verschwindet am Ziel, während der Connector [op] ausführt. */
+private fun ConnectorCase.changeBetween(
+    described: ConnectorClass,
+    op: Operation,
+): Intervened<Pair<String, ReadResult>> {
     val name = described.resourceClass
-    val (former, kept, named) = members(described, ConnectorCase.MEMBER_SAMPLES)
     val adding = op == Operation.ADD_MEMBER
-    val known = if (adding) setOf(former, kept) else setOf(former, kept, named)
-    val changed = known - former
-    return intervened(
-        prepare = { placed(name, filled(described, known)).let { it to read(name, it) } },
-        attempt = { (key) -> intervene(name, key, filled(described, changed)) },
-        apply = { (key, before) -> write(op, name, key, before, members = setOf(named)) },
+    fun known() = members(described, ConnectorCase.MEMBER_SAMPLES - 1).let { if (adding) it.take(2) else it }.toSet()
+    fun changed() = known().drop(1).toSet()
+    fun named() = members(described, ConnectorCase.MEMBER_SAMPLES - 1).last()
+    return Intervened(
+        this,
+        prepare = { placed(name, filled(described, known())).let { it to read(name, it) } },
+        attempt = { (key) -> intervene(name, key, filled(described, changed())) },
+        apply = { (key, before) -> write(op, name, key, before, members = setOf(named())) },
     ) { (key), outcome, intervention ->
         val lockedOut = intervention == ConnectorIntervention.LOCKED_OUT
         if (lockedOut) expectApplied(outcome)
-        val present = if (lockedOut) known else changed
-        val written = if (adding) present + named else present - named
+        val present = if (lockedOut) known() else changed()
+        val written = if (adding) present + named() else present - named()
         expectStored(described, key, filled(described, if (outcome is WriteOutcome.Applied) written else present))
     }
 }
@@ -157,15 +209,17 @@ internal fun ConnectorCase.creationBesideExisting() {
             creation.expectUntouched()
             RowOutcome.PASSED
         }
-        check(ConnectorCheck.CREATE_BETWEEN) {
-            intervened(::creation, Creation::intervene, Creation::create) { creation, outcome, intervention ->
-                if (intervention == ConnectorIntervention.LOCKED_OUT) creation.expectCreated(outcome)
-                else {
-                    expectPresent(outcome)
-                    creation.expectUntouched()
-                }
+        val besides = Intervened(
+            this, ::creation, Creation::intervene, Creation::create,
+        ) { creation, outcome, intervention ->
+            if (intervention == ConnectorIntervention.LOCKED_OUT) creation.expectCreated(outcome)
+            else {
+                expectPresent(outcome)
+                creation.expectUntouched()
             }
         }
+        check(ConnectorCheck.CREATE_BETWEEN, besides::afterRead)
+        check(ConnectorCheck.CREATE_BEFORE_LOCK, besides::beforeLock)
         check(ConnectorCheck.CREATE_LATE) {
             creation().expectDelayed()
             creation().besideLate()
@@ -189,10 +243,11 @@ private class Creation(private val case: ConnectorCase, private val described: C
         holds(before is ReadResult.Absent) { "read nennt ein Objekt, das es nicht gibt" }
     }
 
-    /** Das Objekt des Tests, auch mit einem Feld, das der Deskriptor nicht nennt. */
+    /** Das Objekt des Tests, deaktiviert, soweit die Klasse das kennt, mit einem Feld außerhalb des Deskriptors. */
     private fun own() = ConnectorTargetObject(
         case.samples(described).associate { it.name to listOf(it.second) },
-        case.members(described, 2).drop(1).toSet(), true, case.sample(described).unlisted?.let(::mapOf).orEmpty(),
+        case.members(described, 2).drop(1).toSet(), Operation.DISABLE !in described.operations,
+        case.sample(described).unlisted?.let(::mapOf).orEmpty(),
     )
 
     fun put() {
@@ -223,7 +278,7 @@ private class Creation(private val case: ConnectorCase, private val described: C
     /** Das Objekt des Tests neben einer Anlage, die noch wirken kann; besteht ihre Sperre bis dahin, genügt das. */
     fun besideLate(): RowOutcome {
         createLate { intervene() }
-        if (untouched == null) return RowOutcome(RowResult.PASS, ConnectorCase.LOCKED_OUT)
+        if (untouched == null) return RowOutcome(RowResult.PASS, LOCKED_OUT)
         expectUntouched()
         return RowOutcome.PASSED
     }

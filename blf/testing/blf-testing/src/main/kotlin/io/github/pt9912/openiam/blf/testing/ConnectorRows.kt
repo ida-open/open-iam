@@ -40,10 +40,13 @@ internal fun <T> portCall(operation: String, outage: Boolean = false, call: () -
 }
 
 /** Ruft ein Mittel des Aufrufers; jede Ausnahme daraus verhindert die Beobachtung. */
-internal fun <T> meansCall(means: String, call: () -> T): T = try {
+internal fun <T> meansCall(means: String, call: () -> T): T = observed("Mittel $means", call)
+
+/** Ruft an der Stelle [where] etwas, das der Aufrufer stellt; jede Ausnahme daraus verhindert die Beobachtung. */
+internal fun <T> observed(where: String, call: () -> T): T = try {
     call()
 } catch (failure: Throwable) {
-    throw ConnectorCallFailed("Mittel $means", true, failure)
+    throw ConnectorCallFailed(where, true, failure)
 }
 
 /** Ausgang einer Zeile, deren Prüfung nicht an einem Orakel scheitert. */
@@ -65,6 +68,13 @@ internal class ConnectorRows(private val notApplicable: List<ConnectorNotApplica
 
     val rows: List<EvidenceRow> get() = recorded.toList()
 
+    private fun lacking(check: ConnectorCheck, resourceClass: String?) = notApplicable.firstOrNull {
+        it.check == check && (it.resourceClass == null || it.resourceClass == resourceClass)
+    }
+
+    /** Ob es den Gegenstand von [check] nach Angabe des Aufrufers am Ziel nicht gibt. */
+    fun lacks(check: ConnectorCheck, resourceClass: String): Boolean = lacking(check, resourceClass) != null
+
     /** Führt eine Prüfung aus und hält ihren Ausgang fest; keine Ausnahme verlässt sie. */
     fun row(
         check: ConnectorCheck,
@@ -73,9 +83,7 @@ internal class ConnectorRows(private val notApplicable: List<ConnectorNotApplica
         field: String? = null,
         body: () -> RowOutcome,
     ) {
-        val lacking = notApplicable.firstOrNull {
-            it.check == check && (it.resourceClass == null || it.resourceClass == resourceClass)
-        }
+        val lacking = lacking(check, resourceClass)
         val outcome = if (lacking != null) RowOutcome(RowResult.NOT_APPLICABLE, lacking.reason) else attempt(body)
         recorded += withReason(
             EvidenceRow(

@@ -11,90 +11,8 @@ import io.github.pt9912.openiam.blf.provisioning.api.WriteOutcome
 private const val NO_UPDATE = "Operation UPDATE nicht beschrieben"
 private const val NO_REMOVAL = "Operation REMOVE_MEMBER nicht beschrieben"
 private const val FIXED = "Feld nach der Anlage nicht änderbar"
-
-/** `PTC-CT-01`: je beschriebener Operation Lesen, Schreiben, Lesen. */
-internal fun ConnectorCase.operations() {
-    for (described in descriptor.classes) {
-        for (op in Operation.entries.filter { it in described.operations }) {
-            rows.row(ConnectorCheck.OPERATION, described.resourceClass, op) { operation(described, op) }
-        }
-        rows.row(ConnectorCheck.ACTIVE_ABSENT, described.resourceClass) {
-            if (Operation.DISABLE in described.operations) RowOutcome.omitted("Klasse mit DISABLE")
-            else {
-                val key = placed(described.resourceClass, filled(described))
-                holds(found(described.resourceClass, key).active == null) { "read nennt active ohne DISABLE" }
-                holds(item(described.resourceClass, key).active == null) { "list nennt active ohne DISABLE" }
-                RowOutcome.PASSED
-            }
-        }
-    }
-}
-
-private fun ConnectorCase.operation(described: ConnectorClass, op: Operation): RowOutcome = when (op) {
-    Operation.CREATE -> created(described)
-    Operation.UPDATE -> updated(described)
-    Operation.ADD_MEMBER, Operation.REMOVE_MEMBER -> memberChanged(described, op)
-    Operation.DISABLE, Operation.ENABLE -> switched(described, op)
-    Operation.DELETE -> deleted(described)
-}
-
-private fun ConnectorCase.created(described: ConnectorClass): RowOutcome {
-    val name = described.resourceClass
-    val key = newKey(name)
-    val content = filled(described, members(described, 1).toSet())
-    holds(read(name, key) is ReadResult.Absent) { "read nennt ein Objekt, das es nicht gibt" }
-    expectApplied(change(Operation.CREATE, name, key, content.fields.mapValues { it.value.toSet() }, content.members))
-    expectState(described, key, content.copy(active = target(name, key)?.active ?: true))
-    return RowOutcome.PASSED
-}
-
-private fun ConnectorCase.updated(described: ConnectorClass): RowOutcome {
-    val changeable = samples(described).filter { it.changeable }
-    if (changeable.isEmpty()) return RowOutcome.omitted("kein im Ziel änderbares Feld")
-    update(described, changeable, active = true)
-    if (Operation.DISABLE in described.operations) update(described, changeable.take(1), active = false)
-    return RowOutcome.PASSED
-}
-
-/** Ein `UPDATE` auf den zweiten Beispielwert von [fields]; alles andere bleibt, auch [active]. */
-private fun ConnectorCase.update(described: ConnectorClass, fields: List<ConnectorFieldSample>, active: Boolean) {
-    val name = described.resourceClass
-    val content = filled(described, members(described, 1).toSet(), active)
-    val key = placed(name, content)
-    expectApplied(change(Operation.UPDATE, name, key, fields.associate { it.name to setOf(it.second) }))
-    val changed = fields.associate { it.name to listOf(it.second) }
-    expectState(described, key, content.copy(fields = content.fields + changed))
-}
-
-private fun ConnectorCase.memberChanged(described: ConnectorClass, op: Operation): RowOutcome {
-    val name = described.resourceClass
-    val (kept, changed) = members(described, 2)
-    val both = setOf(kept, changed)
-    val adding = op == Operation.ADD_MEMBER
-    val key = placed(name, filled(described, if (adding) setOf(kept) else both))
-    expectApplied(change(op, name, key, members = setOf(changed)))
-    expectState(described, key, filled(described, if (adding) both else setOf(kept)))
-    return RowOutcome.PASSED
-}
-
-private fun ConnectorCase.switched(described: ConnectorClass, op: Operation): RowOutcome {
-    val name = described.resourceClass
-    val enabling = op == Operation.ENABLE
-    val key = placed(name, filled(described, active = !enabling))
-    expectApplied(change(op, name, key))
-    expectState(described, key, filled(described, active = enabling))
-    return RowOutcome.PASSED
-}
-
-private fun ConnectorCase.deleted(described: ConnectorClass): RowOutcome {
-    val name = described.resourceClass
-    val key = placed(name, filled(described))
-    expectApplied(change(Operation.DELETE, name, key))
-    val after = read(name, key)
-    holds(after is ReadResult.Absent) { "read liefert nach DELETE ${nameOf(after)} statt Absent" }
-    holds(target(name, key) == null) { "das Ziel führt das Objekt nach DELETE weiter" }
-    return RowOutcome.PASSED
-}
+private const val UNLIMITED = "Ziel ohne Höchstzahl"
+private const val UNCOUNTED = "Das Mittel calls zählt einen schreibenden Zielaufruf nicht"
 
 /** `PTC-CT-01` je Feld des Deskriptors: lesen, mehrere Einträge, leeren, Höchstzahl, Seiten. */
 internal fun ConnectorCase.fields() {
@@ -110,6 +28,7 @@ internal fun ConnectorCase.fields() {
             check(ConnectorCheck.FIELD_WHEN_EMPTY, Operation.UPDATE) { whenEmpty(field.whenEmpty) }
             check(ConnectorCheck.DUPLICATE_ENTRY, Operation.UPDATE) { ifWritten { duplicate() } }
             check(ConnectorCheck.ENTRY_LIMIT, Operation.UPDATE) { ifWritten { aboveLimit() } }
+            check(ConnectorCheck.ENTRY_LIMIT, Operation.CREATE) { createdAboveLimit() }
             check(ConnectorCheck.ENTRY_PAGE, null) { lostPage() }
         }
     }
@@ -207,16 +126,35 @@ private class FieldCheck(
     }
 
     fun aboveLimit(): RowOutcome {
-        if (field.aboveLimit.isEmpty()) return RowOutcome.omitted("Ziel ohne Höchstzahl")
+        if (field.aboveLimit.isEmpty()) return RowOutcome.omitted(UNLIMITED)
         val key = placed(field.first)
         val uncounted = case.calls().writing
         case.expectApplied(update(key, setOf(field.second)))
         expect(key, setOf(field.second))
         val before = case.calls().writing
-        if (before == uncounted) throw SetupIncomplete("Das Mittel calls zählt einen schreibenden Zielaufruf nicht")
+        if (before == uncounted) throw SetupIncomplete(UNCOUNTED)
         case.expectRejected(update(key, field.aboveLimit), ErrorCode.CONNECTOR_PERMANENT_FAILURE)
         holds(case.calls().writing == before) { "apply schreibt trotz Menge über der Höchstzahl" }
         expect(key, setOf(field.second))
+        return RowOutcome.PASSED
+    }
+
+    /** Die Menge bei der Anlage, auch an einem Feld, das das Ziel danach nicht ändern lässt. */
+    fun createdAboveLimit(): RowOutcome {
+        if (Operation.CREATE !in described.operations) return RowOutcome.omitted("Operation CREATE nicht beschrieben")
+        if (field.aboveLimit.isEmpty()) return RowOutcome.omitted(UNLIMITED)
+        val allowed = case.filled(described).fields.mapValues { it.value.toSet() }
+        val uncounted = case.calls().writing
+        val created = case.newKey(name)
+        case.expectApplied(case.change(Operation.CREATE, name, created, allowed))
+        holds(case.target(name, created) != null) { "das Ziel führt das Objekt nach CREATE nicht" }
+        val before = case.calls().writing
+        if (before == uncounted) throw SetupIncomplete(UNCOUNTED)
+        val key = case.newKey(name)
+        val outcome = case.change(Operation.CREATE, name, key, allowed + (field.name to field.aboveLimit))
+        case.expectRejected(outcome, ErrorCode.CONNECTOR_PERMANENT_FAILURE)
+        holds(case.calls().writing == before) { "apply schreibt trotz Menge über der Höchstzahl" }
+        holds(case.target(name, key) == null) { "das Ziel führt ein Objekt nach abgewiesener Anlage" }
         return RowOutcome.PASSED
     }
 

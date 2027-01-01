@@ -64,10 +64,10 @@ internal class ConnectorRun(private val setup: ConnectorContractSetup) {
             return unbuilt("Fabrik des Aufbaus: ${placeOf(failure)}")
         }
         val started = reachable(subject)
-        var rows = if (started) execute(fixtureId, subject, body)
-        else unbuilt("Testinstanz vor dem Fall nicht erreichbar")
+        var rows = if (started) execute(fixtureId, subject, factory, body)
+        else unbuilt(LOST_BEFORE)
         if (started && !reachable(subject)) {
-            rows = unobservable(fixtureId, rows, "Testinstanz nach dem Fall nicht erreichbar")
+            rows = unobservable(fixtureId, rows, LOST_AFTER)
         }
         try {
             subject.close()
@@ -80,18 +80,49 @@ internal class ConnectorRun(private val setup: ConnectorContractSetup) {
     private fun execute(
         fixtureId: String,
         subject: ConnectorSubject,
+        factory: () -> ConnectorSubject,
         body: ConnectorCase.() -> Unit,
     ): List<EvidenceRow> {
         val rows = ConnectorRows(setup.notApplicable)
-        rows.subject(fixtureId) {
-            val descriptor = portCall("descriptor") { subject.connector.descriptor() }
-            val current = contextOf(descriptor)
-            val first = context ?: current.also { context = it }
-            val session = meansCall("session") { subject.target.session() }
-            ConnectorCase(subject, setup, rows, descriptor, session, current, first).body()
-        }
+        rows.subject(fixtureId) { caseAt(subject, rows, factory).body() }
         return rows.rows
     }
 
+    private fun caseAt(subject: ConnectorSubject, rows: ConnectorRows, factory: () -> ConnectorSubject): ConnectorCase {
+        val descriptor = portCall("descriptor") { subject.connector.descriptor() }
+        val current = contextOf(descriptor)
+        val first = context ?: current.also { context = it }
+        val session = meansCall("session") { subject.target.session() }
+        return ConnectorCase(subject, setup, rows, descriptor, session, current, first) { body ->
+            another(factory) { caseAt(it, rows, factory).body() }
+        }
+    }
+
+    /**
+     * Führt [body] an einem weiteren Aufbau aus. Machen Probe oder Schließen ihn nicht beobachtbar, ist die Zeile
+     * `ERROR`; eine gescheiterte bleibt `FAIL` und nennt es (SPEC-087).
+     */
+    private fun another(factory: () -> ConnectorSubject, body: (ConnectorSubject) -> Unit) {
+        val subject = observed("Fabrik des Aufbaus", factory)
+        if (!reachable(subject)) throw SetupIncomplete(LOST_BEFORE)
+        val failure = runCatching { body(subject) }.exceptionOrNull()
+        val lost = listOfNotNull(
+            LOST_AFTER.takeUnless { reachable(subject) },
+            runCatching { subject.close() }.exceptionOrNull()?.let { "Schließen des Aufbaus: ${placeOf(it)}" },
+        ).joinToString(" · ")
+        if (lost.isEmpty()) {
+            if (failure != null) throw failure
+            return
+        }
+        val failed = failure is CheckFailed || failure is ConnectorCallFailed && !failure.unobservable
+        if (failed) throw CheckFailed("${failure?.message} · $lost")
+        throw SetupIncomplete(lost)
+    }
+
     private fun reachable(subject: ConnectorSubject): Boolean = runCatching { subject.reachable() }.getOrDefault(false)
+
+    private companion object {
+        const val LOST_BEFORE = "Testinstanz vor dem Fall nicht erreichbar"
+        const val LOST_AFTER = "Testinstanz nach dem Fall nicht erreichbar"
+    }
 }

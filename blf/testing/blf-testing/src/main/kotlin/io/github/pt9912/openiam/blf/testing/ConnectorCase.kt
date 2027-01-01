@@ -29,6 +29,8 @@ internal class ConnectorCase(
     val current: EvidenceContext,
     /** Kontext, unter dem der Nachweis des Laufs steht. */
     val stated: EvidenceContext,
+    /** Führt Prüfungen an einem weiteren Aufbau desselben Falls aus. */
+    private val another: (ConnectorCase.() -> Unit) -> Unit,
 ) {
     private var writes = 0
 
@@ -158,7 +160,7 @@ internal class ConnectorCase(
      * Connectors vor. Tritt er vor dem Schreiben nicht ein, hat der Connector nicht geschrieben; tritt er vor der
      * Sperre nicht ein, nahm er keine, und das Ergebnis des Eingriffs ist leer.
      */
-    private fun <T> withIntervention(
+    fun <T> withIntervention(
         at: InterventionPoint,
         action: () -> ConnectorIntervention,
         body: () -> T,
@@ -179,30 +181,15 @@ internal class ConnectorCase(
         return value to intervention
     }
 
-    /**
-     * Prüft ein `apply` mit einem Eingriff nach dem letzten Lesen und in eigenem Durchgang unmittelbar vor der Sperre,
-     * soweit der Connector eine nimmt (SPEC-682 Nr. 2 g)). Jeder Durchgang beginnt mit
-     * [prepare]; [verify] prüft Ergebnis und Ziel, gleich ob der Eingriff wirkte oder die Sperre ihn abwies.
-     */
-    fun <S> intervened(
-        prepare: () -> S,
-        attempt: (S) -> ConnectorIntervention,
-        apply: (S) -> WriteOutcome,
-        verify: (S, WriteOutcome, ConnectorIntervention) -> Unit,
-    ): RowOutcome {
-        fun pass(at: InterventionPoint): ConnectorIntervention? {
-            val state = prepare()
-            val (outcome, intervention) = withIntervention(at, { attempt(state) }) { apply(state) }
-            if (intervention != null) verify(state, outcome, intervention)
-            return intervention
-        }
-        val lockedOut = pass(InterventionPoint.WRITE) == ConnectorIntervention.LOCKED_OUT
-        when (pass(InterventionPoint.LOCK)) {
-            ConnectorIntervention.LOCKED_OUT -> throw SetupIncomplete("Der Eingriff vor der Sperre ist abgewiesen")
-            null -> if (lockedOut) throw SetupIncomplete("Das Mittel beforeNextLock löst vor der Sperre nicht aus")
-            ConnectorIntervention.EFFECTIVE -> Unit
-        }
-        return if (lockedOut) RowOutcome(RowResult.PASS, LOCKED_OUT) else RowOutcome.PASSED
+    /** Führt [body] aus, während das Ziel jede Antwort mit Zugangsdaten versieht und [refused] abweist. */
+    fun <T> exposing(refused: IntRange, body: () -> T): T =
+        scoped("exposeCredential", { subject.target.exposeCredential(refused) }, body)
+
+    /** Führt [body] an einem eigenen Aufbau aus der Fabrik aus, ohne Sitzung, Sperre oder Entwurf eines früheren. */
+    fun <T> fresh(body: ConnectorCase.() -> T): T {
+        val results = mutableListOf<T>()
+        another { results += body() }
+        return results.single()
     }
 
     private fun <T> scoped(means: String, open: () -> AutoCloseable, body: () -> T): T {
@@ -285,17 +272,15 @@ internal class ConnectorCase(
     fun expectMembers(actual: Set<String>?, expected: Set<String>) =
         holds(actual == expected) { "die Mitglieder sind nicht die verlangten" }
 
-    /** Wann ein Eingriff des Tests in ein `apply` auslöst, mit dem Mittel, das ihn vormerkt. */
-    private enum class InterventionPoint(val means: String) { WRITE("beforeNextWrite"), LOCK("beforeNextLock") }
-
     companion object {
-        /** Was der Nachweis zu einem Eingriff nennt, den das Ziel abwies. */
-        const val LOCKED_OUT = "Eingriff unter der Sperre des Connectors wegen der Sperre abgewiesen"
         const val MAX_PAGES = 1000
         const val MEMBER_SAMPLES = 4
         val MEMBER_OPERATIONS = setOf(Operation.ADD_MEMBER, Operation.REMOVE_MEMBER)
     }
 }
+
+/** Wann ein Eingriff des Tests in ein `apply` auslöst, mit dem Mittel, das ihn vormerkt. */
+internal enum class InterventionPoint(val means: String) { WRITE("beforeNextWrite"), LOCK("beforeNextLock") }
 
 /** Art eines Ergebnisses mit seinem Fehlercode, ohne Grund und Werte. */
 internal fun nameOf(result: Any): String = when (result) {

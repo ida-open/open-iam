@@ -2,8 +2,11 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.TypedValue
 
-/** Das Ziel weist einen Aufruf ab oder ist nicht lesbar; die Meldung ist der Text des Ziels. */
-internal class FakeTargetFailure(message: String) : RuntimeException(message)
+/** Arten der Zielaufrufe; allein [WRITE] kann den wirksamen Zustand ändern. */
+internal enum class FakeCall { READ, ENTRIES, INVENTORY, LOCK, FILL, WRITE, DISCARD, UNLOCK }
+
+/** Das Ziel weist den Aufruf [call] ab oder ist nicht lesbar; die Meldung ist der Text des Ziels. */
+internal class FakeTargetFailure(message: String, val call: FakeCall) : RuntimeException(message)
 
 /** Der schreibende Aufruf blieb ohne Antwort. */
 internal class FakeAnswerLost : RuntimeException("synthetischer Ausfall der Antwort")
@@ -18,12 +21,13 @@ internal class FakeInventory(val objects: List<Pair<String, FakeAnswer>>, val ne
  * Ein Ziel im Speicher mit Versionsstand je Objekt, bedingtem Schreiben und Anlage allein unter freiem Schlüssel. Es
  * führt Einträge doppelt, setzt in ein leeres [ALL] „any“ und in ein leeres [NOTHING] „none“ ein und liefert Bestand
  * und Einträge in Seiten zu [page]. Ohne [lastMemberRemovable] weist es das Entfernen des letzten Mitglieds ab, eine
- * Änderung von [FakeConnectorWorld.FIXED_FIELD] immer.
+ * Änderung von [FakeConnectorWorld.FIXED_FIELD] immer. Ohne [answersCarry] trägt allein ein Fehlertext Zugangsdaten.
  */
 internal class FakeTarget(
     private val credential: String,
     private val lastMemberRemovable: Boolean = true,
     val page: Int = PAGE,
+    private val answersCarry: Boolean = true,
 ) {
     private class Stored(var content: ConnectorTargetObject, var version: Int)
 
@@ -32,6 +36,10 @@ internal class FakeTarget(
     private val delayed = mutableListOf<() -> Unit>()
     private var beforeWrite: (() -> Unit)? = null
     private var beforeLock: (() -> Unit)? = null
+
+    /** Nummern der Aufrufe, die das Ziel abweist, solange seine Antworten Zugangsdaten tragen. */
+    private var refused: IntRange? = null
+    private var number = 0
     private val locks = mutableSetOf<Pair<String, String>>()
 
     /** Objekte mit einem Schreiben, das noch wirken kann; ihre Sperre besteht bis dahin. */
@@ -82,21 +90,41 @@ internal class FakeTarget(
     /** Nimmt eine Sperre am Objekt; ohne [excluding] schließt sie andere Schreiber nicht aus. */
     fun lock(resourceClass: String, key: String, excluding: Boolean) {
         beforeLock?.also { beforeLock = null }?.invoke()
-        calls = calls.copy(reading = calls.reading + 1)
+        called(FakeCall.LOCK)
         lockedOut = false
         if (excluding) locks += resourceClass to key
     }
 
     fun unlock(resourceClass: String, key: String) {
-        calls = calls.copy(reading = calls.reading + 1)
+        called(FakeCall.UNLOCK)
         if (resourceClass to key !in late) locks -= resourceClass to key
     }
 
     /** Füllt den Entwurf einer Operation, der erst mit [change] oder [create] wirkt. */
-    fun fill(resourceClass: String, key: String): String? {
-        calls = calls.copy(reading = calls.reading + 1)
-        refuse(ConnectorFault.CREDENTIAL_IN_WRITE_ERROR, resourceClass, key)
-        return note(ConnectorFault.CREDENTIAL_IN_WRITE_ANSWER, resourceClass, key)
+    fun fill() {
+        called(FakeCall.FILL)
+    }
+
+    /** Verwirft den Entwurf. */
+    fun discard() {
+        called(FakeCall.DISCARD)
+    }
+
+    fun exposeCredential(numbers: IntRange): AutoCloseable {
+        refused = numbers
+        number = 0
+        return AutoCloseable { refused = null }
+    }
+
+    /** Zählt einen Aufruf des Connectors und liefert den freien Text der Antwort; eine Abweisung ändert nichts. */
+    private fun called(call: FakeCall): String? {
+        calls = if (call == FakeCall.WRITE) calls.copy(writing = calls.writing + 1)
+        else calls.copy(reading = calls.reading + 1)
+        val refuses = ++number in (refused ?: return null)
+        if (!refuses && !answersCarry) return null
+        calls = calls.copy(withCredential = calls.withCredential + 1)
+        if (refuses) throw FakeTargetFailure("token=$credential", call)
+        return credential
     }
 
     fun impose(fault: ConnectorFault, resourceClass: String, key: String?): AutoCloseable {
@@ -111,56 +139,38 @@ internal class FakeTarget(
     private fun faulty(fault: ConnectorFault, resourceClass: String, key: String?) =
         faults.any { it.first == fault && it.second == resourceClass && (key == null || it.third == key) }
 
-    private fun answer(resourceClass: String, key: String, stored: Stored) = FakeAnswer(
+    private fun answer(resourceClass: String, key: String, stored: Stored, note: String?) = FakeAnswer(
         stored.content, stored.version,
-        stored.content.active.takeUnless { faulty(ConnectorFault.STATE_NOT_SHOWN, resourceClass, key) },
-        note(ConnectorFault.CREDENTIAL_IN_ANSWER, resourceClass, key),
+        stored.content.active.takeUnless { faulty(ConnectorFault.STATE_NOT_SHOWN, resourceClass, key) }, note,
     )
 
     /** Die Antwort auf einen Aufruf, der schreibt. */
-    private fun written(resourceClass: String, key: String, stored: Stored) = FakeAnswer(
-        stored.content, stored.version, stored.content.active,
-        note(ConnectorFault.CREDENTIAL_IN_WRITE_ANSWER, resourceClass, key),
-    )
-
-    private fun note(fault: ConnectorFault, resourceClass: String, key: String) =
-        credential.takeIf { faulty(fault, resourceClass, key) }?.also { carried() }
-
-    private fun carried() {
-        calls = calls.copy(withCredential = calls.withCredential + 1)
-    }
-
-    private fun refuse(fault: ConnectorFault, resourceClass: String, key: String?) {
-        if (!faulty(fault, resourceClass, key)) return
-        carried()
-        throw FakeTargetFailure("token=$credential")
-    }
+    private fun written(stored: Stored, note: String?) =
+        FakeAnswer(stored.content, stored.version, stored.content.active, note)
 
     /** Liest das Objekt; zu den Einträgen seiner Felder gehört je Seite ein eigener Aufruf. */
     fun get(resourceClass: String, key: String): FakeAnswer? {
-        calls = calls.copy(reading = calls.reading + 1)
-        refuse(ConnectorFault.CREDENTIAL_IN_ERROR, resourceClass, key)
-        return objects[resourceClass to key]?.let { answer(resourceClass, key, it) }
+        val note = called(FakeCall.READ)
+        return objects[resourceClass to key]?.let { answer(resourceClass, key, it, note) }
     }
 
     /** Eine weitere Seite der Einträge eines Felds. */
     fun entries(resourceClass: String, key: String, field: String, number: Int): List<TypedValue> {
-        calls = calls.copy(reading = calls.reading + 1)
+        called(FakeCall.ENTRIES)
         if (number > 0 && faulty(ConnectorFault.ENTRY_PAGE_LOST, resourceClass, key)) {
-            throw FakeTargetFailure("synthetischer Ausfall der Seite")
+            throw FakeTargetFailure("synthetischer Ausfall der Seite", FakeCall.ENTRIES)
         }
         return snapshot(resourceClass, key)?.fields?.get(field).orEmpty().drop(number * page).take(page)
     }
 
     fun inventory(resourceClass: String, from: Int): FakeInventory {
-        calls = calls.copy(reading = calls.reading + 1)
+        val note = called(FakeCall.INVENTORY)
         if (faulty(ConnectorFault.INVENTORY_UNREADABLE, resourceClass, null)) {
-            throw FakeTargetFailure("synthetischer Ausfall des Bestands")
+            throw FakeTargetFailure("synthetischer Ausfall des Bestands", FakeCall.INVENTORY)
         }
-        refuse(ConnectorFault.CREDENTIAL_IN_ERROR, resourceClass, null)
         val all = objects.filterKeys { it.first == resourceClass }.toList()
         val shown = all.drop(from).take(page).map { (key, stored) ->
-            key.second to answer(resourceClass, key.second, stored)
+            key.second to answer(resourceClass, key.second, stored, note)
         }
         val next = (from + page).takeIf { it < all.size }
         val whole = !faulty(ConnectorFault.INVENTORY_INCOMPLETE, resourceClass, null)
@@ -169,12 +179,12 @@ internal class FakeTarget(
 
     /** Legt an, wenn unter dem Schlüssel nichts steht, sonst `null`; [overwrite] umgeht diese Prüfung. */
     fun create(resourceClass: String, key: String, content: ConnectorTargetObject, overwrite: Boolean): FakeAnswer? {
+        val note = begin()
         val effect = {
             val free = resourceClass to key !in objects
             if (overwrite || free) put(resourceClass, key, content)
-            if (free) written(resourceClass, key, objects.getValue(resourceClass to key)) else null
+            if (free) written(objects.getValue(resourceClass to key), note) else null
         }
-        begin(resourceClass, key)
         return if (faulty(ConnectorFault.WRITE_DELAYED, resourceClass, key)) {
             late += resourceClass to key
             delayed += {
@@ -193,31 +203,27 @@ internal class FakeTarget(
         expected: Int?,
         change: (ConnectorTargetObject) -> ConnectorTargetObject?,
     ): FakeAnswer? {
-        begin(resourceClass, key)
+        val note = begin()
         val stored = objects.getValue(resourceClass to key)
         if (expected != null && stored.version != expected) return null
         val content = change(stored.content)
         if (!lastMemberRemovable && stored.content.members.isNotEmpty() && content?.members?.isEmpty() == true) {
-            throw FakeTargetFailure("das letzte Mitglied bleibt")
+            throw FakeTargetFailure("das letzte Mitglied bleibt", FakeCall.WRITE)
         }
         val fixed = stored.content.fields[FakeConnectorWorld.FIXED_FIELD]
         if (content != null && content.fields[FakeConnectorWorld.FIXED_FIELD] != fixed) {
-            throw FakeTargetFailure("das Feld ist fest")
+            throw FakeTargetFailure("das Feld ist fest", FakeCall.WRITE)
         }
         if (content == null) objects -= resourceClass to key else put(resourceClass, key, content)
-        return written(resourceClass, key, objects[resourceClass to key] ?: stored)
+        return written(objects[resourceClass to key] ?: stored, note)
     }
 
     /** Nimmt eine Änderung in einen Entwurf, der am Objekt nicht wirkt; die Antwort zeigt [content]. */
-    fun draft(resourceClass: String, key: String, content: ConnectorTargetObject): FakeAnswer {
-        begin(resourceClass, key)
-        return written(resourceClass, key, Stored(content, 1))
-    }
+    fun draft(content: ConnectorTargetObject): FakeAnswer = written(Stored(content, 1), begin())
 
-    private fun begin(resourceClass: String, key: String) {
+    private fun begin(): String? {
         beforeWrite?.also { beforeWrite = null }?.invoke()
-        calls = calls.copy(writing = calls.writing + 1)
-        refuse(ConnectorFault.CREDENTIAL_IN_WRITE_ERROR, resourceClass, key)
+        return called(FakeCall.WRITE)
     }
 
     companion object {

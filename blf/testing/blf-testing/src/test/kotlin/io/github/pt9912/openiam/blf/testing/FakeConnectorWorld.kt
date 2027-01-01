@@ -47,6 +47,8 @@ internal class FakeConnectorWorld(
     private val groupOperations: Set<Operation> =
         setOf(Operation.CREATE, Operation.UPDATE, Operation.ADD_MEMBER, Operation.REMOVE_MEMBER),
     private val locking: Boolean = false,
+    private val drafting: Boolean = locking,
+    private val answersCarry: Boolean = true,
 ) {
     private var instances = 0
 
@@ -95,7 +97,10 @@ internal class FakeConnectorWorld(
             ),
             ConnectorFieldSample(SECRET_FIELD, text(SECRET), text("$SECRET-neu")),
             ConnectorFieldSample(KEPT_FIELD, text("deny"), text("allow"), clearable = false),
-            ConnectorFieldSample(FIXED_FIELD, text("zone-a"), text("zone-b"), changeable = false),
+            ConnectorFieldSample(
+                FIXED_FIELD, text("zone-a"), text("zone-b"), changeable = false,
+                aboveLimit = List(FakeTarget.LIMIT + 1) { text("zone-$it") }.toSet(),
+            ),
         ),
         unlisted = "comment" to text("synthetische-notiz"),
     )
@@ -123,8 +128,8 @@ internal class FakeConnectorWorld(
         access: (ConnectorTargetAccess) -> ConnectorTargetAccess = { it },
         change: (TargetConnector) -> TargetConnector = { it },
     ): ConnectorSubject {
-        val target = FakeTarget(CREDENTIAL, lastMemberRemovable, page)
-        val connector = FakeTargetConnector(target, descriptor, concurrency, defect, instances++, locking)
+        val target = FakeTarget(CREDENTIAL, lastMemberRemovable, page, answersCarry)
+        val connector = FakeTargetConnector(target, descriptor, concurrency, defect, instances++, locking, drafting)
         return ConnectorSubject(change(connector), access(Access(target, connector)), environment, onClose)
     }
 
@@ -157,6 +162,8 @@ internal class FakeConnectorWorld(
 
         override fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?) =
             target.impose(fault, resourceClass, externalKey)
+
+        override fun exposeCredential(refused: IntRange) = target.exposeCredential(refused)
 
         override fun opensWhenEmpty(resourceClass: String, externalKey: String, field: String?): Boolean =
             (field ?: MEMBERS) in opening

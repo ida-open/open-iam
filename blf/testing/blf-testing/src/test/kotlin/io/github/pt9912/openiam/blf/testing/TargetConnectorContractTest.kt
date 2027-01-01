@@ -373,6 +373,9 @@ class TargetConnectorContractTest {
         override fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?) =
             call("impose") { closing("impose", real.impose(fault, resourceClass, externalKey)) }
 
+        override fun exposeCredential(refused: IntRange) =
+            call("exposeCredential") { closing("exposeCredential", real.exposeCredential(refused)) }
+
         override fun opensWhenEmpty(resourceClass: String, externalKey: String, field: String?) =
             call("opensWhenEmpty") { real.opensWhenEmpty(resourceClass, externalKey, field) }
 
@@ -381,7 +384,8 @@ class TargetConnectorContractTest {
 
     private val means = listOf(
         "session", "newKey", "put", "snapshot", "calls", "beforeNextWrite", "beforeNextWrite, Ende",
-        "beforeNextLock", "beforeNextLock, Ende", "intervene", "impose", "impose, Ende", "opensWhenEmpty", "log",
+        "beforeNextLock", "beforeNextLock, Ende", "intervene", "impose", "impose, Ende",
+        "exposeCredential", "exposeCredential, Ende", "opensWhenEmpty", "log",
     )
 
     private fun withBroken(means: String, failure: () -> Throwable): ConnectorContractRun {

@@ -107,7 +107,7 @@ class TargetConnectorProofTest {
                 val regular = run(null)
                 regular.report.assertPassed()
                 assertEquals(listOf(RowResult.PASS, RowResult.PASS), results(null))
-                assertEquals(listOf(RowResult.FAIL, RowResult.PASS), results(ConnectorDefect.CREDENTIAL_IN_APPLY))
+                assertEquals(listOf(RowResult.FAIL, RowResult.FAIL), results(ConnectorDefect.CREDENTIAL_IN_APPLY))
                 assertEquals(listOf(RowResult.PASS, RowResult.FAIL), results(ConnectorDefect.CREDENTIAL_IN_REASON))
             }
         }
@@ -272,8 +272,17 @@ class TargetConnectorProofTest {
         }
 
     private val besideOthers = setOf(ConnectorCheck.CHANGE_BETWEEN, ConnectorCheck.CREATE_BETWEEN)
+    private val beforeLock = setOf(ConnectorCheck.CHANGE_BEFORE_LOCK, ConnectorCheck.CREATE_BEFORE_LOCK)
     private val put = "Das Mittel put setzt nicht den verlangten Inhalt"
     private val delayed = "Die Störung führt den Aufruf nicht erst mit ihrem Ende aus"
+
+    private val uncarried = "Die Störung versieht nicht jede Antwort des Ziels mit Zugangsdaten"
+    private val answers =
+        setOf(ConnectorCheck.CREDENTIAL_READ, ConnectorCheck.CREDENTIAL_LIST, ConnectorCheck.CREDENTIAL_APPLY)
+    private val refusals = setOf(
+        ConnectorCheck.CREDENTIAL_ERROR_READ, ConnectorCheck.CREDENTIAL_ERROR_LIST,
+        ConnectorCheck.CREDENTIAL_ERROR_APPLY,
+    )
 
     private val flaws = listOf(
         Flaw(
@@ -289,32 +298,31 @@ class TargetConnectorProofTest {
         ),
         Flaw(
             "put setzt jedes Objekt aktiv", put,
-            setOf(ConnectorCheck.OPERATION), access = putting { it.copy(active = true) },
+            setOf(
+                ConnectorCheck.OPERATION, ConnectorCheck.CREDENTIAL_APPLY, ConnectorCheck.CREDENTIAL_ERROR_APPLY,
+                ConnectorCheck.CREATE_AFTER_READ,
+            ),
+            access = putting { it.copy(active = true) },
         ),
         Flaw(
             "put verliert Mitglieder", put,
-            setOf(
+            answers + refusals + setOf(
                 ConnectorCheck.OPERATION, ConnectorCheck.LAST_MEMBER, ConnectorCheck.MEMBERS_WHEN_EMPTY,
-                ConnectorCheck.CREDENTIAL_APPLY, ConnectorCheck.CREDENTIAL_ERROR_APPLY, ConnectorCheck.ADD_ONE_MEMBER,
-                ConnectorCheck.REMOVE_ONE_MEMBER, ConnectorCheck.CHANGE_BETWEEN, ConnectorCheck.CREATE_AFTER_READ,
+                ConnectorCheck.ADD_ONE_MEMBER, ConnectorCheck.REMOVE_ONE_MEMBER, ConnectorCheck.CHANGE_BETWEEN,
+                ConnectorCheck.CHANGE_BEFORE_LOCK, ConnectorCheck.CREATE_AFTER_READ,
             ),
             access = putting { it.copy(members = emptySet()) },
         ),
         Flaw(
             "calls zählt nicht lesend", "calls zählt einen lesenden Zielaufruf nicht",
-            setOf(ConnectorCheck.UNDESCRIBED), access = counting { it.copy(reading = it.writing) },
+            setOf(ConnectorCheck.UNDESCRIBED), access = counting { it.copy(reading = 0) },
         ),
         Flaw(
             "calls zählt nicht schreibend", "calls zählt einen schreibenden Zielaufruf nicht",
             setOf(ConnectorCheck.ENTRY_LIMIT), access = counting { it.copy(writing = 0) },
         ),
         Flaw(
-            "keine Antwort trägt Zugangsdaten", "Die Störung versieht keine Antwort des Ziels mit Zugangsdaten",
-            setOf(
-                ConnectorCheck.CREDENTIAL_READ, ConnectorCheck.CREDENTIAL_LIST, ConnectorCheck.CREDENTIAL_APPLY,
-                ConnectorCheck.CREDENTIAL_ERROR_READ, ConnectorCheck.CREDENTIAL_ERROR_LIST,
-                ConnectorCheck.CREDENTIAL_ERROR_APPLY,
-            ),
+            "keine Antwort trägt Zugangsdaten", uncarried, answers + refusals,
             access = counting { it.copy(withCredential = 0) },
         ),
         Flaw(
@@ -328,26 +336,20 @@ class TargetConnectorProofTest {
             access = intervening(ConnectorIntervention.LOCKED_OUT, effective = true),
         ),
         Flaw(
-            "beforeNextLock löst nicht aus", "Das Mittel beforeNextLock löst vor der Sperre nicht aus", besideOthers,
+            "beforeNextLock löst nicht aus", "Das Mittel beforeNextLock löst vor der Sperre nicht aus", beforeLock,
             locking = true, announcing { _, _ -> AutoCloseable {} },
         ),
         Flaw(
-            "beforeNextLock löst erst unter der Sperre aus", "Der Eingriff vor der Sperre ist abgewiesen", besideOthers,
+            "beforeNextLock löst erst unter der Sperre aus", "Der Eingriff vor der Sperre ist abgewiesen", beforeLock,
             locking = true, announcing { real, action -> real.beforeNextWrite(action) },
         ),
-        Flaw(
-            "die Störung am Schreiben trifft auch das Lesen", "Die Störung am Schreiben trifft auch das Lesen",
-            appliedChecks.toSet(),
-        ) { real ->
+        Flaw("ein abgewiesener Aufruf trägt keine Zugangsdaten", uncarried, refusals) { real ->
+            var missing = 0
             object : Changed(real) {
-                override fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?) = real.impose(
-                    when (fault) {
-                        ConnectorFault.CREDENTIAL_IN_WRITE_ANSWER -> ConnectorFault.CREDENTIAL_IN_ANSWER
-                        ConnectorFault.CREDENTIAL_IN_WRITE_ERROR -> ConnectorFault.CREDENTIAL_IN_ERROR
-                        else -> fault
-                    },
-                    resourceClass, externalKey,
-                )
+                override fun exposeCredential(refused: IntRange) =
+                    real.exposeCredential(refused).also { missing = if (refused.isEmpty()) 0 else 1 }
+
+                override fun calls() = real.calls().let { it.copy(withCredential = it.withCredential - missing) }
             }
         },
         Flaw("die verzögerte Anlage wirkt nie", delayed, setOf(ConnectorCheck.CREATE_LATE)) { real ->
