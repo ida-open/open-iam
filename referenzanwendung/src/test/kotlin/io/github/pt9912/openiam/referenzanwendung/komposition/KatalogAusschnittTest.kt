@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.referenzanwendung.Referenzschema
 import io.github.pt9912.openiam.referenzanwendung.TabellenDatenbank
+import io.github.pt9912.openiam.referenzanwendung.referenceModuleInventory
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -25,8 +26,9 @@ import org.junit.jupiter.api.assertThrows
 /** Umfang und Lebenslauf des Ausschnitts aus Datenhaltung und Regelkatalog an einem Tabellenbestand im Speicher. */
 class KatalogAusschnittTest {
     /**
-     * Bau, Start, Übernahme und Ende laufen in einem Klassenlader, der die volle Komposition und die Klassen für
-     * Prozesse, Ablage, Identität, Zugriff und Provisionierung abweist. Kein solcher Name wird verlangt.
+     * Bau, Start, Übernahme, Schemaabfrage, Ende und die Tabellenzuordnung für die Bereitstellung laufen in einem
+     * Klassenlader, der die volle Komposition und die Klassen für Prozesse, Ablage, Identität, Zugriff und
+     * Provisionierung abweist. Kein solcher Name wird verlangt.
      */
     @Test
     fun `der Ausschnitt lädt keine Klasse der übrigen Teile`() {
@@ -63,7 +65,7 @@ class KatalogAusschnittTest {
         Lebenslauf().run()
     }
 
-    /** Übernahme einer leeren Liste und Schemaabfrage vor dem Start, danach und nach dem Ende. */
+    /** Übernahme einer leeren Liste und Schemaabfrage vor dem Start, danach und nach dem Ende und Tabellenzuordnung. */
     class Lebenslauf : Runnable {
         private val database = TabellenDatenbank(Referenzschema.registry(Referenzwerte.registry()).toByteArray())
         private var opened = 0
@@ -107,6 +109,7 @@ class KatalogAusschnittTest {
             assertEquals(2, closed)
             app.close()
             assertEquals(2, closed)
+            referenceModuleInventory(Referenzwerte.registry(), listOf("blf-catalog", "blf-engine"))
         }
 
         private fun open(): java.sql.Connection {
