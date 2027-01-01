@@ -200,14 +200,11 @@ in `done/` (erfüllt). Dazu liegen dort
 699 liegt ebenfalls in `done/`.
 
 **Pfadsperre für B.** Kein anderer Slice in
-`in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder
-`RecalculationRunner.kt` oder ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das
-betrifft [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
-[slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-[slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
-[slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
-[slice-648](../done/slice-648-entzug-im-zweifel.md) und
-[slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
+`in-progress/` nennt in §3 `ProcessReadCauses.kt`, `ProcessStepEvaluation.kt`, `OriginalStateValues.kt`,
+`ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt`, `StepFailure.kt` oder `RecalculationRunner.kt`
+(Ort: die Pläne in `in-progress/`). Den Hauptquelltext von `blf-engine` ändert daneben allein
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) an seinen eigenen
+Dateien. Das
 [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
 [Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296 und slice-434.
@@ -235,6 +232,17 @@ aus ihrem jeweiligen §4 auf `main`. 567 bearbeitet die Worker, 572 die Komposit
 Die Importe und Prozesslesungen bleiben bei 791, die Ausführung des Embedded-Laufs bei 816.
 Die gemeinsamen Sensoren erhalten in A nur die Angaben zu A1 bis A4.
 
+**Abgleich des Implementers vor A am 2026-12-31.** Ausgang ist
+`0f15f1203913a5bf643a4fea94456ff870751e39` auf `main`. Geprüft sind §3 und §4 der laufenden
+Pläne auf `main` und in den Arbeitsbäumen der Zweige von 567, 568, 572, 642, 776, 791, 799
+und 816 sowie der Prüfbäume 567-b1, 567-b2, 572-b und 572-vor. In jedem Arbeitsbaum sind
+`git diff --name-only main...<zweig>` und `git status --short --untracked-files=all` gegen
+die Pfade aus §3 A abgeglichen. Die beiden neuen Dateien sind frei. Der Text von
+`RuleStands.active`, `readDependencies` und `StubCatalog` stimmt in allen Arbeitsbäumen überein.
+Für 568 und 776 gilt die Ausnahme für die neue Hauptdatei auf `main`, für 799 die Sperre
+der Basiskomposition. Worker, Modulbindung, Importe und Embedded-Lauf bleiben bei 567, 572,
+791 und 816. An den gemeinsamen Sensoren betrifft die Änderung nur die eigenen Fälle.
+
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die beiden neuen Kotlin-Dateien und die
 eigenen Angaben in den beiden Sensoren ändern. Port, Prozess, bestehender Engine-Code, Worker,
 Kompositionen, gemeinsame Tests und Fixtures, Referenzanwendung, Signaturen, Deskriptoren,
@@ -242,24 +250,36 @@ Matrix und Stempel bleiben gesperrt. Kein Teil geht vorab auf `main`.
 A belegt die Fälle mit dem Bericht von `make test` in `blf-engine` und roten Mutationen in
 Wegwerfkopien des committeten Stands. Die Erzeugnisse der Läufe bleiben dort.
 
-**Übergabe für B.** 572, 799, 567, 791, 776 und 568 liegen auf `main` in `done/`, ebenso
-[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
-Aus ihm übernimmt B beide Kompositionen ohne den Schalter für Attributfragen und den Sollstand des Prozessnachweises.
-Dann gilt die Pfadsperre für B ohne Ausnahme. Die Koordination übergibt ausdrücklich
-beide Kompositionen, Prozesskern, Standwahl, Urheberlesung, Läufer, die Fälle und die gemeinsamen
-Nachweise. Der Implementer nennt hier Hauptzweig-Commit und übergebene Pfade, übernimmt den Stand
-und gleicht alle Pfade erneut ab. Vor einer Portänderung liegen die Entscheidung zum internen
-Vertrag zwischen den Modulen und die geprüfte Zuordnung von Port, Testkit und Vertragsfall in §3 vor.
-B wiederholt A samt Mutationen und führt Sensoren, Matrix und Stempel auf diesem Stand zusammen.
-Die Änderungen am Embedded-Runner bleiben bei 816. B gleicht vor den Läufen die Testauswahl mit dem
-integrierten Stand ab. Bei fehlender Übergabe, Vertragsänderung
-oder Überschneidung ruht die betroffene Arbeit bis zur Klärung und zum erneuten Abgleich.
+**Start von B neben slice-568.** 572, 799, 567, 791 und 776 liegen auf `main` in `done/`, ebenso
+[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) (erfüllt). Der Zweig hat
+`main` beim Stand `a6d4a8a20` übernommen. B beginnt, sobald das unabhängige Review der Ergänzung in `SPEC-457` Nr. 6 und
+von §3 B und §4 ohne offenen blockierenden Befund vorliegt und der Architect oder Planner diesen Abschnitt samt der
+Ausnahme in §4 von 568 auf `main` gebracht hat.
+Bis zur Integration dieses Slice liegen der Code aus A, sein Teilnachweis, der ausgearbeitete §3 B und die Ergänzungen
+der Spezifikation auf dem Zweig `slice-642`; auf `main` stehen vorher allein dieser Abschnitt und die Abgrenzungen in
+den Plänen.
 
-**Berührung:** [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md)
-ändert ebenfalls `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
-`ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
-[Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
-zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
+**Abgleich mit 568 am 2027-01-01,** Zweigstand `833673e95`, Arbeitsbaum ohne offene Änderung. Gegen `a6d4a8a20` ändert
+568 im Hauptquelltext allein `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectProcessObjectCommands.kt` und
+`ObjectProcessRelationCommands.kt` in `blf-engine` und `ObjectWriter.kt` in `blf-api`. Keine dieser Dateien steht in
+§3 B, und B hängt an keinem ihrer Verträge: Die Abfrage liest allein den Katalog, W8 und W9 prüfen die Wahl im
+Prozesskern, W7 die Buchung des Auftrags. Der ganze Teil B kann deshalb neben 568 entstehen. Gemeinsam ändern beide nur
+Sensorangaben, `signaturstand.txt`, Matrix und Stempel. `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt`,
+`ProcessStepDeferralTest.kt` und `RecalculationUnknownRejectionTest.kt` gehören 568; B legt seine Fälle in eigene
+Klassen und ändert sie nicht.
+
+**Abgleich mit slice-824 und slice-574.** slice-824 ändert in `blf-api` andere Dateien und ebenfalls
+`signaturstand.txt`; wer als Zweiter integriert, erzeugt den Stand mit `make port-signaturen-schreiben` neu. slice-574
+berührt keinen Pfad aus §3 B.
+
+**Zusammenführung.** Wer als Zweiter nach `main` geht, übernimmt den Stand des Ersten und testet neu. 568 liegt auf
+`main` in `done/` und ist in diesen Zweig übernommen, bevor die E2E-Läufe und die Closure von B beginnen. Danach laufen
+`make gates`, A1 bis A4, V1 bis V5 und W7 bis W9 erneut, dazu RC-2 aus 568, weil W7 denselben Lauf des Auftrags ändert.
+Signaturstand, Matrix und Stempel entstehen auf diesem Stand neu; ein Stempel wird nie von Hand zusammengeführt. Muss B
+vor 568 nach `main`, entscheidet die Koordination und dreht die Reihenfolge in beiden Plänen um.
+
+Vor dem ersten Code gleicht der Implementer die Pfade aus §3 B gegen `main` und alle laufenden Zweige ab und nennt hier
+Commit und Ergebnis. Bei Vertragsänderung oder Überschneidung ruht die betroffene Arbeit bis zur Klärung.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
