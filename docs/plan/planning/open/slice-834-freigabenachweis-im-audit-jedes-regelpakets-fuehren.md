@@ -157,7 +157,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`
+- [slice-829](../done/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`
   (erfüllt); beide ändern `RulePackageCatalog.kt`, und FN-9 setzt dessen Ablösung voraus.
 - Das unabhängige Planreview ist bestanden ([Nachschau](../../../reviews/2027-01-01-slice-833-834-835-nachschau.md),
   erfüllt).
