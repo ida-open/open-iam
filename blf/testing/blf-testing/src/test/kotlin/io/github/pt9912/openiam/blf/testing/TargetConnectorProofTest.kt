@@ -209,6 +209,16 @@ class TargetConnectorProofTest {
             setOf(ConnectorCheck.OPERATION), putting { it.copy(active = true) },
         ),
         Flaw(
+            "put verliert Mitglieder", put,
+            setOf(
+                ConnectorCheck.OPERATION, ConnectorCheck.LAST_MEMBER, ConnectorCheck.MEMBERS_WHEN_EMPTY,
+                ConnectorCheck.CREDENTIAL_APPLY, ConnectorCheck.CREDENTIAL_ERROR_APPLY, ConnectorCheck.ADD_ONE_MEMBER,
+                ConnectorCheck.REMOVE_ONE_MEMBER, ConnectorCheck.CHANGE_BETWEEN, ConnectorCheck.CREATE_AFTER_READ,
+                ConnectorCheck.CREATE_BETWEEN, ConnectorCheck.CREATE_LATE,
+            ),
+            putting { it.copy(members = emptySet()) },
+        ),
+        Flaw(
             "calls zählt nicht lesend", "calls zählt einen lesenden Zielaufruf nicht",
             setOf(ConnectorCheck.UNDESCRIBED), counting { it.copy(reading = it.writing) },
         ),

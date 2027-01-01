@@ -67,8 +67,8 @@ internal class ConnectorCase(
     }
 
     /**
-     * Ein `apply` nach dem Lesen [before]: mit dessen Kennung, außer bei `CREATE`, und mit dessen Versionsstand, soweit
-     * der Connector einen verlangt (SPEC-678 Nr. 1).
+     * Ein `apply` nach dem Lesen [before]: mit dessen Kennung und, soweit der Connector einen verlangt, mit dessen
+     * Versionsstand (SPEC-678 Nr. 1). Vor einer Anlage las der Connector kein Objekt; beide sind dann leer.
      */
     fun write(
         op: Operation,
@@ -81,7 +81,7 @@ internal class ConnectorCase(
     ): WriteOutcome {
         val found = before as? ReadResult.Found
         val tag = found?.versionTag.takeIf { descriptor.concurrency == Concurrency.VERSION_TAG }
-        val identity = if (op == Operation.CREATE) null else found?.let { identityOf(resourceClass, it) }
+        val identity = found?.let { identityOf(resourceClass, it) }
         val operation = WriteOperation(
             ref(resourceClass, key), op, fields, members, "contract-${session.attemptId}-${++writes}", tag, identity,
             null,
