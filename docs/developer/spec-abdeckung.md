@@ -600,7 +600,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SOD-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [SPEC-001](../../spec/specification.md#spec-001--objektinstanz) | 4 | 0 | 0 | 1 |
 | [SPEC-002](../../spec/specification.md#spec-002--schema-snapshot) | 1 | 0 | 0 | 0 |
-| [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 51 | 0 | 0 | 10 |
+| [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 53 | 0 | 0 | 10 |
 | [SPEC-005](../../spec/specification.md#spec-005--prozessdefinition) | 53 | 0 | 2 | 15 |
 | [SPEC-006](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-008](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -635,7 +635,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 3 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 113 | 0 | 2 | 9 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 98 | 0 | 2 | 18 |
-| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 36 | 0 | 0 | 5 |
+| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 38 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 8 | 0 | 0 | 4 |
 | [SPEC-127](../../spec/specification.md#spec-127--bestätigung-der-defaults) | 1 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 14 | 0 | 0 | 1 |
@@ -699,7 +699,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 61 | 0 | 0 | 0 |
 | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 115 | 0 | 6 | 8 |
-| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 28 | 0 | 0 | 8 |
+| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 29 | 0 | 0 | 8 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 14 | 0 | 0 | 2 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 8 | 0 | 0 | 0 |
 | [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 15 | 0 | 0 | 0 |
@@ -732,19 +732,19 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 59 | 0 | 1 | 4 |
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 39 | 0 | 0 | 2 |
 | [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 4 | 0 | 0 | 0 |
-| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 68 | 0 | 0 | 7 |
+| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 70 | 0 | 1 | 7 |
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 26 | 0 | 0 | 4 |
 | [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 97 | 0 | 0 | 7 |
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 117 | 0 | 0 | 12 |
 | [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 306 | 0 | 3 | 35 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 120 | 0 | 0 | 0 |
-| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 245 | 0 | 2 | 4 |
+| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 253 | 0 | 7 | 4 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
 | [SPEC-390](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 7 | 0 | 0 | 0 |
-| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 426 | 0 | 1 | 49 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 430 | 0 | 1 | 49 |
 | [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 112 | 0 | 3 | 45 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 1 | 0 | 0 | 0 |
 | [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
@@ -759,16 +759,16 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-422](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 1 |
 | [SPEC-423](../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) | 3 | 0 | 0 | 1 |
 | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) | 1 | 0 | 0 | 0 |
-| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 87 | 0 | 10 | 16 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 88 | 0 | 10 | 16 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 27 | 0 | 0 | 6 |
 | [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 128 | 0 | 0 | 12 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 389 | 0 | 122 | 29 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 396 | 0 | 126 | 29 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 15 | 0 | 0 | 4 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 29 | 0 | 1 | 11 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 17 | 0 | 0 | 0 |
-| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 55 | 0 | 28 | 2 |
+| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 56 | 0 | 29 | 2 |
 | [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 51 | 0 | 0 | 0 |
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 15 | 0 | 3 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
@@ -779,7 +779,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 156 | 0 | 1 | 2 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 3 | 0 | 0 | 0 |
 | [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 199 | 0 | 0 | 6 |
-| [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 94 | 0 | 0 | 19 |
+| [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 97 | 0 | 0 | 19 |
 | [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 75 | 0 | 1 | 20 |
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 37 | 0 | 1 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
@@ -814,6 +814,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-536](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 1 |
 | [SPEC-542](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | 20 | 0 | 0 | 0 |
 | [SPEC-684](../../spec/specification.md#5-metriken-und-tracing-felder) | 2 | 0 | 0 | 4 |
+| [SPEC-984](../../spec/specification.md#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung) | 1 | 0 | 0 | 0 |
 | [SPEC-992](../../spec/specification.md#5-metriken-und-tracing-felder) | 3 | 0 | 0 | 0 |
 | [SPEC-993](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-994](../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern) | 2 | 0 | 0 | 0 |
@@ -1413,7 +1414,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-981](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-982](../../spec/specification.md#spec-982--einschränkungsprotokoll-einträge-port-und-ablage) |
 | [SPEC-983](../../spec/specification.md#spec-983--einschränkungsprotokoll-führen-in-der-datenhaltung) |
-| [SPEC-984](../../spec/specification.md#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung) |
 | [SPEC-985](../../spec/specification.md#spec-985--angabe-zum-auslöser-einer-angewendeten-sicherheitssperre) |
 | [SPEC-986](../../spec/specification.md#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre) |
 | [SPEC-987](../../spec/specification.md#3-defaults-und-konstanten) |

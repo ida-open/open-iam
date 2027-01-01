@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 0896f1da8d080dedc62e50792624b05bef85859e9429e881537a84f587533837
+hash 2623caeabd3211b742488f97b4147db5ce2f29470813815d2d7d2604e8d35613
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse fae545ce7b4ab67e io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000001010101010001000001
@@ -221,7 +221,7 @@ klasse 992f106736a148d8 io/github/pt9912/openiam/blf/persistence/postgresql/Jdbc
 klasse 963a4826fa1f757f io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Companion$SQL_INTERFACES$1 11111111111110111111111111111
 klasse aef164e202801de0 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Observer 111101111111111111111101111
 klasse c01d4592106879ba io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$withinPolicyBudget$budget$1 1111
-klasse 3c37e2597bae9613 io/github/pt9912/openiam/blf/persistence/postgresql/ManifestTables 110111
+klasse 6688ad76a6f2b00c io/github/pt9912/openiam/blf/persistence/postgresql/ManifestTables 110111
 klasse 9b0c572a8e2cded6 io/github/pt9912/openiam/blf/persistence/postgresql/ModuleOriginProof 10000000000111111111111111111111111011001100000000000000000000000000000000000000000000000000000000000000000000000000010000000000011001
 klasse e2c51e7f44c7736d io/github/pt9912/openiam/blf/persistence/postgresql/ModuleOriginProof$exists$1 11111
 klasse 17b1e1f66d7338a5 io/github/pt9912/openiam/blf/persistence/postgresql/ModuleSchemaExclusion 100000000000000000000000000000000011111100000000000000011000010100101111000111111111111111111111
