@@ -46,13 +46,21 @@ class RegelpaketAbloesungAusnahmenTest {
         Art("Zustand", null) { IllegalStateException("Quelle") },
     )
 
-    /** Aktiver Stand 1 von `p` mit Aufträgen, früherer Stand 0 mit Prozess, aktives `q` und der spätere Stand 2. */
-    private class Aufbau(zugang: Boolean = true, regeln: Boolean = true) {
+    /**
+     * Aktiver Stand 1 von `p` mit Aufträgen, früherer Stand 0 mit Prozess, aktives `q` und der spätere Stand 2. Mit
+     * [belegt] führt auch Stand 1 den Prozess, den Stand 2 abbricht.
+     */
+    private class Aufbau(zugang: Boolean = true, regeln: Boolean = true, belegt: Boolean = false) {
         val w = AbloesungsWelt()
         private val bereit = w.Instanz()
         val instanz = w.Instanz(zugang = zugang)
         private val frueher = bereit.aktiv(paket("p", "0", prozesse = mapOf("warten" to SIGNAL)))
-        val alt = bereit.aktiv(paket("p", "1", mapOf(T1 to wert("alt"), T2 to wert("bleibt"))))
+        val alt = bereit.aktiv(
+            paket(
+                "p", "1", mapOf(T1 to wert("alt"), T2 to wert("bleibt")),
+                prozesse = if (belegt) mapOf("warten" to SIGNAL) else emptyMap(),
+            ),
+        )
         private val q = bereit.aktiv(paket("q", "1", mapOf(T1 to wert("q")), "marke"))
         val spaeter: RuleStand = bereit.submit(
             paket("p", "2", if (regeln) mapOf(T1 to wert("neu")) else emptyMap(), abbrueche = listOf("warten")),
@@ -89,7 +97,8 @@ class RegelpaketAbloesungAusnahmenTest {
 
     /**
      * Fehler beim Lesen der Entgegennahme und der Schlüssel zum aktiven, zum früheren und zum Stand eines anderen
-     * Pakets beenden die Aktivierung mit ihrem eigenen Ausgang, ohne Ereignis zu einem Stand.
+     * Pakets beenden die Aktivierung mit ihrem eigenen Ausgang, ohne Ereignis zu einem Stand, auch wenn ein
+     * anderer früherer Stand den Abbruch belegt.
      *
      * @spec SPEC-041 f) (4) Fehler beim Lesen ist keine gescheiterte Prüfung
      * @spec SPEC-041 i) kein Ereignis bei einem Fehler der Datenhaltung
@@ -98,7 +107,7 @@ class RegelpaketAbloesungAusnahmenTest {
     fun `ein Fehler beim Lesen eines Stands gilt nicht als nicht ladend`() {
         for (stand in listOf("p/1", "q/1", "p/0")) {
             for (art in lesen) {
-                val aufbau = Aufbau()
+                val aufbau = Aufbau(belegt = true)
                 var treffer = 0
                 aufbau.w.vorLesen = {
                     if (it.art == "get" && it.table == RulePackageCatalog.RECEIPT && name(it.key) == stand) {
@@ -109,7 +118,7 @@ class RegelpaketAbloesungAusnahmenTest {
                 aufbau.pruefe(art, "Entgegennahme $stand") { treffer }
             }
             for (art in schluessel) {
-                val aufbau = Aufbau()
+                val aufbau = Aufbau(belegt = true)
                 var treffer = 0
                 aufbau.w.vorSchluessel = {
                     if (it == stand) {

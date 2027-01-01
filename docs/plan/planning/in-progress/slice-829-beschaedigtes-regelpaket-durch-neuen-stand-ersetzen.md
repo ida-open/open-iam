@@ -182,6 +182,11 @@ behält ihren Code; jede übrige Ausnahme verlässt den Aufruf unverändert.
   feststellbar, ob einer offen ist; der Katalog lädt P1 dann auch ohne Regel eines berechneten Attributs in P2.
 - Q wird vor dem Inhalt von P2 vollständig geprüft, auch gegen die Typen.
 - Belegen mehrere nicht lesbare frühere Stände eine `definitionId` nicht, gilt der Code des zuerst gelesenen.
+- RP-5, Mutation „Duldung nach dem Typ statt nach dem Vermerk“: Für sich ändert sie kein Verhalten, weil
+  `PackageApprovals` und der Ladevertrag die Abweisung eines anderen Stands zuvor in eine einfache `BlfException`
+  wandeln. Rot wird sie zusammen mit dem Wegfall dieser Umwandlung.
+- RP-16: Stand 1 führt den abgebrochenen Prozess neben Stand 0; so wird auch eine beim früheren Stand geduldete
+  `BlfException` sichtbar, obwohl ein anderer Stand die Definition belegt.
 
 **Zustandsraum:** Paket des nicht ladenden Stands (dasselbe aktiv, dasselbe früher, ein anderes) mal Art, auf die er
 nicht lädt: Inhalt geändert, Entgegennahme fehlt, fremder Geltungsraum im Nachweis, `digest` nachgewiesen und Inhalt

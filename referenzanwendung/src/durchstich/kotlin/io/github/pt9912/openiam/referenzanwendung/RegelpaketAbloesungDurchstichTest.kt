@@ -20,7 +20,6 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.testing.insertFixture
-import io.github.pt9912.openiam.referenzanwendung.komposition.Basiskomposition
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -143,7 +142,7 @@ class RegelpaketAbloesungDurchstichTest {
         val store = PostgresRegisteredObjectStore(registry.snapshots)
         return app.unitOfWork.execute(scope) { tx ->
             objekte.map { (type, id) ->
-                (store.find(tx, tenant, type, id)?.properties?.get("label") as? TypedValue.Text)?.value
+                (store.find(tx, tenant, type, id, false)?.properties?.get("label") as? TypedValue.Text)?.value
             }
         }
     }
