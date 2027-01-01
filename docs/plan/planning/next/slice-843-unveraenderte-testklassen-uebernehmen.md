@@ -42,7 +42,7 @@ schaltet dieser Slice beides zugleich ein, und eine Grenze auf die gesamte Zeit 
 - Welle-Closure, Release-Kandidat, Release und Messläufe fahren jede Klasse. Dort sichert ein voller Lauf ab, was die
   Auswahl übersehen könnte.
 - Kein E2E-Target. Die Ersparnis ist dort kleiner und noch nicht gemessen; das entscheidet der Nutzer für
-  [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) nach den Zahlen aus
+  [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) nach den Zahlen aus
   [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md).
 - `make test` bleibt, wie es ist; der Unit-Lauf ist je Projekt gestempelt.
 - Keine Übernahme von einem anderen Rechner. Die Einträge nennen Umgebung und Werkzeuge dieses Rechners.
@@ -224,7 +224,7 @@ dessen Messwerte die Grenzen aus C erwarten lassen.
 - Kein Slice in `in-progress/` ändert `tools/repo/stempel.sh` oder `tools/repo/integration-test.sh`.
 
 **Reihenfolge:** unmittelbar nach `slice-842` auf demselben Platz von `wave-004-kern`, nach Entscheidung des Nutzers vom
-2027-01-01 vor [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
+2027-01-01 vor [slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
 Er wartet weder auf `slice-845` noch auf `slice-844` noch auf `slice-841`.
 
 **Hinderungsgründe, Stand 2027-01-01:** Es fehlen die Annahme der ADR, ihr Text der Spezifikation, die Entscheidungen
