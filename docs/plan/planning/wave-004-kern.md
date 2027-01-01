@@ -249,7 +249,7 @@ vergessen wird.
 | [slice-743](done/slice-743-freigabeschluessel-der-installation-uebernehmen.md)                                                      | Freigabeschlüssel der Installation übernehmen                                                     | SPEC-336, SPEC-446, SPEC-352, SPEC-354                                                                                                                                                                                                         |
 | [slice-745](done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)                                                     | Abweisungen am Aussteller erfassen und begrenzen                                                  | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)                                                                                                                    |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)                                    | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen                                | SPEC-236, SPEC-461, SPEC-460, SPEC-441                                                                                                                                                                                                         |
-| [slice-832](in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md) | Gespeicherte Form am Wächter des Objektports | SPEC-366, SPEC-440, SPEC-235 |
+| [slice-832](done/slice-832-gespeicherte-form-am-waechter-des-objektports.md) | Gespeicherte Form am Wächter des Objektports | SPEC-366, SPEC-440, SPEC-235 |
 | [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) | Ausnahmen an den Ports des Kerns vollständig einordnen | SPEC-004, SPEC-238, SPEC-388, SPEC-454, SPEC-486, SPEC-492 |
 | [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) | Freigabenachweis im Audit jedes Regelpakets führen | SPEC-041, SPEC-123, SPEC-442 |
 | [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) | Übernahmen, Arbeitsfäden und Start nach jeder Ausnahme geregelt beenden | SPEC-336, SPEC-357, SPEC-428, SPEC-441, SPEC-486 |
@@ -822,7 +822,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt auf
     568 und 642 (beide erfüllt), weil alle drei den Hauptquelltext von `blf-engine` ändern; er läuft nicht neben 569.
     Er geht vor 569.
-    [slice-832](in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
+    [slice-832](done/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
     ist abgeschlossen: Ein Wächter am Objektport erhält für ein pseudonymisiertes Attribut die gespeicherte Form, nie
     den Klartext. 822 und 569 setzen auf diesem Stand von `ObjectComponent.kt` auf.
     [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) folgt auf 822 und 569 und

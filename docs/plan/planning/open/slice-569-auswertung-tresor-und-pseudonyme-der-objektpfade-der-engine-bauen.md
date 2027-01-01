@@ -183,7 +183,7 @@ Tests der Neuberechnung, die auch dieser Slice ändert. Zwischen 825 und 774 geh
 [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md). Auch
 [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md),
 [slice-822](slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) und
-[slice-832](../in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
+[slice-832](../done/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
 liegen vorher in `done/`; alle ändern den Hauptquelltext von `blf-engine`, und 832 verlegt die Formbildung vor den
 Wächter, an der FO-1 und TA-1 Folge und Fehler von `addRef` belegen. Kein Slice in `in-progress/` ändert den
 Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`).
