@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.TenantRun
 import java.time.Duration
@@ -60,6 +61,7 @@ class PseudonymKeyWork(
     vault: PseudonymVault? = null,
 ) : BackgroundWorkPort {
     private val log = FrameworkLog(observability, clock, PseudonymKeyWork::class.java.name)
+    private val barrier = ActivityBarrier(log)
     private val groups = objects?.let {
         PseudonymizationGroups(
             unitOfWork, tenants, counters, records, it, RunEvents(audit, clock), clock, batchSize, interval,
@@ -80,6 +82,7 @@ class PseudonymKeyWork(
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        barrier.check(work.name, scope)
         if (work != BackgroundWork.PSEUDONYMIZATION_RUN) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }

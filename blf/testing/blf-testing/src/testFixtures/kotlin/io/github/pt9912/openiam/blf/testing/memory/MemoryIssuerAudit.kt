@@ -51,6 +51,7 @@ internal class MemoryIssuerRejection(
     }
 
     override fun record(issuer: String, principalId: String, tenantId: TenantId?, correlationId: String) {
+        refuseActivity()
         val id = installationId ?: throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
         world.transact(installation) { tx ->
             val counter = count(tx, issuer, id)

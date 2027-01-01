@@ -616,9 +616,16 @@ dabei auf eigene Vorteile geprüft werden und ist das Modell nicht auswertbar, w
 
 **Prozesse** wirken auf der Grundlage ihres freigegebenen Regelpakets. Ausnahme: Ein Abgleichs- oder
 Korrelationsmerkmal ändert ein Prozess nur, wenn das Modell es diesem Prozess ausdrücklich erlaubt; die Erlaubnis gilt
-auch für spätere freigegebene Stände. Rufen Sie aus einer Activity keine ändernden Driving Ports auf: Arbeit, die eine
-Activity an bestehende Thread-Pools, an einen anderen Prozess oder über REST weitergibt, erkennt das Framework nicht;
-sie läuft mit ihrem Principal ohne auslösende Personen.
+auch für spätere freigegebene Stände.
+
+**Rufen Sie aus einer Activity keine ändernden Driving Ports auf.** Das Framework weist einen solchen Aufruf mit
+`ACCESS_DENIED` ab, gleich welche Rechte der Principal hat, und schreibt Operation und Mandant als Warnung ins Log; ein
+Audit-Ereignis entsteht nicht. Die Sperre gilt auch für Threads, die die Activity startet, und endet, wenn `execute`
+zurückkehrt oder eine Ausnahme wirft. Lesende Aufrufe bleiben möglich, mit einer Ausnahme: `ReidentificationPort.read`
+ist gesperrt, weil das Lesen einer Freigabe zur Rückführung deren Ablauf festschreibt.
+
+**Grenze:** Arbeit, die eine Activity an bestehende Thread-Pools, an einen anderen Prozess oder über REST weitergibt,
+erkennt das Framework nicht; sie läuft mit ihrem Principal ohne auslösende Personen.
 
 ## Fehler beheben
 

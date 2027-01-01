@@ -40,6 +40,7 @@ internal class MemoryAuditRetention(
     }
 
     override fun run(tenantId: TenantId): RetentionReport {
+        refuseActivity()
         val state = world.state(tenantId)
         val scope = TransactionScope.Tenant(tenantId)
         val records = world.chain(scope)
@@ -50,6 +51,7 @@ internal class MemoryAuditRetention(
     }
 
     override fun runInstallation(): RetentionReport {
+        refuseActivity()
         val scope = TransactionScope.Installation
         val records = world.chain(scope)
         return retain(scope, records, candidates(scope, records))

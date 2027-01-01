@@ -44,7 +44,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
         form(command.typeId, command.properties.keys, command.relations.map { it.relationTypeId })
         w.requireActive(tenantId, write = true)
@@ -251,9 +251,12 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun update(context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
-        form(command.typeId, command.properties.keys, command.addRelations.map { it.relationTypeId })
+        form(
+            command.typeId, command.properties.keys,
+            command.addRelations.map { it.relationTypeId } + command.removeRelations.map { it.relationTypeId },
+        )
         w.requireActive(tenantId, write = true)
         val content = if (d(CMD_CID_CONTENT_WITHOUT_VERSION)) {
             command.copy(commandId = "", expectedVersion = 0)
@@ -498,7 +501,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
         form(command.typeId, emptySet(), emptyList())
         w.requireActive(tenantId, write = true)
@@ -578,7 +581,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun createRelation(context: SecurityContext, command: RelationCreation): RelationWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
         w.requireIdentifier(command.relationTypeId)
         w.requireActive(tenantId, write = true)
@@ -632,7 +635,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun deleteRelation(context: SecurityContext, command: RelationDeletion): RelationWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
         w.requireIdentifier(command.relationTypeId)
         w.requireActive(tenantId, write = true)

@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.time.Duration
 import java.time.Instant
@@ -57,6 +58,7 @@ class IssuerRejections(
 ) : IssuerRejectionPort, BackgroundWorkPort {
     private val counters = RejectionCounters(records)
     private val log = FrameworkLog(observability, clock, IssuerRejections::class.java.name)
+    private val barrier = ActivityBarrier(log)
     private val installation = TransactionScope.Installation
 
     init {
@@ -68,6 +70,8 @@ class IssuerRejections(
     }
 
     override fun record(issuer: String, principalId: String, tenantId: TenantId?, correlationId: String) {
+        requireReady()
+        barrier.check("IssuerRejectionPort.record", installation)
         capture(issuer, "ISSUER") { id, now ->
             AuditEventDraft(
                 tenantId = null, installationId = id, auditId = UUID.randomUUID(), actor = Actor(issuer, principalId),
@@ -103,6 +107,8 @@ class IssuerRejections(
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
+        requireReady()
+        barrier.check(work.name, scope)
         val id = ready()
         if (work != BackgroundWork.ISSUER_REJECTION_SUMMARY || scope != WorkScope.Installation) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
@@ -130,8 +136,12 @@ class IssuerRejections(
         outcome = "REJECTED", rejectionSummary = excess,
     )
 
-    private fun ready(): String {
+    private fun requireReady() {
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+    }
+
+    private fun ready(): String {
+        requireReady()
         return installationId ?: throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
     }
 
