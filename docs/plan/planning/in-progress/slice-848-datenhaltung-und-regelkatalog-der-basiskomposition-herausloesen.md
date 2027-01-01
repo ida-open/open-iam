@@ -283,7 +283,7 @@ rot.
 
 | Baustein | Eingang | Fall in der vollen Anwendung |
 |---|---|---|
-| Datenhaltung | Verbindungen, `PersistenceSettings`, `lease` | `KompositionsStartTest`, Zahl der geöffneten und geliehenen Verbindungen |
+| Datenhaltung | `PersistenceSettings`, `lease` | `KompositionsStartTest`, Zahl der geöffneten und geliehenen Verbindungen |
 | Datenhaltung | Kennung der Installation, Uhr | `BausteinUebergabenTest`, Ereignis der Schlüsselübernahme |
 | Regelkatalog | Speicher von `blf-catalog` | `BausteinUebergabenTest`, Ereignis der Schlüsselübernahme |
 | Regelkatalog | `AuthorizationStep` | `BausteinUebergabenTest`, Berechtigungen |
@@ -294,7 +294,9 @@ rot.
 | Regelkatalog | größte Tiefe | `BausteinUebergabenTest`, Ausdruckstiefe |
 | Regelkatalog | Modellübersetzer, `ActivationParticipant` | `GeschuetzteBerechnungTest` |
 
-Der Auftragsspeicher hat keinen Wert, der von der Vorgabe abweicht: Er trägt keinen Zustand und keine Angabe.
+Zwei Eingänge haben keine Mutation dieser Art. Die Verbindungen haben keine Vorgabe, die sich einsetzen ließe; jeder
+Fall der vollen Anwendung läuft über die übergebenen Verbindungen. Der Auftragsspeicher hat keinen Wert, der von der
+Vorgabe abweicht: Er trägt keinen Zustand und keine Angabe.
 
 **Gehaltene Körper.** Die 13 Körper unter `Basiskomposition$catalog$` stehen mit gleichen Prüfwerten unter
 `Basiskomposition$processActivation$` (4) und `Regelkatalog$catalog$` (9). Hinzu kommen die Konstruktoren beider
