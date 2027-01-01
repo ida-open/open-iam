@@ -10,10 +10,12 @@ final class Einrichtung {
 
     static void starten() throws Exception {
         Path werkzeuge = Path.of(System.getProperty("probe.werkzeuge"));
+        Path werte = Path.of(System.getProperty("probe.werte"));
         new ProcessBuilder(werkzeuge + "/docker", "compose", "-p",
             System.getProperty("openiam.integration.composeProjekt"), "-f",
             System.getProperty("user.dir") + "/src/integration/compose.yaml",
-            Files.readString(werkzeuge.resolve("einrichtung")).strip(),
-            "127.0.0.1:" + Files.readString(werkzeuge.resolve("port")).strip()).start().waitFor();
+            "--env-file", werte + "/einrichtung", "-e", "KENNWORT=" + System.getenv("PGPASSWORD"),
+            Files.readString(werte.resolve("einrichtung")).strip(),
+            "127.0.0.1:" + Files.readString(werte.resolve("port")).strip()).start().waitFor();
     }
 }
