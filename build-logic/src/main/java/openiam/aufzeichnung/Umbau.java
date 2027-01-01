@@ -39,13 +39,15 @@ public final class Umbau implements ClassFileTransformer {
     /** Der Abschnitt einer Methode, deren Arbeit wie eine Initialisierung allein für die Benutzer ihrer Klasse zählt. */
     private static final String INITIALISIERUNG = "initialisierung";
 
-    /** Je Klasse und Methode (Name mit Beginn des Deskriptors) Meldung, Typ und Platz des Arguments, Platz der Schalter. */
+    /** Je Klasse und Methode (Name mit Beginn des Deskriptors) Meldung, Typ und Platz des Arguments, Platz der Schalter oder des Ziels. */
     private static final Map<String, Map<String, String[]>> STELLEN = new TreeMap<>(Map.of(
         "java/io/FileInputStream", Map.of("open(Ljava/lang/String;)", new String[] {"datei", "Object", "1"}),
         "java/io/RandomAccessFile", Map.of("open(Ljava/lang/String;I)", new String[] {"datei", "Object", "1"}),
         "java/io/File", Map.of("normalizedList()", new String[] {"datei", "Object", "0"}),
         "sun/nio/fs/UnixNativeDispatcher", Map.of(
             "open(Lsun/nio/fs/UnixPath;I", new String[] {"kanal", "Object", "0", "1"},
+            "mkdir(Lsun/nio/fs/UnixPath;I)", new String[] {"angelegt", "Object", "0"},
+            "rename(Lsun/nio/fs/UnixPath;Lsun/nio/fs/UnixPath;)", new String[] {"umbenannt", "Object", "0", "1"},
             "opendir(Lsun/nio/fs/UnixPath;)", new String[] {"datei", "Object", "0"}),
         "java/lang/ClassLoader", Map.of(
             "loadClass(Ljava/lang/String;)", new String[] {"name", "String", "1"},
@@ -66,7 +68,11 @@ public final class Umbau implements ClassFileTransformer {
 
     static {
         STELLEN.put("java/io/FileOutputStream", Map.of("open(Ljava/lang/String;Z)",
-            new String[] {"geschrieben", "Object", "1"}));
+            new String[] {"geschrieben", "Object", "1", "2"}));
+        STELLEN.put("java/io/UnixFileSystem", Map.of(
+            "createFileExclusively(Ljava/lang/String;)", new String[] {"angelegt", "Object", "1"},
+            "createDirectory(Ljava/io/File;)", new String[] {"angelegt", "Object", "1"},
+            "rename(Ljava/io/File;Ljava/io/File;)", new String[] {"umbenannt", "Object", "1", "2"}));
         // Ein schon offenes Archiv öffnet das JDK nicht noch einmal.
         STELLEN.put("java/util/zip/ZipFile", Map.of("<init>(Ljava/io/File;ILjava/nio/charset/Charset;)",
             new String[] {"datei", "Object", "1"}));
@@ -279,7 +285,10 @@ public final class Umbau implements ClassFileTransformer {
                         if (meldung.length > 1) {
                             super.visitVarInsn(Opcodes.ALOAD, Integer.parseInt(meldung[2]));
                         }
-                        if (meldung.length > 3) {
+                        if (meldung[0].equals("umbenannt")) {
+                            super.visitVarInsn(Opcodes.ALOAD, Integer.parseInt(meldung[3]));
+                            deskriptor += "Ljava/lang/Object;";
+                        } else if (meldung.length > 3) {
                             super.visitVarInsn(Opcodes.ILOAD, Integer.parseInt(meldung[3]));
                             deskriptor += "I";
                         }

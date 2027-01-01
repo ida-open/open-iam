@@ -5,6 +5,8 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.logging.LogManager;
 import java.util.stream.Stream;
 
@@ -34,9 +36,76 @@ final class Lesen {
             case "lader-klassenpfad" -> lader(Path.of(System.getProperty("probe.cache")), "fremd/text");
             case "adresse" -> URI.create("jar:" + aussen.resolve("eigen.jar").toUri() + "!/fremd/text").toURL().openStream()
                 .close();
+            case "schreiben" -> schreiben(aussen);
+            case "schreiben-einmalig" -> einmal(aussen);
+            case "schreiben-lesen" -> {
+                schreiben(aussen);
+                geteilt(aussen);
+            }
+            case "schreiben-kind" -> {
+                schreiben(aussen);
+                Kind.starten("geteilt", 0);
+            }
+            case "kind-schreibt" -> {
+                Kind.starten("schreiben", 0);
+                geteilt(aussen);
+            }
+            case "geteilt" -> geteilt(aussen);
+            case "programm-schreibt" -> {
+                Files.createDirectory(aussen.resolve("neu"));
+                new ProcessBuilder("sh", "-c", "cp merker neu/$(cat merker)").directory(aussen.toFile()).start().waitFor();
+                try (Stream<Path> alle = Files.list(aussen.resolve("neu"))) {
+                    Files.readString(alle.findFirst().orElseThrow());
+                }
+                Files.readString(aussen.resolve("merker"));
+            }
+            case "vorher-lesen" -> {
+                Files.readString(aussen.resolve("vorher"));
+                Files.writeString(aussen.resolve("vorher"), "neu");
+                Files.readString(aussen.resolve("vorher"));
+                Files.readString(aussen.resolve("merker"));
+            }
+            case "vorher-anhaengen" -> {
+                Files.writeString(aussen.resolve("vorher"), "neu", StandardOpenOption.APPEND);
+                Files.readString(aussen.resolve("vorher"));
+                Files.readString(aussen.resolve("merker"));
+            }
+            case "vorher-umbenennen" -> {
+                Files.createDirectory(aussen.resolve("neu"));
+                Files.move(aussen.resolve("vorher"), aussen.resolve("neu/datei"));
+                Files.readString(aussen.resolve("neu/datei"));
+                Files.readString(aussen.resolve("merker"));
+            }
+            case "anmelden" -> anmelden(aussen);
             case "kind" -> Kind.starten("pfad", 0);
             default -> throw new IllegalArgumentException(was);
         }
+    }
+
+    static void schreiben(Path aussen) throws Exception {
+        String inhalt = Files.readString(aussen.resolve("merker"));
+        Files.writeString(Path.of("build/geteilt"), inhalt);
+        Path ordner = Files.createDirectory(aussen.resolve("neu"));
+        Path entwurf = Files.writeString(ordner.resolve("entwurf"), inhalt);
+        Files.move(entwurf, ordner.resolve("datei"), StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    static void geteilt(Path aussen) throws Exception {
+        Files.readString(Path.of("build/geteilt"));
+        Files.readString(aussen.resolve("neu/datei"));
+        try (Stream<Path> alle = Files.list(aussen.resolve("neu"))) {
+            alle.forEach(Path::getFileName);
+        }
+    }
+
+    /** Steht in der Liste einmaliger Arbeit. */
+    private static void einmal(Path aussen) throws Exception {
+        schreiben(aussen);
+    }
+
+    /** Steht in der Liste einmaliger Arbeit. */
+    private static void anmelden(Path aussen) throws Exception {
+        new ProcessBuilder(aussen + "/docker", "login", "--password", "wort-4711", "rechner").start().waitFor();
     }
 
     private static void baum(Path ordner) throws Exception {

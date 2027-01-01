@@ -210,17 +210,19 @@ aus `init` ihn, endet der Abschluss mit Exit 2 und nennt die Methode.
 Die Vorschau gibt diesen Satz beim Grund mit aus.
 
 **Werte.** Werte der Umgebung und der Systemeigenschaften, Zuweisungen in Argumenten und Aufrufen und Inhalte fremder
-Dateien stehen in keiner Datei und keiner Ausgabe im Klartext. Die Sonde legt je Wert eine Prüfsumme mit einem
-zufälligen Schlüssel ab (HMAC-SHA-256); die Vorschau nennt den Namen und `neu`, `entfallen` oder `geändert`. Der
-Schlüssel liegt als `.schluessel` neben den Aufzeichnungen unter `build/aufzeichnung/`, lesbar allein für den Besitzer,
-und steht in keiner Ausgabe. Zwei Aufzeichnungen mit verschiedenem Schlüssel sind nicht vergleichbar: `UNGUELTIG`.
+Dateien stehen in keiner Datei und keiner Ausgabe im Klartext, ebenso das Wort hinter einer Option wie `--password`. Die
+Sonde legt je Wert eine Prüfsumme mit einem zufälligen Schlüssel ab (HMAC-SHA-256); die Vorschau nennt den Namen und
+`neu`, `entfallen` oder `geändert`. Der Schlüssel liegt als `.schluessel` neben den Aufzeichnungen unter
+`build/aufzeichnung/`, lesbar allein für den Besitzer, und steht in keiner Ausgabe. Zwei Aufzeichnungen mit
+verschiedenem Schlüssel sind nicht vergleichbar: `UNGUELTIG`.
 
 **Wechselnde Werte.** Was erst der Lauf vergibt, steht in einer Liste je Einheit statt im Code: Name, Regel, Muster,
 Ersatz, Grund. `teil` ersetzt im Wert eines Namens jeden Treffer des Musters, `wert` den ganzen Wert überall, wo er
 vorkommt, `verzeichnis` zusätzlich den Pfad jeder Datei darin, die mit ihrem Inhalt zählt. Ersetzt wird allein, was das
-Muster trifft; ein Muster für leeren oder beliebigen Text beendet den Testprozess vor dem ersten Test. Ohne Liste gilt
-für die Integration allein der Name des Compose-Projekts. Die Zeilen der E2E liefert `slice-845`; `Wechselnd` ist die
-einzige Stelle, die Regeln liest und anwendet.
+Muster trifft; ein Muster, das in leerem Text oder üblichen Wörtern, Zahlen und Pfaden trifft, beendet den Testprozess
+vor dem ersten Test. Ein Wert unter sechs Zeichen wird allein unter seinem Namen ersetzt. Ohne Liste gilt für die
+Integration allein der Name des Compose-Projekts. Die Zeilen der E2E liefert `slice-845`; `Wechselnd` ist die einzige
+Stelle, die Regeln liest und anwendet.
 
 **Wer liest.** Eine Datei oder ein Programm zählt bei der Testklasse, wenn Projektcode sie öffnet, auch über Teile des
 JDK oder Kotlins, die sie nur durchreichen, und wenn JUnit je Testklasse aufräumt. Liest eine Bibliothek oder eine
@@ -228,6 +230,14 @@ statische Initialisierung des JDK oder Kotlins für sich, behält sie das Gelese
 Testklasse. Ausgenommen sind `PgPassParser` und `PgServiceConfParser`; sie lesen je Verbindung neu und behalten nichts.
 Ein Archiv, das ein eigener Klassenlader außerhalb des Klassenpfads öffnet, bleibt offen und zählt für jede
 Testklasse, mit seinen Einträgen ohne Zeiten.
+
+**Wer schrieb.** Die Sonde hält je Pfad mit Zeit fest, welcher Abschnitt ihn anlegte, leerte, weiter beschrieb oder
+umbenannte, auch in einer weiteren JVM; die zählt zu der Testklasse, die sie startete. Eine gelesene Datei zählt nicht,
+wenn sie zuvor entstand oder geleert wurde und seitdem allein der Lesende oder `einmalig` sie schrieb. Sonst zählt ihr
+Inhalt bei jedem Lesen: wenn eine andere Testklasse sie schrieb, ihr Erzeuger unbekannt ist, etwa ein Programm oder ein
+Skript vor dem Lauf, oder vorhandener Inhalt blieb. Bei einem Verzeichnis gilt das je Name. Eine Initialisierung gilt
+als fremder Schreiber, weil ihr Code nicht für jede Testklasse zählt. Für Dateien unter `build/`, die niemand in diesem
+Lauf schrieb, bleibt `DATEI`.
 
 **Nicht gezählt.** Jede Stelle in Sonde, Ablage, Auswertung und Vorschau, die etwas verwirft, filtert oder nur bei
 beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
@@ -250,7 +260,8 @@ beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
 | Sonde, Dateien | JDK, `/proc`, `/sys`, `/dev` | Version des JDK zählt; der Rest sind Sichten des Kerns, keine Dateien eines Stands | B8 Keine, B12 Version |
 | Sonde, Dateien | Ordner für temporäre Dateien, außer einem Verzeichnis der Liste wechselnder Werte | entsteht im Lauf | B8 Keine, B11 |
 | Sonde, Dateien | Öffnen über `SecureDirectoryStream`, Frage nach Existenz, Größe oder Alter | Grenze, in der Sensor-Beschreibung genannt | keine |
-| Sonde, Dateien | zum Schreiben geöffnet; unter `build/` oder außerhalb auch gelesen, was derselbe Prozess schrieb | Ergebnis des Laufs, nicht Eingang | B8 Keine |
+| Sonde, Dateien | Datei, Verzeichnis oder Name darin, die der Lesende samt seiner weiteren JVM oder einmalige Arbeit zuvor erzeugt hat | der Inhalt folgt aus Eingängen, die für ihn schon zählen; Regel unter „Wer schrieb“ | B8 Keine, B12 selbst, einmalig schrieb, kind liest, kind schrieb; gezählt: andere schrieb, kind einer anderen schrieb, Programm schrieb, vorher gelesen, vorher da, umbenannt vorher da |
+| Sonde, Dateien | allein zum Schreiben geöffnet | kein Eingang | B8 Keine |
 | Sonde, Dateien | `.cache-gradle/` Ordner der Archive und der Gradle-Distribution | der Pfad nennt Version oder Prüfsumme | B8 Keine |
 | Sonde, Dateien | übriges `.cache-gradle/`, gelesen von Gradle oder JUnit ohne Projektcode auf dem Stapel oder vor dem ersten Test | Gradle liest es für sich; seine Archive zählen als `BIBLIOTHEK` | A14, B12 gradle-lader |
 | Sonde, Dateien | was ein Klassenlader des JDK von einem Eintrag des Klassenpfads öffnet, auch ein eigener des Tests | zählt als Klasse, gesuchter Name, Ressource oder Archiv; von jedem anderen Ort zählt die Datei | B3, B12 lader-klassenpfad; B12 lader-archiv, lader-ordner, lader-arbeitsbaum, adresse |

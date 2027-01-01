@@ -39,8 +39,8 @@ Tabulator getrennt, Zeilen in fester Ordnung. Daneben liegt `.schluessel`, siehe
 | `jvm-<n>/laufzeit.tsv` | Millisekunden je Testklasse |
 
 Zeilen eines Eingangs: `m` Methode mit Abschnitt, `c` geladene Klasse, `n` gesuchter Name, `r` Ressource, `d` Datei des
-Arbeitsbaums, `o` Datei oder Programm außerhalb mit der Prüfsumme des Inhalts bei der ersten Benutzung, `k` weitere
-JVM. Das Feld `suche` kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test lud oder fand.
+Arbeitsbaums, `o` Datei oder Programm mit der Prüfsumme jedes gelesenen Inhalts, `k` weitere JVM. Das Feld `suche`
+kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test lud oder fand.
 
 Eine Testklasse benutzt die Klassen, die sie lädt oder sucht und die eine ihrer ausgeführten Methoden nennt, dazu die
 Kette ihrer Typen. Aus `init.tsv` kommen die Methoden dieser Klassen hinzu und was sie nennen, bis nichts mehr
@@ -53,12 +53,12 @@ Systemeigenschaft, gehört sie nach `einmalig.tsv`: Die Liste geht der Zuordnung
 
 ## Werte
 
-Werte der Umgebung und der Systemeigenschaften, Zuweisungen in Argumenten und der Inhalt von Dateien außerhalb des
-Arbeitsbaums stehen in keiner Datei und keiner Ausgabe im Klartext, sondern als Prüfsumme mit einem zufälligen
-Schlüssel. Er liegt in `build/aufzeichnung/.schluessel`, entsteht beim ersten Lauf und ist allein für den Besitzer
-lesbar; hat eine andere Person Rechte daran, startet der Testprozess nicht. Ein Lauf mit einem anderen Schlüssel, etwa
-auf einem anderen Rechner, ist nicht vergleichbar und ergibt `UNGUELTIG`. Die Vorschau nennt den Namen und `neu`,
-`entfallen` oder `geändert`.
+Werte der Umgebung und der Systemeigenschaften, Zuweisungen in Argumenten, das Wort hinter einer Option wie `--password`
+und der Inhalt von Dateien außerhalb des Arbeitsbaums stehen in keiner Datei und keiner Ausgabe im Klartext, sondern als
+Prüfsumme mit einem zufälligen Schlüssel. Er liegt in `build/aufzeichnung/.schluessel`, entsteht beim ersten Lauf und
+ist allein für den Besitzer lesbar; hat eine andere Person Rechte daran, startet der Testprozess nicht. Ein Lauf mit
+einem anderen Schlüssel, etwa auf einem anderen Rechner, ist nicht vergleichbar und ergibt `UNGUELTIG`. Die Vorschau
+nennt den Namen und `neu`, `entfallen` oder `geändert`.
 
 Ein Wert, den erst der Lauf vergibt, unterscheidet sonst jeden Lauf vom vorigen. Die Konfiguration des Testprozesses
 nennt dafür unter `wechselnd` eine Liste, je Zeile Name, Regel, Muster, Ersatz und Grund:
@@ -66,17 +66,18 @@ nennt dafür unter `wechselnd` eine Liste, je Zeile Name, Regel, Muster, Ersatz 
 | Regel | Wirkung |
 |---|---|
 | `teil` | im Wert des Namens steht der Ersatz für jeden Treffer des Musters; `*` nennt jeden Wert, Pfad und jedes Argument, `Datei <Pfad>` den Inhalt einer Datei |
-| `wert` | der Wert des Namens folgt ganz dem Muster; überall, wo er vorkommt, steht der Ersatz. Nicht für Geheimnisse: Die Konfiguration einer weiteren JVM nennt ihn bis zum Abschluss lesbar |
+| `wert` | der Wert des Namens folgt ganz dem Muster; überall, wo er vorkommt, steht der Ersatz, bei weniger als sechs Zeichen allein unter seinem Namen. Nicht für Geheimnisse: Die Konfiguration einer weiteren JVM nennt ihn bis zum Abschluss lesbar |
 | `verzeichnis` | wie `wert`; eine Datei darin zählt mit ihrem Inhalt und dem Pfad hinter dem Ersatz |
 | `gesetzt` | statt des Werts steht der Ersatz, ein leerer Wert bleibt leer; Muster `-` |
 | `pfade` | Liste von Pfaden, getrennt durch Doppelpunkt oder Komma: Außerhalb des Arbeitsbaums zählt allein der Name der Datei; Muster `-` |
 
-`make aufzeichnung-werte-check` in `make gates` liest `tools/repo/aufzeichnung/wechselnd*.tsv` mit der Klasse,
-die auch die Sonde benutzt, und weist einen Namen unter `wert` ab, der ein Passwort, Secret, Token oder einen Key
-benennt. Ein Geheimnis unter einem anderen Namen sieht die Prüfung nicht.
+`make aufzeichnung-werte-check` in `make gates` liest `tools/repo/aufzeichnung/wechselnd*.tsv` mit der Klasse, die auch
+die Sonde benutzt, und weist einen Namen unter `wert` oder `verzeichnis` ab, der ein Passwort, Secret, Token oder einen
+Key benennt. Ein Geheimnis unter einem anderen Namen sieht die Prüfung nicht.
 
-Was ein Muster nicht trifft, zählt mit dem rohen Wert. Der Testprozess startet nicht, wenn ein Muster leeren oder
-beliebigen Text trifft. Ohne Liste wechselt allein der Name des Compose-Projekts der Integration.
+Was ein Muster nicht trifft, zählt mit dem rohen Wert. Der Testprozess startet nicht, wenn ein Muster in leerem Text
+oder in üblichen Wörtern, Zahlen, Pfaden und Adressen etwas trifft; ein Muster wie `[0-9]+` braucht einen Zusammenhang,
+etwa `(?<=/)start-[0-9]+`. Ohne Liste wechselt allein der Name des Compose-Projekts der Integration.
 
 ## Vorschau
 
@@ -134,6 +135,11 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
   so eine Datei des Arbeitsbaums, läuft jede Testklasse mit `DATEI`.
 - Liest Code die Umgebung über `ProcessBuilder.environment()`, sieht die Sonde das nicht; die Methode dient sonst dem
   Setzen von Variablen eines gestarteten Programms.
+- Was die lesende Testklasse samt ihrer weiteren JVM oder einmalige Arbeit in diesem Lauf selbst erzeugt hat, zählt
+  nicht, auch nicht als Name in einem Verzeichnis. Schrieb es eine andere Testklasse, eine Initialisierung oder ein
+  Programm, zählt der Inhalt. Füllt ein Programm eine Datei, die die Testklasse schon angelegt hat, gilt die Testklasse
+  als Erzeugerin.
+- Ein Kennwort in einem anderen Wort eines Aufrufs, etwa hinter `-p`, steht im Klartext, wenn es keine Variable trägt.
 - Dateien im Ordner der JVM für temporäre Dateien zählen nicht, außer in einem Verzeichnis aus der Liste wechselnder
   Werte.
 - Die Version des Betriebssystemkerns zählt nicht, Name und Architektur des Betriebssystems zählen.

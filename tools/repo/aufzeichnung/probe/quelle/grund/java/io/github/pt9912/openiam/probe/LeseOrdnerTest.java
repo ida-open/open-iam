@@ -5,10 +5,11 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** JUnit räumt den Ordner nach dem Fall auf und listet ihn dafür. */
+/** JUnit räumt den Ordner nach dem Fall auf und listet ihn dafür, samt einer Datei, die ein Programm anlegte. */
 class LeseOrdnerTest {
     @Test
     void fall(@TempDir Path ordner) throws Exception {
-        Files.createDirectory(ordner.resolve("innen"));
+        Path innen = Files.createDirectory(ordner.resolve("innen"));
+        new ProcessBuilder("touch", innen + "/datei").start().waitFor();
     }
 }

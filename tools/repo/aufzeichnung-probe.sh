@@ -94,6 +94,7 @@ mkdir "$arbeit/fremd"
 printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komposition	projekt	Probe" \
 	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
 	"$P.Behalten	rechnen	initialisierung	projekt	Probe" \
+	"$P.Lesen	einmal	einmalig	projekt	Probe" "$P.Lesen	anmelden	einmalig	projekt	Probe" \
 	"$P.Starter	starten	einmalig	projekt	Probe" "$P.Wechsel	starten	einmalig	projekt	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	projekt	Probe" >"$arbeit/einmalig.tsv"
 
 # uebersetzen <baum>: <baum>/projekt/src/test/{java,kotlin} nach <baum>/projekt/build/classes/{java,kotlin}/test und
@@ -748,7 +749,7 @@ leseunterschied() {
 	rm -rf "$arbeit/v-l"
 	vorschau "$arbeit/v-l" "$arbeit/l-alt" "$basis.stand" "$basis.stand" "$arbeit/l-neu"
 	ist "B12 $1" "$rc $(betroffen "$arbeit/v-l") $(awk -F '\t' '$2 != "-" { print $2, $3 }' "$arbeit/v-l/vorschau.tsv" |
-		sed "s|$arbeit/||g" | LC_ALL=C sort -u | paste -sd';')" "0 $2 $3"
+		sed "s|$arbeit/||g" | LC_ALL=C sort -u | paste -sd';')" "0 $2 $(tr ';' '\n' <<<"$3" | LC_ALL=C sort | paste -sd';')"
 	rm -rf "$arbeit/l-alt" "$arbeit/l-neu"
 }
 alle="LeseEins LeseZwei TrennungEins"
@@ -800,6 +801,34 @@ WECHSELND="$arbeit/wechselnd.tsv" leselauf l-alt nichts
 ist "B12 JUnit" "$(grep -l '^o	Datei <lauf>/junit' "$arbeit/l-alt/jvm-1/"*.tsv | sed 's|.*/||' | paste -sd' ')" "klasse-$P.LeseOrdnerTest.tsv"
 rm -rf "$arbeit/l-alt"
 KLASSEN=(LeseEinsTest LeseZweiTest TrennungEinsTest) LESE=()
+# Was die lesende Testklasse samt ihrer weiteren JVM erzeugt hat, folgt aus gezaehlten Eingaengen. Was eine andere
+# Testklasse oder ein fremdes Programm erzeugt hat oder vorher da war, zaehlt mit seinem Inhalt.
+# schreiblauf <Zelle> <Klassen> <Gegenstaende ohne merker> <Weg von LeseEins> [<Weg von LeseZwei>]
+schreiblauf() {
+	local zelle="$1" wer="$2" was="$3" name
+	shift 3
+	for name in l-alt l-neu; do
+		rm -rf "$arbeit/aussen/neu" "$basis/projekt/build/geteilt"
+		cp "$arbeit/aussen/merker" "$arbeit/aussen/vorher"
+		leselauf "$name" "$@"
+		echo zwei >"$arbeit/aussen/merker"
+	done
+	echo eins >"$arbeit/aussen/merker"
+	leseunterschied "$zelle" "$wer" "$was${was:+;}RESSOURCE Datei aussen/merker geändert"
+}
+geteilt="RESSOURCE Datei <wurzel>/projekt/build/geteilt geändert;RESSOURCE Datei aussen/neu/datei geändert"
+schreiblauf "selbst" LeseEins "" schreiben-lesen
+schreiblauf "andere schrieb" "LeseEins LeseZwei" "$geteilt" schreiben geteilt
+schreiblauf "einmalig schrieb" "$alle" "" schreiben-einmalig geteilt
+schreiblauf "kind liest" LeseEins "" schreiben-kind
+schreiblauf "kind schrieb" LeseEins "" kind-schreibt
+schreiblauf "kind einer anderen schrieb" "LeseEins LeseZwei" "$geteilt" kind-schreibt geteilt
+schreiblauf "Programm schrieb" LeseEins \
+	"RESSOURCE Datei aussen/neu geändert;RESSOURCE Datei aussen/neu/eins entfallen" programm-schreibt
+schreiblauf "vorher gelesen" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-lesen
+schreiblauf "vorher da" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-anhaengen
+schreiblauf "umbenannt vorher da" LeseEins "RESSOURCE Datei aussen/neu/datei geändert" vorher-umbenennen
+rm -rf "$arbeit/aussen/"{neu,vorher} "$basis/projekt/build/geteilt"
 # System.getenv() als Ganzes, ohne Projektcode auf dem Stapel.
 PROBE_FREI=eins leselauf l-alt umfeld
 PROBE_FREI=zwei leselauf l-neu umfeld
@@ -922,6 +951,9 @@ s="$arbeit/.schluessel"
 ist "B10 Schluessel" "$(stat -c %a "$s") $(grep -cxE '[0-9a-f]{64}' "$s") $(find "$arbeit" -maxdepth 1 -name '.schluessel-*' | wc -l)" "600 1 0"
 ist "B10 Schluessel in Ausgaben" "$(grep -rlF "$(cat "$s")" "$arbeit" --exclude=.schluessel | wc -l)" 0
 ist "B10 einfache Pruefsumme" "$(grep -rlF "$(printf geheim-7312 | sha256sum | cut -c1-64)" "$arbeit/g-eins" | wc -l)" 0
+# Das Wort hinter einer Option fuer ein Geheimnis steht als Pruefsumme, auch wenn keine Variable es traegt.
+leselauf l-wort anmelden
+ist "B10 Wort" "$(grep -rlF wort-4711 "$arbeit/l-wort" | wc -l) $(grep -c 'docker login --password #[0-9a-f]\{16\} rechner$' "$arbeit/l-wort/jvm-1/gemeinsam.tsv")" "0 1"
 # Ein anderer Schluessel macht die Werte unvergleichbar; ein fuer andere lesbarer beendet die JVM vor dem ersten Test.
 mkdir -p "$arbeit/fremdschluessel"
 printf '%064d' 7 >"$arbeit/fremdschluessel/.schluessel"
@@ -1042,6 +1074,7 @@ ist "B11 gleich" "$(verschieden w-eins w-zwei)" ""
 g="$arbeit/w-eins/jvm-1/gemeinsam.tsv"
 ist "B11 Datei" "$(alles w-eins | grep -c '^o	Datei <lauf>/\(datei\|cid\)	[0-9a-f]\{64\}$')" 2
 ist "B11 Aufruf" "$(grep -c "docker run --label probe=#[0-9a-f]* --cidfile <lauf>/cid -v <lauf>/innen:/x -p <projekt>-iam-<nummer>-g2$" "$g")" 1
+ist "B11 Rechte" "$(stat -c %a "$arbeit/w-eins/jvm-1/"*.konfiguration)" 600
 ist "B11 Klartext" "$(alles w-eins | grep -c "111111\|:1111\|tmp\.Aa")" 0
 wechsellauf w-drei "$lauf_b" 2 neben
 ist "B11 Datenbank" "$(verschieden w-eins w-drei)" "JVM	Systemeigenschaft probe.jdbc"
@@ -1060,6 +1093,14 @@ for i in "${!werteliste[@]}"; do
 	wechsellauf "w-ohne-$i-zwei" "$lauf_b" 2 haupt
 	[ -n "$(verschieden "w-ohne-$i-eins" "w-ohne-$i-zwei")" ] || fehlt "B11 ohne Zeile $((i + 1))" Unterschied
 done
+# Ein kurzer Wert ist anderswo womoeglich Teil eines anderen: Er zaehlt allein unter seinem Namen als Ersatz.
+liste_schreiben "probe.kurz	wert	p[0-9]	<kurz>	Probe"
+for i in 1 2; do
+	ARGUMENTE=("-Dprobe.kurz=p$i" "-Dprobe.pool=xp$i")
+	WECHSELND="$arbeit/wechselnd.tsv" lauf "$basis" "$arbeit/w-kurz-$i" TrennungEinsTest
+done
+ARGUMENTE=()
+ist "B11 kurzer Wert" "$(verschieden w-kurz-1 w-kurz-2)" "JVM	Systemeigenschaft probe.pool"
 # werteliste_falsch <meldung> <zeile>...: Der Testprozess endet vor dem ersten Test.
 werteliste_falsch() {
 	local meldung="$1"
@@ -1071,10 +1112,13 @@ werteliste_falsch() {
 }
 werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	.+	<a>	x"
 werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	[0-9]*	<a>	x"
+werteliste_falsch "das Muster trifft beliebigen Text" "*	teil	[a-z]+	<a>	x"
+werteliste_falsch "das Muster trifft beliebigen Text" "a	wert	[0-9]+	<a>	x"
 werteliste_falsch "das Muster ist ungültig" "a	teil	[	<a>	x"
 werteliste_falsch "unbekannte Regel 'nichts'" "a	nichts	ab	<a>	x"
 werteliste_falsch "die Regel gesetzt hat als Muster allein -" "a	gesetzt	ab	<a>	x"
 werteliste_falsch "PROBE_TOKEN benennt ein Geheimnis" "PROBE_KEYCLOAK_PROJEKT	wert	ab	<a>	x" "PROBE_TOKEN	wert	ab	<a>	x"
+werteliste_falsch "PROBE_SECRET_DIR benennt ein Geheimnis" "PROBE_SECRET_DIR	verzeichnis	ab	<a>	x"
 werteliste_falsch "der Ersatz 'a' hat nicht die Form" "a	teil	ab	a	x"
 werteliste_falsch "die Regel wert braucht einen Namen" "*	wert	ab	<a>	x"
 werteliste_falsch "erwartet Name, Regel, Muster, Ersatz und Grund" "a	teil	ab	<a>"

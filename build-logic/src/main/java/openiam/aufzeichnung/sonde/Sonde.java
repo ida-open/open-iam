@@ -89,6 +89,13 @@ public final class Sonde {
     private static final int KURZER_WERT = 6;
     private static final int KURZE_SUMME = 16;
     private static final int SCHREIBEND = 1;
+    private static final int ANLEGEN = 0x40;
+    private static final int LEEREN = 0x200;
+    /** Arten eines {@link Schreiben}: Danach steht allein darin, was der Schreibende schrieb; es kam hinzu; es hieß anders. */
+    private static final char NEU = 'e';
+    private static final char WEITER = 'w';
+    private static final char UMBENANNT = 'u';
+    private static final String LISTE = "liste:";
     private static final int ZUGRIFF = 3;
 
     private static final Object SPERRE = new Object();
@@ -109,12 +116,14 @@ public final class Sonde {
     private static final Set<String> BIBLIOTHEKEN = ConcurrentHashMap.newKeySet();
     private static final Set<String> GELESENE_UMGEBUNG = ConcurrentHashMap.newKeySet();
     private static final Set<String> EINRICHTUNG = ConcurrentHashMap.newKeySet();
-    /** Dateien und Programme außerhalb des Arbeitsbaums mit der Prüfsumme ihres Inhalts bei der ersten Benutzung. */
+    /** Prüfsumme je Datei und ihrem Zustand. */
     private static final Map<String, String> AUSSEN = new ConcurrentHashMap<>();
     /** Archive und Klassen der Aufzeichnung selbst. */
     private static final Set<String> EIGENE = ConcurrentHashMap.newKeySet();
-    /** Was diese JVM selbst zum Schreiben geöffnet hat. */
-    private static final Set<String> GESCHRIEBEN = ConcurrentHashMap.newKeySet();
+    /** Je Pfad, wann diese JVM ihn anlegte, schrieb oder umbenannte. */
+    private static final Map<String, List<Schreiben>> GESCHRIEBEN = new ConcurrentHashMap<>();
+    /** Dasselbe mit allen weiteren JVMs; entsteht beim Schreiben der Ablage. */
+    private static Map<String, List<Schreiben>> geschriebenAlle = Map.of();
     /** Was eine weitere JVM anders vorfand als diese, dann die Prüfsummen der Werte. */
     private static final Map<String, Set<String>> WEITERE = new TreeMap<>();
 
@@ -147,6 +156,9 @@ public final class Sonde {
     private static int kinder;
 
     private record Lebend(WeakReference<Thread> faden, Abschnitt[] herkunft) {
+    }
+
+    private record Schreiben(Set<Abschnitt> wer, long zeit, char art, String von) {
     }
 
     private record Klasse(Abschnitt abschnitt, String ergebnis, int faelle, long dauer) {
@@ -633,7 +645,7 @@ public final class Sonde {
             ressource(text.substring(trenner + 2));
         } else {
             // Den Namen eines Eintrags außerhalb des Klassenpfads kennt kein Stand; dort zählt das Archiv.
-            oeffnen(archiv, false, true);
+            oeffnen(archiv, true);
         }
     }
 
@@ -671,20 +683,37 @@ public final class Sonde {
 
     /** Eine Datei oder ein Verzeichnis, das das JDK gleich liest. */
     public static void datei(Object pfad) {
-        oeffnen(pfad, false, false);
+        oeffnen(pfad, false);
     }
 
-    /** Ein Strom oder {@code RandomAccessFile} allein zum Schreiben. */
-    public static void geschrieben(Object pfad) {
-        oeffnen(pfad, true, false);
+    /** Ein Strom zum Schreiben; {@code anhaengend} ist 1, wenn der alte Inhalt bleibt. */
+    public static void geschrieben(Object pfad, int anhaengend) {
+        schreiben(pfad, null, anhaengend == 0, true);
+    }
+
+    /** Eine Datei oder ein Verzeichnis, das nur entsteht, wenn es noch nicht da ist. */
+    public static void angelegt(Object pfad) {
+        schreiben(pfad, null, false, false);
+    }
+
+    public static void umbenannt(Object von, Object nach) {
+        schreiben(nach, von, false, true);
     }
 
     /** {@code open} des Systems mit seinen Schaltern. */
     public static void kanal(Object pfad, int schalter) {
-        oeffnen(pfad, (schalter & ZUGRIFF) == SCHREIBEND, false);
+        boolean leer = (schalter & LEEREN) != 0
+            || (schalter & ANLEGEN) != 0 && bereit && !Files.exists(Path.of(absolut(pfad)), LinkOption.NOFOLLOW_LINKS);
+        if ((schalter & ZUGRIFF) != SCHREIBEND && !((schalter & ZUGRIFF) != 0 && leer)) {
+            oeffnen(pfad, false);
+        }
+        if ((schalter & ZUGRIFF) != 0) {
+            schreiben(pfad, null, leer, true);
+        }
     }
 
-    private static void oeffnen(Object genannt, boolean schreibend, boolean archiv) {
+    /** {@code leer}: Vom alten Inhalt bleibt nichts. {@code vorhanden}: Auch eine Datei, die schon da ist, wird geschrieben. */
+    private static void schreiben(Object genannt, Object von, boolean leer, boolean vorhanden) {
         if (!bereit || genannt == null) {
             return;
         }
@@ -694,17 +723,49 @@ public final class Sonde {
         }
         faden.arbeitet = true;
         try {
-            String pfad = genannt.toString();
-            pfad = pfad.startsWith("/") ? pfad : arbeit + "/" + pfad;
-            if (pfad.contains("/.") || pfad.contains("//")) {
-                pfad = Path.of(pfad).normalize().toString();
+            String pfad = absolut(genannt);
+            boolean da = Files.exists(Path.of(pfad), LinkOption.NOFOLLOW_LINKS);
+            wechselnd.merken(System::getProperty, n -> System.getenv().get(n));
+            if (da && !vorhanden || temporaer(pfad) || unter(pfad, ablage.toString())) {
+                return;
             }
-            pfad = ohneEnde(pfad);
-            if (schreibend) {
-                GESCHRIEBEN.add(pfad);
-            } else {
-                dateiEinordnen(pfad, faden, archiv);
+            char art = von != null ? UMBENANNT : leer || !da ? NEU : WEITER;
+            Schreiben neu = new Schreiben(Set.of(ziele(faden)), System.nanoTime(), art, von == null ? "-" : absolut(von));
+            merken(GESCHRIEBEN, pfad, neu);
+            if (kinddatei != null) {
+                kinddatei.zeile("w\t" + pfad + "\t" + neu.zeit() + "\t" + art + "\t" + neu.von());
             }
+        } catch (RuntimeException e) {
+            eigenerFehler("Datei", e);
+        } finally {
+            faden.arbeitet = false;
+        }
+    }
+
+    private static void merken(Map<String, List<Schreiben>> wohin, String pfad, Schreiben neu) {
+        wohin.computeIfAbsent(pfad, p -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(neu);
+    }
+
+    private static String absolut(Object genannt) {
+        String pfad = genannt.toString();
+        pfad = pfad.startsWith("/") ? pfad : arbeit + "/" + pfad;
+        if (pfad.contains("/.") || pfad.contains("//")) {
+            pfad = Path.of(pfad).normalize().toString();
+        }
+        return ohneEnde(pfad);
+    }
+
+    private static void oeffnen(Object genannt, boolean archiv) {
+        if (!bereit || genannt == null) {
+            return;
+        }
+        Faden faden = FADEN.get();
+        if (faden.arbeitet) {
+            return;
+        }
+        faden.arbeitet = true;
+        try {
+            dateiEinordnen(absolut(genannt), faden, archiv);
         } catch (RuntimeException e) {
             eigenerFehler("Datei", e);
         } finally {
@@ -751,9 +812,7 @@ public final class Sonde {
             return;
         }
         if (!unter(pfad, wurzel) || wechselnd.imVerzeichnis(pfad)) {
-            if (!GESCHRIEBEN.contains(pfad)) {
-                aussen(art, pfad, ziele);
-            }
+            aussen(art, pfad, ziele);
             return;
         }
         String name = pfad.length() == wurzel.length() ? "." : pfad.substring(wurzel.length() + 1);
@@ -764,11 +823,8 @@ public final class Sonde {
                 return;
             }
         }
-        if (("/" + name).contains("/build/") && GESCHRIEBEN.contains(pfad)) {
-            return;
-        }
-        if (art.equals("Archiv")) {
-            aussen(art, pfad, ziele);
+        if (art.equals("Archiv") || ("/" + name).contains("/build/")) {
+            aussen(art.equals("Archiv") ? art : "Bau", pfad, ziele);
             return;
         }
         for (Abschnitt ziel : ziele) {
@@ -776,20 +832,90 @@ public final class Sonde {
         }
     }
 
-    /** {@code art}: {@code Datei}, {@code Programm}, {@code Archiv} oder {@code Klassenpfad} einer weiteren JVM. */
+    /**
+     * {@code art}: {@code Datei}, {@code Programm}, {@code Archiv}, {@code Klassenpfad} einer weiteren JVM oder
+     * {@code Bau} für eine Datei unter {@code build/}. Die Angabe nennt Art, Pfad, Inhalt und wie oft diese JVM den Pfad
+     * bis dahin schrieb; ob sie zählt, entscheidet {@link #aussen(Set, String, long, Abschnitt)}.
+     */
     private static void aussen(String art, String pfad, Abschnitt[] ziele) {
-        String inhalt = AUSSEN.get(art + pfad);
-        if (inhalt == null) {
-            inhalt = switch (art) {
-                case "Archiv" -> archivinhalt(pfad, false);
-                case "Klassenpfad" -> archivinhalt(pfad, true);
-                default -> inhalt(pfad);
-            };
-            String vorher = AUSSEN.putIfAbsent(art + pfad, inhalt);
-            inhalt = vorher == null ? inhalt : vorher;
-        }
+        int geschrieben = GESCHRIEBEN.getOrDefault(pfad, List.of()).size();
+        long zeit = System.nanoTime();
+        String angabe = art + "\t" + pfad + "\t" + jetzt(art, pfad, geschrieben) + "\t" + geschrieben;
         for (Abschnitt ziel : ziele) {
-            eintragen(ziel.aussen, "a", art + "\t" + pfad + "\t" + inhalt);
+            if (ziel.aussen.putIfAbsent(angabe, zeit) == null && kinddatei != null) {
+                kinddatei.zeile("a\t" + angabe + "\t" + zeit);
+            }
+        }
+    }
+
+    /** Die Prüfsumme des Inhalts; bei einem Verzeichnis seine Namen, denn woher sie kommen, steht erst am Ende fest. */
+    private static String jetzt(String art, String pfad, int geschrieben) {
+        Path datei = Path.of(pfad);
+        try {
+            if (Files.isDirectory(datei)) {
+                try (Stream<Path> namen = Files.list(datei)) {
+                    return LISTE + String.join("/", namen.map(p -> p.getFileName().toString()).sorted().toList());
+                }
+            }
+            if (!Files.isRegularFile(datei)) {
+                return "-";
+            }
+            String zustand = art + pfad + "\t" + geschrieben + "\t" + Files.getLastModifiedTime(datei) + "\t" + Files.size(datei);
+            String bekannt = AUSSEN.get(zustand);
+            if (bekannt == null) {
+                bekannt = switch (art) {
+                    case "Archiv" -> archivinhalt(pfad, false);
+                    case "Klassenpfad" -> archivinhalt(pfad, true);
+                    default -> inhalt(pfad);
+                };
+                AUSSEN.put(zustand, bekannt);
+            }
+            return bekannt;
+        } catch (IOException e) {
+            return "-";
+        }
+    }
+
+    /**
+     * Ob am Ende allein {@code leser} oder einmalige Arbeit bestimmt hat, was zu dieser Zeit unter dem Pfad stand: Der
+     * Inhalt folgt dann aus Eingängen, die für ihn schon zählen. Ohne bekannten Erzeuger ist es falsch, ebenso in einer
+     * Initialisierung, deren Code allein für die Benutzer ihrer Klasse zählt.
+     */
+    private static boolean selbst(String pfad, Abschnitt leser, long zeit) {
+        List<Schreiben> bisher = geschriebenAlle.getOrDefault(pfad, List.of()).stream().filter(s -> s.zeit() < zeit)
+            .sorted(java.util.Comparator.comparingLong(Schreiben::zeit).reversed()).toList();
+        for (Schreiben s : bisher) {
+            if (!s.wer().contains(EINMALIG) && (leser == INIT || !s.wer().contains(leser))) {
+                return false;
+            }
+            if (s.art() != WEITER) {
+                return s.art() == NEU || selbst(s.von(), leser, s.zeit());
+            }
+        }
+        return false;
+    }
+
+    /** Was diese und alle weiteren JVMs schrieben; eine weitere zählt zu den Abschnitten, die sie gestartet haben. */
+    private static Map<String, List<Schreiben>> alleSchreiben() {
+        Map<String, List<Schreiben>> alle = new TreeMap<>();
+        GESCHRIEBEN.forEach((pfad, liste) -> alle.put(pfad, new ArrayList<>(liste)));
+        Map<String, Set<Abschnitt>> jeKind = new TreeMap<>();
+        List<Abschnitt> abschnitte = new ArrayList<>(List.of(EINMALIG, INIT));
+        KLASSEN.values().forEach(k -> abschnitte.add(k.abschnitt()));
+        abschnitte.forEach(a -> a.kinder.forEach(k -> jeKind.computeIfAbsent(k, x -> new java.util.HashSet<>()).add(a)));
+        jeKind.forEach((kind, wer) -> kindSchreiben(alle, Path.of(kind), wer));
+        return alle;
+    }
+
+    private static void kindSchreiben(Map<String, List<Schreiben>> alle, Path datei, Set<Abschnitt> wer) {
+        List<String> inhalt = Kinddatei.lesen(datei);
+        for (String zeile : inhalt == null ? List.<String>of() : inhalt) {
+            String[] feld = zeile.split("\t", -1);
+            if (feld[0].equals("w")) {
+                merken(alle, feld[1], new Schreiben(wer, Long.parseLong(feld[2]), feld[3].charAt(0), feld[4]));
+            } else if (feld[0].equals("k")) {
+                kindSchreiben(alle, Path.of(feld[1]), wer);
+            }
         }
     }
 
@@ -888,7 +1014,7 @@ public final class Sonde {
             } else {
                 programm(argumente.get(0), aufruf.directory(), faden);
                 if ((programm.equals("docker") || programm.equals("psql")) && ziele(faden)[0] == EINMALIG) {
-                    String zeile = aufrufer() + "\t" + String.join(" ", argumente.stream().map(Sonde::argument).toList());
+                    String zeile = aufrufer() + "\t" + aufruf(argumente);
                     if (EINRICHTUNG.add(zeile) && kinddatei != null) {
                         kinddatei.zeile("e\t" + zeile);
                     }
@@ -939,6 +1065,18 @@ public final class Sonde {
         return teile.matches() ? teile.group(1) + "=" + kurz(teile.group(2)) : kurz(text);
     }
 
+    /** Hinter einer Option, deren Name ein Geheimnis benennt, steht das nächste Wort als Prüfsumme. */
+    private static String aufruf(List<String> argumente) {
+        List<String> teile = new ArrayList<>();
+        String vorher = "";
+        for (String argument : argumente) {
+            boolean geheim = vorher.startsWith("-") && !vorher.contains("=") && Wechselnd.geheim(vorher);
+            teile.add(geheim ? kurz(argument) : argument(argument));
+            vorher = argument;
+        }
+        return String.join(" ", teile);
+    }
+
     private static String kurz(String wert) {
         return "#" + geheim(wert.getBytes(StandardCharsets.UTF_8)).substring(0, KURZE_SUMME);
     }
@@ -971,8 +1109,12 @@ public final class Sonde {
         wechselnd.merken(System::getProperty, n -> System.getenv().get(n));
         eigene.putAll(wechselnd.weitergeben());
         Path ziel = ablage.resolve(vorsatz + nummer + ".konfiguration");
-        try (var aus = Files.newBufferedWriter(ziel)) {
-            eigene.store(aus, null);
+        try {
+            // Sie nennt Werte der Regeln wert und verzeichnis lesbar.
+            Files.createFile(ziel, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+            try (var aus = Files.newBufferedWriter(ziel)) {
+                eigene.store(aus, null);
+            }
         } catch (IOException e) {
             return List.of();
         }
@@ -1000,6 +1142,7 @@ public final class Sonde {
         try {
             synchronized (SPERRE) {
                 Files.deleteIfExists(ablage.resolve("fertig"));
+                geschriebenAlle = alleSchreiben();
                 List<String> dauer = new ArrayList<>();
                 for (Map.Entry<String, Klasse> eintrag : KLASSEN.entrySet()) {
                     Klasse klasse = eintrag.getValue();
@@ -1032,9 +1175,9 @@ public final class Sonde {
             + suche(abschnitt, n)));
         abschnitt.ressourcen.forEach(r -> zeilen.add("r\t" + r));
         abschnitt.dateien.forEach(d -> zeilen.add("d\t" + d));
-        abschnitt.aussen.forEach(a -> zeilen.add(aussen(a)));
+        abschnitt.aussen.forEach((angabe, zeit) -> aussen(zeilen, angabe, zeit, abschnitt));
         for (String kind : abschnitt.kinder) {
-            kind(zeilen, Path.of(kind));
+            kind(zeilen, Path.of(kind), abschnitt);
         }
         List<String> ausgabe = new ArrayList<>();
         if (kopf != null) {
@@ -1058,7 +1201,7 @@ public final class Sonde {
         }
     }
 
-    private static void kind(Set<String> zeilen, Path datei) {
+    private static void kind(Set<String> zeilen, Path datei, Abschnitt abschnitt) {
         List<String> inhalt = Kinddatei.lesen(datei);
         zeilen.add("k\tjava\t" + (inhalt == null ? "fehlt" : "vollstaendig"));
         if (inhalt == null) {
@@ -1068,11 +1211,17 @@ public final class Sonde {
             switch (zeile.charAt(0)) {
                 case 'm' -> zeilen.add(zeile + "\t-");
                 case 'n' -> zeilen.add(zeile + "\t" + (inhalt.contains("c" + zeile.substring(1)) ? "gefunden" : "fehlt"));
-                case 'k' -> kind(zeilen, Path.of(zeile.substring(2)));
+                case 'k' -> kind(zeilen, Path.of(zeile.substring(2)), abschnitt);
                 case 'x' -> FEHLER.add(zeile.substring(2));
                 case 'i' -> kotlinReflexion = true;
                 case 'b' -> BIBLIOTHEKEN.add(zeile.substring(2));
-                case 'a' -> zeilen.add(aussen(zeile.substring(2)));
+                case 'a' -> {
+                    int zeit = zeile.lastIndexOf('\t');
+                    aussen(zeilen, zeile.substring(2, zeit), Long.parseLong(zeile.substring(zeit + 1)), abschnitt);
+                }
+                case 'w' -> {
+                    // Steht in geschriebenAlle.
+                }
                 case 'e' -> EINRICHTUNG.add(zeile.substring(2));
                 case 'v' -> weitere("Version", zeile.substring(2));
                 case 'U' -> ganzeUmgebung = true;
@@ -1089,10 +1238,31 @@ public final class Sonde {
         }
     }
 
-    /** Art, Pfad und Inhalt als Zeile; der Pfad steht darin ohne die wechselnden Werte. */
-    private static String aussen(String angabe) {
+    /**
+     * Die Zeile einer gelesenen Datei; der Pfad steht darin ohne die wechselnden Werte. Was der Leser selbst erzeugt hat,
+     * steht nicht da, auch nicht als Name in einem Verzeichnis. Eine Datei unter {@code build/}, die keine JVM dieses
+     * Laufs schrieb, zählt wie jede des Arbeitsbaums mit ihrem Pfad.
+     */
+    private static void aussen(Set<String> zeilen, String angabe, long zeit, Abschnitt leser) {
         String[] feld = angabe.split("\t", -1);
-        return "o\t" + feld[0] + " " + einzeilig(feld[1]) + "\t" + feld[2];
+        String pfad = feld[1];
+        String inhalt = feld[2];
+        boolean selbst = selbst(pfad, leser, zeit);
+        if (inhalt.startsWith(LISTE)) {
+            List<String> namen = Stream.of(inhalt.substring(LISTE.length()).split("/"))
+                .filter(n -> !n.isEmpty() && !selbst(pfad + "/" + n, leser, zeit)).toList();
+            selbst &= namen.isEmpty();
+            inhalt = geheim("Datei " + einzeilig(pfad), String.join("\n", namen));
+        }
+        if (selbst) {
+            return;
+        }
+        boolean bau = feld[0].equals("Bau");
+        if (bau && geschriebenAlle.getOrDefault(pfad, List.of()).stream().noneMatch(s -> s.zeit() < zeit)) {
+            zeilen.add("d\t" + pfad.substring(wurzel.length() + 1));
+        } else {
+            zeilen.add("o\t" + (bau ? "Datei" : feld[0]) + " " + einzeilig(pfad) + "\t" + inhalt);
+        }
     }
 
     private static void weitere(String name, String summe) {
