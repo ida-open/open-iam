@@ -137,6 +137,8 @@ verändert die Freigabe nicht. Ausgenommen ist ein Freigabelauf mit `qualify` ab
 | `make stempel-check` | Selbstprobe der Hash-Funktion, prüft jeden Stempel unter `stempel/`; fährt vorher `make test` und `make architecture-fixtures`; Teil von `make gates` | nein |
 | `make stempel-probe` | fährt in jedem Lauf die Kernprobe `tools/repo/stempel-kernprobe.sh` (Vergleich und roter Ausgang von `stempel.sh satz`), danach als drei Fixture-Sätze die Berichts- und Satz-Zweige von `tools/repo/stempel.sh` gegen gestellte Läufe in einem temporären Baum (Übernahme, Ablage, Vergleich der Stichprobe, Prüfung der Berichtsdateien), die Fälle des Rahmens der Integrationsstufe ([Beispiele](../../harness/sensors/integration-test.md#beispiele)) und die der lokalen Stempel von `make docs-check-host` und `make build-tools-verify` samt der Prüfung der Ausnahmen davor; ohne Docker; übernimmt bei passendem Stempel; Teil von `make gates` | nein |
 | `make stempel-treiber` | richtet den Merge-Treiber für `stempel/` ein; Teil von `make hooks-install` | nein |
+| `make vorabversion` | legt die BLF-Module des Commits mit BOM als [lokale Vorabversion](#lokale-vorabversion) ab; kein Gate ([Sensor](../../harness/sensors/vorabversion.md)) | nein |
+| `make vorabversion-probe` | prüft die Ablage der Vorabversion an einem Klon des Commits und nutzt sie mit je einem Verbraucher in Gradle und Maven; kein Gate ([Sensor](../../harness/sensors/vorabversion.md)) | beim ersten Lauf |
 | `make architecture-check` | prüft mit a-check, ohne Gradle, Importe, Textmuster und die Allowlists der Build-Dateien gegen `.a-check.yml`; Bericht unter `build/reports/architecture-check/`; Teil von `make gates` ([Sensor](../../harness/sensors/architecture-check.md)) | nein |
 | `make architecture-fixtures` | fährt die Beispiele des Architektur-Gates in einem Lauf über eine Kopie des Arbeitsbaums und vergleicht die Befunde mit der erwarteten Menge; übernimmt bei passendem Stempel, fährt vorher `make test`; Teil von `make gates` ([Beispiele](../../harness/sensors/architecture-check.md#beispiele)) | nein |
 | `make contract-test` | fährt nichts, er liest den Bericht der Testkit-Einheiten aus `make test` (Lauf oder Stempel, Datei `herkunft`); der Bericht trägt die Fälle der Driven Ports und die Szenarien von `BackgroundWorkPort`, `RecalculationJobPort`, `FrameworkLifecycle`, `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort`, `UndeterminedValuePort`, `ObjectCommandPort`, `ObjectQueryPort`, `ReidentificationPort`, `PseudonymizationRunPort` und `PolicyQueryPort` (`check`, `explain`, `objects`, `identities`, `checkModel`, `simulate`, dazu der Isolationsfall `ISO-10` für den aktiven Stand je Geltungsraum) aus `blf-testing` (gegen Testdoubles im Speicher; die Szenarien von `BusinessLogicRuntime` tragen im Bericht einen Teil-Vermerk: ohne die Gleichheitsauswahl nach einem pseudonymisierten Attribut, `PSEUDONYM_QUERY_UNSUPPORTED`, und ohne mehrere Werte des Mandantenclaims), dazu die Fälle von `open-iam-testing` (Modul der Fälle für die Ports von `open-iam-api`: `provisioning-target` (`TGT-CT`, soweit der Port sie trägt), `target-references` (`REF-CT`, `REF-CT-01` ohne Namen in anderer Schreibweise), `identity-source` (`SRC-CT`) und die Isolationsfälle `ISO-08` und `ISO-09` für Driving Adapter (`ISO-09` ohne das Ereignis `ISSUER_TENANT_REJECTED` und das Sammelereignis), dazu die Szenarien der Driving Ports `RoleCatalogPort` (`role-catalog`, `ROL-SC`), `RoleAssignmentPort` (`role-assignment`, `ASG-SC`), `AccessOfferPort` (`access-offer`, `OFR-SC`), `AccessGrantPort` (`access-grant`, `GRT-SC`), `DeputyPort` (`deputy`, `DEP-SC`), `SodExceptionPort` (`sod-exception`, `SOD-SC`), `AccessReportPort` (`access-report`, `RPT-SC`), `AccessRequestPort` (`access-request`, `ARQ-SC`), `RecertificationPort` (`recertification`, `REC-SC`), `ProvisioningOrderPort` (`provisioning-order`, `POR-SC`), `TargetMappingPort` (`target-mapping`, `MAP-SC`), `TargetAdoptionPort` (`target-adoption`, `ADP-SC`) und `InventoryPort` (`inventory`, `INV-SC`), je Port mit Teil-Vermerken, wo ein Szenario etwas nicht prüft (bei `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort`: was der Bericht je Fall für Gruppen mit Rest, Wiederanlauf, weitergehende Zeitsteuerung und atomare Fehlerfälle ausweist; was Selbstbenennung, Mehrnutzer- und Service-Account-Rechte, Funktionstrennung, `ROLE_IN_USE`, `ACCESS_OFFER_IN_USE`, die Zugriffsschranke, Ruheeinträge und den Weg über Objekt- und Relationsports verlangt, solange `open-iam-access` fehlt; was einen Code verlangt, den `ErrorCode` nicht führt, etwa `ACCESS_OFFER_INVALID`; bei `DeputyPort`, `SodExceptionPort` und `AccessReportPort`: Ablauf am Rand über `GOVERNANCE_DUE`, ausgelöste Zustandswechsel, ausgewählte Audit- und Outbox-Folgen, Ausnahmen und Beziehungen ohne Zugriffsdatensatz im Bericht; die Teil-Vermerke nennen weitere Auslöser, die Systemrolle, fehlende Berichtsfelder und nicht verfügbare Fehlercodes; die Szenarien prüfen den Anlegebeginn der Version, die sichtbaren Versionswechsel der Vertretung, die Existenzaussagen bei objektgebundenem und uneingeschränktem Lesen und ACCESS vor ROLE; die Version der abgelaufenen oder beendeten Ausnahme ist über den Konfliktbericht nicht lesbar; bei `AccessRequestPort` und `RecertificationPort`: was Audit, Ereignisse, die Zeitsteuerung der Fristen, die Ausführung genehmigter Anfragen, den Bestellkatalog, Anfragen auf Zugriffe und Sammelanfragen, den Start einer Kampagne mit `autoRevoke`, die Entscheidung in Vertretung mit wirksamer Vertretung und einen Code verlangt, den `ErrorCode` nicht führt, etwa `ACCESS_REQUEST_STATE_INVALID` oder `CAMPAIGN_INVALID` (Träger offen, siehe den Plan von `slice-199` §3); bei `ProvisioningOrderPort`, `TargetMappingPort` und `TargetAdoptionPort`: Audit, Ereignisse, Fehleinträge der Neuableitung, Systemkontext, nicht verfügbare Fehlercodes und Inhalte der Abbildung (`wave-005-iam`). Eigene Adapter stellen die Quelltypen mit `ProvisioningOrderTypeFixture` für die Typprüfung her. Die optionale `ProvisioningReleaseObservation` beobachtet den vollständigen Bestätigenden und unveränderte Zielbindung, Paarversion, Kennungen und Kontogrundfelder; die Teil-Vermerke von `InventoryPort` stehen unten bei „Bestandsaufnahme“); die übrigen Use-Case-Ports von `open-iam-api` führt der Lauf nicht; sein Bericht gilt auch ohne Fall) ; ein Bericht JSON und JUnit XML unter `build/reports/contract-test/` mit Port und Teil-Vermerk je Fall (die Berichte der Module liegen darunter in `blf-testing/` und `open-iam-testing/`), der schlechtere Zweig bestimmt den Exit 0, 1 oder 2; ein Modul ohne Fall ist kein Fehler, solange der Bericht in der Summe Fälle trägt, ein fehlender Bericht eines Moduls ist Exit 2 (Infrastruktur nicht erreichbar oder Frist des Adapters verstrichen: Exit 2; ein Timeout, den der Fall selbst hält: Exit 1); fährt vorher `make test` und endet mit Exit 1, wenn das Ergebnis einer Einheit nicht `PASS` ist, mit Exit 2, wenn `herkunft`, ein Bericht oder der Stempel zur Zeile fehlt oder nicht passt; Teil von `make gates` | nein |
@@ -274,6 +276,94 @@ Ein neues Artefakt braucht:
 2. dort ein Verzeichnis mit `build.gradle.kts`: Plugin `openiam.library` (JAR) oder `openiam.bom` und die Projektkanten.
 
 Welche Kanten erlaubt sind, nennt die jeweilige Matrix. Kein Gate prüft sie.
+
+## Lokale Vorabversion
+
+Ein anderes Repository auf demselben Rechner baut gegen die BLF-Module eines Commits, ohne dass es ein Release gibt
+(`SPEC-1015`).
+
+**Ablegen**, in einem Checkout von Open IAM ohne offene Änderungen:
+
+```bash
+make vorabversion
+```
+
+Der Lauf arbeitet ohne Netz und nennt die Version, etwa `0.0.0-dev.<n>.g<sha>`, und ihr Verzeichnis
+`~/.local/share/open-iam/vorabversionen/<version>/`. Einen anderen Ort nennt
+`make vorabversion VORABVERSION_ABLAGE=<verzeichnis>`. Abgelegt sind `blf-bom` und jedes BLF-Modul mit Hauptquellen; die
+übrigen Module nennt die Ausgabe. Eine vorhandene Version bleibt unverändert.
+
+**Voraussetzungen des Verbrauchers:** eine JDK ab dem Übersetzungsziel der Module (`default` in
+`gradle/jvm-targets.properties`) und für Kotlin mindestens die Version, mit der sie übersetzt sind (`kotlin` in
+`gradle/libs.versions.toml`).
+
+**Einbinden mit Gradle.** In `gradle.properties` steht die Version, `openIamVersion=<version>`, in
+`settings.gradle.kts` das Repository, auf diese Gruppe beschränkt:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                val version = providers.gradleProperty("openIamVersion").get()
+                maven(uri("${System.getProperty("user.home")}/.local/share/open-iam/vorabversionen/$version"))
+            }
+            filter { includeGroup("io.github.pt9912.openiam") }
+        }
+        mavenCentral()
+    }
+}
+```
+
+In `build.gradle.kts` nennt allein das BOM die Version:
+
+```kotlin
+dependencies {
+    implementation(platform("io.github.pt9912.openiam:blf-bom:${providers.gradleProperty("openIamVersion").get()}"))
+    implementation("io.github.pt9912.openiam:blf-api")
+    testImplementation("io.github.pt9912.openiam:blf-testing")
+}
+```
+
+Prüft der Verbraucher Prüfsummen (`gradle/verification-metadata.xml`), nimmt er diese Gruppe als `trusted-artifacts` auf
+oder trägt die Prüfsummen der gewählten Version ein.
+
+**Einbinden mit Maven:**
+
+```xml
+<properties>
+  <open-iam.version>VERSION</open-iam.version>
+</properties>
+<repositories>
+  <repository>
+    <id>open-iam-vorabversion</id>
+    <url>file://${user.home}/.local/share/open-iam/vorabversionen/${open-iam.version}</url>
+  </repository>
+</repositories>
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.pt9912.openiam</groupId>
+      <artifactId>blf-bom</artifactId>
+      <version>${open-iam.version}</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+```
+
+Die benötigten Module stehen danach ohne Version unter `<dependencies>`.
+
+**Wechseln:** eine neue Version ablegen und die eine Versionsangabe ändern. Der Verbraucher nennt immer genau eine
+Version, keine Spanne. **Entfernen:** das Verzeichnis der Version löschen; Maven behält eine Kopie unter
+`~/.m2/repository/io/github/pt9912/openiam/`.
+
+**Grenze:** Eine Vorabversion ist kein Release. Sie sagt keine Kompatibilität zu einer anderen Version zu, trägt weder
+Signatur noch SBOM und gehört in keinen ausgelieferten Stand. Die Nachweise des Release ersetzt sie nicht.
+
+`make vorabversion-probe` prüft Ablage und Einbindung am Commit `HEAD`
+([Sensor](../../harness/sensors/vorabversion.md)).
 
 ## JDKs
 

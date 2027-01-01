@@ -2,6 +2,7 @@
 plugins {
     id("openiam.stempel")
     id("openiam.vertragsverbraucher")
+    id("openiam.vorabversion")
 }
 
 // Die Strukturprüfung erhält die tatsächlichen Main-Quellen, Klassenausgaben und Übersetzungspfade.
