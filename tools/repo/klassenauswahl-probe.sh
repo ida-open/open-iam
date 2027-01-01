@@ -1086,9 +1086,22 @@ final class Liest {
     }
 }
 JAVA
-printf '%s\tmain\teinmalig\tprojekt\tProbe\n%s\teinrichten\teinmalig\tprojekt\tProbe\n' "$P.Liest" "$P.Liest" \
+# EinsTest setzt einen eigenen Aufruf ab; so nennt jede Aufzeichnung mit ihr eine Einrichtung, ohne StartTest nicht "up".
+cat >"$q/Eigen.java" <<'JAVA'
+package io.github.pt9912.openiam.probe;
+
+final class Eigen {
+    private Eigen() {
+    }
+
+    static void einrichten(String ort) throws Exception {
+        new ProcessBuilder(ort + "/docker", "info").start().waitFor();
+    }
+}
+JAVA
+printf '%s\teinmalig\tprojekt\tProbe\n' "$P.Liest	main" "$P.Liest	einrichten" "$P.Eigen	einrichten" \
 	>"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
-bauen a
+aendern a EinsTest 's|Schalter.pruefen|Eigen.einrichten(System.getProperty("probe.schalter")); Schalter.pruefen|'
 neu
 printf '#!/bin/sh\n' >"$arbeit/schalter/docker"
 chmod +x "$arbeit/schalter/docker"
@@ -1110,7 +1123,8 @@ lauf a
 erwarte "Teilauswahl Variable" 0 "$ALLE StartTest"
 grund "Teilauswahl Variable" EinsTest UMGEBUNG PROBE_KIND
 zuruecksetzen
-rm "$q/StartTest.java" "$q/Liest.java"
+rm "$q/StartTest.java" "$q/Liest.java" "$q/Eigen.java"
+cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
 : >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
 bauen a
 
