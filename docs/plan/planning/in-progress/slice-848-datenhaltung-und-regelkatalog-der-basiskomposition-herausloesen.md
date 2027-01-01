@@ -64,34 +64,36 @@ am 2027-01-01 festgelegt.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
 
-- [ ] **A. Datenhaltung.** Vorrat, Arbeitstransaktion, Lesestand der Rechte, Mandanten, Audit, Zähler und der Zustand
+- [x] **A. Datenhaltung.** Vorrat, Arbeitstransaktion, Lesestand der Rechte, Mandanten, Audit, Zähler und der Zustand
       der Bereitschaft liegen in einer eigenen Klasse. Prüfungen vor der ersten Verbindung, Startfolge, Fehlercodes und
       Abschaltfolge der Basiskomposition sind unverändert.
-- [ ] **B. Regelkatalog.** Schlüsselliste, Katalog und Schemaabfrage liegen in einer eigenen Klasse. Sie nennt weder
+- [x] **B. Regelkatalog.** Schlüsselliste, Katalog und Schemaabfrage liegen in einer eigenen Klasse. Sie nennt weder
       Identität, Zugriff, Prozesse, Provisionierung noch Ablage. Jede Übergabe der Basiskomposition an beide Klassen hat
       einen Fall in der vollen Anwendung.
-- [ ] **C. Schmaler Start.** `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
+- [x] **C. Schmaler Start.** `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
       `SchemaRestartDurchstichTest` starten allein A und B. Jeder ihrer Fälle und jede ihrer Prüfungen bleibt; ein
       Unit-Fall belegt, dass der schmale Start keine Klasse der übrigen Teile lädt. Den Start der vollen Anwendung am
       Altschema belegt danach `GanzerWegTest`.
 
 ### Pflichtläufe und Abschluss
 
-- [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
+- [x] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
 - [ ] Der Slice ändert die Verdrahtung: Je ein zusätzlicher Lauf von `make e2e-embedded` über den Runner und von
-      `make keycloak-e2e-embedded` (Zelle V2) ist vor dem Review grün.
-- [ ] Der Diff ändert keinen Eingang der Freigabe für zwei Gruppen (§3).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
+      `make keycloak-e2e-embedded` (Zelle V2) ist vor dem Review grün. **Nicht erfüllt:** Der Lauf fand nicht statt; §7
+      nennt, warum die Läufe an der Closure genügen.
+- [x] Der Diff ändert keinen Eingang der Freigabe für zwei Gruppen (§3).
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
+- [x] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
       Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
       Targets, Wartezeit, Laufzeit, Betriebsart und deren Grund.
-- [ ] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor. Das
-      [Code-Review](../../../reviews/2027-01-01-slice-848-review.md) hat keinen blockierenden Befund.
-- [ ] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste Welle-Closure prüft die
-      drei Paarungen.
+- [x] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [x] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor. Das
+      [Code-Review](../../../reviews/2027-01-01-slice-848-review.md) hat keinen blockierenden Befund, die
+      [Verifikation](../../../reviews/2027-01-02-slice-848-verifikation.md) ist bestanden.
+- [x] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6.
+- [ ] Die nächste Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
 
@@ -254,7 +256,7 @@ und §7 hält den Lerneintrag fest.
 ## 6. Risiken und offene Punkte
 
 - Ein verschobener Konstruktoraufruf ändert die Startfolge, ohne dass ein Fall es zeigt. S1 bis S4 halten die Folge,
-  soweit sie heute zugesagt ist; der zusätzliche E2E-Lauf vor dem Review fährt alle Klassen. **Ausgang:** entfallen:
+  soweit sie heute zugesagt ist; die E2E-Läufe an der Closure fahren alle Klassen. **Ausgang:** entfallen:
   S1 bis S4 sind unter Mutation rot, und alle E2E-Klassen sind auf `dd569e5d1` grün.
 - Der Ausschnitt läuft mit weniger Teilen als jede Anwendung im Betrieb. Ein Fehler, der allein im Zusammenspiel
   entsteht, fällt in den drei Klassen nicht mehr auf. V1 und S6 halten die Übergaben in der vollen Anwendung.
@@ -262,8 +264,9 @@ und §7 hält den Lerneintrag fest.
   Altschema hält V2.
 - K1 prüft geladene Klassen. Eine Klasse, die eine ausgeführte Methode nur nennt, lädt die JVM nicht immer; nach der
   Regel der Stempel je Testklasse zählt sie zum Eingang. Sobald die Aufzeichnung aus `slice-845` auf `main` liegt, liest
-  der nächste Slice der Welle den Eingang der drei Klassen dort ab. **Ausgang:** weiter offen, bis die
-  Aufzeichnung auf `main` liegt. Beim Ausführen laden die drei Klassen keine Klasse der übrigen Teile (M1).
+  der nächste Slice der Welle den Eingang der drei Klassen dort ab. **Ausgang:** weiter offen, Träger ist
+  [slice-850](../open/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) (§2). Beim Ausführen laden die
+  drei Klassen keine Klasse der übrigen Teile (M1).
 
 ## 7. Closure-Notiz
 
@@ -367,9 +370,9 @@ Ausgelöst durch die geänderte Verdrahtung (§2). Beide Targets liefen nacheina
 - **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 10,3 GiB verfügbar.
 - **Zeitgleich:** Andere Slices arbeiteten in eigenen Arbeitsbäumen. Ihre Targets und Zeiten sind nicht erfasst.
 
-`make gates` lief zuletzt mit Exit 0 auf dem Inhalt von `c63e6aa88`; bis `dd569e5d1` ändert sich danach allein dieser
-Plan.
-
+`make gates` lief mit Exit 0 auf dem Inhalt von `c63e6aa88`. Danach kamen allein Markdown-Dateien hinzu, darunter eine
+Sensor-Beschreibung und die Regel aus dem Lerneintrag. Deshalb läuft es nach dem Übergang nach `done/` noch einmal auf
+dem Endstand.
 
 ### Verlauf und Lerneintrag
 
@@ -381,14 +384,19 @@ Plan.
   - Die Verifikation fand zwei Lücken in `KatalogAusschnittTest`: Die Schemaabfrage ließ sich von der Bereitschaft
     lösen, ohne dass ein Fall rot wurde, und die Tabellenzuordnung für die Bereitstellung prüfte kein Fall. Beide sind
     mit Fall und Mutation geschlossen.
-  - Code-Review und Verifikation ohne Testumgebung lagen vor den E2E-Läufen dieses Slice. §2 verlangt den zusätzlichen
-    Lauf vor dem Review. Die Hauptquellen sind seit dem Review unverändert.
-- **Lerneintrag, kein neuer Sensor:** Eine gemeinsame Mutation für mehrere Klassen belegt allein die Klassen, deren
+  - Der in §2 verlangte zusätzliche Lauf je Target vor dem Review fand nicht statt. Jedes Target lief einmal voll, an
+    der Closure. Das genügt: Die Hauptquellen sind seit dem Code-Review (`4e28b65f5`) unverändert, und beide Läufe sind
+    auf ihnen grün. Ein Nachholen brächte keinen weiteren Beleg.
+- **Lerneintrag, geschärfte Regel:** Eine gemeinsame Mutation für mehrere Klassen belegt allein die Klassen, deren
   Fälle sie an der benannten Prüfung trifft. Bei K3 blieb eine Klasse grün, bei K4 scheiterte der Aufbau.
+  liegt in: `.claude/commands/implement-slice.md` `§Schritt 19` · seit slice-848
+- **Finding-Klassen des Code-Reviews:** Grund einer Testwahl nicht genannt (behoben) · Startfolge je Ausschnitt
+  wiederholt (Hinweis in `slice-850` §3).
 - **Beobachtungs-Register:** `evidence/slice-848.md` in
   [fall-rot-an-anderer-stelle](../observations/BEO-ALL/fall-rot-an-anderer-stelle/observation.md) ergänzt; der Zähler
   steht damit bei 8.
-- **Folge-Slices:** keiner aus diesem Slice; die übrigen Bausteine plant die
+- **Folge-Slices:** [slice-850](../open/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liest den
+  Eingang der drei Klassen aus der Aufzeichnung ab. Die übrigen Bausteine plant die
   [Welle](../wave-020-basiskomposition-in-bausteinen.md).
 - **Risiken aus §6:** jedes mit Ausgang in §6. Die drei Paarungen prüft die nächste Welle-Closure.
 

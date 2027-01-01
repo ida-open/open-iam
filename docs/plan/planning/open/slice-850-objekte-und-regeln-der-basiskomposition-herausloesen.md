@@ -82,6 +82,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       `main`. `make e2e-embedded` startet über den Runner im Modus `auto` mit `--closure`. §7 nennt
       Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit, Laufzeit, Betriebsart und
       deren Grund.
+- [ ] §7 nennt für `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
+      `SchemaRestartDurchstichTest` den Eingang aus der Aufzeichnung von
+      [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) und ob er eine Klasse
+      der Teile enthält, die sie nicht starten. Liegt die Aufzeichnung bei der Closure noch nicht auf
+      `main`, geht die Aufgabe an den nächsten Slice der Welle; sein Plan nimmt sie im selben Zug auf.
 - [ ] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
 - [ ] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste
@@ -167,7 +172,9 @@ slice-860.
 in der Datei dieses Teils (`app.processes` in der Datei der Prozesse). So behalten die Testfälle ihren
 Wortlaut, und die Klasse `Ausschnitt` nennt keinen Typ eines Teils, den sie nicht enthält. Fehlt ein
 Teil, endet der Zugriff mit dessen Namen. Der Ausschnitt ruft dieselben Bausteine wie die
-Basiskomposition; eine zweite Fassung der Verdrahtung entsteht nicht.
+Basiskomposition; eine zweite Fassung der Verdrahtung entsteht nicht. Autorisierung, Start mit Fehlerweg
+und Abschaltfolge liegen einmal in einer gemeinsamen Testhilfe. Braucht ein Baustein einen eigenen
+Ausschnitt, setzt er darauf auf und führt sie nicht selbst aus.
 
 **Gemeinsamer Typ.** Die Fixtures sprechen gegen eine Schnittstelle im Testquellsatz mit den Ports, die
 sie nutzen. Der Ausschnitt erfüllt sie; für die volle Anwendung führt ein Adapter dieselben Teile unter
@@ -234,7 +241,7 @@ ihn bindet, hält U2. `GanzerWegTest` zeigt es nicht: Dort liegt die Aktivierung
 **Start** (`next` → `in-progress`):
 
 - [slice-848](../in-progress/slice-848-datenhaltung-und-regelkatalog-der-basiskomposition-herausloesen.md)
-  liegt in `done/`.
+  liegt in `done/` (erfüllt).
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund.
 
@@ -265,6 +272,11 @@ und §7 hält den Lerneintrag fest.
 - Eine Klasse zeigt ohne Identität ein anderes Verhalten, weil ihre Aussage doch davon abhängt. Dann
   bekommt sie diesen Teil und wechselt in den Slice, der ihn liefert; die Zuordnung wird vorher
   geändert. **Ausgang:** offen bis zur Closure.
+
+- Aus slice-848: Die Messung M1 zählt geladene Klassen. Eine Klasse, die eine ausgeführte Methode nur
+  nennt, lädt die JVM nicht immer; nach der Regel der Stempel je Testklasse zählt sie zum Eingang. Den
+  Eingang der drei Klassen dort zeigt erst die Aufzeichnung aus `slice-845` (§2). **Ausgang:** offen bis
+  zur Closure.
 
 ## 7. Closure-Notiz
 

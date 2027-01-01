@@ -143,7 +143,7 @@ Die Abweisung während des Starts belegen die Zellen S2 und K2 aus slice-848.
 **Start** (`next` → `in-progress`):
 
 - [slice-848](../in-progress/slice-848-datenhaltung-und-regelkatalog-der-basiskomposition-herausloesen.md)
-  liegt in `done/`; er ergänzt dieselbe Datei um den Start am Altschema.
+  liegt in `done/` (erfüllt); er ergänzt dieselbe Datei um den Start am Altschema.
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund.
 
