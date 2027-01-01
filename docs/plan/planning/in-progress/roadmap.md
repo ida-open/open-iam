@@ -22,6 +22,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 In Arbeit sind
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) in wave-004-kern.
+[slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) gehört zu keiner Welle.
 
 
 
