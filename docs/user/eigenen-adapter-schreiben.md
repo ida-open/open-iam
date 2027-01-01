@@ -19,7 +19,8 @@ Temporal; ob Sie sie nutzen, steht Ihnen frei. Schreiben Sie selbst, wenn Ihre T
 | Ein anderer Broker als Kafka oder NATS | Driven Adapter für `MessagePublisher`; für den Empfang ein Consumer als Driving Adapter von `MessageIntakePort` im selben Artefakt |
 | Ein anderer Ablageort außerhalb der Datenhaltung | Driven Adapter für `DeletionLogArchive` und `DurableMarkArchive` |
 | Eine andere Workflow-Engine | Driven Adapter für `ProcessExecution` und im selben Artefakt ein Worker als Driving Adapter von `ProcessStepPort` |
-| Eigenes Zielsystem | Driven Adapter für `ProvisioningTarget` |
+| Eigenes Zielsystem für die Konten der Identitäten | Driven Adapter für `ProvisioningTarget` |
+| Eigenes Zielsystem einer anderen [Fachdomäne](ueberblick.md#provisionierung-für-jede-fachdomäne) | Connector: Driven Adapter für `TargetConnector` |
 | Eigener Secret-Speicher, Telemetrie-Export, Schlüsselbestand des Audits | Driven Adapter für `SecretProvider`, `ObservabilityPort`, `AuditKeyProvider` |
 | Schlüssel für Zuordnungen, Cursor und Pseudonyme, Zuteilung der Systemrolle | Driven Adapter für `LookupKeyProvider`, `CursorKeyProvider`, `PseudonymKeyProvider`, `SystemRoleProvider` |
 | Eine eigene führende Quelle statt CSV oder SAP SuccessFactors | Driven Adapter für `IdentitySource` |
@@ -291,6 +292,9 @@ bleibt dabei `FAIL` mit Hinweis auf die Testinstanz. Unerwartete Ausnahmen des A
 abgelaufene Fristen. Bei einem Ausfallaufruf für gewöhnliche Ausnahmen ergibt ein `java.lang.Error`
 ebenfalls `ERROR`. Nicht ausführbare und ganz geprüfte Fälle führen keinen Teilvermerk.
 
+Für `target-connector` nennt der Bericht zu einer Ausnahme nie ihre Meldung, sondern Klasse und Stelle, auch bei
+Fabrik, Mitteln und Schließen des Aufbaus: [Besonderheiten von `TargetConnector`](#nachschlagen-besonderheiten-je-port).
+
 **Erfolg:** Alle Fälle bestehen, auch die [Isolationsfälle](#nachschlagen-isolationsfälle). Ein Port ohne Fall oder ohne
 Isolations-Fall ist ein Fehler Ihres Prüfaufbaus. Der mitgelieferte Adapter besteht dieselben Fälle.
 
@@ -525,6 +529,7 @@ Spezifikation die Fälle zu finden. Je nach Port kommen [Isolationsfälle](#nach
 | `MessagePublisher` | `blf-api` | `blf-testing` | `messaging` | `MSG-CT` | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) |
 | `ObservabilityPort` | `blf-api` | `blf-testing` | `observability` | `OBS-CT` | [SPEC-455](../../spec/specification.md#spec-455--observability-port) |
 | `ProcessExecution` | `blf-api` | `blf-testing` | `process-execution` | `PRC-CT` | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) |
+| `TargetConnector` | `blf-provisioning-api` | `blf-testing` | `target-connector` | `PTC-CT` | [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek), [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) |
 | `AuditKeyProvider` | `blf-api` | `blf-testing` | `audit-key` | `AKP-CT` | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) |
 | `PolicyPort` | `blf-api` | `blf-testing` | `policy` | `POL-CT` | [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) |
 | `PolicyDataSource` | `blf-api` | `blf-testing` | `policy-data-source` | `PDS-CT` | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) |
@@ -787,6 +792,28 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   Davon hängt die Grenze zwischen Mandanten ab; das Framework prüft Ihre Antwort nicht. `find` liefert
   keinen Eintrag außerhalb der genannten Basen und löst keine Aliasse auf. Die Zugangsdaten sind die der
   Verweisfunktionen. Das Testkit führt dafür Vertragsfälle.
+- `TargetConnector`: Er liest und schreibt Ressourcen einer Fachdomäne an ihrem Ziel; Auftrag, Sperren und Prüfungen
+  führt die Provisionierungsbibliothek. Der Deskriptor nennt je Klasse die Operationen und Felder, die er beherrscht.
+  Eine Operation, die er dort nicht nennt, weist `apply` mit `CAPABILITY_MISSING` ab, ohne das Ziel aufzurufen.
+  - **Leer im Ziel:** Ermitteln Sie am Ziel für jedes Feld (`whenEmpty`) und für die Mitglieder (`membersWhenEmpty`),
+    was ein Objekt ohne Eintrag zulässt. `UNRESTRICTED`: Es kann dann etwas zulassen, das es mit einem Eintrag nicht
+    zuließe, etwa jede Quelle statt einer. Das gilt auch, wenn es von Produkt, Version oder Konfiguration abhängt.
+    `NOT_UNRESTRICTED`: Das ist ausgeschlossen, auch weil das Ziel ein Leeren nicht zulässt. In jedem anderen Fall
+    nennen Sie `UNKNOWN`; die Bibliothek behandelt es wie `UNRESTRICTED`. Eine Voreinstellung gibt es nicht.
+    `membersWhenEmpty` bleibt genau dann leer, wenn die Klasse weder `ADD_MEMBER` noch `REMOVE_MEMBER` nennt.
+  - **Grenzen des Connectors:** Eine Grenze, die allein Ihr Connector prüft, prüft er in jedem `apply` vor
+    `beforeWrite` erneut.
+  - **Nachweis:** `TargetConnectorContract.run` nimmt Ihre Angaben (`ConnectorContractSetup`) und eine Fabrik, die je
+    Fall einen `ConnectorSubject` aus Connector und Mitteln am Ziel (`ConnectorTargetAccess`) aufbaut. Er liefert den
+    Bericht und den Nachweis (`ConnectorEvidence`) mit einem Ergebnis je Klasse, Operation und Feld. Der Nachweis gilt
+    allein für die Version des Connectors, das Zielprodukt, seine Version und die Konfiguration, die er nennt.
+  - **Nicht anwendbar:** Eine Prüfung nehmen Sie mit `ConnectorNotApplicable` allein dann aus, wenn es ihren Gegenstand
+    am Ziel nicht gibt, und nennen den Grund. Dass Ihr Connector oder sein Client sie nicht erfüllen kann, ist keiner.
+    Ob der Grund zutrifft, prüfen Sie; das Testkit prüft nur, dass er dasteht.
+  - **Keine Werte im Bericht:** Die Meldung einer Ausnahme kann Werte Ihres Ziels tragen. Bericht und Nachweis nennen
+    deshalb die Operation des Ports oder das Mittel und je Ausnahme und Ursache Klassenname, Klasse, Methode und Zeile.
+    Das gilt auch für einen `java.lang.Error`, die Fabrik und das Schließen des Aufbaus. Nennen Sie in Ihren Gründen
+    ebenfalls keinen Wert.
 - `ProcessExecution`: `wake` und `cancel` sind idempotent und gelingen erst, wenn die Engine den Auftrag dauerhaft
   angenommen hat. Rufen Sie `advance` mindestens einmal und wiederholen Sie nach Ausnahme oder ausbleibender Antwort
   **ohne Höchstzahl**; folgen Sie `CONTINUE`, `WAIT` mit `delay` (erneut nach `delay`, früher allein nach `wake`) und

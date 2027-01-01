@@ -35,6 +35,7 @@ class ContractGateTest {
             catalogs("driven", MemoryContracts.portEntries) { it(null, ContractTiming()) } +
                 catalogs("driven", MemoryEngineContracts.portEntries) { it(null, ContractTiming()) } +
                 catalogs("driven", pseudoDrivenEntries) { it(null, ContractTiming()) } +
+                GateCatalog("driven", TargetConnectorContract.PORT_ID, FakeConnectorWorld().run().report) +
                 pseudoDrivingEntries.map { (id, run) ->
                     val additional = when (id) {
                         ReidentificationScenarios.PORT_ID -> mapOf("core" to ReidentificationScenarios.run("core") {
@@ -120,6 +121,8 @@ class ContractGateTest {
                 listOf("PERS-CT-01", "PERS-CT-08", "PERS-CT-17", "PERS-CT-18", "PERS-CT-19", "ISO-01", "ISO-03"),
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
+            TargetConnectorContract.PORT_ID to
+                listOf("01", "02", "04", "05", "06", "07", "12", "19", "22", "38").map { "PTC-CT-$it" },
         ) + PseudonymContracts.expectedFixtures + EntryMemoryContracts.expectedFixtures +
             DrivingMemoryContracts.expectedFixtures +
             PolicyQueryMemoryContracts.expectedFixtures + ObjectPortMemoryContracts.expectedFixtures +

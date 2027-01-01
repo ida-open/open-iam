@@ -981,6 +981,16 @@ eines Auftrags aus einer Aktivierung. Die Audit-Fälle prüfen Freigabekennungen
 je Rückführungsphase, Systemakteure bei Verweisentfernung und Kontofreigabe, die Kopien des Suchwerts und
 die zulässigen Ausgänge der Quellen-, Bestands- und Zielaktionen.
 
+In `blf-provisioning-api` prüfen die Fälle die Pflichtangaben und die Gleichheit der Typen: Die Werte eines Felds sind
+eine Menge typisierter Werte, und Textformen nennen weder Werte noch Mitglieder oder Schlüssel. · seit slice-824
+
+Die Fälle des Connector-Vertrags in `blf-testing` fahren den Fake-Connector in drei Bauformen: bedingtes Schreiben, neues
+Lesen nach einem Konflikt und ohne Versionsstand. `TargetConnectorViolationTest` spielt Verletzungen ein und vergleicht
+je Verletzung die gescheiterten Zeilen und Fälle mit der Sollmenge; jede Prüfung des Vertrags scheitert an mindestens
+einer. `TargetConnectorContractTest` prüft den Nachweis, den Ausgang je Zeile und Fall bei Ausnahmen aus Port, Mitteln,
+Fabrik, Probe und Schließen sowie, dass Bericht und Nachweis weder Feldwerte noch Zugangsdaten oder Fehlertexte
+nennen. · seit slice-824
+
 ## Testbindung der Java-Nutzbarkeit von `open-iam-api`
 
 Ein Java-Fall liest jedes öffentliche Interface aus dem Klassenverzeichnis oder Archiv des Hauptquellsatzes von

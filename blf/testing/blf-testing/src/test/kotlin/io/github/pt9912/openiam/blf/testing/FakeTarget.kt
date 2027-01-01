@@ -1,0 +1,152 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.TypedValue
+
+/** Das Ziel weist einen Aufruf ab oder ist nicht lesbar; die Meldung ist der Text des Ziels. */
+internal class FakeTargetFailure(message: String) : RuntimeException(message)
+
+/** Der schreibende Aufruf blieb ohne Antwort. */
+internal class FakeAnswerLost : RuntimeException("synthetischer Ausfall der Antwort")
+
+/** Antwort des Ziels zu einem Objekt; [note] ist ein freier Text des Ziels, [active] fehlt, wenn es ihn nicht nennt. */
+internal class FakeAnswer(val content: ConnectorTargetObject, val version: Int, val active: Boolean?, val note: String?)
+
+/** Eine Seite des Bestands am Ziel mit der Angabe, ob das Ziel den Bestand ganz liefert. */
+internal class FakeInventory(val objects: List<Pair<String, FakeAnswer>>, val next: Int?, val whole: Boolean)
+
+/**
+ * Ein Ziel im Speicher mit Versionsstand je Objekt, bedingtem Schreiben und Anlage allein unter freiem Schlüssel. Es
+ * führt Einträge doppelt, setzt in ein leeres [ALL] „any“ und in ein leeres [NOTHING] „none“ ein und liefert Bestand und
+ * Einträge seitenweise. Ohne [lastMemberRemovable] weist es das Entfernen des letzten Mitglieds ab.
+ */
+internal class FakeTarget(private val credential: String, private val lastMemberRemovable: Boolean = true) {
+    private class Stored(var content: ConnectorTargetObject, var version: Int)
+
+    private val objects = linkedMapOf<Pair<String, String>, Stored>()
+    private val faults = mutableListOf<Triple<ConnectorFault, String, String?>>()
+    private val delayed = mutableListOf<() -> Unit>()
+    private var beforeWrite: (() -> Unit)? = null
+    private var keys = 0
+
+    var calls = ConnectorTargetCalls(0, 0)
+        private set
+
+    fun newKey(): String = "synthetisches-objekt-${++keys}"
+
+    fun put(resourceClass: String, key: String, content: ConnectorTargetObject) {
+        val version = (objects[resourceClass to key]?.version ?: 0) + 1
+        objects[resourceClass to key] = Stored(inserted(content), version)
+    }
+
+    private fun inserted(content: ConnectorTargetObject): ConnectorTargetObject {
+        val fields = content.fields.filterValues { it.isNotEmpty() }.toMutableMap()
+        if (ALL in content.fields && ALL !in fields) fields[ALL] = listOf(ANY)
+        if (NOTHING in content.fields && NOTHING !in fields) fields[NOTHING] = listOf(NONE)
+        return content.copy(fields = fields)
+    }
+
+    fun snapshot(resourceClass: String, key: String): ConnectorTargetObject? = objects[resourceClass to key]?.content
+
+    fun beforeNextWrite(action: () -> Unit): AutoCloseable {
+        beforeWrite = action
+        return AutoCloseable { beforeWrite = null }
+    }
+
+    fun impose(fault: ConnectorFault, resourceClass: String, key: String?): AutoCloseable {
+        val entry = Triple(fault, resourceClass, key)
+        faults += entry
+        return AutoCloseable {
+            faults -= entry
+            delayed.toList().also { delayed.clear() }.forEach { it() }
+        }
+    }
+
+    private fun faulty(fault: ConnectorFault, resourceClass: String, key: String?) =
+        faults.any { it.first == fault && it.second == resourceClass && (key == null || it.third == key) }
+
+    private fun answer(resourceClass: String, key: String, stored: Stored) = FakeAnswer(
+        stored.content, stored.version,
+        stored.content.active.takeUnless { faulty(ConnectorFault.STATE_NOT_SHOWN, resourceClass, key) },
+        credential.takeIf { faulty(ConnectorFault.CREDENTIAL_IN_ANSWER, resourceClass, key) },
+    )
+
+    private fun refuse(resourceClass: String, key: String) {
+        if (faulty(ConnectorFault.CREDENTIAL_IN_ERROR, resourceClass, key)) throw FakeTargetFailure("token=$credential")
+    }
+
+    /** Liest das Objekt; zu den Einträgen seiner Felder gehört je Seite ein eigener Aufruf. */
+    fun get(resourceClass: String, key: String): FakeAnswer? {
+        calls = calls.copy(reading = calls.reading + 1)
+        refuse(resourceClass, key)
+        return objects[resourceClass to key]?.let { answer(resourceClass, key, it) }
+    }
+
+    /** Eine weitere Seite der Einträge eines Felds. */
+    fun entries(resourceClass: String, key: String, field: String, page: Int): List<TypedValue> {
+        calls = calls.copy(reading = calls.reading + 1)
+        if (page > 0 && faulty(ConnectorFault.ENTRY_PAGE_LOST, resourceClass, key)) {
+            throw FakeTargetFailure("synthetischer Ausfall der Seite")
+        }
+        return snapshot(resourceClass, key)?.fields?.get(field).orEmpty().drop(page * PAGE).take(PAGE)
+    }
+
+    fun inventory(resourceClass: String, from: Int): FakeInventory {
+        calls = calls.copy(reading = calls.reading + 1)
+        if (faulty(ConnectorFault.INVENTORY_UNREADABLE, resourceClass, null)) {
+            throw FakeTargetFailure("synthetischer Ausfall des Bestands")
+        }
+        val all = objects.filterKeys { it.first == resourceClass }.map { (key, stored) ->
+            key.second to answer(resourceClass, key.second, stored)
+        }
+        val next = (from + PAGE).takeIf { it < all.size }
+        val whole = !faulty(ConnectorFault.INVENTORY_INCOMPLETE, resourceClass, null)
+        return FakeInventory(all.drop(from).take(PAGE), next, whole)
+    }
+
+    /** Legt an, wenn unter dem Schlüssel nichts steht; [overwrite] umgeht diese Prüfung. */
+    fun create(resourceClass: String, key: String, content: ConnectorTargetObject, overwrite: Boolean): Boolean {
+        val effect = {
+            val free = resourceClass to key !in objects
+            if (overwrite || free) put(resourceClass, key, content)
+            free
+        }
+        begin(resourceClass, key)
+        return if (faulty(ConnectorFault.WRITE_DELAYED, resourceClass, key)) {
+            delayed += { effect() }
+            throw FakeAnswerLost()
+        } else effect()
+    }
+
+    /** Ändert das Objekt, solange es [expected] trägt; ohne [expected] immer. `null`: Der Stand ist ein anderer. */
+    fun change(
+        resourceClass: String,
+        key: String,
+        expected: Int?,
+        change: (ConnectorTargetObject) -> ConnectorTargetObject?,
+    ): FakeAnswer? {
+        begin(resourceClass, key)
+        val stored = objects.getValue(resourceClass to key)
+        if (expected != null && stored.version != expected) return null
+        val content = change(stored.content)
+        if (!lastMemberRemovable && stored.content.members.isNotEmpty() && content?.members?.isEmpty() == true) {
+            throw FakeTargetFailure("das letzte Mitglied bleibt")
+        }
+        if (content == null) objects -= resourceClass to key else put(resourceClass, key, content)
+        return answer(resourceClass, key, objects[resourceClass to key] ?: stored)
+    }
+
+    private fun begin(resourceClass: String, key: String) {
+        beforeWrite?.also { beforeWrite = null }?.invoke()
+        calls = calls.copy(writing = calls.writing + 1)
+        refuse(resourceClass, key)
+    }
+
+    companion object {
+        const val PAGE = 2
+        const val LIMIT = 3
+        const val ALL = "sources"
+        const val NOTHING = "ports"
+        val ANY = TypedValue.Text("any")
+        val NONE = TypedValue.Text("none")
+    }
+}
