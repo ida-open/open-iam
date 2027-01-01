@@ -399,6 +399,9 @@ enum class ObjectPortDefect {
     /** Die Wiederholung verlangt kein `attribute.write`. */
     CMD_CID_REPLAY_ATTRIBUTE_WRITE_UNCHECKED,
 
+    /** Die Wiederholung verlangt kein Leserecht am Ziel einer angelegten Relation. */
+    CMD_CID_REPLAY_TARGET_UNCHECKED,
+
     /** Eine zu entfernende Relation mit nicht lesbarem Ziel endet mit `RELATION_INVALID`. */
     CMD_REMOVE_HIDDEN_TARGET_INVALID,
 

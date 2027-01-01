@@ -300,6 +300,7 @@ internal object ObjectCommandRuleScenarios {
         repeatsDeletionsAndRelations(admin)
         repeatsOnlyWithTheReadRight()
         repeatsOnlyWithTheRightsToChange()
+        repeatsOnlyWithTheReadableTarget()
         isIndependentPerCaller(creation)
         doesNotRecordAFailure(admin, first.objectId)
     }
@@ -417,6 +418,48 @@ internal object ObjectCommandRuleScenarios {
                 }
             }
             oracle(call(changer(everything)) == first) { "Wiederholung von $name mit allen Rechten" }
+        }
+    }
+
+    /**
+     * Ist das Ziel einer angelegten Relation nicht mehr lesbar, endet die Wiederholung wie der erste Aufruf mit
+     * `RELATION_INVALID`, mit Leserecht allein am Ziel auch nach dessen Löschen (SPEC-443 Nr. 4, SPEC-383 Nr. 3).
+     */
+    private fun ObjectPortsSubject.repeatsOnlyWithTheReadableTarget() {
+        val setup = admin()
+        val source = create(setup, "s").objectId
+        val target = create(setup, "t").objectId
+        val added = listOf(RelationAddition(LINK, target))
+        val calls = mapOf<String, (SecurityContext) -> Any?>(
+            "create" to { who ->
+                commands.create(who, ObjectCreation("target.new", ITEM, named("n"), relations = added))
+            },
+            "update" to { who ->
+                commands.update(who, ObjectUpdate("target.upd", ITEM, source, 1, named("s"), addRelations = added))
+            },
+            "createRelation" to { who ->
+                commands.createRelation(who, RelationCreation("target.rel", LINK, source, target))
+            },
+        )
+        fun linker(rights: ObjectRights) = fixture.principal(A, "linker", rights)
+        fun reading(vararg objects: UUID) =
+            linker(everything.copy(readTypes = emptySet(), readObjects = objects.toSet()))
+        val first = calls.mapValues { (_, call) -> call(linker(everything)) }
+        for ((name, call) in calls) {
+            expectCode(ErrorCode.RELATION_INVALID, "Wiederholung von $name ohne object.read am Ziel der Anlage") {
+                call(reading(source))
+            }
+            oracle(call(reading(source, target)) == first[name]) { "Wiederholung von $name mit object.read am Ziel" }
+        }
+        for (end in relationsTo(setup, target)) {
+            commands.deleteRelation(setup, RelationDeletion(commandId(), LINK, end.relationId, end.version))
+        }
+        commands.delete(setup, ObjectDeletion(commandId(), ITEM, target, 1))
+        for ((name, call) in calls) {
+            expectCode(ErrorCode.RELATION_INVALID, "Wiederholung von $name nach dem Löschen des Ziels") {
+                call(reading(source, target))
+            }
+            oracle(call(linker(everything)) == first[name]) { "Wiederholung von $name mit Leserecht am Zieltyp" }
         }
     }
 

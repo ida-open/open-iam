@@ -102,7 +102,8 @@ warten bis zu ihrem Ende und sehen danach den festgeschriebenen Stand, nach Abbr
 antworten währenddessen. · seit slice-638
 `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`, `OCP-SC-14`, `OQP-SC-01` und `OQP-SC-05` prüfen das Leserecht an
 Objekt, Attribut und Ziel vor dem Ändern, die Antwort bei `HIDE` und `DENY` für ein Attribut, unbekannte Relationen
-und nicht deklarierte Relationsarten. `OCP-SC-14` wiederholt dazu jeden Befehl ohne je eines seiner Rechte zum Ändern.
+und nicht deklarierte Relationsarten. `OCP-SC-14` wiederholt dazu jeden Befehl ohne je eines seiner Rechte zum Ändern
+und jede Anlage einer Relation ohne Leserecht am Ziel, auch nach dessen Löschen.
 `POL-CT-26` prüft die Antwort der Policy zu einem Attribut ohne Festlegung.
 · seit slice-820
 
