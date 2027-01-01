@@ -15,17 +15,15 @@ import java.time.Instant
 
 /**
  * Was der Wächter über ein genanntes pseudonymisiertes Attribut erfährt, je nachdem, ob sein Klartext der gespeicherten
- * Form gleicht, von ihr abweicht oder der Vergleich kein Ergebnis hat: an beiden Wegen das Vergleichsergebnis, am
- * Prozessbefehl dazu die Form im Nachher. Form im Nachher am Objektport: Folge-Slice.
+ * Form gleicht, von ihr abweicht oder der Vergleich kein Ergebnis hat: an Objektport und Prozessbefehl das
+ * Vergleichsergebnis und die Form im Nachher.
  *
- * @spec SPEC-366 Nr. 1 a) Vergleichsergebnis an Objektport und Prozessbefehl, Form im Nachher am Prozessbefehl
+ * @spec SPEC-366 Nr. 1 a) Vergleichsergebnis und Form im Nachher an Objektport und Prozessbefehl
  * @spec SPEC-356 Nr. 7
  */
 internal class GuardedPseudonymTest : ObjectCommandsFixture() {
     private val formed = mapOf("secret" to FormedPseudonym(PROPOSED, emptyList()))
     private val forms = object : PseudonymVersionForms {
-        override fun form(tx: Transaction, version: PseudonymVersion) = formed
-
         override fun propose(tx: Transaction, version: PseudonymVersion) = object : ProposedVersionForms {
             override val formed = this@GuardedPseudonymTest.formed
             override fun record(tx: Transaction) = Unit
@@ -56,32 +54,38 @@ internal class GuardedPseudonymTest : ObjectCommandsFixture() {
         guarded.clear()
     }
 
-    /** Am Prozessbefehl trägt das Nachher in jeder Lage eine Form, die gespeicherte allein bei Gleichheit. */
+    /** Das Nachher trägt in jeder Lage eine Form, die gespeicherte allein bei Gleichheit. */
+    private val expected = mapOf("geheim" to (named to kept), "anders" to (named to PROPOSED),
+        UNCOMPARED to (emptyMap<MutationObjectReference, Set<String>>() to PROPOSED))
+
+    private fun assertGuarded(text: String) {
+        val change = guarded.single().second
+        val planned = change.objects.single()
+        val seen = change.comparedPseudonymAttributes to planned.after?.properties?.get("secret")
+        assertEquals(expected.getValue(text), seen, text)
+        assertEquals(kept, planned.before?.properties?.get("secret"), text)
+    }
+
+    /** Am Prozessbefehl. */
     @Test
     fun `am Prozessbefehl nennt der Waechter den Vergleich und traegt die Form`() {
-        val expected = mapOf("geheim" to (named to kept), "anders" to (named to PROPOSED),
-            UNCOMPARED to (emptyMap<MutationObjectReference, Set<String>>() to PROPOSED))
-        for ((text, state) in expected) {
+        for (text in expected.keys) {
             seedSecret()
             run(UPDATE, update("secret" to TypedValue.Text(text)), component(forms = forms))
-            val change = guarded.single().second
-            val planned = change.objects.single()
-            assertEquals(state, change.comparedPseudonymAttributes to planned.after?.properties?.get("secret"), text)
-            assertEquals(kept, planned.before?.properties?.get("secret"), text)
+            assertGuarded(text)
         }
     }
 
-    /** Am Objektport steht dieselbe Vergleichsinformation; die gespeicherte Form steht allein bei Gleichheit. */
+    /** Am Objektport gilt dasselbe wie am Prozessbefehl; geschrieben wird auch bei Gleichheit die vorgesehene Form. */
     @Test
     fun `am Objektport nennt der Waechter allein ein verglichenes Attribut`() {
         val port = component(forms = forms, counters = PortCounter, keys = keys)
-        for ((text, compared) in mapOf("geheim" to named, "anders" to named, UNCOMPARED to emptyMap())) {
+        for (text in expected.keys) {
             seedSecret()
             val change = ObjectUpdate("aendern-$text", "note", stored.id, 1, mapOf("secret" to TypedValue.Text(text)))
             port.update(portCaller(tenant), change)
-            val seen = guarded.single().second
-            assertEquals(compared, seen.comparedPseudonymAttributes, text)
-            assertEquals(text == "geheim", seen.objects.single().after?.properties?.get("secret") == kept, text)
+            assertGuarded(text)
+            assertEquals(PROPOSED, current().properties["secret"], text)
         }
     }
 }

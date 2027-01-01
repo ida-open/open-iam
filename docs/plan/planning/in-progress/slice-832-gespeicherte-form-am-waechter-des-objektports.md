@@ -36,12 +36,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Ein `MutationGuard` erhält am Objektport für jedes pseudonymisierte Attribut eine gespeicherte Form und nie
 den Klartext: bei gleichem Klartext die bestehende, sonst die neue. Am Prozessbefehl gilt das schon.
 
-**Heutiges Verhalten** (am Code gelesen): `ObjectComponent.applyWrite` ruft die Wächter mit `writer.plan` vor
-`writer.formVersion`. Vor der Formbildung trägt der Plan nur bestätigte unveränderte Werte als gespeicherte Form; ein
-neuer Wert steht im Nachher als Klartext, auch beim Anlegen. Der mitgelieferte Wächter der Identitäten gibt ihn nicht
-weiter. Ein Wächter, den eine Anwendung selbst bindet, könnte ihn speichern oder protokollieren.
-`ObjectProcessObjectCommands` bildet die Formen mit `proposeVersion` vorher und ruft die Wächter mit `guardedPlan`.
-Löschen und Beziehungen tragen keinen neuen Wert.
+**Gebauter Stand:** `ObjectComponent.applyWrite` bildet die Formen mit `writer.proposeVersion` und ruft danach die
+Wächter mit `writer.guardedPlan`, wie `ObjectProcessObjectCommands` am Prozessbefehl; geschrieben wird mit der Änderung.
+Vor dem Bau rief es die Wächter vor der Formbildung, und ein neuer Wert stand im Nachher als Klartext, auch beim
+Anlegen. Der mitgelieferte Wächter der Identitäten gab ihn nicht weiter, ein selbst gebundener hätte ihn speichern oder
+protokollieren können. Löschen und Beziehungen tragen keinen neuen Wert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -101,11 +100,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/PseudonymVersionForms.kt` | update | `form` entfällt: kein Weg des Kerns ruft es mehr, `propose` gilt für beide |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ObjectPseudonymForms.kt` | update | Umsetzung ohne `form`; die Bindung bleibt |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ObjectVersionProvenancePostgresTest.kt` | update | der gestellte Formbildner nennt seine Form in `propose` |
-| `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectCommandsFixture.kt`, `ObjectProcessObjectCommandsTest.kt`) | update | WF-2 bis WF-4 mit gestellter Formbildung; Doubles ohne `form` |
+| `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ObjectComponentTest.kt`) | update | WF-2 bis WF-4 mit gestellter Formbildung; Doubles ohne `form`; der Prüfwert des Befehls folgt der Formbildung |
 | `blf/testing/blf-testing/src/test/` (`ObjectPseudonymGuardTest.kt`) | neu | WF-1 bis WF-11 am Kern mit Formbildung, Tresor und Sperren aus `blf-security` |
-| `blf/testing/blf-testing/src/test/` (`ObjectPortKernelPseudonyms.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortViolationTest.kt`) | update | Formbildung ohne `form`; beobachtete Wächter am Kern; Verletzungen |
-| `blf/testing/blf-testing/src/main/` (`ObjectPseudonymFixture.kt`, `ObjectPseudonymFailureScenarios.kt`, `ObjectCommandScenarios.kt`), neu `ObjectPseudonymGuardProbe.kt` | update | WF-1 bis WF-5 und WF-7 a) in den Vertragsfällen `OCP-SC-20` (stabil) und `OCP-SC-21` (rückführbar) |
-| `blf/testing/blf-testing/src/testFixtures/` (`MemoryObjectCommands.kt`, `ObjectWorld.kt`, `ObjectPortDefect.kt`), neu `MemoryObjectGuards.kt` | update | Wächter am Double; je Zusage eine Verletzung |
+| `blf/testing/blf-testing/src/test/` (`ObjectPortKernelPseudonyms.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortViolationTest.kt`, `ObjectTokenWriteTest.kt`) | update | Formbildung ohne `form`; beobachtete Wächter am Kern; Verletzungen; Folge der Tresoraufrufe: erst lesen, dann schreiben |
+| `blf/testing/blf-testing/src/main/` (`ObjectPseudonymFixture.kt`, `ObjectPseudonymFailureScenarios.kt`), neu `ObjectPseudonymGuardProbe.kt` | update | WF-1 bis WF-5 und WF-7 a) in den Vertragsfällen `OCP-SC-20` (stabil) und `OCP-SC-21` (rückführbar) |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryObjectCommands.kt`, `MemoryObjectPseudonyms.kt`, `ObjectWorld.kt`, `ObjectPortDefect.kt`), neu `MemoryObjectGuards.kt` | update | Wächter am Double; je Zusage eine Verletzung |
 | `docs/user/pseudonymisierung.md`, `docs/developer/bauen-und-testen.md` | update | eigene Wächter sehen die gespeicherte Form; Beschreibung der Fixture |
 | `tools/repo/process-proof/soll.tsv` | update, wenn nötig | Sollform neu abgeleitet, falls sich Aufrufe ändern |
 | `harness/README.md`, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Zeilen der geänderten Targets, Matrix und Stempel aus den Läufen |

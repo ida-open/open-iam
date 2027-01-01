@@ -40,6 +40,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.FormedPseudonym
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.ProposedVersionForms
 import io.github.pt9912.openiam.blf.engine.PseudonymVersion
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.model.JsonReader
@@ -261,10 +262,12 @@ class ObjectVersionProvenancePostgresTest {
             attribute.attributeId == "phone" && objectId == id && actual == form && proposed == TypedValue.Text("probe")
         }
         val forms = object : PseudonymVersionForms {
-            override fun form(tx: Transaction, version: PseudonymVersion) =
-                version.set.mapValues { FormedPseudonym(form, listOf(EqualityForm("test", form.form))) }
+            override fun propose(tx: Transaction, version: PseudonymVersion) = object : ProposedVersionForms {
+                override val formed =
+                    version.set.mapValues { FormedPseudonym(form, listOf(EqualityForm("test", form.form))) }
 
-            override fun propose(tx: Transaction, version: PseudonymVersion) = error("allein im Prozessbefehl")
+                override fun record(tx: Transaction) = Unit
+            }
         }
         val port = updatePort(unit, tenants, equality, SourceProbePseudonymKeys(tenant, NOW), forms)
         assertEquals(2L, port.update(context, ObjectUpdate("form", TYPE, id, 1,

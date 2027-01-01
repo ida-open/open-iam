@@ -26,8 +26,9 @@ import org.junit.jupiter.api.TestFactory
  * `CMD_UNKNOWN_ATTRIBUTE_ACCEPTED`, `CMD_VERSION_UNCHECKED`, `CMD_VERSION_ONLY_LOWER_REJECTED`,
  * `CMD_RELATION_TARGET_MISSING_NOT_FOUND`) und auf die Relation der Anlage und der Änderung
  * (`CMD_CREATE_IGNORES_RELATIONS`, `CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES`) auf. OCP-SC-20 bis -25
- * beobachten den Objekt- und Relationsstand bei Pseudonymisierungsfehlern. OCP-SC-26 baut auf dem Vergleich und der
- * erfolgten Aufzeichnung eines Befehls auf.
+ * beobachten den Objekt- und Relationsstand bei Pseudonymisierungsfehlern, OCP-SC-20 und -21 dazu die Wächter
+ * (`CMD_GUARD_*`) samt den nicht genannten Attributen (`CMD_UPDATE_DROPS_UNNAMED`). OCP-SC-26 baut auf dem
+ * Vergleich und der erfolgten Aufzeichnung eines Befehls auf.
  */
 class ObjectPortViolationTest {
     private class Violation(val portId: String, val defect: ObjectPortDefect, val failing: Set<String>)
@@ -123,7 +124,7 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_UPDATE_NOOP_BUMPS, 3, 5, 10, 11),
         cmd(ObjectPortDefect.CMD_UPDATE_NULL_ABSENT_BUMPS, 3),
         cmd(ObjectPortDefect.CMD_UPDATE_NULL_KEEPS_VALUE, 3, 17),
-        cmd(ObjectPortDefect.CMD_UPDATE_DROPS_UNNAMED, 3, 4, 5, 17, 21, 23),
+        cmd(ObjectPortDefect.CMD_UPDATE_DROPS_UNNAMED, 3, 4, 5, 17, 20, 21, 23),
         cmd(ObjectPortDefect.CMD_UPDATE_RELATION_BUMPS_VERSION, 5, 10, 21),
         cmd(ObjectPortDefect.CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES, 5, 17, 18, 19, 20, 21, 23, 26),
         cmd(ObjectPortDefect.CMD_VERSION_UNCHECKED, 4, 6, 7, 14, 17, 18, 19),
@@ -208,6 +209,13 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_PSEUDO_PROVIDER_FAILURE_UNMAPPED, 20),
         cmd(ObjectPortDefect.CMD_PSEUDO_VAULT_FAILURE_UNMAPPED, 21, 24),
         cmd(ObjectPortDefect.CMD_PSEUDO_FAILURE_EXPOSES_ADAPTER_MESSAGE, 20, 21),
+        cmd(ObjectPortDefect.CMD_GUARD_SEES_CLEAR_TEXT, 20, 21),
+        cmd(ObjectPortDefect.CMD_GUARD_SECOND_SEES_CLEAR_TEXT, 20, 21),
+        cmd(ObjectPortDefect.CMD_GUARD_BEFORE_PSEUDONYMIZATION, 20, 21),
+        cmd(ObjectPortDefect.CMD_GUARD_SEES_NEW_FORM_FOR_EQUAL, 20),
+        cmd(ObjectPortDefect.CMD_GUARD_NAMES_UNCOMPARED, 20, 21),
+        cmd(ObjectPortDefect.CMD_GUARD_OMITS_DIFFERENT, 20, 21),
+        cmd(ObjectPortDefect.CMD_GUARD_OMITS_UNNAMED, 20, 21),
         cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_ROW_IGNORED, 22),
         cmd(ObjectPortDefect.CMD_PSEUDO_VAULT_FIND_BEFORE_SEAL_ROW, 22),
         cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_ROW_END_IGNORED, 22),

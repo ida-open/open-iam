@@ -16,13 +16,10 @@ import io.github.pt9912.openiam.blf.api.ValueMatch
 
 /**
  * Bildet die Formen einer neuen Objektversion in der Transaktion des Schreibers (SPEC-236 Nr. 1). Die Komposition
- * bindet die Umsetzung aus `blf-security`, die dieses Modul nicht kennt. Beide Wege nennen jedes gesetzte Attribut.
+ * bindet die Umsetzung aus `blf-security`, die dieses Modul nicht kennt.
  */
 interface PseudonymVersionForms {
-    /** Der Objektport: Jeder Verweis der Version auf ein Token ist danach gezählt, auch der eines fortgeführten. */
-    fun form(tx: Transaction, version: PseudonymVersion): Map<String, FormedPseudonym>
-
-    /** Der Prozessbefehl: die vorgesehenen Formen, ohne etwas zu schreiben. */
+    /** Die vorgesehene Form jedes gesetzten Attributs, für Objektport und Prozessbefehl, ohne etwas zu schreiben. */
     fun propose(tx: Transaction, version: PseudonymVersion): ProposedVersionForms
 }
 

@@ -11,10 +11,6 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteValue
 
 /** Bindet die Formbildung aus `blf-security` an die Objektkomponente. */
 internal class ObjectPseudonymForms(private val writes: PseudonymWriteForms) : PseudonymVersionForms {
-    override fun form(tx: Transaction, version: PseudonymVersion): Map<String, FormedPseudonym> = formed(
-        writes.formsForVersion(tx, version.tenantId, version.typeId, clear(version), version.carriedTokens),
-    )
-
     override fun propose(tx: Transaction, version: PseudonymVersion): ProposedVersionForms {
         val proposed = writes.propose(tx, version.tenantId, version.typeId, clear(version), version.carriedTokens)
         return object : ProposedVersionForms {

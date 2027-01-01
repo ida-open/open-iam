@@ -162,15 +162,15 @@ class EngineObjectWriter(
     }
 
     /**
-     * Die vorgesehene Änderung. Vor [formVersion] und [proposeVersion] trägt sie bestätigte unveränderte Quellwerte in
-     * ihrer gespeicherten Form, danach jeden gesetzten Wert als Form samt Gleichheitsformen (SPEC-235 Nr. 4 letzter
-     * Absatz).
+     * Die vorgesehene Änderung nach [proposeVersion]: jeder gesetzte pseudonymisierte Wert als die Form, die
+     * [afterObjectWrite] schreibt, samt Gleichheitsformen (SPEC-235 Nr. 4 letzter Absatz).
      */
     internal fun plan(handle: WriteHandle): PlannedObjectChange = owned(handle).let { planned(it, it.after) }
 
     /**
-     * Die vorgesehene Änderung für den `MutationGuard` nach [proposeVersion]: Ein Wert mit gleichem Klartext trägt die
-     * gespeicherte Form, jeder andere gesetzte die vorgesehene (SPEC-366 Nr. 1 a)).
+     * Die vorgesehene Änderung für den `MutationGuard` nach [proposeVersion], an Objektport und Prozessbefehl: Ein
+     * Wert mit gleichem Klartext trägt die gespeicherte Form, jeder andere gesetzte die vorgesehene (SPEC-366 Nr. 1
+     * a)).
      */
     internal fun guardedPlan(handle: WriteHandle): PlannedObjectChange {
         val bound = owned(handle)
@@ -190,20 +190,8 @@ class EngineObjectWriter(
     }
 
     /**
-     * Pseudonymisierung und Eindeutigkeit am Objektport (SPEC-440 Nr. 5 j)). Ohne gebundene Formbildung weist ein neuer
-     * pseudonymisierter Wert ab. Den Prozessbefehl führen [proposeVersion] und [requireUnique].
-     */
-    internal fun formVersion(handle: WriteHandle) {
-        val bound = owned(handle)
-        if (pseudonymForms == null) requireFormed(bound)
-        val version = pseudonymVersion(bound.validated.snapshot, bound.proposed, bound.change.properties)
-        if (version != null) bound.formed = pseudonymForms?.form(bound.tx, version)?.let(version::formed)
-        requireUnique(handle)
-    }
-
-    /**
-     * Nennt die Formen, die [afterObjectWrite] schreibt, ohne etwas zu schreiben (SPEC-401 Nr. 3 b)). Ohne gebundene
-     * Formbildung weist ein neuer pseudonymisierter Wert ab.
+     * Nennt die Formen, die [afterObjectWrite] schreibt, ohne etwas zu schreiben (SPEC-440 Nr. 5 i), SPEC-401 Nr. 3
+     * b)). Steht vor jedem `MutationGuard`. Ohne gebundene Formbildung weist ein neuer pseudonymisierter Wert ab.
      */
     internal fun proposeVersion(handle: WriteHandle) {
         val bound = owned(handle)
@@ -213,6 +201,7 @@ class EngineObjectWriter(
         bound.formed = bound.proposal?.formed?.let(version::formed)
     }
 
+    /** Eindeutigkeit der vorgesehenen Werte, nach den Wächtern (SPEC-440 Nr. 5 j)). */
     internal fun requireUnique(handle: WriteHandle) {
         val bound = owned(handle)
         val named = bound.change.properties.keys

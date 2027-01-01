@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TenantId
 
@@ -7,7 +8,8 @@ import io.github.pt9912.openiam.blf.api.TenantId
 enum class PseudonymOperation { MAC, VAULT_FIND, VAULT_INSERT, VAULT_ADD_REF }
 
 /**
- * Ausfallsteuerung und Tresorbeobachtung hinter dem ObjectCommandPort (SPEC-236 Nr. 5, Nr. 7 und Nr. 8).
+ * Ausfallsteuerung, Tresorbeobachtung und beobachtete Wächter hinter dem ObjectCommandPort (SPEC-236 Nr. 5, Nr. 7 und
+ * Nr. 8, SPEC-366 Nr. 1 a)).
  * Ein frischer Mandant in diesem Aufbau hat vor dem ersten Token-Schreiben oder vor [recordKeys] keine Siegelzeile.
  */
 interface ObjectPseudonymFixture : ObjectPortFixture {
@@ -23,4 +25,13 @@ interface ObjectPseudonymFixture : ObjectPortFixture {
      * oder `null`, wenn jeder Versuch ohne nutzbaren Eintrag endet.
      */
     fun conflictOnLookup(tenantId: TenantId, attempts: Int, winner: Boolean): PseudonymizedValue?
+
+    /**
+     * Je gebundenem `MutationGuard` die Änderungen, die er bisher erhielt. Der Aufbau bindet mindestens zwei; sie
+     * lassen jede Änderung zu.
+     */
+    fun guardedChanges(): List<List<MutationChange>>
+
+    /** Ob der Vergleich eines Klartexts mit der gespeicherten Form ein Ergebnis liefert; anfangs liefert er keines. */
+    fun comparePseudonyms(enabled: Boolean)
 }

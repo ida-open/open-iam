@@ -806,6 +806,13 @@ Schlüsselwechsel, Zahl der Tresorverweise je Version, Reihenfolge der Sperren, 
 Suchschlüssel samt Zählung der Wiederholungen und Ausfälle ohne Teilzustand. `PseudonymWriteFormsTest` hält einen
 Datenbankfehler an der Siegelzeile unverändert. · seit slice-317
 
+`ObjectPseudonymGuardTest` in `blf-testing` bindet in derselben Welt einen Wächter: Seine Abweisung lässt Objekte,
+Tresoreinträge, Verweise und Siegelzeile unverändert, gibt beide Sperren vor dem Audit frei und geht der Eindeutigkeit
+und einem Ausfall beim Schreiben der Formen vor. Lässt sich eine Form nicht bilden, endet der Befehl ohne Aufruf des
+Wächters. Welche Form er sieht, prüfen `OCP-SC-20` und `OCP-SC-21`, am Kern in `ObjectPortKernelContractTest`.
+Grenze: Die Sperren sind die des Speicher-Doubles.
+· seit slice-832
+
 `PseudonymProposalTest` und `ObjectPseudonymProcessTest` in `blf-testing` fahren dieselbe Welt für `CREATE_OBJECT` und
 `UPDATE_OBJECT` eines Prozesses: Die Vorbereitung schreibt nichts, Prüfung und gespeicherter Wert tragen dieselbe Form,
 der Wächter sieht bei gleichem Klartext die gespeicherte, und Ausfälle vor und beim Anwenden bleiben ohne Teilzustand.
@@ -1232,10 +1239,10 @@ Principal und Prozess werden abgewiesen, das Zurückschreiben der Berechnung nic
 `ObjectWriterActorsTest` belegt zwei Handelnde in Wächter und Vergleich und den ersten im Audit, dazu Principal und
 Prozess.
 `RelationEventsBeforeParticipantTest` belegt die Ereignisse in der Outbox vor dem Aufruf des Teilnehmers.
-`GuardedPseudonymTest` belegt bei gleichem, verschiedenem und fehlendem Vergleich das Vergleichsergebnis am Wächter und
-am Prozessbefehl die Form im Nachher; am Objektport steht die gespeicherte Form allein bei Gleichheit.
+`GuardedPseudonymTest` belegt bei gleichem, verschiedenem und fehlendem Vergleich das Vergleichsergebnis und die Form im
+Nachher des Wächters, an Objektport und Prozessbefehl (Form am Objektport seit slice-832).
 Grenze: Die Doubles der Teilnehmer sperren nicht. Mehrere Änderungen je Aufruf weist der Schreiber ab (Träger
-slice-770), `NONE` auch auf den Wegen, die es zulassen (Träger slice-705). Form im Nachher am Objektport: Folge-Slice.
+slice-770), `NONE` auch auf den Wegen, die es zulassen (Träger slice-705).
 · seit slice-568
 
 ## Antworten der Speicher an den Objektpfaden
