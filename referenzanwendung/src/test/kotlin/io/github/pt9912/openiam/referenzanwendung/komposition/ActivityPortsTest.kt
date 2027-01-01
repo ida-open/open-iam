@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
+import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.OperatorBindingPort
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.model.ActivityExecutionContext
@@ -165,8 +167,8 @@ class ActivityPortsTest {
     }
 
     /**
-     * Eine Angabe zum Handelnden ohne Principal wird genau einmal gewarnt, im Kontext neben der Abweisung, ohne Kontext
-     * neben dem weiteren Verlauf. Keine Meldung nennt den übergebenen Wert.
+     * Eine Angabe zum Handelnden ohne Principal wird genau einmal gewarnt: vor der Bereitschaft und im Kontext neben
+     * der Abweisung, sonst neben dem weiteren Verlauf. Keine Meldung nennt den übergebenen Wert.
      *
      * @spec SPEC-357 Nr. 2 Warnung auch bei einer Abweisung
      * @spec SPEC-401 Nr. 3 d) Abweisung der Betreiberübergabe
@@ -193,6 +195,22 @@ class ActivityPortsTest {
             assertTrue(spur.aufrufe.isNotEmpty())
             assertEquals(warnungen, ohneKontext.filter { "changedBy" in it })
             assertTrue(ohneKontext.none { "nicht-uebernehmen" in it || "Activity" in it })
+            pruefeVorBereitschaft(liste, angabe, warnungen)
+        }
+    }
+
+    private fun pruefeVorBereitschaft(liste: List<OperatorBinding>, angabe: Actor?, warnungen: List<String>) {
+        val umgebungen = listOf<(() -> Any?) -> Any?>({ it() }, ActivityExecutionContext::run)
+        for (umgebung in umgebungen) {
+            val spur = Spur()
+            val port: OperatorBindingPort = spur.betreiber(false)
+            spur.gebaut = true
+            val (ergebnis, log) = mitlesen {
+                runCatching { umgebung { port.apply(TenantId(ActivityPorts.TENANT), liste, emptyList(), angabe) } }
+            }
+            abgewiesen(Ausgang(null, ergebnis.exceptionOrNull(), spur.aufrufe), ErrorCode.NOT_INITIALIZED, "$angabe")
+            assertEquals(emptyList<String>(), spur.aufrufe)
+            assertEquals(warnungen, log)
         }
     }
 

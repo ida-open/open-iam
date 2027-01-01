@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.GrantDecision
 import io.github.pt9912.openiam.blf.api.InitializationRequest
+import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.RecalculationJobFilter
 import io.github.pt9912.openiam.blf.api.ReidentificationPurpose
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -49,12 +51,19 @@ class ActivityDoublesTest {
         "person", "USER", "https://issuer.example", null, null, emptySet(), Instant.EPOCH, UUID(0, 2).toString(),
     )
     private val fehlend = ErrorCode.TENANT_CONTEXT_MISSING
+    private val ungueltig = AllowlistEntry(
+        "schluessel", KeyAlgorithm.ED25519, OHNE_FORM, null, Instant.EPOCH, Instant.EPOCH.plusSeconds(1), null,
+    )
 
     private val rueckfuehrung = listOf<Pair<String, (MemoryReidentification) -> Any?>>(
         "request" to {
             it.request(ohneMandant, "person", id, listOf("phone"), ReidentificationPurpose.SECURITY_INCIDENT, "c1")
         },
+        "request mit Kennungen ohne Form" to {
+            it.request(ohneMandant, OHNE_FORM, id, listOf(OHNE_FORM), ReidentificationPurpose.SECURITY_INCIDENT, OHNE_FORM)
+        },
         "read" to { it.read(ohneMandant, id) },
+        "decide mit commandId ohne Form" to { it.decide(ohneMandant, id, GrantDecision.APPROVE, OHNE_FORM) },
         "decide" to { it.decide(ohneMandant, id, GrantDecision.APPROVE, "c1") },
         "execute" to { it.execute(ohneMandant, id) },
     ).map { (name, ruf) ->
@@ -64,6 +73,8 @@ class ActivityDoublesTest {
     private val auftraege = listOf<Pair<String, (MemoryRecalculationJobs) -> Any?>>(
         "resume" to { it.resume(ohneMandant, id, "c1") },
         "discard" to { it.discard(ohneMandant, id, "c1") },
+        "resume mit commandId ohne Form" to { it.resume(ohneMandant, id, OHNE_FORM) },
+        "discard mit commandId ohne Form" to { it.discard(ohneMandant, id, OHNE_FORM) },
     ).map { (name, ruf) ->
         Fall("RecalculationJobPort.$name", { MemoryRecalculationJobs(null) }, fehlend, { it.setReady(false) }, ruf)
     }
@@ -74,6 +85,12 @@ class ActivityDoublesTest {
         },
         Fall("OperatorBindingPort.apply", { MemoryOperatorBindings(null) }, null, null) {
             it.apply(A, emptyList(), emptyList(), null)
+        },
+        Fall("OperatorBindingPort.apply ohne Form", { MemoryOperatorBindings(null) }, ErrorCode.OPERATOR_BINDING_INVALID, null) {
+            it.apply(A, emptyList(), listOf(OHNE_FORM), null)
+        },
+        Fall("AllowlistPort.apply ohne Form", { MemoryAllowlist(null) }, ErrorCode.ALLOWLIST_INVALID, { it.setReady(false) }) {
+            it.apply(TransactionScope.Installation, listOf(ungueltig), null)
         },
         Fall("BackgroundWorkPort.runDue", { MemoryBackgroundWork(null) }, ErrorCode.SCHEMA_VALIDATION_FAILED, {
             it.setReady(false)
@@ -90,9 +107,15 @@ class ActivityDoublesTest {
         Fall("UndeterminedValuePort.confirm", { MemoryUndeterminedValues(null) }, fehlend, null) {
             it.confirm(ohneMandant, id, "total", "0".repeat(64), "c1")
         },
+        Fall("UndeterminedValuePort.confirm ohne Form", { MemoryUndeterminedValues(null) }, fehlend, null) {
+            it.confirm(ohneMandant, id, OHNE_FORM, OHNE_FORM, OHNE_FORM)
+        },
         Fall("PseudonymizationRunPort.resume", { MemoryPseudonymizationRuns(null) }, fehlend, { it.setReady(false) }) {
             it.resume(ohneMandant, id, "c1")
         },
+        Fall("PseudonymizationRunPort.resume ohne Form", { MemoryPseudonymizationRuns(null) }, fehlend, {
+            it.setReady(false)
+        }) { it.resume(ohneMandant, id, OHNE_FORM) },
     )
 
     /**
@@ -135,5 +158,10 @@ class ActivityDoublesTest {
         val unbekannt = runCatching { ActivityExecutionContext.run { laeufe.read(leser, id) } }
         abgewiesen(unbekannt, ErrorCode.OBJECT_NOT_FOUND, "PseudonymizationRunPort.read")
         assertEquals("CREATED", ActivityExecutionContext.run { MemoryLifecycle(null).state() }.name)
+    }
+
+    private companion object {
+        /** Verletzt die Form von Typ, Merkmal, Befehl, Bindung und Digest. */
+        const val OHNE_FORM = "Ohne Form"
     }
 }

@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.OperatorBindingPort
@@ -36,8 +37,10 @@ import io.github.pt9912.openiam.blf.api.ProcessStepPort
 import io.github.pt9912.openiam.blf.api.PseudonymizationRunPort
 import io.github.pt9912.openiam.blf.api.ReidentificationPort
 import io.github.pt9912.openiam.blf.api.ReidentificationPurpose
+import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
+import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -161,6 +164,9 @@ internal class Ausgang(val ergebnis: Any?, val ausnahme: Throwable?, val ports: 
 internal object ActivityPorts {
     const val TENANT = "mandant-a"
     const val INSTALLATION = "installation-1"
+
+    /** Verletzt die Form jeder Kennung: Typ, Merkmal, Befehl, Korrelation, Bindung, Paket und Digest. */
+    private const val OHNE_FORM = "Ohne Form"
     private val tenant = TenantId(TENANT)
     private val id = UUID(0, 1)
     private val uhr = Clock { Instant.EPOCH }
@@ -260,17 +266,21 @@ internal object ActivityPorts {
         WorkScope.Installation to " scope=installation",
     )
 
-    /** Gültiger Kontext, fehlender Mandant und eine Angabe außerhalb der Form; die letzte steht nicht im Log. */
+    /**
+     * Gültiger Kontext, fehlender Mandant und je eine Angabe außerhalb ihrer Form. Im Log steht allein ein Mandant in
+     * seiner Form.
+     */
     private val kontexte = listOf(
         Triple("gültig", kontext, null),
         Triple("ohne Mandant", kontext.copy(tenantId = null), ErrorCode.TENANT_CONTEXT_MISSING),
         Triple("Mandant ohne Form", kontext.copy(tenantId = "kein Mandant"), ErrorCode.TENANT_UNKNOWN),
+        Triple("Korrelation ohne Form", kontext.copy(correlationId = OHNE_FORM), ErrorCode.SCHEMA_VALIDATION_FAILED),
     )
 
     private fun <P> befehl(
         port: String, operation: String, log: String = "$port.$operation", ruf: (P, SecurityContext) -> Any?,
     ): List<Aufruf<P>> = kontexte.map { (name, angabe, code) ->
-        val feld = if (code == null) " tenant_id=$TENANT" else ""
+        val feld = if (angabe.tenantId == TENANT) " tenant_id=$TENANT" else ""
         Aufruf(operation, name, "operation=$log$feld", code) { ruf(it, angabe) }
     }
 
@@ -286,10 +296,56 @@ internal object ActivityPorts {
             p.createRelation(k, RelationCreation("c1", "member_of", id, id))
         } + befehl(port, "deleteRelation") { p, k ->
             p.deleteRelation(k, RelationDeletion("c1", "member_of", id, 1))
-        } + Aufruf(
-            "create", "ungültige Kennung", "operation=ObjectCommandPort.create tenant_id=$TENANT",
-            ErrorCode.SCHEMA_VALIDATION_FAILED,
-        ) { it.create(kontext, ObjectCreation("c 1", "Person", emptyMap())) }
+        } + objektformen()
+    }
+
+    /** Je Formprüfung eines Objektbefehls eine Eingabe, die allein an ihr scheitert. */
+    private fun objektformen(): List<Aufruf<ObjectCommandPort>> {
+        val merkmale = mapOf(OHNE_FORM to ObjectValue.DateTime(Instant.EPOCH))
+        val hinzu = listOf(RelationAddition(OHNE_FORM, id))
+        val weg = listOf(RelationToRemove(OHNE_FORM, id, 1))
+        val anlage = ObjectCreation("c1", "person", emptyMap())
+        val aenderung = ObjectUpdate("c1", "person", id, 1, emptyMap())
+        val loeschung = ObjectDeletion("c1", "person", id, 1)
+        val beziehung = RelationCreation("c1", "member_of", id, id)
+        val trennung = RelationDeletion("c1", "member_of", id, 1)
+        return listOf<Triple<String, String, (ObjectCommandPort) -> Any?>>(
+            Triple("create", "commandId") { it.create(kontext, anlage.copy(commandId = OHNE_FORM)) },
+            Triple("create", "typeId") { it.create(kontext, anlage.copy(typeId = OHNE_FORM)) },
+            Triple("create", "Merkmal") { it.create(kontext, anlage.copy(properties = merkmale)) },
+            Triple("create", "Relationstyp") { it.create(kontext, anlage.copy(relations = hinzu)) },
+            Triple("update", "commandId") { it.update(kontext, aenderung.copy(commandId = OHNE_FORM)) },
+            Triple("update", "typeId") { it.update(kontext, aenderung.copy(typeId = OHNE_FORM)) },
+            Triple("update", "Merkmal") { it.update(kontext, aenderung.copy(properties = merkmale)) },
+            Triple("update", "neuer Relationstyp") { it.update(kontext, aenderung.copy(addRelations = hinzu)) },
+            Triple("update", "entfernter Relationstyp") { it.update(kontext, aenderung.copy(removeRelations = weg)) },
+            Triple("delete", "commandId") { it.delete(kontext, loeschung.copy(commandId = OHNE_FORM)) },
+            Triple("delete", "typeId") { it.delete(kontext, loeschung.copy(typeId = OHNE_FORM)) },
+            Triple("createRelation", "commandId") { it.createRelation(kontext, beziehung.copy(commandId = OHNE_FORM)) },
+            Triple("createRelation", "Relationstyp") {
+                it.createRelation(kontext, beziehung.copy(relationTypeId = OHNE_FORM))
+            },
+            Triple("deleteRelation", "commandId") { it.deleteRelation(kontext, trennung.copy(commandId = OHNE_FORM)) },
+            Triple("deleteRelation", "Relationstyp") {
+                it.deleteRelation(kontext, trennung.copy(relationTypeId = OHNE_FORM))
+            },
+        ).map { (operation, angabe, ruf) ->
+            Aufruf(
+                operation, "$angabe ohne Form", "operation=ObjectCommandPort.$operation tenant_id=$TENANT",
+                ErrorCode.SCHEMA_VALIDATION_FAILED, ruf = ruf,
+            )
+        }
+    }
+
+    private fun modulanlage(): List<Aufruf<BoundObjectCreator>> {
+        val feld = "operation=IdentityPort.create tenant_id=$TENANT"
+        val code = ErrorCode.SCHEMA_VALIDATION_FAILED
+        return befehl<BoundObjectCreator>("", "create", log = "IdentityPort.create") { p, k ->
+            p.create(k, "c1", emptyMap())
+        } + Aufruf("create", "commandId ohne Form", feld, code) { it.create(kontext, OHNE_FORM, emptyMap()) } +
+            Aufruf("create", "Merkmal ohne Form", feld, code) {
+                it.create(kontext, "c1", mapOf(OHNE_FORM to ObjectValue.DateTime(Instant.EPOCH)))
+            }
     }
 
     private fun regelbefehle(): List<Aufruf<RuleCatalogPort>> = befehl<RuleCatalogPort>(
@@ -299,7 +355,17 @@ internal object ActivityPorts {
             INSTALLATION, TransactionScope.Tenant(tenant), "paket", "1.0.0", "0".repeat(64), "1", null, null,
         )
         p.submit(k, byteArrayOf(1), freigabe)
-    } + befehl("RuleCatalogPort", "activate") { p, k -> p.activate(k, "paket", "1.0.0", "0".repeat(64)) }
+    } + befehl("RuleCatalogPort", "activate") { p, k -> p.activate(k, "paket", "1.0.0", "0".repeat(64)) } + listOf(
+        Aufruf("submit", "Freigabe ohne Form", "operation=RuleCatalogPort.submit tenant_id=$TENANT") {
+            val freigabe = PackageApproval(
+                INSTALLATION, TransactionScope.Tenant(tenant), OHNE_FORM, OHNE_FORM, OHNE_FORM, OHNE_FORM, null, null,
+            )
+            it.submit(kontext, byteArrayOf(), freigabe)
+        },
+        Aufruf("activate", "Paket ohne Form", "operation=RuleCatalogPort.activate tenant_id=$TENANT") {
+            it.activate(kontext, OHNE_FORM, OHNE_FORM, OHNE_FORM)
+        },
+    )
 
     private fun rueckfuehrung(): List<Aufruf<ReidentificationPort>> {
         val port = "ReidentificationPort"
@@ -312,7 +378,20 @@ internal object ActivityPorts {
         } + befehl(port, "execute") { p, k -> p.execute(k, id) } + Aufruf(
             "request", "Merkmale als Leseprobe", "operation=ReidentificationPort.request tenant_id=$TENANT",
             liste = merkmale,
-        ) { it.request(kontext, "person", id, merkmale, grund, "c1") }
+        ) { it.request(kontext, "person", id, merkmale, grund, "c1") } + rueckfuehrungsformen()
+    }
+
+    /** Je Formprüfung der Rückführung eine Eingabe; sie steht erst hinter der Auflösung des Principals. */
+    private fun rueckfuehrungsformen(): List<Aufruf<ReidentificationPort>> {
+        val grund = ReidentificationPurpose.SECURITY_INCIDENT
+        return listOf<Triple<String, String, (ReidentificationPort) -> Any?>>(
+            Triple("request", "commandId") { it.request(kontext, "person", id, listOf("phone"), grund, OHNE_FORM) },
+            Triple("request", "typeId") { it.request(kontext, OHNE_FORM, id, listOf("phone"), grund, "c1") },
+            Triple("request", "Merkmal") { it.request(kontext, "person", id, listOf(OHNE_FORM), grund, "c1") },
+            Triple("decide", "commandId") { it.decide(kontext, id, GrantDecision.APPROVE, OHNE_FORM) },
+        ).map { (operation, angabe, ruf) ->
+            Aufruf(operation, "$angabe ohne Form", "operation=ReidentificationPort.$operation tenant_id=$TENANT", ruf = ruf)
+        }
     }
 
     private fun bindungen(): List<Aufruf<OperatorBindingPort>> {
@@ -323,6 +402,9 @@ internal object ActivityPorts {
             Aufruf("apply", "Bindungen als Leseprobe", feld, liste = liste) { it.apply(tenant, liste, emptyList(), null) },
             Aufruf("apply", "entfernte als Leseprobe", feld, liste = entfernt) {
                 it.apply(tenant, listOf(bindung), entfernt, null)
+            },
+            Aufruf("apply", "entfernte Kennung ohne Form", feld) {
+                it.apply(tenant, listOf(bindung), listOf(OHNE_FORM), null)
             },
             Aufruf("apply", "doppelte Bindung", feld) { it.apply(tenant, listOf(bindung, bindung), emptyList(), null) },
         )
@@ -341,6 +423,9 @@ internal object ActivityPorts {
         return listOf(
             Aufruf("receive", "lesbare Nachricht", feld) { it.receive(rolle, lesbar) },
             Aufruf("receive", "unbekannter Typ", feld) { it.receive(rolle, nachricht("Unbekannt.v1")) },
+            Aufruf("receive", "ohne Kopffelder", feld) {
+                it.receive(rolle, InboundMessage("ObjectChanged.v2", emptyMap(), byteArrayOf()))
+            },
             Aufruf("receive", "fremdes Abonnement", feld, antwort = IntakeResult.RETRY) { it.receive("fremd", lesbar) },
         )
     }
@@ -394,9 +479,8 @@ internal object ActivityPorts {
                 objekte(bereit, listOf(ModuleObjectCreation("person", "IdentityPort.create") { anlage = it }))
                 anlage
             },
-        ) {
-            befehl("", "create", log = "IdentityPort.create") { p, k -> p.create(k, "c1", emptyMap()) }
-        },
+            aufrufe = ::modulanlage,
+        ),
         Umsetzung(
             RulePackageCatalog::class.java, RuleCatalogPort::class.java, bau = { bereit ->
                 val liste = TenantAllowlist(port(), port(), port(), port(), uhr, INSTALLATION, { bereit })
@@ -485,7 +569,11 @@ internal object ActivityPorts {
                 )
             },
             lesend = laeufeLesend,
-        ) { befehl("PseudonymizationRunPort", "resume") { p, k -> p.resume(k, id, "c1") } },
+        ) {
+            befehl<PseudonymizationRunPort>("PseudonymizationRunPort", "resume") { p, k -> p.resume(k, id, "c1") } + Aufruf(
+                "resume", "commandId ohne Form", "operation=PseudonymizationRunPort.resume tenant_id=$TENANT",
+            ) { it.resume(kontext, id, OHNE_FORM) }
+        },
         Umsetzung(
             OrderProcessor::class.java, IamBackgroundWorkPort::class.java, mitBereitschaft = false,
             bau = { auftraege() }, aufrufe = ::iamArbeiten,

@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationQuery
+import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.model.ActivityExecutionContext
 import io.github.pt9912.openiam.blf.testing.memory.memoryObjectPorts
 import java.util.concurrent.Callable
@@ -42,6 +43,36 @@ class ActivityObjectPortTest {
                 { port.createRelation(principal, RelationCreation("a-3", ObjectModel.LINK, quelle.objectId, frei)) },
                 { port.deleteRelation(principal, RelationDeletion("a-4", ObjectModel.LINK, relation, 1)) },
                 { port.delete(principal, ObjectDeletion("a-5", ObjectModel.ITEM, ziel, 2)) },
+            )
+        }
+
+        /** Je Formprüfung eine Eingabe, die allein an ihr scheitert. */
+        val ohneForm: List<Pair<String, () -> Any>> = subject.commands.let { port ->
+            val relation = quelle.relations.single().relationId
+            val anlage = ObjectCreation("f-1", ObjectModel.ITEM, named("neu"))
+            val aenderung = ObjectUpdate("f-2", ObjectModel.ITEM, ziel, 1, named("anders"))
+            val loeschung = ObjectDeletion("f-3", ObjectModel.ITEM, ziel, 1)
+            val beziehung = RelationCreation("f-4", ObjectModel.LINK, quelle.objectId, frei)
+            val trennung = RelationDeletion("f-5", ObjectModel.LINK, relation, 1)
+            val merkmal = named("neu").values.associateBy { OHNE_FORM }
+            val hinzu = listOf(RelationAddition(OHNE_FORM, frei))
+            val weg = listOf(RelationToRemove(OHNE_FORM, relation, 1))
+            listOf(
+                "create commandId" to { port.create(principal, anlage.copy(commandId = OHNE_FORM)) },
+                "create typeId" to { port.create(principal, anlage.copy(typeId = OHNE_FORM)) },
+                "create Merkmal" to { port.create(principal, anlage.copy(properties = merkmal)) },
+                "create relations" to { port.create(principal, anlage.copy(relations = hinzu)) },
+                "update commandId" to { port.update(principal, aenderung.copy(commandId = OHNE_FORM)) },
+                "update typeId" to { port.update(principal, aenderung.copy(typeId = OHNE_FORM)) },
+                "update Merkmal" to { port.update(principal, aenderung.copy(properties = merkmal)) },
+                "update addRelations" to { port.update(principal, aenderung.copy(addRelations = hinzu)) },
+                "update removeRelations" to { port.update(principal, aenderung.copy(removeRelations = weg)) },
+                "delete commandId" to { port.delete(principal, loeschung.copy(commandId = OHNE_FORM)) },
+                "delete typeId" to { port.delete(principal, loeschung.copy(typeId = OHNE_FORM)) },
+                "createRelation commandId" to { port.createRelation(principal, beziehung.copy(commandId = OHNE_FORM)) },
+                "createRelation Typ" to { port.createRelation(principal, beziehung.copy(relationTypeId = OHNE_FORM)) },
+                "deleteRelation commandId" to { port.deleteRelation(principal, trennung.copy(commandId = OHNE_FORM)) },
+                "deleteRelation Typ" to { port.deleteRelation(principal, trennung.copy(relationTypeId = OHNE_FORM)) },
             )
         }
 
@@ -100,6 +131,26 @@ class ActivityObjectPortTest {
     }
 
     /**
+     * Eine Kennung außerhalb ihrer Form ändert den Vorrang nicht: erst die Bereitschaft, dann die Sperre, dann die
+     * Form.
+     *
+     * @spec SPEC-401 Nr. 3 d) Sperre vor der Prüfung der Eingabe
+     */
+    @Test
+    fun `die Form der Eingabe wird erst nach Bereitschaft und Sperre geprueft`() {
+        for (welt in welten()) for ((name, befehl) in welt.ohneForm) {
+            val stelle = "${welt.name} $name"
+            welt.subject.fixture.setReady(false)
+            abgewiesen(runCatching(befehl), ErrorCode.NOT_INITIALIZED, stelle)
+            abgewiesen(runCatching { ActivityExecutionContext.run(befehl) }, ErrorCode.NOT_INITIALIZED, stelle)
+            welt.subject.fixture.setReady(true)
+            abgewiesen(runCatching { ActivityExecutionContext.run(befehl) }, ErrorCode.ACCESS_DENIED, stelle)
+            val frei = runCatching(befehl).exceptionOrNull()
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, (frei as? BlfException)?.code, "$stelle: $frei")
+        }
+    }
+
+    /**
      * Aus dem Kontext lesen alle Operationen des ObjectQueryPort denselben Bestand wie außerhalb. Ein schon laufender
      * Thread ändert zur selben Zeit.
      *
@@ -153,6 +204,7 @@ class ActivityObjectPortTest {
 
     private companion object {
         const val ABBRUCH = "Ende der Activity"
+        const val OHNE_FORM = "Ohne Form"
     }
 }
 

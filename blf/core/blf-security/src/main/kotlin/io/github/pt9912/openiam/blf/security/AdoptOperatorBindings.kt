@@ -90,9 +90,9 @@ class AdoptOperatorBindings(
         removedBindingIds: List<String>,
         changedBy: Actor?,
     ) {
-        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
         val principal = ActingPrincipal.of(changedBy)
         if (changedBy != null && principal == null) warnActor(tenantId)
+        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
         barrier.check("applyOperatorBindings", TransactionScope.Tenant(tenantId))
         restoreGate.read {
             tenantAdoptions.computeIfAbsent(tenantId) { ReentrantLock() }.withLock {
@@ -226,7 +226,7 @@ class AdoptOperatorBindings(
         }
     }
 
-    /** Meldet eine Angabe `changedBy` ohne handelnden Principal, ohne ihren Wert (SPEC-357 Nr. 2). */
+    /** Meldet eine Angabe `changedBy` ohne handelnden Principal, ohne ihren Wert, auch vor jeder Abweisung (SPEC-357 Nr. 2). */
     private fun warnActor(tenantId: TenantId) = frameworkLog.log(
         LogLevel.WARN, "changedBy nennt keinen handelnden Principal",
         FrameworkLog.scopeFields(TransactionScope.Tenant(tenantId)) + ("operation" to "applyOperatorBindings"),

@@ -220,7 +220,7 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         val omitted = old.any { it.bindingId !in ids && it.bindingId !in removed } &&
             defect != OB_OMITTED_BINDING_ACCEPTED
         val both = ids.any { it in removed } && defect != OB_BOTH_LISTS_ACCEPTED
-        return duplicate || omitted || both || ids.any { !idForm(it) }
+        return duplicate || omitted || both || (ids + removed).any { !idForm(it) }
     }
 
     private fun idForm(id: String): Boolean {

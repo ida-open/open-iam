@@ -253,7 +253,10 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
     override fun update(context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
         val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
-        form(command.typeId, command.properties.keys, command.addRelations.map { it.relationTypeId })
+        form(
+            command.typeId, command.properties.keys,
+            command.addRelations.map { it.relationTypeId } + command.removeRelations.map { it.relationTypeId },
+        )
         w.requireActive(tenantId, write = true)
         val content = if (d(CMD_CID_CONTENT_WITHOUT_VERSION)) {
             command.copy(commandId = "", expectedVersion = 0)
