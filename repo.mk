@@ -291,7 +291,7 @@ aufzeichnung-probe: ## Proben der Aufzeichnung je Testklasse und ihrer Vorschau 
 .PHONY: klassenauswahl-listen klassenauswahl-probe
 
 klassenauswahl-listen: ## Testklassen, die immer fahren, mit Grund und offenem Slice, und Werte, die je Lauf wechseln — in gates
-	@bash tools/repo/aufzeichnung/listen-pruefen.sh
+	@bash tools/repo/aufzeichnung/listen-pruefen.sh --muster
 
 klassenauswahl-probe: ## Proben der Auswahl je Testklasse an gestellten Testklassen, ohne Netz und Docker — KEIN Gate
 	@bash tools/repo/klassenauswahl-probe.sh

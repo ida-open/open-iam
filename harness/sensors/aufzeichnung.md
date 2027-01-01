@@ -16,7 +16,9 @@ Teile:
 - Der Agent liegt in `build-logic/src/main/java/openiam/aufzeichnung/`, die Sonde darunter in `sonde/`;
   `openiam.aufzeichnung` hängt ihn an den Task `integrationTest`.
 - [`einmalig.tsv`](../../tools/repo/aufzeichnung/einmalig.tsv) nennt Methoden, deren Arbeit je JVM einmal geschieht
-  oder einen eigenen Namen bekommt.
+  oder einen eigenen Namen bekommt, je mit ihrer Einheit, dem Verzeichnis des Projekts.
+- Die Liste wechselnder Werte einer Einheit nennt, was erst der Lauf vergibt, etwa Ordner und Projektname; ihre Regeln
+  stehen unter „Werte“.
 - [`ausnahmen.tsv`](../../tools/repo/aufzeichnung/ausnahmen.tsv) nennt Testklassen, deren Eingang auf Dauer nicht
   bestimmbar ist, je mit Kennung, Ursache und offenem Slice.
 - `make aufzeichnung-probe` prüft beides an gestellten Testklassen, ohne Docker und Netz.
@@ -24,7 +26,7 @@ Teile:
 ## Ablage
 
 `build/aufzeichnung/<Kennung>/`, die vorige Aufzeichnung daneben unter `<Kennung>.vorher/`. Text in UTF-8, Felder durch
-Tabulator getrennt, Zeilen in fester Ordnung.
+Tabulator getrennt, Zeilen in fester Ordnung. Daneben liegt `.schluessel`, siehe „Werte“.
 
 | Datei | Inhalt |
 |---|---|
@@ -37,8 +39,8 @@ Tabulator getrennt, Zeilen in fester Ordnung.
 | `jvm-<n>/laufzeit.tsv` | Millisekunden je Testklasse |
 
 Zeilen eines Eingangs: `m` Methode mit Abschnitt, `c` geladene Klasse, `n` gesuchter Name, `r` Ressource, `d` Datei des
-Arbeitsbaums, `k` weitere JVM. Das Feld `suche` kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test
-lud oder fand.
+Arbeitsbaums, `o` Datei oder Programm außerhalb mit der Prüfsumme des Inhalts bei der ersten Benutzung, `k` weitere
+JVM. Das Feld `suche` kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test lud oder fand.
 
 Eine Testklasse benutzt die Klassen, die sie lädt oder sucht und die eine ihrer ausgeführten Methoden nennt, dazu die
 Kette ihrer Typen. Aus `init.tsv` kommen die Methoden dieser Klassen hinzu und was sie nennen, bis nichts mehr
@@ -49,6 +51,27 @@ sucht.
 Wirkt eine Initialisierung nach außen, trägt sie sich etwa in einem gemeinsamen Verzeichnis ein oder setzt sie eine
 Systemeigenschaft, gehört sie nach `einmalig.tsv`: Die Liste geht der Zuordnung über die Klasse vor.
 
+## Werte
+
+Werte der Umgebung und der Systemeigenschaften, Zuweisungen in Argumenten und der Inhalt von Dateien außerhalb des
+Arbeitsbaums stehen in keiner Datei und keiner Ausgabe im Klartext, sondern als Prüfsumme mit einem zufälligen
+Schlüssel. Er liegt in `build/aufzeichnung/.schluessel`, entsteht beim ersten Lauf und ist allein für den Besitzer
+lesbar; hat eine andere Person Rechte daran, startet der Testprozess nicht. Ein Lauf mit einem anderen Schlüssel, etwa
+auf einem anderen Rechner, ist nicht vergleichbar und ergibt `UNGUELTIG`. Die Vorschau nennt den Namen und `neu`,
+`entfallen` oder `geändert`.
+
+Ein Wert, den erst der Lauf vergibt, unterscheidet sonst jeden Lauf vom vorigen. Die Konfiguration des Testprozesses
+nennt dafür unter `wechselnd` eine Liste, je Zeile Name, Regel, Muster, Ersatz und Grund:
+
+| Regel | Wirkung |
+|---|---|
+| `teil` | im Wert des Namens steht der Ersatz für jeden Treffer des Musters; `*` nennt jeden Wert, Pfad und jedes Argument, `Datei <Pfad>` den Inhalt einer Datei |
+| `wert` | der Wert des Namens folgt ganz dem Muster; überall, wo er vorkommt, steht der Ersatz. Nicht für Geheimnisse: Die Konfiguration einer weiteren JVM nennt ihn bis zum Abschluss lesbar |
+| `verzeichnis` | wie `wert`; eine Datei darin zählt mit ihrem Inhalt und dem Pfad hinter dem Ersatz |
+
+Was ein Muster nicht trifft, zählt mit dem rohen Wert. Der Testprozess startet nicht, wenn ein Muster leeren oder
+beliebigen Text trifft. Ohne Liste wechselt allein der Name des Compose-Projekts der Integration.
+
 ## Vorschau
 
 Nach einem Lauf mit Schalter vergleicht die Vorschau die vorige Aufzeichnung mit der neuen und schreibt nach
@@ -58,11 +81,11 @@ es am Stand der Aufzeichnung nicht gibt).
 
 | Grund | Bedeutung |
 |---|---|
-| `METHODE`, `AUFBAU`, `RESSOURCE` | eine ausgeführte Methode, der Aufbau einer benutzten Klasse oder eine gelesene oder vergeblich gesuchte Ressource ist anders |
+| `METHODE`, `AUFBAU`, `RESSOURCE` | eine ausgeführte Methode, der Aufbau einer benutzten Klasse oder eine gelesene oder vergeblich gesuchte Ressource ist anders, oder eine Datei oder ein Programm außerhalb des Arbeitsbaums |
 | `SCHEMA`, `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM`, `UMGEBUNG` | ein gemeinsamer Eingang ist anders; er trifft jede Testklasse |
 | `NEU` | die Testklasse hat keine Aufzeichnung |
 | `NICHT-BESTANDEN` | ihr letztes Ergebnis ist nicht `PASS` |
-| `UNGUELTIG` | die Aufzeichnung ist beschädigt, von anderem Format oder der Agent konnte eine Klasse nicht umsetzen |
+| `UNGUELTIG` | die Aufzeichnung ist beschädigt, von anderem Format, mit einem anderen Schlüssel entstanden oder der Agent konnte eine Klasse nicht umsetzen |
 | `KIND-UNVOLLSTAENDIG` | sie startete eine weitere JVM, deren Trefferdatei fehlt |
 | `DATEI` | sie liest eine Datei des Arbeitsbaums außerhalb des Klassenpfads |
 
@@ -77,6 +100,8 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
   ändert; die Meldung nennt sie, die vorige Aufzeichnung bleibt. Ein roter Fall lässt die Aufzeichnung gültig.
 - Ruft Projektcode in einer statischen Initialisierung `ClassLoader.loadClass`, endet der Abschluss mit Exit 2 und nennt
   die Methode: Das ist vom Laden durch die JVM nicht zu unterscheiden. `Class.forName` ist zulässig.
+- Nennt eine Zeile von `einmalig.tsv` keine Klasse oder Methode ihrer Einheit oder eine unbekannte Einheit, endet der
+  Abschluss mit Exit 2, auch nach einer Umbenennung.
 - Die Vorschau endet mit Exit 2 bei einer unbekannten Angabe, mit der Testklasse, und bei einer fehlerhaften Zeile der
   Ausnahmen, mit ihrer Nummer.
 
@@ -84,9 +109,20 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
 
 - Die Generator-Einheiten fahren keinen Testprozess; für sie entsteht keine Ablage.
 - Ob ein `java`, das ein anderes Programm startet, etwa eine Shell, lief, sieht die Sonde nicht.
-- Was nativer Code liest, sieht sie nicht; ebenso Dateien außerhalb des Arbeitsbaums.
-- Die Umgebung zählt, soweit der Testprozess eine Variable über `System.getenv` beim Namen nennt oder ihr Name das JDK,
-  die Sprache, Docker, PostgreSQL oder das Repository betrifft. Ein Auszug der ganzen Umgebung zählt nicht.
+- Was nativer Code oder ein anderes Programm liest, sieht sie nicht; vom Programm zählt die Datei selbst. Ebenso bleibt
+  offen, wer eine Datei über `SecureDirectoryStream` öffnet.
+- Fragt ein Test allein, ob es eine Datei des Arbeitsbaums gibt, zählt das nicht; dasselbe gilt für ihre Größe und ihr
+  Alter.
+- Behält ein statisches Objekt einen Wert, den die erste Testklasse außerhalb einer Initialisierung berechnet hat, zählt
+  die Arbeit allein zu ihr. Eine solche Methode gehört nach `einmalig.tsv`; von selbst fällt sie nicht auf.
+- Ein Compose-Wert mit absolutem Pfad oder einem Pfad außerhalb des Arbeitsbaums zählt als Text, nicht mit dem Inhalt
+  der Datei.
+- Eine Variable, die kein Code liest und deren Name weder das JDK, die Sprache, Docker, PostgreSQL noch das Repository
+  betrifft, zählt nicht. Liest Projektcode die ganze Umgebung, zählt jede. Ausgenommen sind `PgPassParser` und
+  `PgServiceConfParser` des PostgreSQL-Treibers: Dort zählen allein `PGPASSFILE`, `PGSERVICEFILE` und `PGSYSCONFDIR`.
+  Die Probe hält diese Liste gegen den gepinnten Treiber.
+- Dateien im Ordner der JVM für temporäre Dateien zählen nicht, außer in einem Verzeichnis aus der Liste wechselnder
+  Werte.
 - Die Version des Betriebssystemkerns zählt nicht, Name und Architektur des Betriebssystems zählen.
 - Fehlt dem JDK eine Stelle, an der die Sonde Dateien, Namen, Fäden oder Prozesse verzeichnet, startet der Testprozess
   nicht und die Meldung nennt sie.

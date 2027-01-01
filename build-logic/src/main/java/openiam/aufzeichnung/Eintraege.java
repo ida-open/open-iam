@@ -3,6 +3,7 @@ package openiam.aufzeichnung;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -10,6 +11,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +19,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 /**
  * Die Ablage der Einträge eines Ziels, {@code <ablage>/<ziel>/<Testklasse>/}, außerhalb des Arbeitsbaums und je Rechner
@@ -29,6 +33,9 @@ final class Eintraege implements AutoCloseable {
 
     private final String ziel;
     private final Path ort;
+    /** Je übersetztem Stand eine gepackte Datei, neben den Einträgen des Ziels. */
+    private final Path staende;
+    private final Map<String, Stand> gelesen = new TreeMap<>();
     private final FileChannel kanal;
     private final FileLock sperre;
     /** Testklasse, dann ihre lesbaren Einträge, die neuesten zuerst. */
@@ -39,6 +46,7 @@ final class Eintraege implements AutoCloseable {
     private Eintraege(String ziel, Path ort, FileChannel kanal, FileLock sperre) {
         this.ziel = ziel;
         this.ort = ort;
+        this.staende = ort.resolveSibling(ort.getFileName() + ".staende");
         this.kanal = kanal;
         this.sperre = sperre;
     }
@@ -106,6 +114,58 @@ final class Eintraege implements AutoCloseable {
         return jeKlasse.getOrDefault(klasse, List.of());
     }
 
+    /** Legt den übersetzten Stand eines Laufs einmal ab; seine Prüfsumme nennt ihn. */
+    String standAblegen(Collection<String> zeilen) throws IOException {
+        String text = String.join("\n", zeilen);
+        String summe = Text.summe(text);
+        Files.createDirectories(staende, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+        Path datei = staende.resolve(summe + ".gz");
+        if (stand(summe) == null) {
+            Path entwurf = Files.createTempFile(staende, ".", ".neu");
+            try (GZIPOutputStream aus = new GZIPOutputStream(Files.newOutputStream(entwurf))) {
+                aus.write(text.getBytes(StandardCharsets.UTF_8));
+            }
+            Files.move(entwurf, datei, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            gelesen.remove(summe);
+        }
+        return summe;
+    }
+
+    /** Der abgelegte Stand, oder null, wenn er fehlt oder seine Prüfsumme nicht stimmt. */
+    Stand stand(String summe) throws IOException {
+        if (!gelesen.containsKey(summe)) {
+            gelesen.put(summe, standLesen(summe));
+        }
+        return gelesen.get(summe);
+    }
+
+    private Stand standLesen(String summe) throws IOException {
+        Path datei = staende.resolve(summe + ".gz");
+        if (!Files.isRegularFile(datei, LinkOption.NOFOLLOW_LINKS)) {
+            return null;
+        }
+        try (GZIPInputStream ein = new GZIPInputStream(Files.newInputStream(datei))) {
+            String text = new String(ein.readAllBytes(), StandardCharsets.UTF_8);
+            return Text.summe(text).equals(summe) ? Stand.lesen(List.of(text.split("\n")), datei.getFileName().toString())
+                : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** Löscht jeden Stand, auf den kein Eintrag mehr zeigt. */
+    void aufraeumen() throws IOException {
+        Set<String> gebraucht = new TreeSet<>();
+        jeKlasse.values().forEach(alle -> alle.forEach(e -> gebraucht.add(e.stand() + ".gz")));
+        if (Files.isDirectory(staende, LinkOption.NOFOLLOW_LINKS)) {
+            for (Path datei : liste(staende)) {
+                if (!gebraucht.contains(datei.getFileName().toString())) {
+                    Files.delete(datei);
+                }
+            }
+        }
+    }
+
     /** Ersetzt jeden Eintrag desselben Eingangs und Zustands; beschädigte Dateien der Testklasse fallen weg. */
     void schreiben(Eintrag eintrag) throws IOException {
         Path ordner = ort.resolve(eintrag.klasse());
@@ -158,6 +218,7 @@ final class Eintraege implements AutoCloseable {
         }
         jeKlasse.clear();
         beschaedigt.clear();
+        aufraeumen();
     }
 
     @Override

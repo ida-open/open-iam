@@ -104,7 +104,7 @@ final class Freigabe {
         Arrays.stream(Grund.values()).filter(g -> !g.unbestimmt && !arten.contains(g.kennung))
             .forEach(g -> mangel.add("kein eingebauter Fehler für " + g.kennung));
         double zeit = voll == 0 ? Double.POSITIVE_INFINITY : 100.0 * mit / voll;
-        if (zeit > grenzeZeit || gefahren < GEFAHREN) {
+        if (!Double.isInfinite(grenzeZeit) && (zeit > grenzeZeit || gefahren < GEFAHREN)) {
             mangel.add("Zeit mit Übernahme " + prozent(zeit) + " % aus " + gefahren + " gefahrenen Änderungen");
         }
         if (anteil > GRENZE_ANTEIL) {

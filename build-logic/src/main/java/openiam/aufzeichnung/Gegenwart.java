@@ -34,6 +34,11 @@ final class Gegenwart {
         this.einrichtung = einrichtung;
     }
 
+    /** Ein früherer Stand; allein Methoden, Aufbau, Metadaten und Ressourcen lassen sich aus ihm lesen. */
+    static Gegenwart damals(Stand stand) {
+        return new Gegenwart(stand, null, null, null, false, null);
+    }
+
     /**
      * Die Prüfsummen von Sonde, Auswertung und Liste einmaliger Arbeit. Die Auswertung sind alle Einträge des eigenen
      * Klassenpfads außer der Sonde, auch die Bibliothek, mit der sie Klassen umbaut.
@@ -116,8 +121,23 @@ final class Gegenwart {
     String bibliothek(String ohneVersion) {
         List<String> treffer = stand.bibliotheken.entrySet().stream()
             .filter(b -> Stand.ohneVersion(b.getKey()).equals(ohneVersion))
-            .map(b -> b.getKey() + " " + b.getValue()).sorted().toList();
+            .map(b -> b.getKey() + " " + b.getValue().summe()).sorted().toList();
         return treffer.isEmpty() ? "-" : String.join(",", treffer);
+    }
+
+    /** Je Archiv ohne seine Version die Prüfsummen seiner Klassennamen; es kann jede Suche anders beantworten. */
+    Map<String, String> archive() {
+        Map<String, String> namen = new TreeMap<>();
+        stand.bibliotheken.forEach((name, archiv) ->
+            namen.merge(Stand.ohneVersion(name), archiv.klassen(), (a, b) -> a + "," + b));
+        return namen;
+    }
+
+    /** Die Klassen der Projekte außerhalb ihres Pakets; wer eine vergeblich suchte, ist nicht aufgezeichnet. */
+    Map<String, String> fremdklassen() {
+        Map<String, String> namen = new TreeMap<>();
+        stand.ressourcen.keySet().stream().filter(n -> n.endsWith(".class")).forEach(n -> namen.put(n, "vorhanden"));
+        return namen;
     }
 
     Path ort(String genannt, Path wurzel) {

@@ -42,7 +42,7 @@ alle() {
 }
 
 [ -x "$java_home/bin/javac" ] || die "$java_home fehlt — ./.viper.sh"
-arbeit="$(mktemp -d)"
+arbeit="$(cd "$(mktemp -d)" && pwd)"
 trap 'rm -rf "$arbeit"' EXIT
 
 asm="$(version asm)" junit="$(version junit)" kotlin="$(version kotlin)"
@@ -68,7 +68,7 @@ mapfile -t dateien < <(find "$werkzeugquelle" -name '*.java')
 s=openiam/aufzeichnung/sonde
 mkdir -p "$arbeit/agent/$s" "$arbeit/kern/$s"
 cp "$arbeit/werkzeug/$s/"{Start,Beobachter}.class "$arbeit/agent/$s/"
-cp "$arbeit/werkzeug/$s/"{Sonde,Abschnitt,Faden,Kinddatei}*.class "$arbeit/kern/$s/"
+cp "$arbeit/werkzeug/$s/"{Sonde,Abschnitt,Faden,Kinddatei,Wechselnd}*.class "$arbeit/kern/$s/"
 echo openiam.aufzeichnung.sonde.Beobachter \
 	>"$arbeit/agent/META-INF/services/org.junit.platform.launcher.TestExecutionListener"
 printf 'Premain-Class: openiam.aufzeichnung.sonde.Start\nCan-Retransform-Classes: true\n' >"$arbeit/manifest"
@@ -91,9 +91,9 @@ cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
 mkdir "$arbeit/fremd"
 "$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/Leser.java" \
 	"$quelle/fremd/kotlin/gestellt/Lader.java" || die "javac scheitert an Leser"
-printf '%s\n' "$P.Benannt	<init>	einmalig	Probe" "$P.Benannt	aufbau	komposition	Probe" \
-	"$P.Einrichtung	starten	einmalig	Probe" "$P.Eintrag	<clinit>	einmalig	Probe" \
-	"$P.Starter	starten	einmalig	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	Probe" >"$arbeit/einmalig.tsv"
+printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komposition	projekt	Probe" \
+	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
+	"$P.Starter	starten	einmalig	projekt	Probe" "$P.Wechsel	starten	einmalig	projekt	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	projekt	Probe" >"$arbeit/einmalig.tsv"
 
 # uebersetzen <baum>: <baum>/projekt/src/test/{java,kotlin} nach <baum>/projekt/build/classes/{java,kotlin}/test und
 # src/test/resources nach build/resources/test; legt den Klassenpfad des Baums unter <baum>.pfad ab.
@@ -126,7 +126,7 @@ lauf() {
 	mkdir -p "$ablage"
 	printf '%s' "$pfad" >"$ablage/klassenpfad"
 	printf '%s\n' "kern=$arbeit/kern.jar" "werkzeug=$arbeit/werkzeug:$asm_archive" "ablage=$ablage" "wurzel=$baum" \
-		"einmalig=$arbeit/einmalig.tsv" "klassenpfad=$pfad" >"$konf"
+		"einmalig=$arbeit/einmalig.tsv" "klassenpfad=$pfad" ${WECHSELND:+"wechselnd=$WECHSELND"} >"$konf"
 	rc=0
 	# Alle Ablagen der Probe teilen einen Schluessel, auch die in einem anderen Ordner.
 	[ ! -f "$arbeit/.schluessel" ] || [ -f "${ablage%/*}/.schluessel" ] || cp -p "$arbeit/.schluessel" "${ablage%/*}/"
@@ -168,12 +168,15 @@ echo '<a/>' >"$basis/projekt/dateien/xml"
 "$java_home/bin/jar" cf "$basis/.cache-gradle/fremd-1.0.jar" -C "$arbeit/fremd" .
 mkdir -p "$basis/.cache-gradle/caches/modules-2/files-2.1"
 echo daneben | tee "$basis/.cache-gradle/daneben" >"$basis/.cache-gradle/caches/modules-2/files-2.1/daneben"
-"$java_home/bin/jar" cf "$basis/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd" .
+cp -r "$arbeit/fremd" "$arbeit/fremd-text"
+echo text >"$arbeit/fremd-text/fremd/text"
+"$java_home/bin/jar" cf "$basis/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd-text" .
 mkdir -p "$basis/projekt/src/integration/einstellung" "$basis/tools/repo"
 printf '%s\n' services: '  datenbank:' "    image: postgres@sha256:$(printf 1%.0s {1..64})" '    volumes:' \
 	'      - ./einstellung/postgres.conf:/etc/postgres.conf:ro' >"$basis/projekt/src/integration/compose.yaml"
 echo an >"$basis/projekt/src/integration/einstellung/postgres.conf"
 echo eins >"$basis/tools/repo/gradle.sh"
+echo '//' >"$basis/projekt/build.gradle.kts"
 export PROBE_DATEI=dateien/variable
 unset TZ DOCKER_HOST PGPASSWORD PROBE_KIND PROBE_ANDERS
 uebersetzen "$basis"
@@ -300,6 +303,7 @@ ersetzen projekt/src/test/kotlin/JeB.kt 'Bau.hashCode()' 'Bau.hashCode() + 1'
 ersetzen "$j/NameZiel.java" 'a = 1;' 'a = 2;'
 ersetzen "$j/DienstAnbieter.java" 'return 1;' 'return 2;'
 ersetzen "$j/NeueInnereTest.java" '^}' '    @Nested class Neu { @Test void neu() { } } }'
+ersetzen "$j/GemerktHilfe.java" 'return 3;' 'return 4;'
 printf 'package %s;\n\nclass Spaeter {\n}\n' "$P" >"$anders/$j/Spaeter.java"
 echo anders >"$anders/$r/probe/eins.txt"
 echo neu >"$anders/$r/probe/spaeter.txt"
@@ -436,6 +440,13 @@ stand "$weg"
 vorschau "$arbeit/v-i-weg" "$arbeit/i-weg" "$weg.stand" "$basis.stand"
 hat "A21 vergeblich" "$arbeit/v-i-weg/vorschau.tsv" "$P.TrennungEinsTest	AUFBAU	$P.WegZiel angelegt	-"
 
+# Eine Testklasse, die eine Methode erst selbst ruft und dann eine Initialisierung ausloest, die sie ebenfalls ruft.
+lauf "$basis" "$arbeit/gemerkt" GemerktEinsTest GemerktZweiTest TrennungEinsTest
+abschliessen "$basis" "$arbeit/gemerkt"
+hat "A3 vorher gerufen" "$arbeit/gemerkt/jvm-1/init.tsv" "$(m GemerktHilfe 'rechnen()I')"
+vorschau "$arbeit/v-gemerkt" "$arbeit/gemerkt" "$basis.stand" "$anders.stand"
+ist "A3 vorher gerufen" "$(betroffen "$arbeit/v-gemerkt")" "GemerktEins GemerktZwei"
+
 # --- A23, A24: die Liste einmaliger Arbeit an und in einer Initialisierung ----------------------------------------------
 # liste <zelle> <gegenstand> <klasse>...: der geaenderte Rumpf trifft jede der Klassen, in beiden Reihenfolgen.
 liste() {
@@ -453,7 +464,7 @@ liste() {
 liste A23 "$P.Eintrag.<clinit>()V" EintragAusloeserTest EintragLeserTest
 liste A24 "$P.Starter.starten()I" StartInitTest TrennungEinsTest
 liste "A24 lazy" "$P.GelistetB.wert_delegate\$lambda\$0()I" LazyGelistetTest TrennungEinsTest
-printf '%s\n' "$P.Eintrag	<clinit>	komposition	Probe" >"$arbeit/einmalig-name.tsv"
+printf '%s\n' "$P.Eintrag	<clinit>	komposition	projekt	Probe" >"$arbeit/einmalig-name.tsv"
 cp "$arbeit/einmalig.tsv" "$arbeit/einmalig.merk"
 cp "$arbeit/einmalig-name.tsv" "$arbeit/einmalig.tsv"
 lauf "$basis" "$arbeit/liste-name" EintragAusloeserTest
@@ -627,15 +638,22 @@ kind_trifft() {
 	vorschau "$arbeit/v-ku-$1" "$arbeit/ku-alt" "$basis.stand" "$basis.stand" "$arbeit/ku-$1"
 	ist "A10 $1" "$(cut -f2,3 "$arbeit/v-ku-$1/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" "2 $2	$3"
 }
+# kind_allein <zelle> <gegenstand>: der zweite Lauf trifft allein die Testklasse, deren weitere JVM die Datei benutzt.
+kind_allein() {
+	kindlauf "ku-$1"
+	vorschau "$arbeit/v-ku-$1" "$arbeit/ku-alt" "$basis.stand" "$basis.stand" "$arbeit/ku-$1"
+	ist "A10 $1" "$(cut -f1-3 "$arbeit/v-ku-$1/vorschau.tsv" | sort)" "$P.KindUmfeldTest	RESSOURCE	$2
+$P.TrennungEinsTest	-	wäre übernommen"
+}
 kind_trifft gleich - "wäre übernommen"
-ist "A10 eigene Dateien" "$(grep -c "agent.jar\|kern.jar\|BIBLIOTHEK	j[a-z]*\.[a-z]*	" "$a/gemeinsam.tsv")" 0
+ist "A10 eigene Dateien" "$(cat "$a/"*.tsv | grep -c "agent.jar\|kern.jar\|BIBLIOTHEK	j[a-z]*\.[a-z]*	")" 0
 PROBE_FREI=x kind_trifft ungelesen - "wäre übernommen"
 PROBE_KIND=zwei kind_trifft Umgebung UMGEBUNG "PROBE_KIND: geändert"
 echo zwei >"$arbeit/aussen/datei"
-kind_trifft Datei UMGEBUNG "Datei $arbeit/aussen/datei: geändert"
+kind_allein Datei "Datei $arbeit/aussen/datei geändert"
 echo eins >"$arbeit/aussen/datei"
 echo '# neu' >>"$arbeit/aussen/docker"
-kind_trifft Programm UMGEBUNG "Programm $arbeit/aussen/docker: geändert"
+kind_allein Programm "Programm $arbeit/aussen/docker geändert"
 cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
 kopie "$basis" "$arbeit/ku-baum"
 echo x >>"$arbeit/ku-baum/.cache-gradle/fremd-1.0.jar"
@@ -643,6 +661,55 @@ stand "$arbeit/ku-baum"
 vorschau "$arbeit/v-ku-archiv" "$arbeit/ku-alt" "$basis.stand" "$arbeit/ku-baum.stand"
 ist "A10 Archiv" "$(cut -f2,3 "$arbeit/v-ku-archiv/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" \
 	"2 BIBLIOTHEK	fremd-1.0.jar -> fremd-1.0.jar"
+
+# Ein Archiv ausserhalb des Klassenpfads zaehlt mit seinen Eintraegen, nicht mit ihren Zeiten; JAVA_HOME ueber einen
+# anderen Pfad zum selben JDK ist derselbe Wert.
+archivlauf() {
+	lauf "$basis" "$arbeit/ar-$1" ArchivFremdTest GanzeUmgebungTest
+	ist "A12 Archivlauf $1" "$rc" 0
+	abschliessen "$basis" "$arbeit/ar-$1"
+}
+"$java_home/bin/jar" --create --date=2001-02-03T04:05:06Z --file "$arbeit/aussen/selbst-1.0.jar" -C "$arbeit/fremd" .
+ln -s "$JAVA" "$arbeit/aussen/jdk"
+JAVA_HOME="$JAVA" archivlauf alt
+"$java_home/bin/jar" --create --date=2011-02-03T04:05:06Z --file "$arbeit/aussen/selbst-1.0.jar" -C "$arbeit/fremd" .
+JAVA_HOME="$arbeit/aussen/jdk" archivlauf zeit
+vorschau "$arbeit/v-ar-zeit" "$arbeit/ar-alt" "$basis.stand" "$basis.stand" "$arbeit/ar-zeit"
+ist "A12 Archivzeit" "$(cut -f2,3 "$arbeit/v-ar-zeit/vorschau.tsv" | sort -u)" "-	wäre übernommen"
+"$java_home/bin/jar" cf "$arbeit/aussen/selbst-1.0.jar" -C "$arbeit/fremd-text" .
+JAVA_HOME="$arbeit/aussen" archivlauf inhalt
+vorschau "$arbeit/v-ar-inhalt" "$arbeit/ar-alt" "$basis.stand" "$basis.stand" "$arbeit/ar-inhalt"
+ist "A12 Archivinhalt" "$(cut -f2,3 "$arbeit/v-ar-inhalt/vorschau.tsv" | sort -u)" "BIBLIOTHEK	selbst-1.0.jar: geändert
+UMGEBUNG	JAVA_HOME: geändert"
+
+# Der PostgreSQL-Treiber ruft System.getenv() ohne Namen; es zaehlt allein, was er daraus liest. Die Liste der Sonde
+# stimmt mit dem gepinnten Treiber ueberein.
+pgjdbc="$(version postgresql)"
+treiber="$(archiv org.postgresql postgresql "$pgjdbc")"
+# treiberliest <Klasse>: die Konstanten, deren Namen die Klasse in System.getenv() sucht, je Aufruf eine.
+treiberliest() {
+	"$java_home/bin/javap" -c -p -cp "$treiber" "org.postgresql.jdbcurlresolver.$1" |
+		sed -n 's/.*PGEnvironment\.\([A-Z_]*\):.*/\1/p; s/.*System\.getenv:()Ljava.*/getenv/p' |
+		awk '$0 == "getenv" { print vorher } { vorher = $0 }'
+}
+ist "B2 Treiber PgPassParser" "$(treiberliest PgPassParser)" PGPASSFILE
+ist "B2 Treiber PgServiceConfParser" "$(treiberliest PgServiceConfParser)" "PGSERVICEFILE
+PGSYSCONFDIR"
+ARGUMENTE+=("-Dprobe.treiber=$treiber")
+treiberlauf() {
+	lauf "$basis" "$arbeit/tr-$1" TreiberUmgebungTest
+	ist "B2 Treiber $1" "$rc" 0
+	abschliessen "$basis" "$arbeit/tr-$1"
+}
+PROBE_FREI=eins PGSYSCONFDIR=/eins treiberlauf alt
+hat "B2 Treiber" "$arbeit/tr-alt/jvm-1/gemeinsam.tsv" "umgebung	benannt"
+PROBE_FREI=zwei PGSYSCONFDIR=/eins treiberlauf frei
+vorschau "$arbeit/v-tr-frei" "$arbeit/tr-alt" "$basis.stand" "$basis.stand" "$arbeit/tr-frei"
+ist "B2 Treiber frei" "$(cut -f2,3 "$arbeit/v-tr-frei/vorschau.tsv")" "-	wäre übernommen"
+PROBE_FREI=eins PGSYSCONFDIR=/zwei treiberlauf gelesen
+vorschau "$arbeit/v-tr-gelesen" "$arbeit/tr-alt" "$basis.stand" "$basis.stand" "$arbeit/tr-gelesen"
+ist "B2 Treiber gelesen" "$(cut -f2,3 "$arbeit/v-tr-gelesen/vorschau.tsv" | sort)" "RESSOURCE	Datei /eins/pg_service.conf entfallen
+UMGEBUNG	PGSYSCONFDIR: geändert"
 
 # --- B10: kein Wert im Klartext -----------------------------------------------------------------------------------------
 # geheimlauf <name>: ein Lauf, der das Geheimnis als Variable, Eigenschaft, Argument und Aufruf von docker sieht.
@@ -685,6 +752,143 @@ umfeld "$basis" "$arbeit/fremdschluessel/u"
 ARGUMENTE=()
 vorschau "$arbeit/v-schluessel" "$arbeit/u-alt" "$basis.stand" "$basis.stand" "$arbeit/fremdschluessel/u"
 ist "B10 anderer Schluessel" "$(cut -f2,3 "$arbeit/v-schluessel/vorschau.tsv" | sort -u)" "UNGUELTIG	Prüfsummen mit einem anderen Schlüssel"
+# archive <name> <grund> <gegenstand> <archiv>...: der Stand mit diesen fremden Archiven trifft jede Klasse genau so.
+archive() {
+	local zelle="$1" soll="$2	$3"
+	shift 3
+	cp "$basis.pfad" "$arbeit/archive.pfad" && rm -rf "$arbeit/archive"
+	kopie "$basis" "$arbeit/archive"
+	BIBLIOTHEKEN="$(IFS=: && echo "$*")" stand "$arbeit/archive"
+	vorschau "$arbeit/v-archive" "$arbeit/u-alt" "$basis.stand" "$arbeit/archive.stand"
+	ist "B2 $zelle" "$(cut -f2,3 "$arbeit/v-archive/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" "3 $soll"
+}
+c="$basis/.cache-gradle"
+mkdir -p "$arbeit/neues/neu" "$arbeit/fremdes"
+"$java_home/bin/jar" cf "$arbeit/fremdes/neu-1.0.jar" -C "$arbeit/fremd" fremd
+"$java_home/bin/javac" -d "$arbeit/neues" "$quelle/fremd/fremd/Leser.java"
+mv "$arbeit/neues/fremd" "$arbeit/neues/anders"
+"$java_home/bin/jar" cf "$arbeit/fremdes/leer-1.0.jar" -C "$arbeit/fremd-text" . -C "$arbeit/neues" anders
+archive "neues Archiv" BIBLIOTHEK "neu-1.0.jar neu" "$c/fremd-1.0.jar" "$c/leer-1.0.jar" "$arbeit/fremdes/neu-1.0.jar"
+archive "Archiv entfallen" BIBLIOTHEK "leer-1.0.jar -> fehlt" "$c/fremd-1.0.jar"
+archive "neue Klassennamen" BIBLIOTHEK "leer-1.0.jar -> leer-1.0.jar" "$c/fremd-1.0.jar" "$arbeit/fremdes/leer-1.0.jar"
+archive "zweites Archiv" BIBLIOTHEK "leer-1.0.jar #2 neu
+3 JVM	Reihenfolge des Klassenpfads" "$c/fremd-1.0.jar" "$c/leer-1.0.jar" "$arbeit/fremdes/leer-1.0.jar"
+# Eine Klasse ausserhalb des Pakets der Projekte, die hinzukommt: Wer ihren Namen vergeblich suchte, steht nirgends.
+kopie "$basis" "$arbeit/fremdklasse"
+mkdir "$arbeit/fremdklasse/projekt/build/classes/java/test/neu"
+cp "$arbeit/fremd/fremd/Leser.class" "$arbeit/fremdklasse/projekt/build/classes/java/test/neu/"
+stand "$arbeit/fremdklasse"
+vorschau "$arbeit/v-fremdklasse" "$arbeit/u-alt" "$basis.stand" "$arbeit/fremdklasse.stand"
+ist "B8 fremde Klasse" "$(cut -f2,3 "$arbeit/v-fremdklasse/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" \
+	"3 RESSOURCE	neu/Leser.class angelegt"
+# B3: Ressourcen eines fremden Archivs, aufgelistete Verzeichnisse, ein selbst geoeffnetes Archiv.
+ablageklassen=(ListeWurzelTest ListeKlassenTest ArchivSelbstTest ArchivAdresseTest RessourceEinsTest TrennungEinsTest)
+lauf "$basis" "$arbeit/listen" "${ablageklassen[@]}"
+ist "B3 Listen" "$rc" 0
+cp -r "$arbeit/listen" "$arbeit/listen-roh"
+abschliessen "$basis" "$arbeit/listen"
+vorschau "$arbeit/v-listen-gleich" "$arbeit/listen" "$basis.stand" "$basis.stand"
+ist "B3 Listen gleich" "$(betroffen "$arbeit/v-listen-gleich")" ""
+# listen <zelle> <klassen>: der Stand <baum>.stand trifft genau diese Klassen.
+listen() {
+	vorschau "$arbeit/v-listen" "$arbeit/listen" "$basis.stand" "$arbeit/$1.stand"
+	ist "B3 $1" "$(betroffen "$arbeit/v-listen")" "$2"
+}
+kopie "$basis" "$arbeit/wurzelliste"
+mkdir "$arbeit/wurzelliste/projekt/build/resources/test/neu"
+echo neu >"$arbeit/wurzelliste/projekt/build/resources/test/neu/datei"
+stand "$arbeit/wurzelliste"
+listen wurzelliste ListeWurzel
+listen anders "ListeKlassen RessourceEins"
+echo anders >"$arbeit/fremd-text/fremd/text"
+kopie "$basis" "$arbeit/archivtext"
+"$java_home/bin/jar" cf "$arbeit/archivtext/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd-text" .
+stand "$arbeit/archivtext"
+listen archivtext "ArchivAdresse ArchivSelbst"
+hat "B3 Archiv" "$arbeit/v-listen/vorschau.tsv" "$P.ArchivSelbstTest	RESSOURCE	(Archiv) leer geändert	leer"
+hat "B3 Adresse" "$arbeit/v-listen/vorschau.tsv" "$P.ArchivAdresseTest	RESSOURCE	fremd/text geändert	leer-1.0.jar!/fremd/text"
+# F-5: jede Zeile der Liste nennt eine Klasse und Methode ihrer Einheit.
+listenfehler() {
+	printf '%s\n' "$3" >"$arbeit/einmalig-falsch.tsv"
+	rc=0
+	cp -r "$arbeit/listen" "$arbeit/listen-falsch"
+	AUS="$(haupt abschliessen "$arbeit/listen-falsch" "$basis" "$(compose "$basis")" "$arbeit/einmalig-falsch.tsv" probe 0 sauber PASS 2>&1)" || rc=$?
+	rm -rf "$arbeit/listen-falsch"
+	ist "B7 $1" "$rc $(grep -cF "$2" <<<"$AUS")" "2 1"
+}
+mkdir -p "$basis/anderes" && echo '//' >"$basis/anderes/build.gradle.kts"
+listenfehler Klasse "einmalig-falsch.tsv:1: projekt hat keine Klasse $P.Umbenannt" "$P.Umbenannt	starten	einmalig	projekt	Probe"
+listenfehler Methode "einmalig-falsch.tsv:1: $P.Starter hat keine Methode weg" "$P.Starter	weg	einmalig	projekt	Probe"
+listenfehler "fremde Methode" "einmalig-falsch.tsv:1: $P.Starter hat keine Methode weg" "$P.Starter	weg	einmalig	anderes	Probe"
+listenfehler Einheit "einmalig-falsch.tsv:1: unbekannte Einheit weg" "$P.Starter	starten	einmalig	weg	Probe"
+listenfehler Felder "einmalig-falsch.tsv:1: 4 Felder" "$P.Starter	starten	einmalig	Probe"
+EINMALIG="$arbeit/einmalig-fremd.tsv"
+printf '%s\n' "$P.Anderswo	starten	einmalig	anderes	Probe" >"$EINMALIG"
+abschliessen "$basis" "$arbeit/listen-roh"
+unset EINMALIG
+# --- B11: Werte, die erst der Lauf vergibt ------------------------------------------------------------------------------
+werteliste=("probe.lauf	verzeichnis	/.*/tmp\.[A-Za-z]+	<lauf>	Ordner des Laufs" \
+	"probe.projekt	wert	probe-[0-9a-f]{8}	<projekt>	Name des Compose-Projekts" \
+	"*	teil	(?<=-iam-)[0-9a-f]{6}	<nummer>	Nummer im Namen einer Gruppe" \
+	"probe.nummer	teil	[0-9a-f]{6}	<nummer>	dieselbe Nummer" \
+	"PROBE_GEHEIM	teil	[0-9a-f]{32}	<geheimnis>	je Lauf gezogen" \
+	"Datei <lauf>/cid	teil	[0-9a-f]{64}	<container>	Kennung des Containers")
+liste_schreiben() { printf '%s\n' "$@" >"$arbeit/wechselnd.tsv"; }
+# wechsellauf <name> <ordner> <ziffer> <datenbank>: ein Lauf, dessen wechselnde Werte alle aus <ziffer> bestehen.
+wechsellauf() {
+	local z
+	z="$(printf "$3%.0s" {1..64})"
+	mkdir -p "$2"
+	[ -f "$2/datei" ] || echo inhalt >"$2/datei"
+	echo "$z" >"$2/cid"
+	ARGUMENTE=("-Dprobe.lauf=$2" "-Dprobe.projekt=probe-${z:0:8}" "-Dprobe.nummer=${z:0:6}"
+		"-Dprobe.jdbc=jdbc:x://127.0.0.1:${z:0:4}/$4")
+	WECHSELND="$arbeit/wechselnd.tsv" PROBE_GEHEIM="${z:0:32}" lauf "$basis" "$arbeit/$1" WechselndTest TrennungEinsTest
+	ist "B11 Lauf $1" "$rc" 0
+	ARGUMENTE=()
+}
+alles() { cat "$arbeit/$1/jvm-1/"{gemeinsam,einmalig,init,klasse-*}.tsv; }
+verschieden() { diff <(alles "$1") <(alles "$2") | grep '^[<>]' | cut -f1,2 | cut -c3- | sort -u | paste -sd' '; }
+liste_schreiben "${werteliste[@]}"
+# Der zweite Ordner liegt im Ordner fuer temporaere Dateien; dort zaehlt allein, was die Liste nennt.
+lauf_a="$arbeit/laeufe/tmp.Aa" lauf_b="$arbeit/temp/tmp.Bb"
+wechsellauf w-eins "$lauf_a" 1 haupt
+wechsellauf w-zwei "$lauf_b" 2 haupt
+ist "B11 gleich" "$(verschieden w-eins w-zwei)" ""
+g="$arbeit/w-eins/jvm-1/gemeinsam.tsv"
+ist "B11 Datei" "$(alles w-eins | grep -c '^o	Datei <lauf>/\(datei\|cid\)	[0-9a-f]\{64\}$')" 2
+ist "B11 Aufruf" "$(grep -c "docker run --label probe=#[0-9a-f]* --cidfile <lauf>/cid -v <lauf>/innen:/x -p <projekt>-iam-<nummer>-g2$" "$g")" 1
+ist "B11 Klartext" "$(alles w-eins | grep -c "111111\|:1111\|tmp\.Aa")" 0
+wechsellauf w-drei "$lauf_b" 2 neben
+ist "B11 Datenbank" "$(verschieden w-eins w-drei)" "JVM	Systemeigenschaft probe.jdbc"
+echo anders >"$lauf_b/datei"
+wechsellauf w-vier "$lauf_b" 2 haupt
+ist "B11 Inhalt" "$(verschieden w-eins w-vier)" "o	Datei <lauf>/datei"
+echo inhalt >"$lauf_b/datei"
+# Jede Zeile der Liste ist noetig: Ohne sie unterscheiden sich die beiden Laeufe.
+for i in "${!werteliste[@]}"; do
+	liste_schreiben "${werteliste[@]:0:i}" "${werteliste[@]:i+1}"
+	wechsellauf "w-ohne-$i-eins" "$lauf_a" 1 haupt
+	wechsellauf "w-ohne-$i-zwei" "$lauf_b" 2 haupt
+	[ -n "$(verschieden "w-ohne-$i-eins" "w-ohne-$i-zwei")" ] || fehlt "B11 ohne Zeile $((i + 1))" Unterschied
+done
+# werteliste_falsch <meldung> <zeile>...: Der Testprozess endet vor dem ersten Test.
+werteliste_falsch() {
+	local meldung="$1"
+	shift
+	liste_schreiben "$@"
+	rm -rf "$arbeit/w-falsch"
+	WECHSELND="$arbeit/wechselnd.tsv" lauf "$basis" "$arbeit/w-falsch" TrennungEinsTest
+	ist "B11 $meldung" "$([ "$rc" -ne 0 ] && echo rot) $(grep -cF "wechselnd.tsv:$#: $meldung" "$arbeit/w-falsch.TrennungEinsTest.aus")" "rot 1"
+}
+werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	.+	<a>	x"
+werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	[0-9]*	<a>	x"
+werteliste_falsch "das Muster ist ungültig" "a	teil	[	<a>	x"
+werteliste_falsch "unbekannte Regel 'nichts'" "a	nichts	ab	<a>	x"
+werteliste_falsch "der Ersatz 'a' hat nicht die Form" "a	teil	ab	a	x"
+werteliste_falsch "die Regel wert braucht einen Namen" "*	wert	ab	<a>	x"
+werteliste_falsch "erwartet Name, Regel, Muster, Ersatz und Grund" "a	teil	ab	<a>"
+werteliste_falsch "doppelte Zeile" "a	teil	ab	<a>	x" "a	teil	ab	<b>	x"
 fremd="$arbeit/fremd-neu"
 kopie "$basis" "$fremd"
 mv "$fremd/.cache-gradle/leer-1.0.jar" "$fremd/.cache-gradle/leer-2.0.jar"
@@ -736,7 +940,7 @@ defekt stand '$d' stand.tsv "Einmalig Name NameWurf"
 defekt format 's/^format.*/format	0/' kopf "Einmalig Name NameWurf"
 
 # Ein Eintrag der einmaligen Arbeit ohne seine Methode; eine Klasse einer anderen Einheit ist kein Fehler.
-printf '%s\n' "fremd.Klasse	x	einmalig	Probe" "$P.Benannt	umbenannt	einmalig	Probe" >"$arbeit/einmalig-alt.tsv"
+printf '%s\n' "fremd.Klasse	x	einmalig	anderes	Probe" "$P.Benannt	umbenannt	einmalig	projekt	Probe" >"$arbeit/einmalig-alt.tsv"
 cp -r "$arbeit/name" "$arbeit/name-alt"
 rc=0
 AUS="$(haupt abschliessen "$arbeit/name-alt" "$basis" - "$arbeit/einmalig-alt.tsv" probe 0 sauber PASS 2>&1)" || rc=$?
@@ -795,6 +999,46 @@ ausnahme doppelt 2 "ausnahmen.tsv:2: doppelte Zeile" "$n	DATEI	x	slice-901" "$n	
 ausnahme Felder 2 "ausnahmen.tsv:1: 3 Felder" "$n	DATEI	x"
 AUSNAHMEN="$arbeit/keine.tsv"
 
+# --- Schutzstellen: was eine Aufzeichnung unbrauchbar macht, und ein fremder Faden --------------------------------------
+lauf "$basis" "$arbeit/fremdfaden" FremdFadenStartTest FremdFadenTest
+for name in FremdFadenStartTest FremdFadenTest; do
+	hat "A6 fremder Faden" "$(k "$arbeit/fremdfaden/jvm-1" "$name")" "$(m Werk 'spaet()V')"
+done
+mkdir -p "$arbeit/lader/$V"
+printf 'package %s;\n\npublic final class Ausserhalb {\n    public static int wert() {\n        return 1;\n    }\n}\n' "$P" \
+	>"$arbeit/lader/Ausserhalb.java"
+"$java_home/bin/javac" -d "$arbeit/lader" "$arbeit/lader/Ausserhalb.java"
+# schutz <name> <meldung> <klasse>...: Der Lauf ist gruen, und jede Testklasse gilt als UNGUELTIG mit dieser Meldung.
+schutz() {
+	local zelle="$1" meldung="$2"
+	shift 2
+	lauf "$basis" "$arbeit/s-$zelle" "$@"
+	ist "A11 $zelle" "$rc" 0
+	abschliessen "$basis" "$arbeit/s-$zelle"
+	vorschau "$arbeit/v-s-$zelle" "$arbeit/s-$zelle" "$basis.stand" "$basis.stand"
+	for name in "$@"; do ist "A11 $zelle" "$(gruende "$arbeit/v-s-$zelle" "$name")" UNGUELTIG; done
+	ist "A11 $zelle" "$(grep -cF "$meldung" "$arbeit/v-s-$zelle/vorschau.tsv")" $#
+}
+schutz Agentfehler-Kind "$V/Gross" KindGrossTest TrennungEinsTest
+ARGUMENTE=("-Dprobe.lader=$arbeit/lader/")
+schutz Klassenlader "steht nicht im Klassenpfad der Projekte" EigenerLaderTest TrennungEinsTest
+ARGUMENTE=(-Djunit.jupiter.execution.parallel.enabled=true -Djunit.jupiter.execution.parallel.mode.default=concurrent
+	-Djunit.jupiter.execution.parallel.mode.classes.default=concurrent
+	-Djunit.jupiter.execution.parallel.config.strategy=fixed -Djunit.jupiter.execution.parallel.config.fixed.parallelism=2)
+schutz zugleich "läuft zugleich mit" ZugleichEinsTest ZugleichZweiTest
+ARGUMENTE=()
+schutz Sondenfehler "(Sonde): Datei" SondeFehlerTest TrennungEinsTest
+lauf "$basis" "$arbeit/ueberlauf" KindUeberlaufTest TrennungEinsTest
+ist "A10 Ueberlauf" "$rc" 0
+abschliessen "$basis" "$arbeit/ueberlauf"
+vorschau "$arbeit/v-ueberlauf" "$arbeit/ueberlauf" "$basis.stand" "$basis.stand"
+ist "A10 Ueberlauf" "$(gruende "$arbeit/v-ueberlauf" KindUeberlaufTest)" KIND-UNVOLLSTAENDIG
+lauf "$basis" "$arbeit/doppelt" TrennungEinsTest
+lauf "$basis" "$arbeit/doppelt" TrennungEinsTest
+rc=0
+AUS="$(haupt abschliessen "$arbeit/doppelt" "$basis" - "$arbeit/einmalig.tsv" probe 0 sauber PASS 2>&1)" || rc=$?
+ist "A17 zwei Prozesse" "$rc $(grep -c "TrennungEinsTest lief in jvm-1 und in jvm-2" <<<"$AUS")" "2 1"
+
 # --- B9: gestellte Staende --------------------------------------------------------------------------------------------
 sed "s|\(Werk	eins()I	\)[0-9a-f]*|\1neu|; s|\(Werk	zwei()I	\)[0-9a-f]*|\1neu|" "$basis.stand" >"$arbeit/b9-nachher"
 cp -r "$arbeit/name-fertig" "$arbeit/b9"
@@ -826,11 +1070,12 @@ ist B1 "$(wc -l <"$arbeit/v-ddl/vorschau.tsv")" 2
 
 # --- A11, A13: das Laufskript der Einheiten mit einem Stellvertreter von gradle.sh --------------------------------------
 t="$arbeit/baum"
-mkdir -p "$t"/{tools/repo/aufzeichnung,docs/plan/planning,einheit/src/integration,bin,build/reports/contract-test}
+mkdir -p "$t"/{tools/repo/aufzeichnung,docs/plan/planning,projekt,einheit/src/integration,bin,build/reports/contract-test}
 cp "$root/tools/repo/integration-test.sh" "$t/tools/repo/"
 cp "$arbeit/einmalig.tsv" "$arbeit/keine.tsv" "$t/tools/repo/aufzeichnung/"
 mv "$t/tools/repo/aufzeichnung/keine.tsv" "$t/tools/repo/aufzeichnung/ausnahmen.tsv"
 printf 'services:\n  a:\n    image: x\n' >"$t/einheit/src/integration/compose.yaml"
+echo '//' | tee "$t/projekt/build.gradle.kts" >"$t/einheit/build.gradle.kts"
 echo Port >"$t/einheit/src/integration/ports"
 echo alt >"$t/datei"
 printf 'build/\nbin/\n' >"$t/.gitignore"
@@ -887,6 +1132,15 @@ git -C "$t" checkout -q datei
 rc=0
 AUS="$(PROBE_TUN='kill -9 $PPID' PATH="$t/bin:$PATH" bash "$t/tools/repo/integration-test.sh" integration einheit integration-einheit einheit 2>&1)" || rc=$?
 ist "A11 hart beendet" "$([ "$rc" -ne 0 ] && echo rot) $(sha256sum <"$einheit/kopf")" "rot $stempel"
+# Scheitert das Umbenennen der Ablage, meldet die Einheit es, und die vorige Aufzeichnung liegt wieder an ihrem Ort.
+cat >"$t/bin/mv" <<'M'
+#!/bin/sh
+case "$*" in *.neu*) exit 1 ;; esac
+PATH="${PATH#*:}" exec mv "$@"
+M
+chmod +x "$t/bin/mv"
+verworfen Umbenennen "die Ablage laesst sich nicht umbenennen"
+rm "$t/bin/mv"
 PROBE_ROH="$arbeit/roh-rot" PROBE_RC=1 einheit_lauf
 ist "A11 rot" "$rc $(grep -c '^ergebnis	FAIL$' "$einheit/kopf")" "1 1"
 einheit_lauf

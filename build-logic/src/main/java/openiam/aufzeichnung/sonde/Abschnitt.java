@@ -20,6 +20,8 @@ final class Abschnitt {
     final Set<String> namen = ConcurrentHashMap.newKeySet();
     final Set<String> ressourcen = ConcurrentHashMap.newKeySet();
     final Set<String> dateien = ConcurrentHashMap.newKeySet();
+    /** Dateien und Programme außerhalb des Arbeitsbaums: Art, Pfad und Prüfsumme des Inhalts. */
+    final Set<String> aussen = ConcurrentHashMap.newKeySet();
     final Set<String> kinder = ConcurrentHashMap.newKeySet();
 
     /** Der Teil mit diesem Namen, ohne Namen der Abschnitt selbst. */

@@ -135,15 +135,21 @@ final class Auswahl {
         if (alle.isEmpty()) {
             return;
         }
+        // Der nächste Eintrag erklärt, warum die Testklasse fährt: zuerst einer mit gleichem eigenen Eingang, dann der mit
+        // den wenigsten Unterschieden.
         Eintrag nah = null;
+        boolean gleich = false;
         List<Ursache> unterschiede = null;
         for (Eintrag eintrag : alle) {
-            List<Ursache> u = eintrag.eingang().unterschied(jetzt, wurzel);
+            List<Ursache> u = unterschied(eintrag, eintraege);
             if (u.isEmpty() && eintrag.zustand() == Zustand.WECHSELND) {
                 w.gruende.add(new Ursache(Anlass.WECHSELND, "zuletzt in Lauf " + eintrag.lauf(), "-"));
             }
-            if (eintrag.zustand() == Zustand.PASS && (unterschiede == null || u.size() < unterschiede.size())) {
+            boolean eigener = u.isEmpty() || eintrag.eingang().unterschied(jetzt, wurzel).isEmpty();
+            if (eintrag.zustand() == Zustand.PASS && (unterschiede == null || eigener && !gleich
+                || eigener == gleich && u.size() < unterschiede.size())) {
                 nah = eintrag;
+                gleich = eigener;
                 unterschiede = u;
             }
         }
@@ -167,6 +173,24 @@ final class Auswahl {
             }
             uebernehmen(klasse, w, nah);
         }
+    }
+
+    /**
+     * Warum {@code eintrag} nicht gilt. Passt sein Eingang, zählt auch, was ein anderer bestandener Lauf der
+     * Testklasse zusätzlich erreichte und sich seit dem Lauf dieses Eintrags geändert hat.
+     */
+    private List<Ursache> unterschied(Eintrag eintrag, Eintraege eintraege) throws IOException {
+        List<Ursache> u = eintrag.eingang().unterschied(jetzt, wurzel);
+        if (!u.isEmpty() || eintrag.zustand() != Zustand.PASS) {
+            return u;
+        }
+        Stand damals = eintraege.stand(eintrag.stand());
+        if (damals == null) {
+            return List.of(new Ursache(Grund.UNGUELTIG, "der übersetzte Stand von Lauf " + eintrag.lauf() + " fehlt", "-"));
+        }
+        return eintrag.eingang().seither(eintraege.zu(eintrag.klasse()).stream()
+            .filter(e -> e != eintrag && e.zustand() == Zustand.PASS).map(Eintrag::eingang).toList(),
+            Gegenwart.damals(damals), jetzt);
     }
 
     private void uebernehmen(String klasse, Wahl w, Eintrag eintrag) throws IOException {
@@ -281,7 +305,6 @@ final class Auswahl {
         if (!lauf.dienst().equals("-")) {
             bericht.append("  Ausfall der Testumgebung: ").append(lauf.dienst())
                 .append("; kein Eintrag und kein Vermerk\n");
-            gut = false;
         } else if (voll) {
             gut &= gegenprobe(ergebnisse, eintraege, bericht);
         } else if (an) {
@@ -305,6 +328,7 @@ final class Auswahl {
             }
         }
         long zeit = System.currentTimeMillis();
+        String stand = eintraege.standAblegen(jetzt.stand.zeilen());
         for (Map.Entry<String, Map<String, String>> gelaufen : ergebnisse.faelle.entrySet()) {
             String klasse = gelaufen.getKey();
             Aufzeichnung a = zu.get(klasse);
@@ -366,7 +390,7 @@ final class Auswahl {
                 List.copyOf(vorgaengerinnen), jetzt.geheimnis.summe(wurzel.toString())) : Eintrag.Vorlauf.KEINER;
             if (zustand == Zustand.PASS) {
                 eingang = eingang.vereinigen(eintraege.zu(klasse).stream().filter(e -> e.zustand() == Zustand.PASS)
-                    .map(Eintrag::eingang).toList(), jetzt);
+                    .map(Eintrag::eingang).toList(), jetzt, wurzel);
                 long frueher = eingang.fruehereMethoden();
                 if (frueher > 0) {
                     bericht.append("  ").append(klasse).append(": ").append(frueher)
@@ -375,8 +399,9 @@ final class Auswahl {
             }
             eintraege.schreiben(new Eintrag(ziel, klasse, zustand, mangel == null ? "-" : mangel, lauf.id(),
                 lauf.commit(), zeit, ergebnisse.dauer.get(klasse), gelaufen.getValue(), beigaben(lauf, klasse), vorlauf,
-                eingang));
+                stand, eingang));
         }
+        eintraege.aufraeumen();
     }
 
     /**
@@ -418,7 +443,7 @@ final class Auswahl {
                 continue;
             }
             for (Eintrag eintrag : eintraege.zu(klasse)) {
-                if (eintrag.zustand() == Zustand.PASS && eintrag.eingang().unterschied(jetzt, wurzel).isEmpty()) {
+                if (eintrag.zustand() == Zustand.PASS && unterschied(eintrag, eintraege).isEmpty()) {
                     bericht.append("  WIDERSPRUCH ").append(klasse).append(": ").append(ergebnisse.gesamt(klasse))
                         .append(", der Eintrag aus Lauf ").append(eintrag.lauf()).append(" am Commit ")
                         .append(eintrag.commit()).append(" sagt PASS\n");

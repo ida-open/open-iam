@@ -21,6 +21,8 @@ import java.util.TreeSet;
  * <li>{@code nachschau}: nach einem Lauf mit Aufzeichnung, mit {@code aufzeichnungen}
  * <li>{@code abschliessen}: nach dem Abbau, mit {@code aufzeichnungen}, {@code ergebnisse}, {@code beigaben},
  * {@code lauf}, {@code commit}, {@code dienst} und {@code abbau}
+ * <li>{@code reihenfolge}: hält drei {@code aufzeichnungen} gegeneinander ({@link Reihenfolge}); Exit 1 bei einer
+ * ungeklärten Abweichung
  * <li>{@code freigeben}: schreibt die Freigabe aus {@code belege}, mit {@code commit}
  * </ul>
  *
@@ -48,7 +50,7 @@ public final class Klassenauswahl {
         int exit = 0;
         try {
             if (args.length == 0) {
-                throw new Befund("Aufruf: waehlen | nachschau | abschliessen | freigeben name=wert ...");
+                throw new Befund("Aufruf: waehlen | nachschau | abschliessen | reihenfolge | freigeben name=wert ...");
             }
             StringBuilder bericht = new StringBuilder();
             exit = new Klassenauswahl(args).ausfuehren(args[0], bericht) ? 0 : 1;
@@ -61,6 +63,13 @@ public final class Klassenauswahl {
     }
 
     private boolean ausfuehren(String befehl, StringBuilder bericht) throws IOException {
+        if (befehl.equals("reihenfolge")) {
+            List<Aufzeichnung> laeufe = new ArrayList<>();
+            for (Path ort : pfade("aufzeichnungen")) {
+                laeufe.add(Aufzeichnung.lesen(ort));
+            }
+            return Reihenfolge.vergleichen(laeufe, bericht);
+        }
         Regelsatz regeln = Regelsatz.lesen(pfad("regelsatz"));
         Map<String, String> teile = Gegenwart.teile(regeln.einmalig());
         String ziel = angabe("ziel");

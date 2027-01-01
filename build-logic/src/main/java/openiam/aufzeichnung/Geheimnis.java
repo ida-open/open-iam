@@ -9,8 +9,13 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -84,10 +89,22 @@ final class Geheimnis {
         }
     }
 
-    /** Ein Archiv, oder jede Datei eines Verzeichnisses mit Klassen. */
+    /** Die Einträge eines Archivs ohne Zeiten und Reihenfolge, oder jede Datei eines Verzeichnisses mit Klassen. */
     String archiv(Path ort) {
+        if (Files.isRegularFile(ort)) {
+            try (ZipFile archiv = new ZipFile(ort.toFile())) {
+                List<String> eintraege = new ArrayList<>();
+                for (ZipEntry eintrag : Collections.list(archiv.entries())) {
+                    eintraege.add(eintrag.getName() + "\t" + summe(archiv.getInputStream(eintrag).readAllBytes()));
+                }
+                Collections.sort(eintraege);
+                return summe(String.join("\n", eintraege));
+            } catch (IOException e) {
+                return inhalt(ort);
+            }
+        }
         if (!Files.isDirectory(ort)) {
-            return inhalt(ort);
+            return "-";
         }
         try (Stream<Path> alle = Files.walk(ort)) {
             StringBuilder text = new StringBuilder();

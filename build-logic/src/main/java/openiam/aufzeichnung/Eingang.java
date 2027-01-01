@@ -18,9 +18,10 @@ import openiam.aufzeichnung.Anlass.Ursache;
  */
 final class Eingang {
     private static final String TAB = "\t";
+    private static final String LAUF = "Ort erst im Lauf bekannt";
     /** Kennzeichnet, was allein ein früherer bestandener Lauf benutzte. */
     private static final String FRUEHER = "FRUEHER" + TAB;
-    private static final Set<String> SCHWANKEND = Set.of("METHODE", "AUFBAU", "METADATEN", "RESSOURCE");
+    private static final Set<String> SCHWANKEND = Set.of("METHODE", "AUFBAU", "METADATEN", "RESSOURCE", "AUSSEN");
     /** Setzt jede Shell je Aufruf anders; zählt allein, wenn der Testprozess sie beim Namen las. */
     private static final Set<String> SHELL = Set.of("PWD", "OLDPWD", "SHLVL", "_");
 
@@ -62,6 +63,7 @@ final class Eingang {
             a.put("RESSOURCE" + TAB + andere, jetzt.ressource(andere));
         }
         inhalt.dateien.forEach(d -> a.put("DATEI" + TAB + d, "gelesen"));
+        inhalt.aussen.keySet().forEach(n -> a.put("AUSSEN" + TAB + n, aussen(n, jetzt, wurzel)));
         if (inhalt.kindFehlt) {
             a.put("KIND" + TAB + "weitere JVM", "fehlt");
         }
@@ -70,11 +72,20 @@ final class Eingang {
     }
 
     /**
+     * Der Inhalt einer Datei außerhalb des Arbeitsbaums; {@code genannt} ist Art und Pfad. Steht im Pfad ein Ersatz für
+     * einen Wert des Laufs, ist der Ort vor dem Lauf nicht bekannt.
+     */
+    private static String aussen(String genannt, Gegenwart jetzt, Path wurzel) {
+        Path ort = jetzt.ort(genannt.substring(genannt.indexOf(' ') + 1), wurzel);
+        return ort.toString().contains("<") ? LAUF : jetzt.geheimnis.inhalt(ort);
+    }
+
+    /**
      * Ergänzt, was frühere bestandene Läufe der Testklasse selbst benutzten und dieser nicht, mit den Werten der
      * Gegenwart. Arbeit im Hintergrund erreicht nicht in jedem Lauf dieselben Methoden. Übernommenes eines früheren
      * Eintrags zählt nicht weiter; so endet die Angabe mit dem Eintrag, der sie beobachtet hat.
      */
-    Eingang vereinigen(List<Eingang> fruehere, Gegenwart jetzt) {
+    Eingang vereinigen(List<Eingang> fruehere, Gegenwart jetzt, Path wurzel) {
         Map<String, String> a = new TreeMap<>(angaben);
         for (Eingang frueher : fruehere) {
             for (String angabe : frueher.angaben.keySet()) {
@@ -82,7 +93,7 @@ final class Eingang {
                 if (!SCHWANKEND.contains(teil[0]) || angaben.containsKey(angabe)) {
                     continue;
                 }
-                String wert = wert(teil, jetzt);
+                String wert = wert(teil, jetzt, wurzel);
                 // Eine gelöschte Methode erreicht kein Lauf mehr.
                 if (!teil[0].equals("METHODE") || !wert.equals("-")) {
                     a.put(FRUEHER + angabe, wert);
@@ -97,11 +108,45 @@ final class Eingang {
         return angaben.keySet().stream().filter(k -> k.startsWith(FRUEHER + "METHODE" + TAB)).count();
     }
 
-    private static String wert(String[] teil, Gegenwart jetzt) {
+    /**
+     * Was allein {@code andere} bestandene Läufe der Testklasse selbst benutzten und sich seit dem Lauf dieses Eintrags
+     * geändert hat; {@code damals} ist dessen übersetzter Stand. Ob es vom Wert in einem anderen Eintrag abweicht,
+     * zählt nicht: Der kann aus einem anderen Zweig stammen. Den früheren Wert einer Datei außerhalb des Arbeitsbaums
+     * kennt kein Stand; sie zählt als geändert.
+     */
+    List<Ursache> seither(List<Eingang> andere, Gegenwart damals, Gegenwart jetzt) {
+        List<Ursache> ursachen = new ArrayList<>();
+        Set<String> gesehen = new TreeSet<>();
+        for (Eingang anderer : andere) {
+            for (String angabe : anderer.angaben.keySet()) {
+                String[] teil = angabe.split(TAB, -1);
+                if (!SCHWANKEND.contains(teil[0]) || angaben.containsKey(angabe) || angaben.containsKey(FRUEHER + angabe)
+                    || !gesehen.add(angabe)) {
+                    continue;
+                }
+                String genannt = teil[1].replace('/', '.');
+                switch (teil[0]) {
+                    case "METHODE" -> melden(ursachen, Grund.METHODE, genannt + "." + teil[2],
+                        damals.methode(teil[1], teil[2]), jetzt.methode(teil[1], teil[2]), "-");
+                    case "AUFBAU" -> melden(ursachen, Grund.AUFBAU, genannt, damals.aufbau(teil[1]), jetzt.aufbau(teil[1]), "-");
+                    case "METADATEN" -> melden(ursachen, Grund.AUFBAU, genannt + ": kotlin.Metadata",
+                        damals.stand.metadaten.getOrDefault(teil[1], "-"),
+                        jetzt.stand.metadaten.getOrDefault(teil[1], "-"), "-");
+                    case "RESSOURCE" -> melden(ursachen, Grund.RESSOURCE, teil[1], damals.ressource(teil[1]),
+                        jetzt.ressource(teil[1]), jetzt.quelle(teil[1]));
+                    default -> melden(ursachen, Grund.RESSOURCE, teil[1], "unbekannt", "jetzt", "-");
+                }
+            }
+        }
+        return ursachen;
+    }
+
+    private static String wert(String[] teil, Gegenwart jetzt, Path wurzel) {
         return switch (teil[0]) {
             case "METHODE" -> jetzt.methode(teil[1], teil[2]);
             case "AUFBAU" -> jetzt.aufbau(teil[1]);
             case "METADATEN" -> jetzt.stand.metadaten.getOrDefault(teil[1], "-");
+            case "AUSSEN" -> aussen(teil[1], jetzt, wurzel);
             default -> jetzt.ressource(teil[1]);
         };
     }
@@ -139,7 +184,15 @@ final class Eingang {
         jetzt.stand.schema.forEach((name, tabellen) ->
             tabellen.forEach((tabelle, wert) -> a.put("SCHEMA" + TAB + name + TAB + tabelle, wert)));
         a.put("KLASSENPFAD" + TAB + "Reihenfolge", String.join("|", jetzt.stand.klassenpfad));
-        jetzt.stand.dienste.forEach((name, wert) -> a.put("DIENST" + TAB + name, wert));
+        jetzt.archive().forEach((name, wert) -> a.put("ARCHIVNAMEN" + TAB + name, wert));
+        jetzt.fremdklassen().forEach((name, wert) -> a.put("FREMDKLASSE" + TAB + name, wert));
+        jetzt.stand.dienste.forEach((name, wert) -> {
+            a.put("DIENST" + TAB + name, wert);
+            String[] teil = name.split(TAB, -1);
+            if (teil[1].equals(Stand.UMGEBUNG)) {
+                variable(a, teil[2], jetzt);
+            }
+        });
         jetzt.stand.rahmen.forEach((name, wert) -> a.put("RAHMEN" + TAB + name, wert));
         boolean ganz = false;
         for (String zeile : Files.readAllLines(datei)) {
@@ -162,16 +215,9 @@ final class Eingang {
                     }
                 }
                 case "UMGEBUNG" -> {
-                    if (feld[feld.length - 1].equals("temporaer")) {
-                        // Was im Ordner für temporäre Dateien liegt, schrieb der Lauf selbst.
-                        continue;
-                    }
                     // Den Wert in einer weiteren JVM setzt der Testcode; er zählt mit dessen Methode.
-                    if (feld[1].startsWith("Datei ") || feld[1].startsWith("Programm ")) {
-                        String pfad = feld[1].substring(feld[1].indexOf(' ') + 1);
-                        a.put("AUSSEN" + TAB + pfad, jetzt.geheimnis.inhalt(jetzt.ort(pfad, wurzel)));
-                    } else if (!feld[1].startsWith("weitere JVM ")) {
-                        variable(a, feld[1], jetzt);
+                    if (!feld[1].startsWith("weitere JVM ")) {
+                        throw new Befund("gemeinsam.tsv: unbekannte Angabe UMGEBUNG " + feld[1]);
                     }
                 }
                 case "EINRICHTUNG" -> a.put(String.join(TAB, feld[0], feld[1], feld[2]), "aufgerufen");
@@ -245,10 +291,15 @@ final class Eingang {
                     Vorgabe.Variable v = jetzt.vorgabe.variablen.get(gegenstand);
                     melden(ursachen, Grund.UMGEBUNG, gegenstand, wert, v == null ? "-" : v.wert(), rahmen(jetzt));
                 }
-                case "AUSSEN" -> melden(ursachen, Grund.UMGEBUNG, gegenstand, wert,
-                    jetzt.geheimnis.inhalt(jetzt.ort(gegenstand, wurzel)), "-");
+                case "AUSSEN" -> {
+                    if (wert.equals(LAUF)) {
+                        ursachen.add(new Ursache(Grund.UNGUELTIG, gegenstand + ": " + LAUF, "-"));
+                    } else {
+                        melden(ursachen, Grund.RESSOURCE, gegenstand, wert, aussen(gegenstand, jetzt, wurzel), "-");
+                    }
+                }
                 // Mengen vergleicht menge() in beide Richtungen; der Rahmen nennt allein die Ursache.
-                case "FUERALLE", "SCHEMA", "DIENST", "JVM", "EINRICHTUNG", "RAHMEN", "UMGEBUNG" -> { }
+                case "FUERALLE", "ARCHIVNAMEN", "FREMDKLASSE", "SCHEMA", "DIENST", "JVM", "EINRICHTUNG", "RAHMEN", "UMGEBUNG" -> { }
                 default -> throw new Befund("nicht zuzuordnender Unterschied " + angabe.replace('\t', ' '));
             }
         });
@@ -258,6 +309,10 @@ final class Eingang {
                     melden(ursachen, Grund.RESSOURCE, name, alt, neu, jetzt.quelle(name));
                 }
             });
+            menge("ARCHIVNAMEN", jetzt.archive(), (name, alt, neu) ->
+                melden(ursachen, Grund.BIBLIOTHEK, name + ": Klassennamen", alt, neu, rahmen(jetzt)));
+            menge("FREMDKLASSE", jetzt.fremdklassen(), (name, alt, neu) ->
+                melden(ursachen, Grund.RESSOURCE, name, alt, neu, jetzt.quelle(name)));
             menge("DIENST", jetzt.stand.dienste, (name, alt, neu) -> {
                 String[] teil = name.split(TAB, -1);
                 melden(ursachen, Grund.DIENST, teil[1] + " " + teil[2], alt, neu, teil[0]);
@@ -332,8 +387,11 @@ final class Eingang {
     private static void melden(List<Ursache> ursachen, Grund grund, String gegenstand, String alt, String neu,
         String datei) {
         if (!alt.equals(neu)) {
-            ursachen.add(new Ursache(grund, gegenstand
-                + (alt.equals("-") ? " neu" : neu.equals("-") ? " entfallen" : " geändert"), datei));
+            Ursache ursache = new Ursache(grund, gegenstand
+                + (alt.equals("-") ? " neu" : neu.equals("-") ? " entfallen" : " geändert"), datei);
+            if (!ursachen.contains(ursache)) {
+                ursachen.add(ursache);
+            }
         }
     }
 

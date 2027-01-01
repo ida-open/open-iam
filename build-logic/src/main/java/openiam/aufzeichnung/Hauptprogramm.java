@@ -36,7 +36,7 @@ public final class Hauptprogramm {
                 Path ablage = Path.of(args[1]);
                 Stand stand = Stand.bilden(Path.of(args[2]), klassenpfad(ablage.resolve("klassenpfad")), pfad(args[3]),
                     List.of());
-                Aufzeichnung.abschliessen(ablage, stand, Path.of(args[4]), args[5], args[6], args[7], args[8]);
+                Aufzeichnung.abschliessen(ablage, stand, Path.of(args[2]), Path.of(args[4]), args[5], args[6], args[7], args[8]);
             } else if (args.length == 8 && args[0].equals("vorschau")) {
                 Aufzeichnung alt = Aufzeichnung.lesen(Path.of(args[1]));
                 Path zweite = pfad(args[4]);

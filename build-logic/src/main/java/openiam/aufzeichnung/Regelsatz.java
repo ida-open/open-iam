@@ -17,9 +17,10 @@ import java.util.TreeMap;
  * <li>{@code vorgaenger}: {@code ja}, wenn nach einem roten Lauf die Testklassen mitfahren, die vor der roten liefen,
  * sonst {@code nein}
  * <li>{@code einmalig}: Liste einmaliger Arbeit, dieselbe, mit der die Sonde aufzeichnet
- * <li>{@code wechselnd}: Liste der Werte, die je Lauf anders sind ({@link Werteliste})
+ * <li>{@code wechselnd}: Liste der Werte, die je Lauf anders sind ({@link openiam.aufzeichnung.sonde.Wechselnd})
  * <li>{@code ausnahmen}: Liste der Testklassen, die immer fahren
- * <li>{@code grenze-zeit}: Grenze der Zeit mit Übernahme in Prozent der vollen Läufe
+ * <li>{@code grenze-zeit}: Grenze der Zeit mit Übernahme in Prozent der vollen Läufe, oder {@code keine}; dann verlangt
+ * die Freigabe auch keine gefahrenen Änderungen
  * </ul>
  */
 record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, Path einmalig, Path wechselnd, Path ausnahmen, double grenzeZeit) {
@@ -60,7 +61,7 @@ record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, Path einmalig, Pat
             }
         }
         return new Regelsatz(dienste.equals("alle"), vorgaenger.equals("ja"), einmalig, neben(datei, werte.get("wechselnd")),
-            neben(datei, werte.get("ausnahmen")), Double.parseDouble(werte.get("grenze-zeit")));
+            neben(datei, werte.get("ausnahmen")), werte.get("grenze-zeit").equals("keine") ? Double.POSITIVE_INFINITY : Double.parseDouble(werte.get("grenze-zeit")));
     }
 
     private static Path neben(Path datei, String name) {
