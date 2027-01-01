@@ -185,7 +185,8 @@ ergebnis V-6 "erneutes Ablegen" "$befund"
 
 # (7) Ein Nachfolger mit einem weiteren Modul der Matrix; an der Auswahl aendert der Commit nichts
 neu="$klon/blf/core/blf-decision-types"
-[ ! -e "$neu" ] || die "blf-decision-types gibt es schon; die Probe braucht ein Modul der Matrix ohne Projekt"
+[ -z "$(git -C "$klon" ls-files -- "$neu")" ] || die "blf-decision-types gibt es schon; die Probe braucht ein Modul der Matrix ohne Projekt"
+rm -rf "$neu"
 mkdir -p "$neu/src/main/kotlin"
 printf 'plugins {\n    id("openiam.library")\n}\n\ndependencies {\n    api(project(":blf-api"))\n}\n' >"$neu/build.gradle.kts"
 printf 'package io.github.pt9912.openiam.blf.decision.types\n\nclass Gestellt\n' >"$neu/src/main/kotlin/Gestellt.kt"
