@@ -70,12 +70,14 @@ Urheber aller Felder eines Befehls mit einem offenen Feld; `ProcessStepReadCause
 der echten Auswertung, auch wenn ein anderer Ausdruck des Schritts an Aufwand, Zeit, Wert oder unbestimmtem Attribut
 scheitert, und hält die Folge eines Fehlers der Datenhaltung. `ProcessOpenPrecedenceTest` in `blf-testing` fährt
 denselben Vorrang der offenen Position über Kern und Auswertung bis zum Entzug, im Zweifel und ohne offene Position.
+· seit slice-642
 
 `RecalculationDeferralSignalsTest` in `blf-engine` hält Zähler und Logeintrag je Durchlauf einer Neuberechnung ohne
 Versuch, auch mit unbestimmt gesetztem Attribut und bei der Prüfung einer abgelaufenen letzten Lease, erst nach dem
 Commit. Die Wartezeit wächst über solche Durchläufe bis zur Höchstwartezeit, nach einem gezählten Versuch folgt sie
 `attempts`. Gezählte Versuche, verlorene Lease, gesperrter Mandant und gescheiterte Buchung zählen nicht; ein werfender
 oder fehlender Port ändert den Ausgang nicht.
+· seit slice-642
 
 `ForeignCommandRecordTest` prüft das Verwerfen fremder Kommandoaufzeichnungen vor Frist und Digest,
 den Ausfall bei einem anderen Schlüssel desselben Mandanten und die Wiedergabe mit wertgleicher Kopie.

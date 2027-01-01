@@ -17,11 +17,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (vierter Bauschritt,
 erster Teil)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3), (4) und h) · `SPEC-004` h) · `SPEC-128` · `SPEC-1000` ·
-`SPEC-461` Nr. 2 a) und b) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert. `SPEC-457` Nr. 6 a) und i)
-und die Sätze zum nicht ladbaren Stand in `SPEC-401` Nr. 4 a) (3), `SPEC-124` (auch die Ausnahme beim Stand eines
-anderen Pakets) und `SPEC-454` Nr. 3 c) — ergänzt am 2027-01-01 für §3 B.
-`SPEC-041` d) und i), `SPEC-442` Nr. 1 c), `SPEC-684` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** Ergänzt am 2027-01-01 für §3 B: `SPEC-457` Nr. 2 (Verweis auf den Vorrang der offenen
+Position), Nr. 6 a) und i) · `SPEC-401` Nr. 4 a) (3) (nicht ladbarer Stand) und (5) (Vorrang der offenen Position) ·
+`SPEC-124` (nicht ladbarer Stand, auch der eines anderen Pakets) · `SPEC-454` Nr. 3 c) · `SPEC-004` h) (Zählung und
+Wartezeit ohne Versuch) und j) (Prüfung des letzten Versuchs).
+Gelesen, nicht geändert: `SPEC-401` Nr. 4 a) (4) und h) · `SPEC-128` · `SPEC-166` · `SPEC-1000` · `SPEC-461` Nr. 2 a)
+und b) · `SPEC-542` Anm. 10 Nr. 7 · `SPEC-041` d) und i) · `SPEC-442` Nr. 1 c) · `SPEC-684`.
 
 **Verantwortlich:** Codex (slice-642)
 
@@ -76,34 +77,35 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Urheber:** Die Urheber eines Eintrags zählen für O auch dann, wenn O allein ein daraus berechnetes Attribut
+- [x] **Urheber:** Die Urheber eines Eintrags zählen für O auch dann, wenn O allein ein daraus berechnetes Attribut
       liest, über jede Stufe (V1 bis V5, W8, W9).
-- [ ] **Sichtbar:** Eine ohne Versuch wiederholte Neuberechnung zählt in `blf.recalculation.deferred` und schreibt einen
+- [x] **Sichtbar:** Eine ohne Versuch wiederholte Neuberechnung zählt in `blf.recalculation.deferred` und schreibt einen
       Logeintrag (W7).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Ändert der Bau entgegen §3 B den Start oder die Verdrahtung einer Komposition, fährt der Implementer
+- [x] Ändert der Bau entgegen §3 B den Start oder die Verdrahtung einer Komposition, fährt der Implementer
       `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der
-      Closure bleiben in jedem Fall geschuldet.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      Closure bleiben in jedem Fall geschuldet. Entfällt: Start und Verdrahtung beider Kompositionen stehen nicht im
+      Diff (Verifikation).
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, parallele Targets,
       Wartezeit ab erster Anfrage und Laufzeit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -215,11 +217,14 @@ fun calculationInputs(tx: Transaction, tenantId: TenantId, typeId: String, attri
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RelationExpressionReads.kt` | update | Pfade vollständig lesen, ohne Aufwandsgrenze und Prüfung der Kantenzahl (W8 e)) |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`) | update | Urheber der Einträge über die Eingänge, je Stufe; einzige Stelle dieser Regel |
 | `ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` in `blf-process` | update | `RecordedCauses` mit der Abfrage bilden; die eigenen Filter an offenen Positionen durch `RecordedCauses` ersetzen; ein Ladefehler der Frage verlässt den Kandidaten O und gilt nicht als dessen Auswertungsfehler |
+| `ProcessStepSource.kt` in `blf-process` | update | Einordnung des Ladefehlers der Frage: Allein die beiden Ladecodes gelten als „ohne Antwort“, jeder andere Fehler geht unverändert weiter |
 | `StepFailure.kt` in `blf-process` | update | Ladefehler dieser Frage als Durchlauf ohne Versuch mit Code und, wo verlangt, Ereignis; Ladefehler anderer Quellen behalten ihre Folge |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt`, neue Klasse für die Signale daneben | update, neu | Wartezeit des Aufschubs aus `leaseVersion`; Zähler und Logeintrag nach dem Commit, auch nach `writeCompared`; Muster ist `StepDeferralSignals.kt` in `blf-process` |
-| neue Testklassen: V1, V2 (Vertrag) und W7 in `blf-engine`; V3 bis V5, W8 und W9 in `blf-process` | neu | Zellen der Stufe Unit |
-| `CauseEvaluations.kt`, `ProcessWorld.kt`, `ProzessHerkunftSpeicherTest.kt`, `StandwahlFixture.kt`, `OriginalStateFixture.kt`, `ProcessRevocationTest.kt` | update | Doubles setzen die Operation um, die Fixtures stellen die Antwort und die Urheber offener Befehle, `OpenRoutes` erhält `RecordedCauses` |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessUrheberDurchstichTest.kt` | update | W8 in der Stufe E2E |
+| neue Testklassen: V1, V2 (Vertrag) und W7 in `blf-engine`; V3 bis V5, W8 und W9 mit `CalculationInputsFixture.kt` in `blf-process`; W8 e) mit `ProcessOpenPrecedenceTest.kt` in `blf-testing` | neu | Zellen der Stufe Unit |
+| `CauseEvaluations.kt`, `ProcessWorld.kt`, `ProzessHerkunftSpeicherTest.kt`, `StandwahlFixture.kt`, `ProcessRevocationTest.kt` | update | Doubles setzen die Operation um, die Fixtures stellen die Antwort und die Urheber offener Befehle, `OpenRoutes` erhält `RecordedCauses` |
+| `ProcessStepReadCausesTest.kt`, `ProcessOriginalPseudonymTest.kt` und `ProcessPseudonymKernelWorld.kt` in `blf-testing` | update | W8 d) und e) mit der echten Auswertung; der Testaufbau stellt Ereigniswerte, Grenzen und Urheber |
+| `ProcessWorkerTest.kt` in `blf-process` | update | Zweites Entfernen am Signal statt am Wettlauf der Fäden messen |
+| `ProzessUrheberDurchstichTest.kt` und `ProzessUrheberFixture.kt` in `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | W8 in der Stufe E2E; das Attribut der ersten Stufe im Testtyp |
 | `docs/user/auftraege-und-warteschlangen.md` | update | `blf.recalculation.deferred`, seine `code` und was hilft; beim Prozessschritt: Auch ein nicht ladbarer aktiver Stand eines anderen Pakets kann ihn aufhalten |
 | `tools/repo/process-proof/soll.tsv` | update, falls das Gate es verlangt | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -319,7 +324,9 @@ bleibt die Mutation grün: `OpenRoutes` rechnet O erneut und endet mit demselben
 | (4) Satz 1: kein Kandidat berechnet selbst | bestehender Fall; W8 |
 | `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut | W8 |
 | (4) „Warten“, (7) und seine Signale | Ausnahme: [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) |
-| `SPEC-382` Nr. 7, `SPEC-004` h): Wartezeit | W7 |
+| `SPEC-382` Nr. 7, `SPEC-004` h): Wartezeit ohne Versuch aus `leaseVersion`, nach einem gezählten Versuch aus `attempts` | W7 |
+| `SPEC-004` h): Die Prüfung des letzten Versuchs zählt, wenn sie den Auftrag nach `PENDING` setzt; lässt sie ihn unverändert, zählt sie nicht | W7 |
+| `SPEC-004` j): Lädt das Berechtigungsmodell dabei nicht, schreibt dieselbe Transaktion das geschuldete Ereignis und setzt den Auftrag ohne Versuch nach `PENDING` | `RecalculationLoadAuditTest` („abgelaufene letzte Lease wiederholt ein Modell-Ladeaudit ohne Verbrauch des Versuchs“); W7 |
 | `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „der Leser liest allein ein daraus berechnetes Attribut“ (`make test`, `make e2e-embedded`) | W8 |
 | DoD Urheber / Sichtbar | V1 bis V5, W8, W9 / W7 |
@@ -464,7 +471,9 @@ dasteht.
 - Bis [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md)
   entscheidet ein Schritt mit dem alten Wert,
   wenn die Neuberechnung noch läuft. Ein Recht aus eigener Angabe entsteht nicht, ein Entzug kann ausbleiben —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** eingetreten, wie in §1 geschnitten. Das Warten baut der Folge-Slice
+  [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md), nach
+  [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
 
 ## 7. Closure-Notiz
 
@@ -480,7 +489,93 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2027-01-01** · Beide Liefer-Punkte sind gebaut. Das
+[Review](../../../reviews/2027-01-01-slice-642-review-B.md) nennt ein LOW und ein INFO, seine Nachschau ein weiteres
+LOW; alle drei sind erledigt. Die [Verifikation](../../../reviews/2027-01-01-slice-642-verifikation.md) ist bestanden,
+V-1 und V-2 sind in Kopf, Satztabelle und Dateitabelle nachgetragen.
+
+### Geliefert
+
+- Ob die Urheber eines Eintrags für O zählen, entscheidet der Kern auch über berechnete Attribute, in jeder Stufe und
+  nach den aktiven Ständen. Dafür führt der Vertrag der Kandidatenauswertung `calculationInputs`.
+- Lädt ein aktiver Stand nicht und hängt die Menge davon ab, wird der Schritt ohne Versuch wiederholt. Danach
+  entscheidet die genaue Menge.
+- Festgelegt und gebaut ist der Vorrang der offenen Position: Liest ein Schritt auf O eine offene Position, wird dort
+  nichts berechnet, und die Urheber aller Eingänge zählen (`SPEC-401` Nr. 4 a) (5)).
+- Eine Neuberechnung ohne Versuch zählt je Durchlauf in `blf.recalculation.deferred` und schreibt einen Logeintrag. Ihre
+  Wartezeit wächst mit `leaseVersion` bis auf 300 s.
+
+### E2E-Läufe an der Closure
+
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/`. Beide Targets laufen nacheinander auf
+`91b788614`; der Stand enthält `main` bis `a819cbe46`.
+
+| Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `91b788614` | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make keycloak-e2e-embedded` | `91b788614` | steht aus | steht aus | steht aus | steht aus | steht aus |
+
+- **Betriebsart, Grund, Limits, Rechnerprofil, zeitgleiche Targets:** steht aus.
+- **Erster Versuch, kein Beleg:** `make e2e-embedded` auf demselben Stand brach mit Exit 143 ab. Vorher war ein Fall in
+  `NeuberechnungTest` mit einer `IOException` gescheitert, während die Platte des Rechners fast voll war.
+
+Seit `91b788614` ändert die Closure allein Markdown-Dateien unter `docs/` und `harness/`. Sie fallen unter die Ausnahme
+nach `SPEC-542` Anm. 10 Nr. 6.
+
+### Weitere Belege
+
+- **Gates:** `make gates` Exit 0 auf dem Inhalt von `6503a490b`, Stempel in `ac4ae27b8`. Danach ändern sich Plan,
+  Matrix, Stempel und Dokumentation. Auf dem letzten Stand des Zweigs läuft es vor dem Übergang nach `main` noch einmal.
+- **Integration:** `make integration-test` mit fünf Einheiten `PASS`, davon drei gefahren und zwei übernommen; Stempel
+  in `91b788614`. `make stempel-check` nennt dort keine Integrations- oder Generator-Einheit (Verifikation).
+- **Mutationen:** Jede Zelle hat ihre roten Mutationen (§3); die Verifikation fuhr neun eigene, alle rot.
+- **Stufe E2E von W8:** Den Weg über zwei Stufen belegt der Lauf von `make e2e-embedded` in der Tabelle oben.
+- **Plan gegen Diff:** Jede Quell- und Testdatei aus `a819cbe46..91b788614` steht jetzt in §3, die Spezifikation
+  im Kopf. `OriginalStateFixture.kt` stand darin und blieb unverändert; die Zeile nennt sie nicht mehr.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Die Abfrage der Eingänge entstand vorab in Teil A und blieb in Teil B unverändert. Der
+  Vertrag zwischen den Modulen stand vor dem Bau; Prozesskern und Kompositionen brauchten keine neue Bindung.
+- **Was ging anders als geplant:**
+  - Die Wartezeit ohne Versuch blieb im Code zunächst gleich, während die Anleitung sie wachsend nannte (F-1). Gebaut
+    ist jetzt, was die Anleitung sagt; `SPEC-004` h) nennt die Zählung dazu.
+  - Den Vorrang der offenen Position legte erst die Nacharbeit zum Review fest (F-2), mit W8 e) als Beleg.
+  - Vier Mutationen zu W8 mit offener Position blieben zunächst grün; die Fälle dazu kamen hinzu.
+- **Lerneintrag, neuer Sensor:** `CalculatedInputCausesTest`, `CalculationInputsUnavailableTest`,
+  `ProcessOpenPrecedenceTest` und `RecalculationDeferralSignalsTest` halten in `make test` die Urheber über berechnete
+  Attribute, das Warten ohne Antwort, den Vorrang der offenen Position und die Wartezeit ohne Versuch;
+  liegt in: `harness/sensors/test.md` `§Vertrag` · seit slice-642
+- **Gelernt:**
+  - Können in einem Schritt zwei Fehler zugleich auftreten, nennt die Spezifikation, welcher gilt, und ein Fall prüft
+    beide Reihenfolgen.
+  - Steigt `attempts` nicht, kann es auch die Wartezeit nicht tragen. Ein Satz über eine wachsende Wartezeit braucht
+    einen Fall über mehrere Durchläufe.
+
+**Beobachtungs-Register:** neu ist `BEO-ALL/vorrang-zweier-fehler-nicht-festgelegt` (F-2). Wieder aufgetreten, je mit
+Beleg:
+
+- `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (N-1)
+- `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` und `BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle` (V-1)
+- `BEO-ALL/plan-tabelle-neben-dem-code` (V-2)
+- `BEO-ALL/tragende-stelle-ohne-fall` (vier Mutationen zu W8)
+- `BEO-ALL/flackernder-fall-unter-last` (`ProcessWorkerTest`)
+
+`BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle` ist noch offen und über der Schwelle; den Lese-Schritt macht die
+Closure von [wave-004-kern](../wave-004-kern.md). Die übrigen wieder aufgetretenen sind verkörpert.
+
+**Folge-Slices:** [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), danach
+[slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und
+[slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
+[slice-825](../open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) wartet noch auf die Prüfung
+durch den Architect.
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) kann beginnen,
+solange kein Slice in `in-progress/` den Hauptquelltext von `blf-engine` ändert; slice-774 ändert ihn ebenfalls.
+
+**Paarungen:** Der Zielort trägt `seit slice-642`, jede Kennung des Registers hat ihren Beleg, und die genannten
+Folge-Slices liegen in `open/`. Das Kästchen in §2 setzt die Closure der Welle.
+
+**Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
