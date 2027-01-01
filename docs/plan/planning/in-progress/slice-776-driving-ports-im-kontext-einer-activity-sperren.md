@@ -170,6 +170,7 @@ Die Übergabe nach §4 liegt vor. Die Liste der Umsetzungen ist am Stand `ec2af1
 | `soll.tsv` und `JvmProofPolicy.java` in `tools/repo/process-proof/` | ändern | Vier gehaltene Körper tragen die Sperre; `ProcessEntry.step` kommt dazu, damit die Bereitschaft am Prozessschritt gehalten bleibt |
 | `docs/user/autorisierung-einrichten.md` | update | Ende des Kontexts, Grenze zu Thread-Pools |
 | `ActivityObjectPortTest.kt` und `ActivityDoublesTest.kt` in `blf/testing/blf-testing/src/test/` | neu | Objektport mit echtem Kern und Bestand (G1, G3, G4), dieselben Aufrufe an den Doubles |
+| `harness/sensors/process-proof-check.md` | update | Gehaltener Eingang des Prozessschritts mit Bereitschaft und Sperre |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Umsetzungen am übergebenen Stand.** Ändernd und hier zu sperren sind die Klassen der Tabelle oben.
@@ -227,7 +228,8 @@ Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_I
 **Gebaute Fälle und gesehene Mutationen.** Der Lauf fuhr in einer Wegwerfkopie des Commits `1fd6698c5`, je Mutation
 mit genau einem Treffer ihres Musters je Datei; alle 119 wurden rot. Nach dem Review kamen 63 Mutationen zu G1c, G1e
 und den Doubles dazu, in einer Kopie, die dem Commit `a58f7f3a6` bis auf den Umbruch von `harness/sensors/test.md`
-gleicht; alle wurden rot.
+gleicht; alle wurden rot. Die Zeilen „aus der Verifikation“ fuhr der Verifier am Stand `24a8f809b`
+([Bericht](../../../reviews/2027-01-01-slice-776-verifikation.md), M2, M6 und M8).
 
 | Zelle | Fälle | Rote Mutationen |
 |---|---|---|
@@ -239,6 +241,7 @@ gleicht; alle wurden rot.
 | G1c | `ActivityPortsTest` | Sperre überspringt die Warnung, Warnung doppelt, Listen vor der Sperre gelesen, Sperre erst hinter Restore- und Mandantensperre. |
 | G1d | `ActivityPortsTest` | Je Operation der Rückführung, an `resume` und `record`: Sperre fehlt. Kopie der Merkmale oder Mandantenprüfung zuerst, Installationskennung an `record` zuerst, Lesungen der Läufe gesperrt. |
 | G1c vor der Bereitschaft | `ActivityPortsTest` | Warnung erst nach der Bereitschaft oder erst nach der Sperre, doppelt oder ohne Angabe; Sperre vor der Bereitschaft. |
+| A3, G1c, G1d aus der Verifikation | `ActivityAllowlistTest`, `ActivityPortsTest` | M2: Vererbung endet an einem virtuellen Thread, sein Kind ist frei (A3). M8: Betreiberübergabe nennt den Wert von `changedBy` (G1c). M6: `record` prüft erst beim Bilden des Audit-Ereignisses, nach dem Zähler (G1d). |
 | G1e | `ActivityPortsTest`, `ActivityObjectPortTest`, `ActivityDoublesTest` | Je Formprüfung zuerst geprüft: 15 Eingaben der Objektbefehle je an Kern und Double, Relationstypen an `create` und `update` vor Bereitschaft und Sperre, ganze Formprüfung zwischen Bereitschaft und Sperre, `correlationId` je Eingang, Modulanlage, Paketangaben, Rückführung, `resume`, entfernte Bindung, Kopffelder. An den übrigen Doubles je Form von Kennung, Liste oder Digest. |
 | G3 | `ActivityPortsTest`, `ActivityObjectPortTest`, `ActivityDoublesTest` | Kontext im ganzen Prozess, Lesungen am Objektport und an den Doubles gesperrt. |
 | G6 | `DrivingPortInventoryTest` | Operation oder Port ohne Einordnung, neue Operation am Port, neue Umsetzung, Umsetzung ohne Eintrag. |
@@ -388,7 +391,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein später gebauter Driving Port lässt die Prüfung aus; G6 findet Ports, Operationen und Umsetzungen über den
-  Klassenpfad. — **Ausgang:** bei der Closure.
+  Klassenpfad. Grenze: Eine Umsetzung als Lambda findet G6 nicht. Möglich ist sie an `BackgroundWorkPort`,
+  `IamBackgroundWorkPort`, `MessageIntakePort` und `ProcessStepPort`; die heutigen Lambdas der Hauptquellen reichen an
+  gesperrte Klassen weiter, eine neue hält das Review. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
