@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -203,12 +202,8 @@ final class Vorschau {
                 fuerAlle.addAll(angaben);
             }
         }
-        vorher.klassendateien.forEach((klasse, summe) -> {
-            if (!summe.equals(nachher.klassendateien.get(klasse))) {
-                ressourcen.put(klasse + ".class",
-                    List.of(new Angabe(Grund.RESSOURCE, klasse + ".class geändert", "-")));
-            }
-        });
+        unterschiede(vorher.klassendateien, nachher.klassendateien, (klasse, wie) ->
+            ressourcen.put(klasse + ".class", List.of(new Angabe(Grund.RESSOURCE, klasse + ".class " + wie.wort(), "-"))));
     }
 
     private static List<Angabe> tabellen(Map<String, String> a, Map<String, String> b, String datei) {
@@ -243,9 +238,9 @@ final class Vorschau {
         if (!folgeVorher.equals(folgeNachher)) {
             fuerAlle.add(new Angabe(Grund.JVM, "Reihenfolge des Klassenpfads", ursache()));
         }
-        unterschiede(vorher.dienste, nachher.dienste, (name, text) -> {
+        unterschiede(vorher.dienste, nachher.dienste, (name, wie) -> {
             String[] teil = name.split("\t", -1);
-            fuerAlle.add(new Angabe(Grund.DIENST, teil[1] + " " + teil[2] + ": " + text, teil[0]));
+            fuerAlle.add(new Angabe(Grund.DIENST, teil[1] + " " + teil[2] + ": " + wie, teil[0]));
         });
     }
 
@@ -253,61 +248,98 @@ final class Vorschau {
         return a.stream().filter(b::contains).toList();
     }
 
+    /** Zwei Werte desselben Gegenstands; null, wo er fehlt. */
+    private record Wechsel(String von, String nach) {
+        String wort() {
+            return von == null ? "neu" : nach == null ? "entfallen" : "geändert";
+        }
+
+        @Override
+        public String toString() {
+            return (von == null ? "(fehlt)" : von) + " -> " + (nach == null ? "(fehlt)" : nach);
+        }
+    }
+
     private interface Ziel {
-        void melden(String name, String text);
+        void melden(String name, Wechsel wie);
     }
 
     private static void unterschiede(Map<String, String> a, Map<String, String> b, Ziel ziel) {
         Set<String> namen = new TreeSet<>(a.keySet());
         namen.addAll(b.keySet());
         for (String name : namen) {
-            String links = a.getOrDefault(name, "(fehlt)");
-            String rechts = b.getOrDefault(name, "(fehlt)");
-            if (!links.equals(rechts)) {
-                ziel.melden(name, links + " -> " + rechts);
+            Wechsel wie = new Wechsel(a.get(name), b.get(name));
+            if (!java.util.Objects.equals(wie.von(), wie.nach())) {
+                ziel.melden(name, wie);
             }
         }
     }
 
-    /** Argumente, Umgebung, Einrichtung und Gradle: allein zwei Aufzeichnungen nennen sie. */
+    /**
+     * Argumente, Umgebung, Einrichtung und Gradle: allein zwei Aufzeichnungen nennen sie. Ihre Werte sind Prüfsummen;
+     * die Angabe nennt den Namen und ob er neu, entfallen oder geändert ist.
+     */
     private void laeufeUnterscheiden() {
-        Map<String, String> a = gemeinsame(alt);
-        Map<String, String> b = gemeinsame(neu);
-        // Eine Variable, die der neue Lauf nicht mehr liest, zählt über den geänderten Code.
-        Predicate<String> verglichen = name -> !name.startsWith("UMGEBUNG\t") || a.containsKey(name) && b.containsKey(name);
-        a.keySet().removeIf(verglichen.negate());
-        b.keySet().removeIf(verglichen.negate());
-        unterschiede(a, b, (name, text) -> {
+        unterschiede(gemeinsame(alt), gemeinsame(neu), (name, wie) -> {
             String[] teil = name.split("\t", -1);
             Grund grund = Grund.zu(teil[0]);
             if (grund == null || grund.unbestimmt) {
-                throw new Befund("nicht zuzuordnender Unterschied " + name.replace('\t', ' ') + ": " + text
+                throw new Befund("nicht zuzuordnender Unterschied " + name.replace('\t', ' ') + ": " + wie.wort()
                     + " bei " + String.join(", ", klassen()));
             }
             if (grund == Grund.EINRICHTUNG) {
-                fuerAlle.add(new Angabe(grund, teil[2] + ": " + text, teil[1]));
+                fuerAlle.add(new Angabe(grund, teil[2] + ": " + wie.wort(), teil[1]));
             } else {
-                fuerAlle.add(new Angabe(grund, teil[1] + ": " + text, ursache()));
+                fuerAlle.add(new Angabe(grund, teil[1] + ": " + wie.wort(), ursache()));
             }
         });
+        Set<String> gezaehlt = new TreeSet<>();
+        // Was allein der neue Lauf liest, las keine Testklasse der alten Aufzeichnung.
+        alt.variablen.forEach((name, v) -> {
+            if (alt.ganzeUmgebung || !v.art().equals("frei")) {
+                gezaehlt.add(name);
+            }
+        });
+        neu.variablen.forEach((name, v) -> {
+            if (alt.ganzeUmgebung || v.art().equals("muster")) {
+                gezaehlt.add(name);
+            }
+        });
+        unterschiede(werte(alt, gezaehlt), werte(neu, gezaehlt), (name, wie) ->
+            fuerAlle.add(new Angabe(Grund.UMGEBUNG, name + ": " + wie.wort(), ursache())));
     }
 
-    private static Map<String, String> gemeinsame(Aufzeichnung aufzeichnung) {
-        Map<String, String> angaben = new TreeMap<>();
-        for (String[] feld : aufzeichnung.gemeinsam) {
-            if (feld[0].equals("EINRICHTUNG")) {
-                angaben.put(String.join("\t", feld), "aufgerufen");
-            } else if (!feld[0].equals("BIBLIOTHEK") || !feld[2].equals("geladen")) {
-                angaben.put(feld[0] + "\t" + feld[1], feld.length > 2 ? feld[2] : "");
+    /** Die Werte der genannten Variablen; eine nicht gesetzte fehlt, gleich ob der Lauf sie las. */
+    private static Map<String, String> werte(Aufzeichnung aufzeichnung, Set<String> namen) {
+        Map<String, String> werte = new TreeMap<>();
+        for (String name : namen) {
+            Aufzeichnung.Variable variable = aufzeichnung.variablen.get(name);
+            if (variable != null && !variable.wert().equals("-")) {
+                werte.put(name, variable.wert());
             }
         }
-        return angaben;
+        return werte;
+    }
+
+    /** Ein Gegenstand mit verschiedenen Werten in mehreren Testprozessen trägt sie alle. */
+    private static Map<String, String> gemeinsame(Aufzeichnung aufzeichnung) {
+        Map<String, Set<String>> angaben = new TreeMap<>();
+        for (String[] feld : aufzeichnung.gemeinsam) {
+            if (feld[0].equals("EINRICHTUNG")) {
+                angaben.put(String.join("\t", feld), Set.of("aufgerufen"));
+            } else if (!feld[0].equals("BIBLIOTHEK") || !feld[2].equals("geladen")) {
+                angaben.computeIfAbsent(feld[0] + "\t" + feld[1], k -> new TreeSet<>()).add(feld[2]);
+            }
+        }
+        Map<String, String> werte = new TreeMap<>();
+        angaben.forEach((name, alle) -> werte.put(name, String.join(" und ", alle)));
+        return werte;
     }
 
     /** Die geänderten Dateien des Build-Rahmens; aus einer von ihnen kommt ein anderer gemeinsamer Wert. */
     private String ursache() {
         List<String> dateien = new ArrayList<>();
-        unterschiede(vorher.rahmen, nachher.rahmen, (name, text) -> dateien.add(name));
+        unterschiede(vorher.rahmen, nachher.rahmen, (name, wie) -> dateien.add(name));
         return dateien.isEmpty() ? "(Aufruf; keine Datei des Build-Rahmens geändert)" : String.join(",", dateien);
     }
 
@@ -323,6 +355,9 @@ final class Vorschau {
     }
 
     void rechnen() {
+        if (neu != null && alt.beschaedigt == null && !alt.schluessel.equals(neu.schluessel)) {
+            alt.beschaedigt = "Prüfsummen mit einem anderen Schlüssel";
+        }
         if (alt.beschaedigt == null) {
             unterscheiden();
         }

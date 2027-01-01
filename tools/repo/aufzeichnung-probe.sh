@@ -80,8 +80,14 @@ mkdir -p "$arbeit/laufklasse" "$arbeit/werkzeuge"
 	die "javac scheitert an Lauf"
 printf '#!/bin/sh\necho "${0##*/} $*"\n' | tee "$arbeit/werkzeuge/docker" >"$arbeit/werkzeuge/keytool"
 chmod +x "$arbeit/werkzeuge/"*
-echo up >"$arbeit/werkzeuge/einrichtung"
-echo 1 >"$arbeit/werkzeuge/port"
+# Der Ordner der Testprozesse fuer temporaere Dateien; was darin liegt, zaehlt nicht. aussen/ liegt ausserhalb des
+# Arbeitsbaums der Probe und zaehlt.
+mkdir -p "$arbeit/temp/werte" "$arbeit/aussen"
+werte="$arbeit/temp/werte"
+echo up >"$werte/einrichtung"
+echo 1 >"$werte/port"
+echo eins >"$arbeit/aussen/datei"
+cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
 mkdir "$arbeit/fremd"
 "$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/Leser.java" \
 	"$quelle/fremd/kotlin/gestellt/Lader.java" || die "javac scheitert an Leser"
@@ -122,7 +128,10 @@ lauf() {
 	printf '%s\n' "kern=$arbeit/kern.jar" "werkzeug=$arbeit/werkzeug:$asm_archive" "ablage=$ablage" "wurzel=$baum" \
 		"einmalig=$arbeit/einmalig.tsv" "klassenpfad=$pfad" >"$konf"
 	rc=0
+	# Alle Ablagen der Probe teilen einen Schluessel, auch die in einem anderen Ordner.
+	[ ! -f "$arbeit/.schluessel" ] || [ -f "${ablage%/*}/.schluessel" ] || cp -p "$arbeit/.schluessel" "${ablage%/*}/"
 	(cd "$baum/projekt" && exec timeout 60 "$JAVA/bin/java" -Xshare:off "-javaagent:$arbeit/agent.jar=$konf" \
+		"-Djava.io.tmpdir=$arbeit/temp" "-Dprobe.werte=$werte" "-Dprobe.aussen=$arbeit/aussen" \
 		"-Dprobe.cache=$baum/.cache-gradle/leer-1.0.jar" "-Dprobe.werkzeuge=$arbeit/werkzeuge" "${ARGUMENTE[@]}" -cp "$pfad" probe.Lauf "$@") \
 		>"$ablage.$1.aus" 2>&1 || rc=$?
 }
@@ -157,7 +166,8 @@ mkdir -p "$basis/projekt/dateien/"{liste,stromliste} "$basis/.cache-gradle"
 for name in strom kanal raf scanner bibliothek variable; do echo "$name" >"$basis/projekt/dateien/$name"; done
 echo '<a/>' >"$basis/projekt/dateien/xml"
 "$java_home/bin/jar" cf "$basis/.cache-gradle/fremd-1.0.jar" -C "$arbeit/fremd" .
-echo daneben >"$basis/.cache-gradle/daneben"
+mkdir -p "$basis/.cache-gradle/caches/modules-2/files-2.1"
+echo daneben | tee "$basis/.cache-gradle/daneben" >"$basis/.cache-gradle/caches/modules-2/files-2.1/daneben"
 "$java_home/bin/jar" cf "$basis/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd" .
 mkdir -p "$basis/projekt/src/integration/einstellung" "$basis/tools/repo"
 printf '%s\n' services: '  datenbank:' "    image: postgres@sha256:$(printf 1%.0s {1..64})" '    volumes:' \
@@ -165,6 +175,7 @@ printf '%s\n' services: '  datenbank:' "    image: postgres@sha256:$(printf 1%.0
 echo an >"$basis/projekt/src/integration/einstellung/postgres.conf"
 echo eins >"$basis/tools/repo/gradle.sh"
 export PROBE_DATEI=dateien/variable
+unset TZ DOCKER_HOST PGPASSWORD PROBE_KIND PROBE_ANDERS
 uebersetzen "$basis"
 
 # --- A10, A17, A18 ----------------------------------------------------------------------------------------------------
@@ -489,7 +500,7 @@ done
 
 # --- B8: Dateien ------------------------------------------------------------------------------------------------------
 lauf "$basis" "$arbeit/dateien" DateiStromTest DateiKanalTest DateiRafTest DateiScannerTest DateiXmlTest \
-	DateiBibliothekTest DateiListeTest DateiStromlisteTest DateiVariableTest DateiKeineTest
+	DateiBibliothekTest DateiListeTest DateiStromlisteTest DateiVariableTest DateiKeineTest DateiBauTest
 ist B8 "$rc" 0
 abschliessen "$basis" "$arbeit/dateien"
 vorschau "$arbeit/v-dateien" "$arbeit/dateien" "$basis.stand" "$basis.stand"
@@ -498,7 +509,10 @@ for name in Strom Kanal Raf Scanner Xml Bibliothek Liste Stromliste Variable; do
 		"$P.Datei${name}Test	DATEI	liest projekt/dateien/${name,,}	projekt/dateien/${name,,}"
 done
 ist "B8 Keine" "$(gruende "$arbeit/v-dateien" DateiKeineTest)" -
-ist "B8 je eine" "$(grep -c DATEI "$arbeit/v-dateien/vorschau.tsv")" 9
+for name in projekt/build/ausgabe .cache-gradle/daneben; do
+	hat "B8 Bau" "$arbeit/v-dateien/vorschau.tsv" "$P.DateiBauTest	DATEI	liest $name	$name"
+done
+ist "B8 je eine" "$(grep -c DATEI "$arbeit/v-dateien/vorschau.tsv")" 11
 
 # --- A12, B2: gemeinsame Eingaenge ------------------------------------------------------------------------------------
 paar=(EinrichtungTest UmgebungTest TrennungEinsTest)
@@ -515,12 +529,14 @@ ort="$arbeit/anderer/ort/basis"
 mkdir -p "${ort%/*}"
 kopie "$basis" "$ort"
 ARGUMENTE=(-Dopeniam.integration.composeProjekt=lauf-zwei)
-echo 2 >"$arbeit/werkzeuge/port"
+cp -r "$werte" "$arbeit/temp/andere"
+werte="$arbeit/temp/andere"
+echo 2 >"$werte/port"
 umfeld "$ort" "$arbeit/anderer/u-ort"
 ist A12 "$(diff -r "$arbeit/u-alt" "$arbeit/anderer/u-ort" -x klassenpfad -x 'konfiguration*' -x laufzeit.tsv -x kopf)" ""
 ist A12 "$(diff <(grep -v laufzeit "$arbeit/u-alt/kopf") <(grep -v laufzeit "$arbeit/anderer/u-ort/kopf"))" ""
 hat A12 "$arbeit/u-alt/jvm-1/gemeinsam.tsv" \
-	"EINRICHTUNG	$V/Einrichtung.java	<tmp>/werkzeuge/docker compose -p <compose-projekt> -f <wurzel>/projekt/src/integration/compose.yaml up 127.0.0.1:<port>"
+	"EINRICHTUNG	$V/Einrichtung.java	$arbeit/werkzeuge/docker compose -p <compose-projekt> -f <wurzel>/projekt/src/integration/compose.yaml --env-file <tmp>/einrichtung -e KENNWORT=#$(grep -ho 'KENNWORT=#[0-9a-f]*' "$arbeit/u-alt/jvm-1/gemeinsam.tsv" | cut -d'#' -f2) up 127.0.0.1:<port>"
 ARGUMENTE=(-Dopeniam.integration.composeProjekt=lauf-eins)
 # gemeinsam <name> <baum> <grund> <gegenstand> <datei>: ein neuer Lauf in <baum> trifft alle drei mit genau dieser Angabe.
 gemeinsam() {
@@ -547,17 +563,128 @@ echo aus >"$conf/projekt/src/integration/einstellung/postgres.conf"
 gemeinsam conf "$conf" DIENST "(Datei) Inhalt: $(echo an | sha256sum | cut -c1-64) -> $(echo aus | sha256sum | cut -c1-64)" \
 	projekt/src/integration/einstellung/postgres.conf
 ARGUMENTE+=(-Xmx300m)
-gemeinsam argument "$gleich" JVM "Argument -Xmx300m: (fehlt) -> gesetzt" tools/repo/gradle.sh
+gemeinsam argument "$gleich" JVM "Argument -Xmx300m: neu" tools/repo/gradle.sh
 ARGUMENTE=("${ARGUMENTE[0]}" -Dprobe.eigen=a)
-gemeinsam eigenschaft "$basis" JVM "Systemeigenschaft probe.eigen: (fehlt) -> a" "$ohne_datei"
+gemeinsam eigenschaft "$basis" JVM "Systemeigenschaft probe.eigen: neu" "$ohne_datei"
 ARGUMENTE=("${ARGUMENTE[0]}")
-echo down >"$arbeit/werkzeuge/einrichtung"
+echo down >"$werte/einrichtung"
 umfeld "$basis" "$arbeit/u-einrichtung"
-echo up >"$arbeit/werkzeuge/einrichtung"
+echo up >"$werte/einrichtung"
 vorschau "$arbeit/v-einrichtung" "$arbeit/u-alt" "$arbeit/u-alt/stand.tsv" "$arbeit/u-einrichtung/stand.tsv" "$arbeit/u-einrichtung"
 ist "B2 Einrichtung" "$(cut -f2,4 "$arbeit/v-einrichtung/vorschau.tsv" | sort -u)" "EINRICHTUNG	$V/Einrichtung.java"
-ist "B2 Einrichtung" "$(grep -c 'compose.yaml down 127.0.0.1:<port>: (fehlt) -> aufgerufen' "$arbeit/v-einrichtung/vorschau.tsv")" 3
-PROBE_WERT=zwei gemeinsam umgebung "$basis" UMGEBUNG "PROBE_WERT: eins -> zwei" "$ohne_datei"
+ist "B2 Einrichtung" "$(grep -c ' down 127.0.0.1:<port>: neu	' "$arbeit/v-einrichtung/vorschau.tsv")" 3
+PROBE_WERT=zwei gemeinsam umgebung "$basis" UMGEBUNG "PROBE_WERT: geändert" "$ohne_datei"
+PROBE_WERT="" gemeinsam leer "$basis" UMGEBUNG "PROBE_WERT: geändert" "$ohne_datei"
+# „Nicht gesetzt“ ist ein Wert: Eine Variable, die der Lauf liest oder die das JDK selbst liest, zaehlt neu und entfallen.
+(unset PROBE_WERT && gemeinsam ohne-wert "$basis" UMGEBUNG "PROBE_WERT: entfallen" "$ohne_datei" && exit "$fehler") || fehler=1
+TZ=Asia/Tokyo gemeinsam zone "$basis" UMGEBUNG "TZ: neu" "$ohne_datei"
+DOCKER_HOST=tcp://127.0.0.1:1 gemeinsam docker "$basis" UMGEBUNG "DOCKER_HOST: neu" "$ohne_datei"
+vorschau "$arbeit/v-zone-weg" "$arbeit/u-zone" "$arbeit/u-zone/stand.tsv" "$arbeit/u-alt/stand.tsv" "$arbeit/u-alt"
+ist "B2 Zeitzone entfallen" "$(cut -f2,3 "$arbeit/v-zone-weg/vorschau.tsv" | sort -u)" "UMGEBUNG	TZ: entfallen"
+for name in timezone=Asia/Tokyo language=tr variant=x; do
+	ARGUMENTE+=("-Duser.$name")
+	wie=neu
+	[ "$name" = timezone=Asia/Tokyo ] || [ "$name" = variant=x ] || wie=geändert
+	gemeinsam "user.${name%=*}" "$basis" JVM "Systemeigenschaft user.${name%=*}: $wie" "$ohne_datei"
+	ARGUMENTE=("${ARGUMENTE[0]}")
+done
+# ohne_wirkung <name>: ein neuer Lauf trifft keine Klasse.
+ohne_wirkung() {
+	umfeld "$basis" "$arbeit/u-$1"
+	vorschau "$arbeit/v-$1" "$arbeit/u-alt" "$arbeit/u-alt/stand.tsv" "$arbeit/u-$1/stand.tsv" "$arbeit/u-$1"
+	ist "B2 $1" "$rc $(betroffen "$arbeit/v-$1")" "0 "
+}
+PROBE_FREI=x ohne_wirkung ungelesen
+ARGUMENTE+=(-Duser.name=anders)
+ohne_wirkung benutzer
+ARGUMENTE=("${ARGUMENTE[0]}")
+paar=(EinrichtungTest UmgebungTest TrennungEinsTest GanzeUmgebungTest)
+umfeld "$basis" "$arbeit/u-ganz"
+paar=(EinrichtungTest UmgebungTest TrennungEinsTest)
+PROBE_FREI=x umfeld "$basis" "$arbeit/u-ganz-neu"
+vorschau "$arbeit/v-ganz" "$arbeit/u-ganz" "$arbeit/u-ganz/stand.tsv" "$arbeit/u-ganz-neu/stand.tsv" "$arbeit/u-ganz-neu"
+ist "B2 ganze Umgebung" "$(cut -f2,3 "$arbeit/v-ganz/vorschau.tsv" | sort -u)" "UMGEBUNG	PROBE_FREI: neu"
+
+# --- A10: was eine weitere JVM laedt und liest --------------------------------------------------------------------------
+export PROBE_KIND=eins
+kindlauf() {
+	lauf "$basis" "$arbeit/$1" KindUmfeldTest TrennungEinsTest
+	ist "A10 Umfeld $1" "$rc" 0
+	abschliessen "$basis" "$arbeit/$1"
+	stand "$basis"
+}
+kindlauf ku-alt
+a="$arbeit/ku-alt/jvm-1"
+hat "A10 Umfeld" "$(k "$a" KindUmfeldTest)" "k	java	vollstaendig"
+hat "A10 Archiv" "$a/gemeinsam.tsv" "BIBLIOTHEK	fremd-1.0.jar	geladen"
+ist "A10 Variable" "$(grep -c "^VARIABLE	PROBE_KIND	[0-9a-f]\{64\}	gelesen$" "$a/gemeinsam.tsv")" 1
+ist "A10 abweichende Variable" "$(grep -c "^UMGEBUNG	weitere JVM PROBE_ANDERS	[0-9a-f]\{64\}$" "$a/gemeinsam.tsv")" 1
+ist "A10 Version" "$(grep -c "^UMGEBUNG	weitere JVM Version	[0-9a-f]\{64\}$" "$a/gemeinsam.tsv")" 1
+ist "A10 Aufruf" "$(grep -c "^EINRICHTUNG	$V/Kind.java	$arbeit/aussen/docker kind " "$a/gemeinsam.tsv")" 1
+# kind_trifft <zelle> <grund> <gegenstand>: der zweite Lauf trifft beide Klassen mit genau dieser Angabe.
+kind_trifft() {
+	kindlauf "ku-$1"
+	vorschau "$arbeit/v-ku-$1" "$arbeit/ku-alt" "$basis.stand" "$basis.stand" "$arbeit/ku-$1"
+	ist "A10 $1" "$(cut -f2,3 "$arbeit/v-ku-$1/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" "2 $2	$3"
+}
+kind_trifft gleich - "wäre übernommen"
+ist "A10 eigene Dateien" "$(grep -c "agent.jar\|kern.jar\|BIBLIOTHEK	j[a-z]*\.[a-z]*	" "$a/gemeinsam.tsv")" 0
+PROBE_FREI=x kind_trifft ungelesen - "wäre übernommen"
+PROBE_KIND=zwei kind_trifft Umgebung UMGEBUNG "PROBE_KIND: geändert"
+echo zwei >"$arbeit/aussen/datei"
+kind_trifft Datei UMGEBUNG "Datei $arbeit/aussen/datei: geändert"
+echo eins >"$arbeit/aussen/datei"
+echo '# neu' >>"$arbeit/aussen/docker"
+kind_trifft Programm UMGEBUNG "Programm $arbeit/aussen/docker: geändert"
+cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
+kopie "$basis" "$arbeit/ku-baum"
+echo x >>"$arbeit/ku-baum/.cache-gradle/fremd-1.0.jar"
+stand "$arbeit/ku-baum"
+vorschau "$arbeit/v-ku-archiv" "$arbeit/ku-alt" "$basis.stand" "$arbeit/ku-baum.stand"
+ist "A10 Archiv" "$(cut -f2,3 "$arbeit/v-ku-archiv/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" \
+	"2 BIBLIOTHEK	fremd-1.0.jar -> fremd-1.0.jar"
+
+# --- B10: kein Wert im Klartext -----------------------------------------------------------------------------------------
+# geheimlauf <name>: ein Lauf, der das Geheimnis als Variable, Eigenschaft, Argument und Aufruf von docker sieht.
+geheimlauf() {
+	ARGUMENTE=(-Dopeniam.integration.composeProjekt=lauf-eins "-Dprobe.kennwort=$PGPASSWORD" "-XX:OnError=$PGPASSWORD")
+	lauf "$basis" "$arbeit/$1" EinrichtungTest KindUmfeldTest
+	ist "B10 Lauf $1" "$rc" 0
+	ARGUMENTE=()
+}
+export PGPASSWORD=geheim-7312 DOCKER_AUTH_CONFIG=geheim-7312 OPENIAM_PROBE_SECRET=geheim-7312
+geheimlauf g-eins
+# Die Konfiguration des Testprozesses und die Trefferdatei einer weiteren JVM liegen vor dem Abschluss noch da.
+ist "B10 vor dem Abschluss" "$(grep -rlF geheim-7312 "$arbeit/g-eins" "$arbeit/g-eins."*.aus | paste -sd' ')" ""
+abschliessen "$basis" "$arbeit/g-eins"
+geheimlauf g-gleich
+abschliessen "$basis" "$arbeit/g-gleich"
+export PGPASSWORD=geheim-9999
+geheimlauf g-zwei
+abschliessen "$basis" "$arbeit/g-zwei"
+vorschau "$arbeit/v-g-gleich" "$arbeit/g-eins" "$basis.stand" "$basis.stand" "$arbeit/g-gleich"
+ist "B10 gleicher Wert" "$(betroffen "$arbeit/v-g-gleich")" ""
+vorschau "$arbeit/v-g-zwei" "$arbeit/g-eins" "$basis.stand" "$basis.stand" "$arbeit/g-zwei"
+for name in "UMGEBUNG	PGPASSWORD: geändert" "JVM	Systemeigenschaft probe.kennwort: geändert" "JVM	Argument -XX:OnError: geändert"; do
+	hat B10 "$arbeit/v-g-zwei/vorschau.tsv" "$P.EinrichtungTest	$name	$ohne_datei"
+done
+ist "B10 Klartext" "$(grep -rlE 'geheim-(7312|9999)' "$arbeit"/{g-*,v-g-*} | paste -sd' ')" ""
+unset PGPASSWORD DOCKER_AUTH_CONFIG OPENIAM_PROBE_SECRET PROBE_KIND
+s="$arbeit/.schluessel"
+ist "B10 Schluessel" "$(stat -c %a "$s") $(grep -cxE '[0-9a-f]{64}' "$s") $(find "$arbeit" -maxdepth 1 -name '.schluessel-*' | wc -l)" "600 1 0"
+ist "B10 Schluessel in Ausgaben" "$(grep -rlF "$(cat "$s")" "$arbeit" --exclude=.schluessel | wc -l)" 0
+ist "B10 einfache Pruefsumme" "$(grep -rlF "$(printf geheim-7312 | sha256sum | cut -c1-64)" "$arbeit/g-eins" | wc -l)" 0
+# Ein anderer Schluessel macht die Werte unvergleichbar; ein fuer andere lesbarer beendet die JVM vor dem ersten Test.
+mkdir -p "$arbeit/fremdschluessel"
+printf '%064d' 7 >"$arbeit/fremdschluessel/.schluessel"
+lauf "$basis" "$arbeit/fremdschluessel/offen" TrennungEinsTest
+ist "B10 offener Schluessel" "$([ "$rc" -ne 0 ] && echo rot) $(ls "$arbeit/fremdschluessel/offen/jvm-1" 2>/dev/null | wc -l)" "rot 0"
+chmod 600 "$arbeit/fremdschluessel/.schluessel"
+ARGUMENTE=(-Dopeniam.integration.composeProjekt=lauf-eins)
+umfeld "$basis" "$arbeit/fremdschluessel/u"
+ARGUMENTE=()
+vorschau "$arbeit/v-schluessel" "$arbeit/u-alt" "$basis.stand" "$basis.stand" "$arbeit/fremdschluessel/u"
+ist "B10 anderer Schluessel" "$(cut -f2,3 "$arbeit/v-schluessel/vorschau.tsv" | sort -u)" "UNGUELTIG	Prüfsummen mit einem anderen Schlüssel"
 fremd="$arbeit/fremd-neu"
 kopie "$basis" "$fremd"
 mv "$fremd/.cache-gradle/leer-1.0.jar" "$fremd/.cache-gradle/leer-2.0.jar"
@@ -571,7 +698,7 @@ mkdir -p "$fremd/gradle" && echo neu >"$fremd/gradle/libs.versions.toml"
 BIBLIOTHEKEN="$fremd/.cache-gradle/fremd-2.0.jar:$fremd/.cache-gradle/leer-2.0.jar" stand "$fremd"
 vorschau "$arbeit/v-archiv" "$arbeit/dateien" "$basis.stand" "$fremd.stand"
 ist "B2 Archiv" "$(awk -F '\t' '$2 == "BIBLIOTHEK"' "$arbeit/v-archiv/vorschau.tsv" | cut -f2- | sort | uniq -c | sed 's/^ *//')" \
-	"10 BIBLIOTHEK	fremd-1.0.jar -> fremd-2.0.jar	gradle/libs.versions.toml"
+	"11 BIBLIOTHEK	fremd-1.0.jar -> fremd-2.0.jar	gradle/libs.versions.toml"
 
 # --- B4: jeder Grund der Liste ----------------------------------------------------------------------------------------
 ARGUMENTE=("-Dprobe.ablage=$arbeit/rot")

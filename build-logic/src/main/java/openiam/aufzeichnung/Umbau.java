@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import openiam.aufzeichnung.sonde.Sonde;
@@ -36,13 +37,13 @@ public final class Umbau implements ClassFileTransformer {
     private static final String LAZY = "kotlin/LazyKt";
     private static final String EINMALIG = "einmalig";
 
-    /** Je Klasse und Methode (Name mit Beginn des Deskriptors) Meldung, Typ und Platz des Arguments. */
-    private static final Map<String, Map<String, String[]>> STELLEN = Map.of(
+    /** Je Klasse und Methode (Name mit Beginn des Deskriptors) Meldung, Typ und Platz des Arguments, Platz der Schalter. */
+    private static final Map<String, Map<String, String[]>> STELLEN = new TreeMap<>(Map.of(
         "java/io/FileInputStream", Map.of("open(Ljava/lang/String;)", new String[] {"datei", "Object", "1"}),
         "java/io/RandomAccessFile", Map.of("open(Ljava/lang/String;I)", new String[] {"datei", "Object", "1"}),
         "java/io/File", Map.of("normalizedList()", new String[] {"datei", "Object", "0"}),
         "sun/nio/fs/UnixNativeDispatcher", Map.of(
-            "open(Lsun/nio/fs/UnixPath;", new String[] {"datei", "Object", "0"},
+            "open(Lsun/nio/fs/UnixPath;I", new String[] {"kanal", "Object", "0", "1"},
             "opendir(Lsun/nio/fs/UnixPath;)", new String[] {"datei", "Object", "0"}),
         "java/lang/ClassLoader", Map.of(
             "loadClass(Ljava/lang/String;)", new String[] {"name", "String", "1"},
@@ -56,9 +57,23 @@ public final class Umbau implements ClassFileTransformer {
             "start(Ljdk/internal/vm/ThreadContainer;)", new String[] {"fadenStart", "Thread", "0"}),
         "java/lang/VirtualThread", Map.of(
             "start(Ljdk/internal/vm/ThreadContainer;)", new String[] {"fadenStart", "Thread", "0"}),
-        "java/lang/System", Map.of("getenv(Ljava/lang/String;)", new String[] {"umgebung", "String", "0"}),
+        "java/lang/System", Map.of("getenv(Ljava/lang/String;)", new String[] {"umgebung", "String", "0"},
+            "getenv()", new String[] {"ganzeUmgebung"}),
         "java/lang/ProcessBuilder", Map.of(
-            "start([Ljava/lang/ProcessBuilder$Redirect;)", new String[] {"prozessBeginnt", "ProcessBuilder", "0"}));
+            "start([Ljava/lang/ProcessBuilder$Redirect;)", new String[] {"prozessBeginnt", "ProcessBuilder", "0"})));
+
+    static {
+        STELLEN.put("java/io/FileOutputStream", Map.of("open(Ljava/lang/String;Z)",
+            new String[] {"geschrieben", "Object", "1"}));
+        // Ein schon offenes Archiv öffnet das JDK nicht noch einmal.
+        STELLEN.put("java/util/zip/ZipFile", Map.of("<init>(Ljava/io/File;ILjava/nio/charset/Charset;)",
+            new String[] {"datei", "Object", "1"}));
+        STELLEN.put("sun/net/www/protocol/jar/JarURLConnection", Map.of("<init>(Ljava/net/URL;",
+            new String[] {"archivadresse", "Object", "1"}));
+        STELLEN.put("java/net/URLClassLoader", Map.of(
+            "findResource(Ljava/lang/String;)", new String[] {"ressource", "String", "1"},
+            "findResources(Ljava/lang/String;)", new String[] {"ressource", "String", "1"}));
+    }
 
     /** Ein Paar von Meldungen um den Rumpf einer Methode; {@code name} ist das Argument der ersten, oder null. */
     private record Rahmen(String beginn, String ende, String name) {
@@ -118,8 +133,12 @@ public final class Umbau implements ClassFileTransformer {
             if (bereich == null || bereich.getCodeSource() == null || bereich.getCodeSource().getLocation() == null) {
                 return null;
             }
+            // Ein Modul des JDK; dessen Version steht unter den Systemeigenschaften.
+            if (bereich.getCodeSource().getLocation().getProtocol().equals("jrt")) {
+                return null;
+            }
             if (!eigene) {
-                Sonde.bibliothek(bereich.getCodeSource().getLocation().getPath());
+                Sonde.bibliothek(bereich.getCodeSource().getLocation().getPath(), name);
                 if (name.startsWith("kotlin/reflect/jvm/internal/")) {
                     Sonde.kotlinReflexion();
                 }
@@ -250,9 +269,15 @@ public final class Umbau implements ClassFileTransformer {
                     @Override
                     public void visitCode() {
                         super.visitCode();
-                        super.visitVarInsn(Opcodes.ALOAD, Integer.parseInt(meldung[2]));
-                        super.visitMethodInsn(Opcodes.INVOKESTATIC, SONDE, meldung[0],
-                            "(Ljava/lang/" + meldung[1] + ";)V", false);
+                        String deskriptor = meldung.length > 1 ? "Ljava/lang/" + meldung[1] + ";" : "";
+                        if (meldung.length > 1) {
+                            super.visitVarInsn(Opcodes.ALOAD, Integer.parseInt(meldung[2]));
+                        }
+                        if (meldung.length > 3) {
+                            super.visitVarInsn(Opcodes.ILOAD, Integer.parseInt(meldung[3]));
+                            deskriptor += "I";
+                        }
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, SONDE, meldung[0], "(" + deskriptor + ")V", false);
                     }
                 };
             }

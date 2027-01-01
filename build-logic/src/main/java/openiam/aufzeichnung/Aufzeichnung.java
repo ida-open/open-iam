@@ -19,7 +19,7 @@ import java.util.stream.Stream;
  * {@code jvm-<n>}. Der Kopf nennt jede Testklasse mit ihrem Testprozess und die Prüfsumme jeder Datei.
  */
 final class Aufzeichnung {
-    static final String FORMAT = "1";
+    static final String FORMAT = "2";
     private static final Set<String> ERGEBNISSE = Set.of("PASS", "FAIL", "SKIP");
 
     /** Was in einem Abschnitt steht; {@code metadaten} ist wahr, wenn die JVM die Kotlin-Reflexion geladen hat. */
@@ -51,7 +51,15 @@ final class Aufzeichnung {
     final Map<String, String> ungueltig = new TreeMap<>();
     final Map<String, Inhalt> inhalte = new TreeMap<>();
     final Map<String, Long> laufzeit = new TreeMap<>();
-    /** Art, Gegenstand und Wert der gemeinsamen Eingänge aller Testprozesse. */
+    /** Eine Variable der Umgebung: Prüfsumme, {@code -} ohne Wert, und {@code muster}, {@code gelesen} oder {@code frei}. */
+    record Variable(String wert, String art) {
+    }
+
+    final Map<String, Variable> variablen = new TreeMap<>();
+    /** Die Kennungen der Schlüssel, mit denen die Prüfsummen der Werte entstanden. */
+    final Set<String> schluessel = new TreeSet<>();
+    boolean ganzeUmgebung;
+    /** Art, Gegenstand und Wert der übrigen gemeinsamen Eingänge aller Testprozesse. */
     final List<String[]> gemeinsam = new ArrayList<>();
     boolean metadaten;
     Stand stand;
@@ -90,7 +98,16 @@ final class Aufzeichnung {
         if (summen.isEmpty()) {
             a.beschaedigt = "kopf: keine Prüfsumme";
         }
+        // Eine Datei ohne Prüfsumme im Kopf gilt wie eine beschädigte.
         Set<String> defekt = new HashSet<>();
+        for (Map.Entry<String, String> klasse : a.klassen.entrySet()) {
+            for (String name : List.of("init.tsv", "einmalig.tsv", "gemeinsam.tsv", "laufzeit.tsv",
+                "klasse-" + klasse.getKey() + ".tsv")) {
+                defekt.add(klasse.getValue() + "/" + name);
+            }
+        }
+        defekt.add("stand.tsv");
+        defekt.removeAll(summen.keySet());
         for (Map.Entry<String, String> summe : summen.entrySet()) {
             Path datei = ort.resolve(summe.getKey());
             if (!Files.isRegularFile(datei) || !Text.summe(Files.readAllBytes(datei)).equals(summe.getValue())) {
@@ -130,6 +147,12 @@ final class Aufzeichnung {
                         metadaten |= feld[1].equals("ja");
                     } else if (feld[0].equals("fehler")) {
                         grund = feld[1] + ": " + feld[2];
+                    } else if (feld[0].equals("schluessel")) {
+                        schluessel.add(feld[1]);
+                    } else if (feld[0].equals("umgebung")) {
+                        ganzeUmgebung |= feld[1].equals("ganz");
+                    } else if (feld[0].equals("VARIABLE")) {
+                        variablen.merge(feld[1], new Variable(feld[2], feld[3]), (a, b) -> a.art().equals("frei") ? b : a);
                     } else {
                         gemeinsam.add(feld);
                     }

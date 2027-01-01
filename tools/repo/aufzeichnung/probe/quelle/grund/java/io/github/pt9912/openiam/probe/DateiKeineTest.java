@@ -9,8 +9,12 @@ class DateiKeineTest {
         java.nio.file.Files.writeString(temporaer, "x");
         java.nio.file.Files.delete(temporaer);
         new java.util.jar.JarFile(System.getProperty("probe.cache")).close();
-        java.nio.file.Files.readAllBytes(java.nio.file.Path.of("build/ausgabe"));
-        // Liegt im Cache der Archive, aber nicht auf dem Klassenpfad.
-        java.nio.file.Files.readAllBytes(java.nio.file.Path.of("../.cache-gradle/daneben"));
+        // Was der Test selbst unter build/ schreibt, ist Ergebnis; ob über einen Strom oder einen Kanal.
+        java.nio.file.Files.writeString(java.nio.file.Path.of("build/kanal"), "x");
+        java.nio.file.Files.readAllBytes(java.nio.file.Path.of("build/kanal"));
+        new java.io.FileOutputStream("build/strom").close();
+        new java.io.FileInputStream("build/strom").close();
+        // Liegt im Cache der Archive, dessen Pfad die Prüfsumme nennt, aber nicht auf dem Klassenpfad.
+        java.nio.file.Files.readAllBytes(java.nio.file.Path.of("../.cache-gradle/caches/modules-2/files-2.1/daneben"));
     }
 }

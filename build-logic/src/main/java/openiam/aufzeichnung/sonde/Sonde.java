@@ -5,10 +5,15 @@ import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +23,9 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Hält fest, was je Testklasse lief. Der Umbau ruft {@link #treffer} am Anfang jeder Methode der Projektklassen und die
@@ -26,15 +34,18 @@ import java.util.regex.Pattern;
  *
  * <p>Abschnitte: eine Testklasse zwischen ihrem Beginn und ihrem Ende; {@code init} für statische Initialisierung und
  * {@code by lazy} an einem {@code object}; {@code einmalig} für die Methoden der Liste und alles außerhalb der
- * Testklassen. {@code init} und {@code einmalig} zählen für jede Testklasse der JVM. Ein Faden zählt außerdem zu dem
- * Abschnitt, aus dem er gestartet wurde.
+ * Testklassen. {@code einmalig} zählt für jede Testklasse der JVM, eine Methode aus {@code init} für jede, die ihre
+ * Klasse benutzt. Ein Faden zählt außerdem zu dem Abschnitt, aus dem er gestartet wurde.
+ *
+ * <p>Werte der Umgebung, der Systemeigenschaften und fremder Dateien verlassen die Klasse allein als Prüfsumme mit dem
+ * Schlüssel der Ablage ({@link #geheim}).
  */
 public final class Sonde {
     private static final String PROJEKT = "io.github.pt9912.openiam.";
     private static final byte[] LEER = new byte[0];
     /** Rahmen zwischen der Anfrage und dem, der fragt. */
     private static final String[] VERMITTLER = {"openiam.aufzeichnung.sonde.", "java.lang.", "java.io.", "java.nio.",
-        "java.net.URL", "java.security.", "java.util.ServiceLoader", "sun.nio.", "jdk.internal.", "kotlin."};
+        "java.net.", "java.security.", "java.util.ServiceLoader", "sun.nio.", "sun.net.www.", "jdk.internal.", "kotlin."};
     /** Zwischen der Stelle, an der die JVM eine Klasse auflöst, und der Meldung stehen allein Klassenlader. */
     private static final String[] LADENDE = {"openiam.aufzeichnung.sonde.", "java.lang.ClassLoader",
         "java.security.SecureClassLoader", "java.net.URLClassLoader", "jdk.internal.loader."};
@@ -42,12 +53,24 @@ public final class Sonde {
     /** Umgebung, die das JDK, die C-Bibliothek oder Docker ohne {@code System.getenv} liest. */
     private static final Pattern UMGEBUNG = Pattern.compile(
         "JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|LANG|LC_.*|TZ|DOCKER_.*|COMPOSE_.*|PG[A-Z]+|OPENIAM_.*");
-    /** Umgebung und Eigenschaften, die den Lauf oder den Rechner nennen, nicht den Stand. */
-    private static final Pattern UMGEBUNG_LAUF = Pattern.compile("OPENIAM_AUFZEICHNUNG.*");
-    private static final Pattern EIGENSCHAFT_RECHNER = Pattern.compile("user\\..*|java\\.io\\.tmpdir|java\\.home|"
-        + "java\\.class\\.path|java\\.library\\.path|sun\\.boot\\.library\\.path|sun\\.java\\.command|"
-        + "sun\\.java\\.launcher|os\\.version|java\\.vm\\.compressedOopsMode|sun\\.management\\.compiler|"
+    /** Variablen, die den Lauf nennen, nicht den Stand; die letzten vier setzt jede Shell je Aufruf anders. */
+    private static final Pattern UMGEBUNG_LAUF = Pattern.compile("OPENIAM_AUFZEICHNUNG.*|PWD|OLDPWD|SHLVL|_");
+    /** Je Eigenschaft steht der Grund in Plan und Sensor-Beschreibung; jede andere zählt. */
+    private static final Pattern EIGENSCHAFT_LAUF = Pattern.compile("user\\.(home|dir|name)|java\\.io\\.tmpdir|"
+        + "java\\.class\\.path|sun\\.java\\.command|java\\.vm\\.compressedOopsMode|sun\\.management\\.compiler|"
         + "org\\.gradle\\.test\\.worker");
+    /** Sichten des Systemkerns; keine Dateien eines Stands. */
+    private static final List<String> KERN = List.of("/proc", "/sys", "/dev");
+    /** Unter {@code .cache-gradle/}: Der Pfad einer Datei nennt ihre Version und Prüfsumme. */
+    private static final List<String> UNVERAENDERLICH = List.of("caches/modules-2/files-2.1/", "wrapper/dists/");
+    /** Ein Argument, das allein aus Namen, Pfaden und Zahlen besteht; jedes andere steht als Prüfsumme. */
+    private static final Pattern LESBAR = Pattern.compile("[\\w./<>,:+-]*");
+    private static final Pattern ZUWEISUNG = Pattern.compile("(?s)(-{0,2}[\\w.-]+)=(.*)");
+    private static final int SCHLUESSELLAENGE = 32;
+    private static final int KURZER_WERT = 6;
+    private static final int KURZE_SUMME = 16;
+    private static final int SCHREIBEND = 1;
+    private static final int ZUGRIFF = 3;
 
     private static final Object SPERRE = new Object();
     private static final Map<String, Integer> NUMMERN = new HashMap<>();
@@ -67,6 +90,15 @@ public final class Sonde {
     private static final Set<String> BIBLIOTHEKEN = ConcurrentHashMap.newKeySet();
     private static final Set<String> GELESENE_UMGEBUNG = ConcurrentHashMap.newKeySet();
     private static final Set<String> EINRICHTUNG = ConcurrentHashMap.newKeySet();
+    /** Gelesene Dateien und Verzeichnisse außerhalb des Arbeitsbaums. */
+    private static final Set<String> AUSSEN = ConcurrentHashMap.newKeySet();
+    /** Archive und Klassen der Aufzeichnung selbst. */
+    private static final Set<String> EIGENE = ConcurrentHashMap.newKeySet();
+    private static final Set<String> PROGRAMME = ConcurrentHashMap.newKeySet();
+    /** Was diese JVM selbst zum Schreiben geöffnet hat. */
+    private static final Set<String> GESCHRIEBEN = ConcurrentHashMap.newKeySet();
+    /** Was eine weitere JVM anders vorfand als diese, dann die Prüfsummen der Werte. */
+    private static final Map<String, Set<String>> WEITERE = new TreeMap<>();
 
     /** Die Treffer des laufenden Abschnitts; leer, solange ein Faden sie nicht allein dorthin meldet. */
     private static volatile byte[] zustand = LEER;
@@ -74,6 +106,7 @@ public final class Sonde {
     private static volatile boolean bereit;
     private static volatile boolean faedenZaehlen;
     private static volatile boolean kotlinReflexion;
+    private static volatile boolean ganzeUmgebung;
     private static int offen;
     private static boolean fremdeFaeden;
     private static String laufend;
@@ -86,6 +119,8 @@ public final class Sonde {
     private static String arbeit;
     private static String[] klassenpfad;
     private static Path ablage;
+    private static String temporaer;
+    private static Mac pruefung;
     private static Kinddatei kinddatei;
     private static int kinder;
 
@@ -106,6 +141,13 @@ public final class Sonde {
         wurzel = eingabe.getProperty("wurzel");
         javaHome = System.getProperty("java.home");
         arbeit = System.getProperty("user.dir");
+        temporaer = System.getProperty("java.io.tmpdir");
+        // Das JDK trägt später eigene Werte nach, etwa user.timezone; gezählt wird, was der Aufruf der JVM ergab.
+        eigenschaften = (Properties) System.getProperties().clone();
+        schluessel(eingabe);
+        EIGENE.add(agent);
+        EIGENE.add(eingabe.getProperty("kern"));
+        EIGENE.addAll(List.of(eingabe.getProperty("werkzeug").split(java.io.File.pathSeparator)));
         klassenpfad = eingabe.getProperty("klassenpfad").split(java.io.File.pathSeparator);
         Path ziel = Path.of(eingabe.getProperty("ablage"));
         if (eingabe.getProperty("kind") != null) {
@@ -124,10 +166,54 @@ public final class Sonde {
         }
     }
 
+    /**
+     * Der Schlüssel der Prüfsummen liegt als {@code .schluessel} neben der Ablage, für alle Läufe desselben Ordners. Wer
+     * ihn zuerst braucht, legt ihn an; lesbar ist er allein für den Besitzer, und keine Ausgabe nennt ihn.
+     */
+    private static void schluessel(Properties eingabe) throws IOException {
+        Path datei = eingabe.getProperty("schluessel") != null ? Path.of(eingabe.getProperty("schluessel"))
+            : Path.of(eingabe.getProperty("ablage")).toAbsolutePath().resolveSibling(".schluessel");
+        if (!Files.exists(datei, LinkOption.NOFOLLOW_LINKS)) {
+            byte[] neu = new byte[SCHLUESSELLAENGE];
+            new SecureRandom().nextBytes(neu);
+            Files.createDirectories(datei.getParent());
+            Path entwurf = Files.createTempFile(datei.getParent(), ".schluessel-", "");
+            try {
+                Files.writeString(entwurf, HexFormat.of().formatHex(neu));
+                // Ein Verweis entsteht ganz oder gar nicht, auch wenn zwei Testprozesse zugleich beginnen.
+                Files.createLink(datei, entwurf);
+            } catch (FileAlreadyExistsException e) {
+                // Der andere Testprozess war schneller; sein Schlüssel gilt.
+            } finally {
+                Files.delete(entwurf);
+            }
+        }
+        if (!Files.isRegularFile(datei, LinkOption.NOFOLLOW_LINKS)
+            || !PosixFilePermissions.toString(Files.getPosixFilePermissions(datei)).endsWith("------")) {
+            throw new IOException(datei + " ist keine Datei, die allein ihr Besitzer liest");
+        }
+        try {
+            byte[] inhalt = HexFormat.of().parseHex(Files.readString(datei).strip());
+            if (inhalt.length != SCHLUESSELLAENGE) {
+                throw new IOException(datei + " hat nicht die erwartete Länge");
+            }
+            pruefung = Mac.getInstance("HmacSHA256");
+            pruefung.init(new SecretKeySpec(inhalt, "HmacSHA256"));
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            throw new IOException(datei + " ist nicht lesbar");
+        }
+        eingabe.setProperty("schluessel", datei.toString());
+    }
+
     public static void bereit() {
         FADEN.get();
         oeffnen(0);
         bereit = true;
+        if (kinddatei != null) {
+            kinddatei.zeile("v\t" + geheim(eigenschaften.getProperty("java.runtime.version") + " "
+                + eigenschaften.getProperty("java.vendor") + " " + eigenschaften.getProperty("java.vm.version")));
+            System.getenv().keySet().stream().filter(n -> UMGEBUNG.matcher(n).matches()).forEach(Sonde::umgebung);
+        }
     }
 
     static int anzahl() {
@@ -243,9 +329,6 @@ public final class Sonde {
         if (!bereit || kinddatei != null) {
             return;
         }
-        synchronized (SPERRE) {
-            eigenschaften = (Properties) System.getProperties().clone();
-        }
         faedenZaehlen = true;
     }
 
@@ -309,7 +392,8 @@ public final class Sonde {
 
     /** Vor dem Start eines Fadens: Er gehört zu den Abschnitten, in denen der startende gerade arbeitet. */
     public static void fadenStart(Thread neu) {
-        if (!bereit || !faedenZaehlen || kinddatei != null) {
+        // Vor dem ersten Test starten Gradle und JUnit ihre eigenen Fäden; ein Faden des Projekts zählt auch dort.
+        if (!bereit || kinddatei != null || !faedenZaehlen && !projektAufStapel()) {
             return;
         }
         Faden faden = FADEN.get();
@@ -352,6 +436,10 @@ public final class Sonde {
             .filter(name -> !beginnt(name, hinter)).findFirst()).map(name -> name.startsWith(PROJEKT)).orElse(false);
     }
 
+    private static boolean projektAufStapel() {
+        return StackWalker.getInstance().walk(r -> r.anyMatch(f -> f.getClassName().startsWith(PROJEKT)));
+    }
+
     private static boolean beginnt(String name, String[] anfaenge) {
         for (String anfang : anfaenge) {
             if (name.startsWith(anfang)) {
@@ -387,8 +475,33 @@ public final class Sonde {
         fehler("(Sonde)", gegenstand + ": " + e);
     }
 
-    public static void bibliothek(String ort) {
-        BIBLIOTHEKEN.add(ort);
+    /**
+     * Eine Klasse außerhalb des Pakets der Projekte; die Sonde setzt dort nicht an. Liegt sie in einem Projekt, zählt
+     * ihre Datei für jede Testklasse, sonst ihr Archiv.
+     */
+    public static void bibliothek(String ort, String klasse) {
+        if (ort.equals(agent)) {
+            return;
+        }
+        String pfad = ohneEnde(ort);
+        if (eigener(pfad) && List.of(klassenpfad).contains(pfad)) {
+            eintragen(EINMALIG.ressourcen, "r", klasse + ".class");
+        } else if (BIBLIOTHEKEN.add(pfad) && kinddatei != null) {
+            kinddatei.zeile("b\t" + pfad);
+        }
+    }
+
+    /** Ob ein Eintrag des Klassenpfads den Projekten gehört. Kopplung: {@code Stand.bilden} trennt ebenso. */
+    private static boolean eigener(String pfad) {
+        return !pfad.endsWith(".jar") || unter(pfad, wurzel) && !unter(pfad, wurzel + "/.cache-gradle");
+    }
+
+    private static boolean unter(String pfad, String ordner) {
+        return pfad.startsWith(ordner) && (pfad.length() == ordner.length() || pfad.charAt(ordner.length()) == '/');
+    }
+
+    private static String ohneEnde(String pfad) {
+        return pfad.length() > 1 && pfad.endsWith("/") ? pfad.substring(0, pfad.length() - 1) : pfad;
     }
 
     public static void kotlinReflexion() {
@@ -417,6 +530,17 @@ public final class Sonde {
     public static void ressource(String gesucht) {
         if (bereit && gesucht != null) {
             suchen(gesucht.startsWith("/") ? gesucht.substring(1) : gesucht, false, false);
+        }
+    }
+
+    /** Eine {@code jar:}-Adresse, die das JDK gleich liest; ohne Eintrag ist es das ganze Archiv. */
+    public static void archivadresse(Object adresse) {
+        String text = String.valueOf(adresse);
+        int trenner = text.indexOf("!/");
+        if (trenner >= 0 && text.length() > trenner + 2) {
+            ressource(text.substring(trenner + 2));
+        } else if (trenner >= 0) {
+            datei(text.substring(text.indexOf('/'), trenner));
         }
     }
 
@@ -452,9 +576,23 @@ public final class Sonde {
         }
     }
 
-    /** Eine Datei oder ein Verzeichnis, das das JDK gleich öffnet. */
+    /** Eine Datei oder ein Verzeichnis, das das JDK gleich liest. */
     public static void datei(Object pfad) {
-        if (!bereit || pfad == null) {
+        oeffnen(pfad, false);
+    }
+
+    /** Ein Strom oder {@code RandomAccessFile} allein zum Schreiben. */
+    public static void geschrieben(Object pfad) {
+        oeffnen(pfad, true);
+    }
+
+    /** {@code open} des Systems mit seinen Schaltern. */
+    public static void kanal(Object pfad, int schalter) {
+        oeffnen(pfad, (schalter & ZUGRIFF) == SCHREIBEND);
+    }
+
+    private static void oeffnen(Object genannt, boolean schreibend) {
+        if (!bereit || genannt == null) {
             return;
         }
         Faden faden = FADEN.get();
@@ -463,41 +601,59 @@ public final class Sonde {
         }
         faden.arbeitet = true;
         try {
-            dateiEinordnen(pfad.toString(), faden);
+            String pfad = genannt.toString();
+            pfad = pfad.startsWith("/") ? pfad : arbeit + "/" + pfad;
+            if (pfad.contains("/.") || pfad.contains("//")) {
+                pfad = Path.of(pfad).normalize().toString();
+            }
+            pfad = ohneEnde(pfad);
+            if (schreibend) {
+                GESCHRIEBEN.add(pfad);
+            } else {
+                dateiEinordnen(pfad, faden);
+            }
         } catch (RuntimeException e) {
-            eigenerFehler("Datei " + pfad, e);
+            eigenerFehler("Datei", e);
         } finally {
             faden.arbeitet = false;
         }
     }
 
-    private static void dateiEinordnen(String genannt, Faden faden) {
-        String pfad = genannt.startsWith("/") ? genannt : arbeit + "/" + genannt;
-        if (pfad.contains("/.") || pfad.contains("//")) {
-            pfad = Path.of(pfad).normalize().toString();
-        }
-        if (!pfad.startsWith(wurzel + "/") || pfad.startsWith(ablage + "/") || pfad.startsWith(javaHome + "/")) {
+    /** Jeder Ausgang ohne Eintrag steht mit seinem Grund in der Tabelle „Nicht gezählt“ des Plans. */
+    private static void dateiEinordnen(String pfad, Faden faden) {
+        for (String eintrag : klassenpfad) {
+            if (eintrag.isEmpty() || !unter(pfad, eintrag)) {
+                continue;
+            }
+            // Was ein Klassenlader liest, steht schon als Klasse, Ressource oder Archiv da.
+            if (amLader()) {
+                return;
+            }
+            String name = pfad.length() > eintrag.length() ? pfad.substring(eintrag.length() + 1)
+                : Files.isDirectory(Path.of(pfad)) ? "/" : archiv(eintrag);
+            for (Abschnitt ziel : ziele(faden)) {
+                eintragen(ziel.ressourcen, "r", name);
+            }
             return;
         }
-        for (String eintrag : klassenpfad) {
-            if (pfad.equals(eintrag)) {
-                return;
+        if (unter(pfad, ablage.toString()) || EIGENE.stream().anyMatch(e -> unter(pfad, e)) || unter(pfad, javaHome) || KERN.stream().anyMatch(k -> unter(pfad, k))
+            || temporaer(pfad) || amLader()) {
+            return;
+        }
+        if (!unter(pfad, wurzel)) {
+            if (!GESCHRIEBEN.contains(pfad) && AUSSEN.add(pfad) && kinddatei != null) {
+                kinddatei.zeile("a\t" + pfad);
             }
-            if (pfad.startsWith(eintrag + "/")) {
-                boolean lader = StackWalker.getInstance().walk(rahmen -> rahmen
-                    .anyMatch(r -> beginnt(r.getClassName(), LADER)));
-                if (!lader) {
-                    for (Abschnitt ziel : ziele(faden)) {
-                        eintragen(ziel.ressourcen, "r", pfad.substring(eintrag.length() + 1));
-                    }
-                }
+            return;
+        }
+        String name = pfad.length() == wurzel.length() ? "." : pfad.substring(wurzel.length() + 1);
+        if (name.startsWith(".cache-gradle/")) {
+            String innen = name.substring(".cache-gradle/".length());
+            if (UNVERAENDERLICH.stream().anyMatch(innen::startsWith) || !projektAufStapel()) {
                 return;
             }
         }
-        String name = pfad.substring(wurzel.length() + 1);
-        int quelle = ("/" + name).indexOf("/src/");
-        int ausgabe = ("/" + name + "/").indexOf("/build/");
-        if (name.startsWith(".cache-gradle/") || ausgabe >= 0 && (quelle < 0 || ausgabe < quelle)) {
+        if (("/" + name).contains("/build/") && GESCHRIEBEN.contains(pfad)) {
             return;
         }
         for (Abschnitt ziel : ziele(faden)) {
@@ -505,9 +661,58 @@ public final class Sonde {
         }
     }
 
+    private static boolean amLader() {
+        return StackWalker.getInstance().walk(rahmen -> rahmen.anyMatch(r -> beginnt(r.getClassName(), LADER)));
+    }
+
+    /** Der Ordner der JVM für temporäre Dateien; liegt der Arbeitsbaum darin, gehört er nicht dazu. */
+    private static boolean temporaer(String pfad) {
+        return unter(pfad, temporaer) && !(unter(wurzel, temporaer) && unter(pfad, wurzel));
+    }
+
+    /** Der Name, unter dem der Stand den Inhalt eines ganzen Archivs führt. */
+    private static String archiv(String eintrag) {
+        boolean eigen = unter(eintrag, wurzel) && !unter(eintrag, wurzel + "/.cache-gradle");
+        return "(Archiv) " + (eigen ? eintrag.substring(wurzel.length() + 1)
+            : eintrag.substring(eintrag.lastIndexOf('/') + 1).replaceFirst("-\\d[^/]*\\.jar$", ""));
+    }
+
     public static void umgebung(String name) {
-        if (bereit && name != null && !FADEN.get().arbeitet) {
-            GELESENE_UMGEBUNG.add(name);
+        if (!bereit || name == null) {
+            return;
+        }
+        Faden faden = FADEN.get();
+        if (faden.arbeitet || !GELESENE_UMGEBUNG.add(name) || kinddatei == null) {
+            return;
+        }
+        faden.arbeitet = true;
+        try {
+            kinddatei.zeile("u\t" + name + "\t" + geheim(System.getenv().get(name)));
+        } finally {
+            faden.arbeitet = false;
+        }
+    }
+
+    /** {@code System.getenv()}: Welche Variablen der Aufrufer ansieht, ist nicht bestimmbar; jede zählt. */
+    public static void ganzeUmgebung() {
+        if (!bereit || ganzeUmgebung || FADEN.get().arbeitet || !projektAufStapel()) {
+            return;
+        }
+        ganzeUmgebung = true;
+        if (kinddatei != null) {
+            kinddatei.zeile("U");
+            System.getenv().keySet().stream().filter(n -> !UMGEBUNG_LAUF.matcher(n).matches()).forEach(Sonde::umgebung);
+        }
+    }
+
+    /** Prüfsumme eines Werts mit dem Schlüssel der Ablage; {@code -} ohne Wert. */
+    private static String geheim(String wert) {
+        return wert == null ? "-" : geheim(einzeilig(wert).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String geheim(byte[] wert) {
+        synchronized (pruefung) {
+            return HexFormat.of().formatHex(pruefung.doFinal(wert));
         }
     }
 
@@ -531,14 +736,59 @@ public final class Sonde {
                 faden.startet = aufruf;
                 faden.argumente = argumente;
                 aufruf.command(neu);
-            } else if ((programm.equals("docker") || programm.equals("psql")) && ziele(faden)[0] == EINMALIG) {
-                EINRICHTUNG.add(aufrufer() + "\t" + String.join(" ", argumente));
+            } else {
+                programm(argumente.get(0), aufruf.directory(), faden);
+                if ((programm.equals("docker") || programm.equals("psql")) && ziele(faden)[0] == EINMALIG) {
+                    String zeile = aufrufer() + "\t" + String.join(" ", argumente.stream().map(Sonde::argument).toList());
+                    if (EINRICHTUNG.add(zeile) && kinddatei != null) {
+                        kinddatei.zeile("e\t" + zeile);
+                    }
+                }
             }
         } catch (RuntimeException e) {
             eigenerFehler("Prozess " + argumente.get(0), e);
         } finally {
             faden.arbeitet = false;
         }
+    }
+
+    /** Ein fremdes Programm zählt mit seiner Datei für jede Testklasse, ein Skript des Arbeitsbaums als Datei. */
+    private static void programm(String genannt, java.io.File ordner, Faden faden) {
+        Path datei = null;
+        if (genannt.contains("/")) {
+            datei = (ordner == null ? Path.of(arbeit) : ordner.toPath().toAbsolutePath()).resolve(genannt).normalize();
+        } else {
+            for (String teil : System.getenv().getOrDefault("PATH", "").split(java.io.File.pathSeparator)) {
+                if (datei == null && !teil.isEmpty() && Files.isExecutable(Path.of(teil, genannt))) {
+                    datei = Path.of(teil, genannt);
+                }
+            }
+        }
+        String pfad = datei == null ? genannt : datei.toString();
+        if (datei != null && unter(pfad, wurzel)) {
+            dateiEinordnen(pfad, faden);
+        } else if (!temporaer(pfad) && PROGRAMME.add(pfad) && kinddatei != null) {
+            kinddatei.zeile("g\t" + pfad);
+        }
+    }
+
+    /**
+     * Ein Argument eines Aufrufs oder der JVM ohne Werte, die ein Geheimnis sein können: Hinter einem Gleichheitszeichen
+     * und anstelle eines Texts, der kein Name, Pfad oder keine Zahl ist, steht die Prüfsumme.
+     */
+    private static String argument(String roh) {
+        String text = einzeilig(roh);
+        if (LESBAR.matcher(text).matches() && System.getenv().entrySet().stream().noneMatch(e -> e.getValue().equals(roh)
+            && roh.length() >= KURZER_WERT && (UMGEBUNG.matcher(e.getKey()).matches()
+            || GELESENE_UMGEBUNG.contains(e.getKey())))) {
+            return text;
+        }
+        var teile = ZUWEISUNG.matcher(text);
+        return teile.matches() ? teile.group(1) + "=" + kurz(teile.group(2)) : kurz(text);
+    }
+
+    private static String kurz(String wert) {
+        return "#" + geheim(wert.getBytes(StandardCharsets.UTF_8)).substring(0, KURZE_SUMME);
     }
 
     public static void prozessEndet() {
@@ -566,6 +816,7 @@ public final class Sonde {
         eigene.putAll(konfiguration);
         eigene.setProperty("ablage", ablage.toString());
         eigene.setProperty("kind", datei.toString());
+        eigene.setProperty("composeProjekt", composeProjekt());
         Path ziel = ablage.resolve(vorsatz + nummer + ".konfiguration");
         try (var aus = Files.newBufferedWriter(ziel)) {
             eigene.store(aus, null);
@@ -666,47 +917,110 @@ public final class Sonde {
                 case 'k' -> kind(zeilen, Path.of(zeile.substring(2)));
                 case 'x' -> FEHLER.add(zeile.substring(2));
                 case 'i' -> kotlinReflexion = true;
-                default -> zeilen.add(zeile);
+                case 'b' -> BIBLIOTHEKEN.add(zeile.substring(2));
+                case 'a' -> AUSSEN.add(zeile.substring(2));
+                case 'g' -> PROGRAMME.add(zeile.substring(2));
+                case 'e' -> EINRICHTUNG.add(zeile.substring(2));
+                case 'v' -> weitere("Version", zeile.substring(2));
+                case 'U' -> ganzeUmgebung = true;
+                case 'u' -> {
+                    String[] feld = zeile.split("\t", -1);
+                    GELESENE_UMGEBUNG.add(feld[1]);
+                    if (!geheim(System.getenv().get(feld[1])).equals(feld[2])) {
+                        weitere(feld[1], feld[2]);
+                    }
+                }
+                case 'c', 'd', 'r' -> zeilen.add(zeile);
+                default -> FEHLER.add("(Sonde)\tunbekannte Angabe einer weiteren JVM");
             }
         }
     }
 
+    private static void weitere(String name, String summe) {
+        WEITERE.computeIfAbsent(name, n -> new TreeSet<>()).add(summe);
+    }
+
     private static Collection<String> gemeinsam() {
         Set<String> zeilen = new TreeSet<>();
+        zeilen.add("schluessel\t" + geheim("Kennung des Schlüssels"));
         for (String name : eigenschaften.stringPropertyNames()) {
-            if (!EIGENSCHAFT_RECHNER.matcher(name).matches()) {
-                zeilen.add("JVM\tSystemeigenschaft " + name + "\t" + einzeilig(eigenschaften.getProperty(name)));
+            if (!EIGENSCHAFT_LAUF.matcher(name).matches()) {
+                zeilen.add("JVM\tSystemeigenschaft " + name + "\t" + geheim(eigenschaften.getProperty(name)));
             }
         }
+        Map<String, String> argumente = new TreeMap<>();
         for (String argument : argumente()) {
             // Eine Systemeigenschaft steht oben.
-            if (!argument.startsWith("-D") && !argument.startsWith("-javaagent:")) {
-                zeilen.add("JVM\tArgument " + einzeilig(argument) + "\tgesetzt");
+            if (!argument.startsWith("-D") && !argument.startsWith("-javaagent:" + agent + "=")) {
+                int gleich = argument.indexOf('=');
+                argumente.merge(gleich < 0 ? argument(argument) : einzeilig(argument.substring(0, gleich)),
+                    gleich < 0 ? "gesetzt" : geheim(argument.substring(gleich + 1)), (a, b) -> a + "," + b);
             }
         }
+        argumente.forEach((name, wert) -> zeilen.add("JVM\tArgument " + name + "\t" + wert));
+        zeilen.add("JVM\tZeitzone des Rechners\t" + geheim(inhalt("/etc/localtime") + inhalt("/etc/timezone")));
+        // Jede Variable steht da, auch eine nicht gelesene: Die Vorschau sieht damit, ob ein Wert neu ist oder fehlt.
         Map<String, String> umgebung = System.getenv();
-        Set<String> namen = new TreeSet<>(GELESENE_UMGEBUNG);
-        umgebung.keySet().stream().filter(n -> UMGEBUNG.matcher(n).matches()).forEach(namen::add);
+        Set<String> namen = new TreeSet<>(umgebung.keySet());
+        namen.addAll(GELESENE_UMGEBUNG);
         for (String name : namen) {
-            if (!UMGEBUNG_LAUF.matcher(name).matches()) {
-                String wert = umgebung.get(name);
-                zeilen.add("UMGEBUNG\t" + name + "\t" + (wert == null ? "(nicht gesetzt)" : einzeilig(wert)));
+            String art = UMGEBUNG.matcher(name).matches() ? "muster" : GELESENE_UMGEBUNG.contains(name) ? "gelesen" : "frei";
+            if (!UMGEBUNG_LAUF.matcher(name).matches() || art.equals("gelesen")) {
+                zeilen.add("VARIABLE\t" + einzeilig(name) + "\t" + geheim(umgebung.get(name)) + "\t" + art);
             }
         }
-        for (String aufruf : EINRICHTUNG) {
-            zeilen.add("EINRICHTUNG\t" + einzeilig(aufruf.replace('\t', '\0')).replace('\0', '\t'));
-        }
+        zeilen.add("umgebung\t" + (ganzeUmgebung ? "ganz" : "benannt"));
+        WEITERE.forEach((name, werte) -> zeilen.add("UMGEBUNG\tweitere JVM " + name + "\t" + String.join(",", werte)));
+        AUSSEN.forEach(pfad -> zeilen.add("UMGEBUNG\tDatei " + einzeilig(pfad) + "\t" + inhalt(pfad)));
+        PROGRAMME.forEach(pfad -> zeilen.add("UMGEBUNG\tProgramm " + einzeilig(pfad) + "\t" + inhalt(pfad)));
+        EINRICHTUNG.forEach(aufruf -> zeilen.add("EINRICHTUNG\t" + aufruf));
         for (String ort : BIBLIOTHEKEN) {
-            String name = ort.substring(ort.lastIndexOf('/') + 1);
-            if (name.endsWith(".jar") && !ort.equals(agent)) {
-                // Ein Archiv außerhalb des Klassenpfads bringt Gradle mit; sein Pfad nennt dessen Version.
-                boolean imKlassenpfad = List.of(klassenpfad).contains(ort);
-                zeilen.add("BIBLIOTHEK\t" + name + "\t" + (imKlassenpfad ? "geladen" : einzeilig(ort)));
-            }
+            // Ein Archiv außerhalb des Klassenpfads bringt Gradle oder ein Test mit; sein Inhalt zählt hier.
+            zeilen.add("BIBLIOTHEK\t" + ort.substring(ort.lastIndexOf('/') + 1) + "\t"
+                + (List.of(klassenpfad).contains(ort) ? "geladen" : einzeilig(ort) + " " + klassen(ort)));
         }
         zeilen.add("metadaten\t" + (kotlinReflexion ? "ja" : "nein"));
         FEHLER.forEach(f -> zeilen.add("fehler\t" + f));
         return zeilen;
+    }
+
+    /** Prüfsumme einer Datei, der Namen eines Verzeichnisses, oder {@code -} ohne beides. */
+    private static String inhalt(String ort) {
+        Path pfad = Path.of(ort);
+        if (temporaer(ort)) {
+            return "temporaer";
+        }
+        try {
+            if (Files.isDirectory(pfad)) {
+                try (Stream<Path> namen = Files.list(pfad)) {
+                    return geheim(String.join("\n", namen.map(p -> p.getFileName().toString()).sorted().toList()));
+                }
+            }
+            return Files.isRegularFile(pfad) ? geheim(Files.readAllBytes(pfad)) : "-";
+        } catch (IOException e) {
+            return "-";
+        }
+    }
+
+    /** Der Inhalt eines Archivs oder Verzeichnisses, aus dem Klassen kamen. */
+    private static String klassen(String ort) {
+        if (temporaer(ort) || !Files.isDirectory(Path.of(ort))) {
+            return inhalt(ort);
+        }
+        try (Stream<Path> alle = Files.walk(Path.of(ort))) {
+            StringBuilder text = new StringBuilder();
+            for (Path datei : alle.filter(Files::isRegularFile).sorted().toList()) {
+                text.append(Path.of(ort).relativize(datei)).append(geheim(Files.readAllBytes(datei))).append('\n');
+            }
+            return geheim(text.toString());
+        } catch (IOException e) {
+            return "-";
+        }
+    }
+
+    private static String composeProjekt() {
+        return konfiguration.getProperty("composeProjekt",
+            eigenschaften.getProperty("openiam.integration.composeProjekt", ""));
     }
 
     /** Die Argumente der JVM; {@code java.management} ist hier kein Teil der Testlaufzeit mehr. */
@@ -726,13 +1040,12 @@ public final class Sonde {
     /** Der Wert ohne Laufkennung, Pfad und Port, in einer Zeile. */
     private static String einzeilig(String wert) {
         String ergebnis = wert;
-        String projekt = eigenschaften.getProperty("openiam.integration.composeProjekt", "");
+        String projekt = composeProjekt();
         if (!projekt.isEmpty()) {
             ergebnis = ergebnis.replace(projekt, "<compose-projekt>");
         }
-        ergebnis = ergebnis.replace(wurzel, "<wurzel>");
-        String tmp = eigenschaften.getProperty("java.io.tmpdir", "/tmp");
-        ergebnis = ergebnis.replaceAll("(?<![\\w.>-])" + Pattern.quote(tmp) + "/[^/:\\s]+", "<tmp>");
+        ergebnis = ergebnis.replace(javaHome, "<jdk>").replace(wurzel, "<wurzel>");
+        ergebnis = ergebnis.replaceAll("(?<![\\w.>-])" + Pattern.quote(temporaer) + "/[^/:\\s]+", "<tmp>");
         ergebnis = ergebnis.replace(System.getProperty("user.home"), "<home>");
         ergebnis = ergebnis.replaceAll("(127\\.0\\.0\\.1|localhost):\\d+", "$1:<port>");
         return ergebnis.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
