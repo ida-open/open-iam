@@ -145,7 +145,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   liegt in `done/`.
 - Beide Punkte aus §3 „Vorab zu klären“ sind entschieden, und §3 trägt die Zellen.
 - Der Nutzer hat die Folge-ADR und die Texte der Spezifikation angenommen; zuvor hat ein Review beide gemeinsam gelesen.
-- Der Nutzer hat den Bau freigegeben. Bisher ist allein die Planung freigegeben (2027-01-01).
+- Der Nutzer hat den Bau am 2027-01-01 freigegeben (erfüllt).
 - Kein anderer Lauf ändert den Hauptquelltext von `blf-engine`. Das betrifft vor allem
   [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
 
