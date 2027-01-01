@@ -152,7 +152,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       den [Budget-Runner](../../../developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen) im Modus `auto` mit
       `--closure`. §7 nennt je Target Exit, Commit und die übrigen verlangten Angaben
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Doku-Update: `harness/README.md` §Sensors und die Sensor-Beschreibungen im Commit, der das Target ändert.
@@ -616,13 +616,13 @@ bestanden; der redaktionelle Punkt N-5 ist danach in §3 behoben.
 
 ### E2E-Läufe an der Closure
 
-Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `settings.gradle.kts` und `build-logic/`. Die Läufe stehen aus; sie
-starten nach der Übernahme von slice-829 auf dem Stand für `main`.
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `settings.gradle.kts` und `build-logic/`. Beide Läufe fahren
+`6cb873692`; der Stand enthält `main` bis `810848008` mit slice-829. Ihr Ergebnis steht aus.
 
 | Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
-| `make e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make e2e-embedded` | `6cb873692` | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make keycloak-e2e-embedded` | `6cb873692` | steht aus | steht aus | steht aus | steht aus | steht aus |
 
 - **Betriebsart, Limits, Rechner, zeitgleiche Läufe:** stehen aus.
 
@@ -631,7 +631,8 @@ starten nach der Übernahme von slice-829 auf dem Stand für `main`.
 - **Läufe auf `b35e4d137`**, alle Exit 0: `make test`, `make contract-test` mit 649 Fällen, `make integration-test` mit
   fünf Einheiten, `make spec-abdeckung` ohne Befund, `make stempel-check`. Der Stand enthält den Code von slice-642,
   slice-827 und slice-829. Danach ändern sich allein Stempel, Matrix und Markdown-Dateien.
-- **Gates:** `make gates` auf dem Stand für `main`, nach der Übernahme von `810848008`.
+- **Gates:** `make gates` Exit 0 auf `6cb873692`, nach der Übernahme von `main` bis `810848008`. Danach kommen allein
+  Markdown-Dateien unter `docs/` und `spec/` hinzu.
 - **Mutationen:** 59 Mutationen des Testkits auf `460deaa7b` in einer Wegwerfkopie, jede rot, ohne Mutation 381 Fälle
   grün. Die Mutation „`list` legt je Aufbau neu an“ endete erst mit einer Frist, die den Lauf abbricht; die Fälle am
   gemeinsamen Ziel tragen sie jetzt. Gleichwertig bleiben drei (§3).
