@@ -1,0 +1,281 @@
+# Slice slice-848: Datenhaltung und Regelkatalog der Basiskomposition herauslösen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** `wave-020-basiskomposition-in-bausteinen` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+
+**Bezug:**
+[LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) ·
+[LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
+[LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) ·
+[ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md)
+
+**Berührte Spec-Stellen:** `SPEC-283` Nr. 2 und Nr. 7 a) · `SPEC-336` · `SPEC-428` Nr. 3, Nr. 4, Nr. 7 und Nr. 8 ·
+`SPEC-382` Nr. 10. Der Slice ändert keinen dieser Texte.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2027-01-01.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Datenhaltung und Regelkatalog der Basiskomposition sind eigene Klassen. Die Basiskomposition setzt sie
+zusammen und verhält sich wie vorher. Drei E2E-Klassen starten danach allein diese beiden Teile.
+
+**Anlass.** `Basiskomposition` verdrahtet und startet immer alles. Eine E2E-Klasse, die nur die Schlüsselliste prüft,
+baut deshalb auch Identität, Zugriff, Prozesse, Provisionierung und Ablage auf. Mit Ergebnissen je Testklasse gehört
+der Aufbau jeder benutzten Klasse zum Eingang; eine Änderung an einem dieser Teile trifft dann auch diese Testklasse.
+
+**Ziel der Welle.** Am Ende besteht die Basiskomposition allein aus Bausteinen, und jede E2E-Klasse startet nur, was
+ihre Aussage fachlich braucht. Die volle Anwendung startet genau eine Testklasse, `GanzerWegTest`. Der Nutzer hat beides
+am 2027-01-01 festgelegt.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Die übrigen Bausteine (Zugriff und Identität, Regeln und Neuberechnung, Objekte, Prozesse, Provisionierung, Ablage
+  und Restore, Pseudonyme, Messaging): Sie hängen von diesen beiden ab und folgen in eigenen Slices der Welle.
+- E2E-Klassen mit Szenariokennung, etwa `IssuerRejectionPostgresTest`: `SPEC-283` Nr. 2 verlangt für Szenarien die
+  Basiskomposition. Der nächste Slice der Welle klärt den Satz und stellt sie danach um.
+- Liste und Gate zum vollen Start: Sie setzen dieselbe Klärung und eine eigene ADR voraus, weil das Gate eine neue
+  Fehlerklasse prüft. Auch das liefert der nächste Slice der Welle.
+- Die Speicher je Modul (`resources`, `recordStores`) bleiben in der Basiskomposition:
+  [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md) ändert genau diese Stelle.
+- Kein Projekt `referenzanwendung-bausteine`: Das baut
+  [slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) aus anderen Teilen. Beide
+  Klassen hier liegen im Projekt `referenzanwendung`.
+- Kein geänderter Parameter am Konstruktor der Basiskomposition und kein entfallenes öffentliches Mitglied: Rund
+  60 Testdateien bauen sie.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
+
+- [ ] **A. Datenhaltung.** Vorrat, Arbeitstransaktion, Lesestand der Rechte, Mandanten, Audit, Zähler und der Zustand
+      der Bereitschaft liegen in einer eigenen Klasse. Prüfungen vor der ersten Verbindung, Startfolge, Fehlercodes und
+      Abschaltfolge der Basiskomposition sind unverändert.
+- [ ] **B. Regelkatalog.** Schlüsselliste, Katalog und Schemaabfrage liegen in einer eigenen Klasse. Sie nennt weder
+      Identität, Zugriff, Prozesse, Provisionierung noch Ablage. Jede Übergabe der Basiskomposition an beide Klassen hat
+      einen Fall in der vollen Anwendung.
+- [ ] **C. Schmaler Start.** `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
+      `SchemaRestartDurchstichTest` starten allein A und B. Jeder ihrer Fälle und jede ihrer Prüfungen bleibt; ein
+      Unit-Fall belegt, dass der schmale Start keine Klasse der übrigen Teile lädt. Den Start der vollen Anwendung am
+      Altschema belegt danach `GanzerWegTest`.
+
+### Pflichtläufe und Abschluss
+
+- [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
+- [ ] Der Slice ändert die Verdrahtung: Je ein zusätzlicher Lauf von `make e2e-embedded` über den Runner und von
+      `make keycloak-e2e-embedded` (Zelle V2) ist vor dem Review grün.
+- [ ] Der Diff ändert keinen Eingang der Freigabe für zwei Gruppen (§3).
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
+      `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
+- [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
+      Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
+      über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
+      Targets, Wartezeit, Laufzeit, Betriebsart und deren Grund.
+- [ ] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
+- [ ] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste Welle-Closure prüft die
+      drei Paarungen.
+
+## 3. Plan (vor Code)
+
+`K` steht für `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`, `T` und `D`
+für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `K/Datenhaltung.kt` | create | A |
+| `K/Regelkatalog.kt` | create | B |
+| `K/Referenzwerte.kt` | create | B, C: `registry()` und `anzeigename()` ohne die Klasse `Basiskomposition` |
+| `K/Basiskomposition.kt` | update | A, B: setzt beide zusammen; öffentliche Mitglieder reichen durch |
+| `K/ReferenceModuleRegistry.kt` | update | C: zwei Klassenlader ohne `Basiskomposition`; die Teilnehmertypen der drei IAM-Module nennt der Aufrufer |
+| `T/komposition/KatalogAusschnitt.kt` | create | C: der schmale Start, für Unit und E2E |
+| `T/komposition/KatalogAusschnittTest.kt` | create | C: Zellen K1 und K2 |
+| `T/KompositionsStartTest.kt`, `T/BasiskompositionTest.kt` | update | A, B: Zellen S1 bis S4, V1 |
+| `D/TenantAllowlistPostgresTest.kt`, `D/TenantAllowlistInstallationPostgresTest.kt`, `D/SchemaRestartDurchstichTest.kt` | update | C: bauen den Ausschnitt |
+| `D/GanzerWegTest.kt` | update | C: Zelle V2 |
+| `tools/repo/process-proof/JvmProofPolicy.java`, `tools/repo/process-proof/AuthorityRules.java`, `tools/repo/process-proof/soll.tsv` | update | A, B: gehaltene Körper am neuen Ort (unten) |
+| `harness/sensors/process-proof-check.md` | update | nennt die Orte der gehaltenen Körper |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md` | update | neue Fälle, auch der Zeile von `make keycloak-e2e-embedded`; die drei Klassen starten Datenhaltung und Regelkatalog statt der Basiskomposition |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
+
+**Baustein Datenhaltung.** Eingang: Verbindungen, `PersistenceSettings`, `lease`, Kennung der Installation, Uhr.
+Ausgang sind Arbeitstransaktion (`ModuleWriteSession`), Lesestand der Rechte, schreibfreies Lesebild, Mandanten,
+Audit-Kette, Audit-Schreiber, Zähler. Er führt den Zustand der Bereitschaft: `READY` und keine verlorene Bindung.
+Neben diesem Wahrheitswert gibt er den Zustand selbst heraus; nach `READY` mit verlorener Bindung ist das
+`SHUTTING_DOWN`, wie ihn der Prozesskern heute erhält. Der Konstruktor öffnet den Vorrat und schreibt nichts. Die
+Basiskomposition erzeugt ihn an der Stelle, an der heute der Vorrat entsteht, also nach allen Prüfungen ohne
+Verbindung. Freigeben, Abschalten und der Startfehler bei verlorener Bindung sind Aufrufe an ihm; die Reihenfolge, in
+der alle Teile enden, bestimmt weiter die Basiskomposition.
+
+**Baustein Regelkatalog.** Eingang: Datenhaltung, Speicher von `blf-catalog`, `AuthorizationStep`, `TypeRegistry` und
+getrennt davon die Typstände des Katalogs; ohne übergebene Registry ist das wie heute allein `identity`, obwohl die
+Registry auch `org_unit` führt. Dazu Auftragsspeicher, Kennung der Installation, Altschlüssel, Form der Korrelation,
+größte Tiefe. Zwei Eingänge dürfen fehlen: der Modellübersetzer (ohne Typ `role`) und der `ActivationParticipant`
+(ohne Prozesse). Ausgang: `AllowlistPort`, `RulePackageCatalog`, `SchemaQueryPort`. Kein Start, kein Ende. Der
+Teilnehmer, der an den Prozesskern weitergibt, bleibt ein eigenes Objekt in der Basiskomposition und wird übergeben.
+
+**Schmaler Start.** `KatalogAusschnitt` setzt beide Bausteine mit `DefaultAuthorizationStep`, `GrantPolicy` und
+`NoPolicyData` zusammen und trägt `blf-catalog`, `blf-engine` und die Artefakte seiner Typen im Modulverzeichnis ein.
+Danach gibt er die Bereitschaft frei. Er enthält keine zweite Fassung der Verdrahtung: Was er über die Autorisierung
+und das Modulverzeichnis hinaus braucht, kommt aus den Bausteinen. Beim Ende gelten dieselben Schritte wie in der
+Basiskomposition, soweit es die Teile gibt.
+
+**Datenbank.** `TenantAllowlistPostgresTest` nutzt heute die gemeinsame Datenbank des Laufs. Dort liest jeder spätere
+volle Start alle Mandanten und verlangt ihre Suchschlüssel. Die Klasse bekommt deshalb eine eigene Datenbank über
+`installDerivedSchema` und braucht `LegacyIdentityFixture` nicht mehr, ebenso wenig wie
+`TenantAllowlistInstallationPostgresTest`.
+
+**Feste Werte.** `Basiskomposition.registry()` und `anzeigename()` bleiben und reichen an `Referenzwerte` durch; die
+umgestellten Klassen rufen `Referenzwerte`. `Freigabe` bekommt in ihnen beide Argumente, die Kennung der Installation
+und die leeren `ProcessDeclarations`: Der Konstruktor mit Vorgaben nennt `Basiskomposition`. Außer `const`-Werten
+verweisen die drei Klassen auf kein Mitglied von `Basiskomposition`.
+
+**Prozessnachweis.** `make process-proof-check` hält heute im Konstruktor der Basiskomposition, dass Schreibsitzung,
+Lesestand der Rechte und schreibfreies Lesebild aus einer Transaktionsführung entstehen. Diese Bindung wandert in
+`Datenhaltung`. Die Auswahl hält danach die Konstruktoren beider Bausteine zusätzlich zu dem der Basiskomposition. Die
+Einträge mit `$catalog$` und die Kante vom Teilnehmer zum Prozesskern (`AuthorityRules`) folgen den neuen Namen. Kein
+gehaltener Körper fällt weg; das Review vergleicht die Einträge vorher und nachher.
+
+**Freigabe für zwei Gruppen.** Keine Datei der Tabelle steht in `BOUND` des
+[Runners](../../adr/belege/0241/embedded.py); `referenzanwendung/build.gradle.kts` bleibt unverändert. Keine neue Datei
+enthält ein Merkmal aus `MARKS` (`"docker"` mit Anführungszeichen, `openiam.embedded`).
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Teststufe |
+|---|---|---|---|---|
+| S1 Prüfung vor Verbindung | volle Anwendung, je eine fehlende Pflichtangabe (vorhandene Fälle) | bisheriger Fehler, keine Verbindung geöffnet | `Datenhaltung` vor `requireBaseStartupPorts` erzeugen | Unit |
+| S2 Bereitschaft | vor `READY`, mit `READY`, nach verlorener Bindung, nach dem Ende | allein mit `READY` und bestehender Bindung bereit; der Prozesskern erhält nach verlorener Bindung `SHUTTING_DOWN` | Bindungsverlust in `Datenhaltung` nicht abfragen; dem Prozesskern weiter `READY` geben | Unit |
+| S3 Startfehler | Bindung geht beim Eintragen und in der folgenden Startarbeit verloren (vorhandener Fall) | `PORT_UNAVAILABLE`, Vorrat und Bindung zu | Startfehler ohne den Blick auf die Bindung weitergeben | Unit |
+| S4 Abschaltfolge | Ende der vollen Anwendung, ein Teil scheitert | Modulverzeichnis vor Vorrat; beide zu, erster Fehler geworfen | Vorrat vor dem Modulverzeichnis schließen | Unit |
+| S5 Eine Transaktionsführung | gebaute Klassen | Sollform erfüllt | Lesestand der Rechte aus einem zweiten `PostgresUnitOfWork` | `make process-proof-check` |
+| S6 Weitergabe an Prozesse | gebaute Klassen; Aktivierung eines Pakets mit Prozess in der vollen Anwendung | Kante zum Prozesskern gehalten; Prozessstand aktiviert | Basiskomposition übergibt keinen Teilnehmer | `make process-proof-check`, E2E (`ProzessAktivierungDurchstichTest`) |
+| V1 Übergaben | volle Anwendung, je Eingang der beiden Bausteine ein Wert, der von der Vorgabe abweicht | der Wert wirkt am Port | je Eingang: Vorgabe statt des übergebenen Werts | Unit oder der vorhandene E2E-Fall, je Eingang in §7 genannt |
+| V2 Start am Altschema | `GanzerWegTest`, eigener Fall: volle Anwendung mit inkompatiblem Typstand auf einer Datenbank mit Altschema | Start gelingt, physischer Katalog unverändert | `Basiskomposition` weist beim Start einen Typstand ab, der vom Schema der Datenbank abweicht | E2E |
+| K1 Nichts Weiteres geladen | schmaler Start, Übernahme einer leeren Liste am `AllowlistPort` und Ende in einem Klassenlader, der `Basiskomposition` und die Pakete `blf.process`, `blf.archive`, `iam.identity`, `iam.access`, `iam.provisioning` abweist; dazu: die Klassendateien von `Datenhaltung`, `Regelkatalog` und ihren inneren Klassen nennen keinen dieser Namen | kein abgewiesener Name | Klassenlader des Modulverzeichnisses wieder über `Basiskomposition`; ein Feld vom Typ `IdentityPort` in `Regelkatalog` | Unit |
+| K2 Schmaler Lebenslauf | Übernahme einer leeren Liste am `AllowlistPort` vor der Freigabe, danach, nach dem Ende | `NOT_INITIALIZED`, Ergebnis, `NOT_INITIALIZED`; Vorrat zu | Bereitschaft fest auf wahr | Unit |
+| K3 Schlüsselliste | 7 und 5 vorhandene Fälle | unverändert | nach gescheiterter Übernahme nicht sperren; Altschlüssel nicht übergeben | E2E |
+| K4 Schemaabfrage | 2 vorhandene Fälle | unverändert | Snapshot aus dem alten Typstand liefern | E2E |
+| M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung |
+
+**V1 im Einzelnen.** Zu den Altschlüsseln (`allowlist`) gibt es heute allein in `TenantAllowlistPostgresTest` einen
+Fall. Mit seiner Umstellung fehlt der Beleg, dass die volle Anwendung sie weitergibt; er entsteht neu als Unit-Fall.
+Für jeden anderen Eingang sucht der Bau den vorhandenen Fall und ergänzt einen, wo keiner rot wird. Ein Unit-Fall
+startet die volle Anwendung ohne übergebene Registry und übergibt ein Regelpaket auf `org_unit`; es wird abgewiesen
+wie vorher. Rote Mutation: Typstände aus der Registry ableiten.
+
+**V2, Ort.** `SchemaRestartDurchstichTest` belegt den Start am Altschema nebenbei an der vollen Anwendung, samt Ablage
+und Modulteilnehmern. Ein Ausschnitt zeigt das nicht, weil ihm diese Teile fehlen. Der Beleg geht deshalb in
+`GanzerWegTest`, die einzige Klasse, die am Ende der Welle die volle Anwendung startet. Der Fall legt eine eigene
+Datenbank mit `installDerivedSchema` an; `make keycloak-e2e-embedded` stellt den Schema-Generator dafür schon bereit.
+Keycloak braucht er nicht.
+
+**M1, Messung.** Jede Klasse läuft allein in einer eigenen Test-JVM, auf beiden Ständen mit demselben Aufruf. Gezählt
+werden alle Klassen aus den Hauptquellen dieses Repos im Klassenladeprotokoll vom Start bis zum Ende der JVM. Der Aufbau
+zählt damit auf beiden Seiten voll mit, vorher der der `Basiskomposition`, nachher der des Ausschnitts. Gemessen wird in
+einer Wegwerfkopie; das Repo bekommt dafür keinen Schalter. Die Zahlen aus `slice-845` gelten hier nicht als Messwert:
+Dort zählt allein `Basiskomposition.<init>` als Aufbau.
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| DoD A, erster Satz | S2, S5 |
+| DoD A, zweiter Satz; `SPEC-428` Nr. 3, Nr. 4, Nr. 7, Nr. 8 | S1, S2, S3, S4 |
+| `SPEC-382` Nr. 10, ein Lesestand je lesendem Aufruf | S5, dazu die vorhandenen E2E-Fälle zum Lesestand |
+| DoD B, erster und dritter Satz | S6, V1 |
+| DoD B, zweiter Satz | K1 |
+| DoD C, erster und zweiter Satz; `SPEC-336` | K1, K2, K3, K4, M1 |
+| DoD C, dritter Satz; [LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Negative an der vollen Anwendung | V2 |
+| `SPEC-283` Nr. 2, Szenarien in der Basiskomposition | unberührt: Keine der drei Klassen trägt eine Szenariokennung |
+| Fitness Function der [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) | S5, S6 |
+| Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt die Stufe |
+
+## 4. Trigger
+
+**Freigabe:** Der Nutzer hat die Unterteilung der Basiskomposition und ihren Bau am 2027-01-01 angeordnet.
+
+**Start** (`next` → `in-progress`): Das [Planreview](../../../reviews/2027-01-01-slice-848-plan-review.md) ist ohne
+offenen blockierenden Befund.
+
+**Neben laufenden Arbeiten:**
+
+- [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md),
+  [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) und
+  [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) ändern keine Hauptquelle aus §3.
+  Gemeinsam sind allein Stempel; der spätere Zweig fährt die Läufe neu. `slice-845` zählt den Aufbau über eine Liste mit
+  `Basiskomposition.<init>` (`tools/repo/aufzeichnung/einmalig-e2e.tsv`). Der spätere der beiden Zweige ergänzt dort den
+  Aufbau von `KatalogAusschnitt`; sonst zählt er vorher zum Aufbau und nachher zum Fall.
+- [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md) ändert in `Basiskomposition.kt` einen
+  Parameter, den Bau von `resources`, eine `init`-Zeile und den Restore-Teil, dazu `ReferenceModuleRegistry.kt`. Der
+  spätere der beiden Zweige führt zusammen: Die `init`-Zeile nimmt Arbeitstransaktion, Mandanten, Zähler, Audit und
+  Bereitschaft dann aus `Datenhaltung`.
+- [slice-833](../in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) und `slice-661`
+  ändern `soll.tsv`. Der spätere Zweig leitet die Datei aus dem zusammengeführten Stand neu ab und führt sie nicht von
+  Hand zusammen.
+
+**Reihenfolge zu `wave-018-aufteilung-der-referenzanwendung`:** Dieser Slice geht
+[slice-605](slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md),
+[slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) und
+[slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) vor. Sie verschieben
+danach kleinere Dateien.
+
+**Rückführungen:**
+
+- `in-progress` → `next`: A bleibt allein, wenn B eine Abhängigkeit zeigt, die eine Änderung am Katalog selbst verlangt.
+- `in-progress` → `open`: Eine der Zellen S1 bis S4 lässt sich nur mit geändertem Verhalten der vollen Anwendung
+  erfüllen.
+
+## 5. Closure-Trigger
+
+Alle Zellen aus §3 sind belegt, jedes E2E-Target ist auf dem Stand für `main` grün, Review und Verifikation liegen vor,
+und §7 hält den Lerneintrag fest.
+
+## 6. Risiken und offene Punkte
+
+- Ein verschobener Konstruktoraufruf ändert die Startfolge, ohne dass ein Fall es zeigt. S1 bis S4 halten die Folge,
+  soweit sie heute zugesagt ist; der zusätzliche E2E-Lauf vor dem Review fährt alle Klassen. **Ausgang:** offen bis zur
+  Closure.
+- Der Ausschnitt läuft mit weniger Teilen als jede Anwendung im Betrieb. Ein Fehler, der allein im Zusammenspiel
+  entsteht, fällt in den drei Klassen nicht mehr auf. V1 und S6 halten die Übergaben in der vollen Anwendung.
+  **Ausgang:** offen bis zur Closure.
+- K1 prüft geladene Klassen. Eine Klasse, die eine ausgeführte Methode nur nennt, lädt die JVM nicht immer; nach der
+  Regel der Stempel je Testklasse zählt sie zum Eingang. Sobald die Aufzeichnung aus `slice-845` auf `main` liegt, liest
+  der nächste Slice der Welle den Eingang der drei Klassen dort ab. **Ausgang:** offen bis zur Closure.
+
+## 7. Closure-Notiz
+
+Offen bis zur Closure. Sie nennt je Eingang der beiden Bausteine den Fall zu V1 und je umgestellter Klasse die Zahl der
+Fälle vorher und nachher, dazu beide Zahlen zu M1:
+
+| Testklasse | geladene Hauptklassen vorher | nachher |
+|---|---|---|
+| `TenantAllowlistPostgresTest` | offen | offen |
+| `TenantAllowlistInstallationPostgresTest` | offen | offen |
+| `SchemaRestartDurchstichTest` | offen | offen |
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Am 2027-01-01 im [Register](../observations/README.md) gesichtet, beim
+Start zu wiederholen:
+
+- [test-belegt-nicht-was-sein-name-sagt](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/observation.md),
+  verkörpert: Die Beschreibung der drei Klassen nennt heute die Referenzkomposition. Der Bau passt sie an, weil sie
+  danach allein Datenhaltung und Regelkatalog starten.
+
+**Modus-Begründungsblock:** Alle berührten Sub-Areas GF.
