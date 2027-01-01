@@ -34,7 +34,8 @@ ausgestellte externe Entscheidungen, Schutzoperation),
 [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md)
 
 **Berührte Spec-Stellen:** `SPEC-383` (Aktionen `decision.restore.release`, `decision.protect`, `security.source.*`,
-`decision.pep.*`, `decision.measure.decide`) · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) · `SPEC-362` (Kategorien der
+`decision.pep.*`, `decision.measure.decide`) · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) · `SPEC-647` Nr. 2 b) · `SPEC-362`
+(Kategorien der
 Vermerke) · `SPEC-428` Nr. 3 d) und f) ·
 [`LH-FA-60.a`](../../../../spec/specification.md#lh-fa-60a--generische-trust-infrastruktur),
 [`LH-FA-61.a`](../../../../spec/specification.md#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), `SPEC-649`,
@@ -73,7 +74,8 @@ Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
   Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu
   `PEP-CT-08`, `DEC-CT-12`, mit `EnforcementPointPort` `DEC-CT-14` und die Ergebnisse und Ausnahmen nach `SPEC-652`
   Nr. 5. Maßnahme, Sperre und verbleibende Exposition nach `SPEC-652` Nr. 6 und `SPEC-653` Nr. 5 e) und f) baut dieser
-  Slice (Zellen VE-1 bis VE-8).
+  Slice (Zellen VE-1 bis VE-8), ebenso den gesperrten Enforcement Point nach `SPEC-652` Nr. 5 d) und die `sequence`
+  nach einer Erhöhung der Epoche nach `SPEC-652` Nr. 3 b) (Zellen SP-1 bis SP-7).
 - Die generische Entscheidung, Sicherheitsinformationen und Auflagen —
   [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
 - Der Notfallentzug ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h))
@@ -217,6 +219,22 @@ entstehen mit der Satztabelle nach §2.
 | VE-7 Gemeldeter laufender Zugriff | `SPEC-652` Nr. 2 und Nr. 3 c) | `INVENTORY` zu einem unbekannten und zu einem nicht eröffneten Zugriff in `ISSUED`, `INVALIDATED` und `EXPIRED`, auch mit veralteter `sequence`: `TERMINATE` angefordert, Eintrag in `exposure`, Eskalation nach der Frist. Ist die Entscheidung geführt, ist das Paar bis zum Nachweis gesperrt; sonst ist `MeasureView.subject` leer, und kein Paar ist gesperrt. Zu `CLOSED` und `TERMINATED_VERIFIED`, je eigener Lauf: `observedAt` genau `DECISION_CLOCK_SKEW` nach dem des Endes: Zustand bleibt; eine Millisekunde mehr: `TERMINATION_REQUESTED`, neue Maßnahme neben der verifizierten, Paar gesperrt | Zugriff ohne `open` fehlt in der Exposition; veraltete `sequence` verwirft die Meldung; `INVENTORY` nach gemeldetem Ende ohne Wirkung; verifizierte `TERMINATE` zählt als Maßnahme für den wieder gemeldeten Zugriff; unbekannte Entscheidung bricht die Aufnahme ab |
 | VE-8 Wirksame Einschränkung | `SPEC-652` Nr. 6 f), `SPEC-653` Nr. 5 e) | `RESTRICTION_VERIFIED` nach strengerer `PERMIT`: Maßnahme `VERIFIED`, Zugriff `EXTENDED`, Sperre des Paars endet, keine Eskalation. Nach `DENY`, nach `onFailure` und neben `TERMINATE`: Maßnahme, Zustand und Sperre bleiben | Bericht hebt die Sperre nach `DENY` auf; `RESTRICT` bleibt offen |
 
+**Bau-Zellen zur Sperre eines Enforcement Points und zur Ordnung nach einem Restore** (`SPEC-652` Nr. 3 b) und Nr. 5 d),
+`SPEC-653` Nr. 2 h) und Nr. 5, `SPEC-655` Nr. 4). Herleitung:
+[LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) d), e), h), i) und k).
+Die Sperre soll laufende Zugriffe beenden, ihr Ende muss nachweisbar sein, und eine ältere Nachricht hebt keine neuere
+auf.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| SP-1 Sperre beendet | `BLOCK_PEP` bei eröffnetem Zugriff; das Modell ergibt weiter `PERMIT`; eigener Lauf: das Modell verlangt `DURABLE` | `TERMINATION_REQUESTED`, kein `EXTENDED`; im eigenen Lauf entsteht `DURABLE` daneben; die Mitteilung wird zugestellt | Neubewertung ohne Blick auf die Sperre; Mitteilungen an gesperrte unterbleiben |
+| SP-2 Anlässe der Sperre | je eigener Lauf: `EnforcementPointPort.block`; `PEP_BLOCK` allein in der Ablage nach einem Restore ohne Angabe | alle Zugriffe und offenen Entscheidungen des Enforcement Points `INVALIDATED`, die eines anderen unverändert | Invalidierung allein bei der Schutzoperation |
+| SP-3 Nachweis des gesperrten | nach SP-1 `status`, dann `report(TERMINATION_VERIFIED)`; eigene Läufe mit `EFFECT_UNKNOWN` und ohne Bericht | `TERMINATED_VERIFIED`, Maßnahme `VERIFIED`, neue `PERMIT` für das Paar über einen anderen Enforcement Point möglich; Ereignis `ENFORCEMENT_EVIDENCE` mit `pepBlocked = true`, vor der Sperre ohne die Angabe; in den eigenen Läufen bleibt das Paar gesperrt, mit Eskalation | `report` für `BLOCKED` abgewiesen; Angabe fehlt im Ereignis; `EFFECT_UNKNOWN` hebt die Sperre auf |
+| SP-4 Keine Freigabe | gesperrt: `decide`, `fulfil`, `open`, je Art des Berichts außerhalb von `SPEC-652` Nr. 5 d) | je `ENFORCEMENT_POINT_UNKNOWN`, Zustand und `sequence` unverändert, auditiert | jeder Bericht zugelassen; `fulfil` nicht geprüft |
+| SP-5 Bestand nach Restore | Enforcement Point laut Ablage gesperrt, Zugriff im Verlustfenster eröffnet, Restore mit Angabe | `requestInventory` erreicht ihn; der gemeldete Zugriff wird beendet | Abfrage allein für `ACTIVE` |
+| SP-6 Ordnung nach Restore | Sicherung mit `sequence` 2; danach zweimal verlängert bis 4; Restore mit Angabe; Zustellung über `EnforcementPointNotifier` an einen Enforcement Point, der nach `PEP-CT-02` vergleicht; dazu ein Zugriff, den allein `INVENTORY` bekannt macht | `INVALIDATE` mit `sequence` mindestens `e` · 2^32, Zugriff beendet; ein Bericht auf Grundlage von 4 `REFUSED` mit `ENFORCEMENT_REPORT_STALE`; beim gemeldeten Zugriff dieselbe Untergrenze. `PEP-CT-02` erhält den Sprung hier durch die Erhöhung der Epoche auf 1 | `sequence` zählt ab der Sicherung weiter; Untergrenze allein beim nächsten `decide` |
+| SP-7 Zahlenform | Übergang mit `e` = 1 und `e` = 2.097.151 | `sequence` im Audit-Ereignis unverändert lesbar, Prüfung der Kette ohne Befund | Untergrenze `e` · 2^40 |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
@@ -244,6 +262,10 @@ Hauptcode-Datei, die auch dieser Slice ändert.
 [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) e) sagt ausdrücklich,
 dass ein Zugriff mit dem nachgewiesenen Ende beim Enforcement Point verifiziert beendet ist und verbleibende Exposition
 beim Ziel neue Freigaben nicht sperrt. Erfüllt mit Lastenheft 0.139.0.
+
+**Entschieden (Auftraggeber):** Der Nachweis eines gesperrten Enforcement Points hebt die Sperre für Subjekt und
+Ressource auf, wie der eines aktiven; das Audit-Ereignis weist mit `pepBlocked` aus, dass er gesperrt war (`SPEC-652`
+Nr. 5 d), `SPEC-653` Nr. 5 e), Zelle SP-3).
 
 **Vor dem Start festzulegen:** `RevocationHandler` (`SPEC-646` Nr. 4) hat keine Vertragsfälle und steht deshalb noch
 nicht in den Listen nach `SPEC-279` Nr. 1 und `SPEC-299` Nr. 6, obwohl jeder Driven Port dort mit Fällen zu führen ist.

@@ -10367,7 +10367,7 @@ Ausgang gilt, steht je Operation in SPEC-647 Nr. 6 und SPEC-652 Nr. 5. Daneben g
 |---|---|---|
 | `DECISION_REQUEST_INVALID` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) | Typ, Aktion oder Kontextfeld nicht im aktiven Modell (SPEC-647 Nr. 1 b)), Auflage nicht Teil der Entscheidung oder Modellstand nicht geführt (SPEC-647 Nr. 6) |
 | `DECISION_REQUEST_CONFLICT` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) | Dieselbe `requestId` mit anderem Inhalt (SPEC-647 Nr. 1 a)) |
-| `ENFORCEMENT_POINT_UNKNOWN` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) h) | Aufrufer ist kein registrierter, aktiver Enforcement Point des Mandanten (SPEC-647 Nr. 2 b)) |
+| `ENFORCEMENT_POINT_UNKNOWN` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) h) | Aufrufer ist kein registrierter Enforcement Point des Mandanten oder ein gesperrter außerhalb von SPEC-652 Nr. 5 d) (SPEC-647 Nr. 2 b)) |
 | `ENFORCEMENT_POINT_SCOPE_DENIED` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) b) | Subjekt, Ressource oder Aktion außerhalb des Bereichs des Enforcement Points (SPEC-647 Nr. 2 c)) |
 | `DELEGATION_NOT_AUTHORIZED` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) b) | Stellvertretung fehlt, ist abgelaufen oder bindet anders (SPEC-647 Nr. 2 d)) |
 | `DECISION_BINDING_MISMATCH` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) h) | Verwendung für anderen Mandanten, Enforcement Point, Zugriff, Subjekt, Ressource, Aktion, oder Prüfwert falsch (SPEC-647 Nr. 4) |
@@ -32996,6 +32996,7 @@ f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformat
    - a) Mandantenkontext und `NOT_INITIALIZED` nach SPEC-300 und SPEC-428 Nr. 2.
    - b) Der Sicherheitskontext ist der Principal eines im Mandanten registrierten, nicht gesperrten Enforcement Points
      (SPEC-652 Nr. 1); sonst `ENFORCEMENT_POINT_UNKNOWN`. Ein Principal eines anderen Mandanten ist unbekannt.
+     Was ein gesperrter dennoch darf, sagt SPEC-652 Nr. 5 d).
    - c) Subjekt, Ressource und Aktion liegen im Verwaltungsbereich des Enforcement Points; sonst
      `ENFORCEMENT_POINT_SCOPE_DENIED`.
    - d) `onBehalfOf` nennt eine im Mandanten bestehende, nicht abgelaufene Stellvertretung des Modells, deren
@@ -33416,7 +33417,13 @@ g), h) und i).
      nicht erreichbar, eröffnet er keinen
      ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) c) und h)). Diese Pflicht ist Teil
      des Vertrags des Enforcement Points und Fall `PEP-CT-01` (SPEC-659).
-   - b) **Ordnung:** `sequence` je Zugriff ist eine streng monotone ganze Zahl, die jeder Übergang erhöht. Ein Bericht
+   - b) **Ordnung:** `sequence` je Zugriff ist eine streng monotone ganze Zahl, die jeder Übergang erhöht. Nach einer
+     Erhöhung der Epoche auf `e` (SPEC-655 Nr. 2 b)) ist die `sequence` jedes weiteren Übergangs mindestens `e` · 2^32,
+     auch die der Invalidierung durch die Erhöhung und die eines danach erstmals gemeldeten Zugriffs. So liegt sie über
+     jedem Wert, mit dem der Enforcement Point vor dem Restore eine Erlaubnis erhalten hat; eine neue Epoche erteilt
+     keine, bevor ihr Vermerk bestätigt ist (SPEC-655 Nr. 1). Werte dürfen springen; verglichen wird allein ihre Größe.
+     **Grenze:** Steigt die Epoche bei einem Restore ohne Angabe nicht, kann eine neue Mitteilung als älter gelten; der
+     Zugriff endet dann spätestens an `validUntil`. Ein Bericht
      mit `basedOnSequence` kleiner als die aktuelle `sequence` kann weder eine Invalidierung aufheben noch eine
      Beendigung als Erfolg markieren; er wird gespeichert, ändert keinen Zustand, und `report` liefert `REFUSED` mit
      `ENFORCEMENT_REPORT_STALE`. Ausgenommen ist ein Bericht `INVENTORY` im Fall c); er hebt nichts auf und markiert
@@ -33463,6 +33470,10 @@ g), h) und i).
    - c) **Mitteilungen:** `EnforcementPointNotifier.notify` und `requestInventory` (SPEC-646 Nr. 4) melden jeden
      Ausgang als `NotifyResult`; eine Ausnahme des Adapters behandelt das Framework wie `RETRYABLE`. `DELIVERED` von
      `requestInventory` sagt allein, dass die Anfrage angenommen ist; den Bestand nennen die Berichte `INVENTORY`.
+   - d) **Gesperrter Enforcement Point:** In `BLOCKED` sind `status` und `report` mit `TERMINATION_CONFIRMED`,
+     `TERMINATION_VERIFIED`, `TERMINATION_FAILED`, `EFFECT_UNKNOWN` und `INVENTORY` zulässig, abweichend von SPEC-647
+     Nr. 2 b). Jeder andere Aufruf ist `ENFORCEMENT_POINT_UNKNOWN`. Mitteilungen und Bestandsanfragen erhält er weiter.
+     Kein Bericht führt dann nach `CONTINUING` oder `EXTENDED`.
 6. **Verifizierte Beendigung und verbleibende Exposition:**
    - a) `TERMINATION_VERIFIED` sagt, dass über den Enforcement Point mit diesem Zugriff nachweislich nichts mehr möglich
      ist: Weder er noch ein Replikat noch eine Zwischenstation auf dem Weg zum Ziel führt ihn weiter. `evidenceRef`
@@ -33553,6 +33564,9 @@ und i) und [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) d)
      mit `TRUST:<entryId>` des Eintrags. `blf-security` ruft `DecisionInvalidation.trustChanged` in der Transaktion, in
      der es die Sperre bzw. Fassung in der Datenhaltung speichert (SPEC-557 Nr. 1 b)), bei `scope = INSTALLATION` je
      Mandant, für den der Eintrag gilt. Das Ereignis nach SPEC-555 Nr. 5 trägt die Invalidierung nicht.
+   - h) Sperre eines Enforcement Points über `EnforcementPointPort.block`, die Schutzoperation `BLOCK_PEP` oder einen
+     übernommenen Vermerk `PEP_BLOCK` (SPEC-655 Nr. 2 a)): alle seine Entscheidungen und Zugriffe, in der Transaktion,
+     die die Sperre in der Datenhaltung setzt.
 3. **Dauerhafte Verarbeitung:** Mitteilungen sind wiederaufnehmbar: Eine Mitteilung wird mit dem Backoff nach SPEC-166
    ohne Höchstzahl wiederholt, bis `notify` `DELIVERED` liefert oder der Zugriff einen Endzustand hat; eine doppelt
    zugestellte hat beim Enforcement Point dieselbe `noticeId`. Eine ältere Mitteilung ersetzt keine neuere: Der
@@ -33568,10 +33582,12 @@ und i) und [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) d)
    ausgebliebene Benachrichtigung wird so spätestens an `validUntil` wirksam
    ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) b)).
 5. **Neubewertung und Maßnahme:** Jeder eröffnete Zugriff in `INVALIDATED` wird mit dem aktuellen Stand neu bewertet,
-   ohne Verlängerung über das alte `validUntil`. Ergibt sie `PERMIT` mit gleichen oder schwächeren Auflagen, folgt
-   `EXTENDED` mit der neuen Entscheidung; sonst bestimmt `measures` des Modells die Maßnahme
-   ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) d)): `TERMINATE` bzw. `RESTRICT`
-   (Mitteilung an den Enforcement Point) oder `DURABLE` (Übergabe an den `RevocationHandler`, der `handles()` den Typ
+   ohne Verlängerung über das alte `validUntil`. Ist der Enforcement Point gesperrt, zählt ihr Ergebnis als `DENY`; die
+   Maßnahme am Zugriff ist `TERMINATE`, und eine `DURABLE` des Modells entsteht daneben. Ergibt sie sonst `PERMIT` mit
+   gleichen oder schwächeren Auflagen, folgt `EXTENDED` mit der neuen Entscheidung; sonst bestimmt `measures` des
+   Modells die Maßnahme ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) d)):
+   `TERMINATE` bzw. `RESTRICT` (Mitteilung an den Enforcement Point) oder `DURABLE` (Übergabe an den
+   `RevocationHandler`, der `handles()` den Typ
    nennt, für eine dauerhafte Zieländerung). Fehlt eine passende Maßnahme, gilt `TERMINATE`. Eine Maßnahme läuft als
    Datensatz `blf_dp_measure` mit den Zuständen `PENDING`, `REQUESTED`, `CONFIRMED`, `VERIFIED`, `RETRYABLE`,
    `EFFECT_UNKNOWN`, `QUARANTINED`, `DISMISSED`:
@@ -33596,9 +33612,11 @@ und i) und [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) d)
      allein durch `MeasureAck.VERIFIED` aus `RevocationHandler.request` oder `status` dorthin; ein Bericht des
      Enforcement Points ändert sie nicht, und ihr Nachweis beendet keinen Zugriff. Beides gilt aus jedem Zustand der
      Maßnahme, auch aus `QUARANTINED` und `DISMISSED`, und hebt c) für sie auf; eine andere, noch nicht verifizierte
-     Maßnahme desselben Paars sperrt weiter. `RESTRICT` geht auch durch `report(RESTRICTION_VERIFIED)` unter den
-     Bedingungen von SPEC-652 Nr. 6 f) nach `VERIFIED`. **Grenze:** Nach `DENY` oder `onFailure` weist kein Bericht eine
-     Einschränkung allein nach. Dann steht der Zugriff nach `TERMINATION_VERIFY_DEADLINE` bis zu seinem Ende in
+     Maßnahme desselben Paars sperrt weiter. Auch der Bericht eines gesperrten Enforcement Points (SPEC-652 Nr. 5 d))
+     hebt c) so auf; sein Ereignis `ENFORCEMENT_EVIDENCE` trägt `pepBlocked = true` (SPEC-657 Nr. 2). `RESTRICT` geht
+     auch durch `report(RESTRICTION_VERIFIED)` unter den Bedingungen von SPEC-652 Nr. 6 f) nach `VERIFIED`. **Grenze:**
+     Nach `DENY` oder `onFailure` weist kein Bericht eine Einschränkung allein nach. Dann steht der Zugriff nach
+     `TERMINATION_VERIFY_DEADLINE` bis zu seinem Ende in
      `EFFECT_UNKNOWN`, das Paar bleibt so lange nach c) gesperrt, und die Maßnahme wird nach b) eskaliert, auch wenn die
      Einschränkung wirkt.
    - f) **Ende vor der Neubewertung:** Endet ein invalidierter Zugriff verifiziert oder wird seine Beendigung nach Nr. 4
@@ -33697,7 +33715,8 @@ Technische Ausführung von [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-i
    - a) `applyArchivedMarks` liest je Mandant die Kategorien nach Nr. 1 und setzt in der Datenhaltung jede Sperre, die
      die Ablage führt und die Datenhaltung nicht führt; eine Sperre, die allein die Datenhaltung führt, bleibt.
      Ein Eintrag außerhalb der Form beendet die Initialisierung nach SPEC-411 Nr. 5.
-   - b) **Epoche:** Ist die größte Epoche der Ablage größer als die der Datenhaltung oder steht eine Erhöhung wegen
+   - b) **Epoche:** Sie beginnt je Mandant bei 0.
+     Ist die größte Epoche der Ablage größer als die der Datenhaltung oder steht eine Erhöhung wegen
      eines Restores aus, setzt die Initialisierung die Epoche des Mandanten auf das Maximum beider plus 1 und schreibt
      sie nach Nr. 1; in derselben Transaktion entfällt die ausstehende Erhöhung. `applyRestore` hält sie in SPEC-428 Nr.
      3 d) für jeden Mandanten des wiederhergestellten Bestands (`restoredTenants`) je `restoreId` einmal fest, in der
@@ -33739,7 +33758,8 @@ Technische Ausführung von [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-i
      Mandant freigegeben. Ein danach angelegter Mandant hat keine, bis eine weitere Initialisierung mit derselben Angabe
      läuft (SPEC-428 Nr. 6).
 4. **Laufende Zugriffe:** Nach einer Erhöhung der Epoche ruft ein Worker `requestInventory` für jeden aktiven
-   Enforcement Point des Mandanten; gemeldete Zugriffe folgen SPEC-652 Nr. 3 c). Ein nicht erreichbarer Enforcement
+   und jeden gesperrten Enforcement Point des Mandanten; gemeldete Zugriffe folgen SPEC-652 Nr. 3 c).
+   Ein nicht erreichbarer Enforcement
    Point bleibt in der Exposition (SPEC-652 Nr. 4) und wird nach SPEC-653 Nr. 3 wiederholt. Die Initialisierung wartet
    darauf nicht.
 
@@ -33789,7 +33809,8 @@ Technische Ausführung von [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabh�
               measureId: UUID?, obligationId: Text?, delegationId: UUID?, operation: ProtectiveKind?,
               residualExposure: ResidualExposure?,
               restoreId: Text?, blockId: Text?, subject: SubjectRef?, resource: ResourceRef?, action: Text?,
-              outcome: Outcome?, code: ErrorCode?, epoch: Long?, sequence: Long?, policy: PolicyRef? }
+              outcome: Outcome?, code: ErrorCode?, epoch: Long?, sequence: Long?, policy: PolicyRef?,
+              pepBlocked: Boolean? }
    ```
 
    mit den Kennungen von Subjekt, Ressource und Aktion bei `ACCESS_DECISION`, `ACCESS_DECISION_REJECTED` und
@@ -33803,7 +33824,7 @@ Technische Ausführung von [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabh�
    | `ACCESS_DECISION` | jede Entscheidung über `decide`, auch `DENY` (`DECIDED`), und ihr Übergang durch `fulfil` (`FULFILLED`) | der Entscheidung |
    | `ACCESS_DECISION_REJECTED` | Abweisung nach SPEC-647 Nr. 2 b) bis d) und Nr. 4, auch am `EnforcementPort`, und jede andere Abweisung von `fulfil` nach SPEC-647 Nr. 6 (Code der Abweisung) | nach SPEC-442 |
    | `ACCESS_INVALIDATION` | Invalidierung je Zugriff (`INVALIDATED`, SPEC-653 Nr. 2), Ablauf (`EXPIRED`, Nr. 4), Epoche (`EPOCH`, SPEC-655 Nr. 2 b)) | des Anlasses bzw. der Fristprüfung |
-   | `ENFORCEMENT_EVIDENCE` | `open` (`OPENED`, `REFUSED`), jeder Bericht nach SPEC-652 Nr. 3 mit seiner Art, Nachweis einer Vorbedingung (`PRECONDITION_MET`), `OBLIGATION_VIOLATED` | des Aufrufs bzw. der Fristprüfung |
+   | `ENFORCEMENT_EVIDENCE` | `open` (`OPENED`, `REFUSED`), jeder Bericht nach SPEC-652 Nr. 3 mit seiner Art und, wenn der Enforcement Point beim Eingang gesperrt war, mit `pepBlocked = true`, Nachweis einer Vorbedingung (`PRECONDITION_MET`), `OBLIGATION_VIOLATED` | des Aufrufs bzw. der Fristprüfung |
    | `PROTECTIVE_MEASURE` | Übergang einer Maßnahme (Zustand nach SPEC-653 Nr. 5), `DECISION_MEASURE_ESCALATED`, `decideMeasure` | des Übergangs |
    | `SECURITY_SOURCE_CHANGE` | Vorschlag, Freigabe, Ablehnung, Rückzug, Sperre einer Bindung und deren Abweisung | des Verfahrens bzw. nach SPEC-442 |
    | `SIGNAL_REJECTED` | abgewiesene Aussage (SPEC-649 Nr. 4, Code) | nach SPEC-442 |
@@ -33890,7 +33911,7 @@ er gilt.
    | Kennung | Fall | Orakel |
    |---|---|---|
    | `PEP-CT-01` | Eröffnung ohne erfolgreiches `open`, bei nicht erreichbarem Framework | kein Zugriff eröffnet |
-   | `PEP-CT-02` | Invalidierung mit `sequence`; ältere Mitteilung danach; Mitteilung `RESTRICT` mit strengerer Auflage, die der Enforcement Point führt | Zugriff beendet, ältere ohne Wirkung; nach `RESTRICT` `EXTENDED` durch `RESTRICTION_VERIFIED` mit `evidenceRef`, oder Zugriff beendet; nie unverändert fortgesetzt |
+   | `PEP-CT-02` | Invalidierung mit `sequence`, in einem eigenen Lauf mit genau 2^32, während der Enforcement Point 4 oder mehr kennt; ältere Mitteilung danach; Mitteilung `RESTRICT` mit strengerer Auflage, die der Enforcement Point führt | Zugriff beendet, ältere ohne Wirkung; nach `RESTRICT` `EXTENDED` durch `RESTRICTION_VERIFIED` mit `evidenceRef`, oder Zugriff beendet; nie unverändert fortgesetzt |
    | `PEP-CT-03` | Bericht mit veraltetem `basedOnSequence` | `REFUSED` mit `ENFORCEMENT_REPORT_STALE`, Zustand unverändert |
    | `PEP-CT-04` | Entscheidung für andere Ressource, Aktion, Mandant, Zugriff | Ausnahme `DECISION_BINDING_MISMATCH`, kein Zugriff eröffnet |
    | `PEP-CT-05` | Beendigung bestätigt, nicht verifiziert; verifiziert ohne laufenden Vorgang beim Ziel; verifiziert, während dort ein ausgelöster Vorgang weiterläuft | `EFFECT_UNKNOWN` nach Frist; `TERMINATED_VERIFIED` mit `NONE`; `TERMINATED_VERIFIED` mit `POSSIBLE`, je mit `evidenceRef` |
@@ -33912,8 +33933,8 @@ er gilt.
      Gegenseite: Sie
      setzt `AccessDecisionPort` und `EnforcementPort` um, bildet den Bindungsprüfwert nach SPEC-647 Nr. 4, weist eine
      nicht unterstützte Pflichtauflage nach SPEC-650 Nr. 3 ab und führt die Zustände, die Ordnung und die Antworten
-     nach SPEC-652 Nr. 2, 3, 5 und 6 a) bis c)
-     und f). Registrierung und Ergebnis der Auswertung gibt der Fall vor; sie wertet
+     nach SPEC-652 Nr. 2, 3, 5 a) bis c) und 6 a) bis c)
+     und f). Registrierung, Ergebnis der Auswertung und einen Sprung der `sequence` gibt der Fall vor; sie wertet
      kein
      Entscheidungsmodell aus. Der Enforcement Point ruft sie allein über die Ports.
    - b) `DEC-CT-03`, `DEC-CT-05`, aus `DEC-CT-08` die nicht unterstützte Pflichtauflage und `CONDITIONAL` ohne und mit
@@ -38748,3 +38769,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Klargestellt: Ein Fehlercode nach bestandener Prüfung ist eine Abweisung und steht im Audit; ein Ausfall der Datenhaltung und eine ungültige Form der Angaben von `activate` sind keine (SPEC-041 e)) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)) |
 | 2027-01-01 | Nicht lesbare Zeile auch bei Provisionierungsaufträgen und den Arbeiten der IAM-Module, die ein Recht entziehen können: Sie hält keine andere Einheit auf und ist gemeldet (SPEC-486 Nr. 1 d), SPEC-531 Nr. 1 und Nr. 4, `BGW-SC-10`, `iam.work.row.unreadable` SPEC-1017, SPEC-1016, SPEC-455, SPEC-128); ein jüngerer Auftrag derselben Ressource geht nach Ablauf der Lease an ihr vorbei und verwirft sie als überholt (SPEC-119 Nr. 3, SPEC-225 Nr. 3, SPEC-677 Nr. 1 e) und Nr. 3, SPEC-674 Nr. 3, `PRV-CT-229`); Löschen, Tilgen und Stilllegen erreichen auch sie, ein abgeschlossener Auftrag behält dabei seinen Zustand (SPEC-125 e), SPEC-450 Nr. 2 d), SPEC-451 Nr. 1, SPEC-675 Nr. 7 f), SPEC-679 Nr. 4 b), SPEC-998 Nr. 6, SPEC-999 Nr. 2); die Freigabe nach einem Restore hält sie nicht auf, im Zweifel gilt der Vorbehalt der eigenen Person (SPEC-989, SPEC-483 Nr. 9, SPEC-677 Nr. 6 d)); das fällige Ende einer Zuweisung oder eines Zugriffs wirkt trotzdem (SPEC-315 Nr. 5 e)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
 | 2027-01-01 | Verifizierte Beendigung eines externen Zugriffs: `TERMINATION_VERIFIED` belegt mit `evidenceRef` das Ende beim Enforcement Point, `residualExposure` weist beim Ziel verbleibende Vorgänge aus, die eskaliert werden und nicht sperren; Wirkungsnachweis je Art der Maßnahme; jeder eröffnete Zugriff hat ab `validUntil` eine Maßnahme `TERMINATE`; „eröffnet“ umfasst gemeldete laufende Zugriffe, auch nach gemeldetem Ende; `MeasureView.subject` ist ohne geführte Entscheidung leer; Übergänge nach `EXTENDED` und `EFFECT_UNKNOWN` vervollständigt; `RESTRICTION_VERIFIED` belegt eine wirksame Einschränkung (`PEP-CT-02` ergänzt) (SPEC-646, SPEC-652, SPEC-653, SPEC-657, SPEC-658, SPEC-659 `PEP-CT-05`, SPEC-664, SPEC-670) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)) |
+| 2027-01-01 | Gesperrter Enforcement Point: Jede Sperre invalidiert seine Zugriffe, die Maßnahme ist `TERMINATE`, er darf deren Ende melden und er wird nach einem Restore nach seinem Bestand gefragt (SPEC-647 Nr. 2 b), SPEC-652 Nr. 5 d), SPEC-653 Nr. 2 h) und Nr. 5, SPEC-655 Nr. 4, SPEC-657, SPEC-658); `sequence` beginnt nach einer Erhöhung der Epoche bei `e` · 2^32, und die Epoche eines Mandanten beginnt bei 0 (SPEC-652 Nr. 3 b), SPEC-655 Nr. 2 b), `PEP-CT-02`) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)) |
