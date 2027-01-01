@@ -132,19 +132,25 @@ allein die Objektänderung; die Abweisungen (WF-6, WF-8, WF-10) prüft der Kern.
 abweichend, ohne Ergebnis, kein gespeicherter Wert); dazu Pseudonymisierung verfügbar, ausgefallen bei `propose`,
 ausgefallen bei `record`.
 
-| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
-|---|---|---|---|---|
-| WF-1 | Anlage mit pseudonymisiertem Attribut, je Verfahren | Nachher trägt die neue Form, das Attribut ist nicht als verglichen genannt | Wächter vor der Formbildung | Unit |
-| WF-2 | Änderung mit abweichendem Klartext, je Verfahren | als verglichen genannt, Nachher trägt die neue Form | Nachher mit Klartext | Unit |
-| WF-3 | Änderung mit gleichem Klartext, je Verfahren | genannt, Nachher trägt die gespeicherte Form; geschrieben wird nach `SPEC-235` Nr. 7 a) | neue Form im Nachher | Unit |
-| WF-4 | Änderung ohne Ergebnis des Vergleichs | nicht genannt, Nachher trägt die neue Form | als verglichen genannt | Unit |
-| WF-5 | zwei gebundene Wächter; Aufruf ändert ein Attribut, ein anderes pseudonymisiertes bleibt ungenannt | beide erhalten dieselben Formen; das ungenannte steht mit seiner gespeicherten Form | allein der erste Wächter erhält Formen | Unit |
-| WF-6 | ein Wächter weist ab, je Befehl und Verfahren; bei `TOKENIZED` mit und ohne vorhandenen Tresoreintrag | nichts geschrieben, kein neuer Tresoreintrag, kein Verweis und kein Zähler geändert, Audit ohne Wert und Form; eine zweite Transaktion erhält danach sofort die Zeile des Siegelschlüssels und den Tresoreintrag | a) Tresoreintrag bleibt; b) Transaktion bleibt nach der Abweisung offen | Unit |
-| WF-7 | Pseudonymisierung nicht verfügbar; a) Wächter ließe zu, b) Wächter wiese ab | a) und b) `PSEUDONYMIZATION_UNAVAILABLE`, kein Wächter gerufen, nichts geschrieben | Wächter vor der Formbildung | Unit |
-| WF-8 | Wert verletzt zugleich Wächter und Eindeutigkeit | Abweisung des Wächters, kein Hinweis auf den anderen Träger des Werts | Eindeutigkeit vor dem Wächter | Unit |
-| WF-9 | Gegenfälle: Attribut ohne Pseudonymisierung; Prozessbefehl; Löschen; Beziehungen | wie im Bestand | Klartextwert ohne Pseudonymisierung umgewandelt | Unit |
-| WF-10 | `propose` gelingt, `record` scheitert; a) Wächter lässt zu, b) Wächter weist ab | a) `PSEUDONYMIZATION_UNAVAILABLE`, nichts geschrieben; b) Abweisung des Wächters, `record` nicht gerufen | `record` vor den Wächtern | Unit |
-| WF-11 | Änderung, die allein ein Attribut ohne Pseudonymisierung setzt, Pseudonymisierung nicht verfügbar | gelingt wie im Bestand | Formbildung für nicht gesetzte Attribute | Unit |
+| Zelle | Aufbau | Erwartung | Rote Mutation | Vor dem Bau | Stufe |
+|---|---|---|---|---|---|
+| WF-1 | Anlage mit pseudonymisiertem Attribut, je Verfahren | Nachher trägt die neue Form, das Attribut ist nicht als verglichen genannt | Wächter vor der Formbildung | rot | Unit |
+| WF-2 | Änderung mit abweichendem Klartext, je Verfahren | als verglichen genannt, Nachher trägt die neue Form | Nachher mit Klartext | rot | Unit |
+| WF-3 | Änderung mit gleichem Klartext, je Verfahren | genannt, Nachher trägt die gespeicherte Form; geschrieben wird nach `SPEC-235` Nr. 7 a) | neue Form im Nachher | grün | Unit |
+| WF-4 | Änderung ohne Ergebnis des Vergleichs | nicht genannt, Nachher trägt die neue Form | als verglichen genannt | rot | Unit |
+| WF-5 | zwei gebundene Wächter; Aufruf ändert ein Attribut, ein anderes pseudonymisiertes bleibt ungenannt | beide erhalten dieselben Formen; das ungenannte steht mit seiner gespeicherten Form | allein der erste Wächter erhält Formen | rot | Unit |
+| WF-6 | ein Wächter weist ab, je Befehl und Verfahren; bei `TOKENIZED` mit und ohne vorhandenen Tresoreintrag | nichts geschrieben, kein neuer Tresoreintrag, kein Verweis und kein Zähler geändert, Audit ohne Wert und Form; eine zweite Transaktion erhält danach sofort die Zeile des Siegelschlüssels und den Tresoreintrag | a) Tresoreintrag bleibt; b) Transaktion bleibt nach der Abweisung offen | rot (Nachher mit Klartext) | Unit |
+| WF-7 | Pseudonymisierung nicht verfügbar; a) Wächter ließe zu, b) Wächter wiese ab | a) und b) `PSEUDONYMIZATION_UNAVAILABLE`, kein Wächter gerufen, nichts geschrieben | Wächter vor der Formbildung | rot | Unit |
+| WF-8 | Wert verletzt zugleich Wächter und Eindeutigkeit | Abweisung des Wächters, kein Hinweis auf den anderen Träger des Werts | Eindeutigkeit vor dem Wächter | grün | Unit |
+| WF-9 | Gegenfälle: Attribut ohne Pseudonymisierung; Prozessbefehl; Löschen; Beziehungen | wie im Bestand | Klartextwert ohne Pseudonymisierung umgewandelt | grün; neben einem pseudonymisierten Wert rot | Unit |
+| WF-10 | `propose` gelingt, `record` scheitert; a) Wächter lässt zu, b) Wächter weist ab | a) `PSEUDONYMIZATION_UNAVAILABLE`, nichts geschrieben; b) Abweisung des Wächters, `record` nicht gerufen | `record` vor den Wächtern | grün | Unit |
+| WF-11 | Änderung, die allein ein Attribut ohne Pseudonymisierung setzt, Pseudonymisierung nicht verfügbar | gelingt wie im Bestand | Formbildung für nicht gesetzte Attribute | grün | Unit |
+
+**Gemessen** am Code vor dem Bau mit den Fällen dieses Slice (`GuardedPseudonymTest`, `ObjectPseudonymGuardTest`,
+`OCP-SC-20` und `OCP-SC-21` am Kern). Unter ihrer Mutation wird jede Zelle rot, auch die vorher grünen. WF-3 ist bei
+`TOKENIZED` unter „neue Form im Nachher“ grün, weil gleicher Klartext dort dasselbe Token ergibt; den Unterschied zeigen
+`DETERMINISTIC` nach einem Schlüsselwechsel und die gestellte Formbildung. Prozessbefehl, Löschen und Beziehungen aus
+WF-9 belegt der Bestand (`ObjectPseudonymProcessTest`, `ObjectMutationCommandRightsTest`).
 
 **Satztabelle:**
 
