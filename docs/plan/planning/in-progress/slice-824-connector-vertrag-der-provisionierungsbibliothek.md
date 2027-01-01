@@ -349,7 +349,7 @@ je Operation und je Mittel, die Diagnose in C-22.
 
 ### Gleichwertige Mutationen
 
-Drei Mutationen des Testkits färben keinen Fall rot; je Begründung:
+Vier Mutationen des Testkits färben keinen Fall rot; je Begründung:
 
 - **`withChangeBefore` ohne „apply führt keinen schreibenden Zielaufruf aus“:** Ohne Schreibaufruf läuft der Eingriff
   nicht, und der folgende Vergleich mit dem Ziel scheitert; verschieden ist nur die Meldung.
@@ -357,6 +357,11 @@ Drei Mutationen des Testkits färben keinen Fall rot; je Begründung:
   Textform legt das Port-Modul fest, und `ConnectorTypesTest` hält sie (A-9).
 - **`expectHidden` ohne den Vergleich mit `toString`:** derselbe Grund; jeden Text, den ein Ergebnis trägt, vergleicht
   die Zeile davor.
+- **Vergleich mit dem Ziel ohne „das Ziel führt das Objekt nicht“:** Ohne Objekt fehlt auch das verlangte Aktivsein,
+  und der Vergleich danach scheitert; verschieden ist nur die Meldung.
+
+Ohne die Höchstzahl der Seiten in `list` endet der Lauf mit `ENDLESS_LIST` nicht; die Mutation fällt daran auf, nicht
+an einer Zeile.
 
 ### Regeln der Connector-Dokumentation
 
