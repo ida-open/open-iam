@@ -63,7 +63,8 @@ Wir wählen **die Prüfung am lesbaren Bestand mit einem Hinweis, der allein von
 4. **Ausgeschlossene Relationsart:** Nennt der Aufruf eine Relationsart, deren Lesen die Objektports ausschließen, ist
    er `ACCESS_DENIED`, gleich welcher Bestand vorliegt. Solche Arten sind verwaltet; die Objektports ändern sie nie.
 5. **Betroffene Objekte:** `evaluate` mit `simulate` nennt nur solche, zu denen der Aufrufer den ganzen Weg der
-   Berechnung lesen darf.
+   Berechnung lesen darf. Führt ein Weg über eine ausgeschlossene Relationsart, fehlt das Objekt für jeden Aufrufer; der
+   Hinweis steht dann immer.
 6. **Hinweis:** `restrictedToReadable` steht in den Ergebnissen beider Operationen und folgt allein aus den Rechten des
    Aufrufers, den Deklarationen und den aktiven Regeln, gleich ob etwas in der Antwort fehlt.
 7. **`evaluate`:** Ein gespeicherter Wert, den der Aufruf nicht nennt, weist ihn nicht mehr ab, auch wenn er dem Schema
@@ -71,11 +72,13 @@ Wir wählen **die Prüfung am lesbaren Bestand mit einem Hinweis, der allein von
 8. **Restauskunft beim Ändern:** Ein Aufruf, der wirklich ändert, prüft weiter den ganzen Stand. Er scheitert an einem
    verborgenen Verstoß und zeigt damit, dass es einen gibt. Der Fehlertext nennt weder das Attribut noch die Art des
    Verstoßes, wenn der Aufruf es nicht nennt. Wir akzeptieren das, weil das Framework sonst ungültige Stände schriebe
-   oder einen falschen Grund nennte und weil der Aufruf die Schreiberlaubnis verlangt. Diese Abweisung steht im Log,
-   nicht im Audit; wiederholtes Probieren fällt im Audit nicht auf.
+   oder einen falschen Grund nennte und weil der Aufruf die Schreiberlaubnis verlangt. Diese Abweisung steht nicht im
+   Audit. Die Spezifikation verlangt dafür einen Logeintrag; der Kern schreibt ihn noch nicht. Bis dahin hinterlässt
+   wiederholtes Probieren keine Spur.
 9. **Restauskunft aus Regeln:** Das Ergebnis einer Regel zeigt, was sie an lesbaren Objekten liest, auch eine
-   Relation mit ausgeschlossenem Lesen zwischen ihnen. Wir akzeptieren das: Die Regel ist unterschrieben, und ein Verbot
-   nähme jedem Aufrufer die Prüfung und Simulation jedes Typs, zu dem eine Regel einer solchen Relation folgt.
+   Relation mit ausgeschlossenem Lesen zwischen ihnen. Wir akzeptieren das: Zwei verschiedene
+   Principals haben die Regel unterschrieben; die Freigabe weist auf diese Auskunft nicht hin, die Anleitung schon. Ein
+   Verbot nähme jedem Aufrufer die Prüfung und Simulation jedes Typs, zu dem eine Regel einer solchen Relation folgt.
 
 ## Verglichene Alternativen
 
@@ -102,7 +105,7 @@ Wir wählen **die Prüfung am lesbaren Bestand mit einem Hinweis, der allein von
 - Negativ: Hängt ein Objekt über ein verborgenes oder eine ausgeschlossene Relationsart ab, fehlt es in der Simulation,
   auch wenn der Aufrufer es selbst lesen darf; im zweiten Fall bei jedem Aufrufer.
 - Negativ: Eine Änderung an Vorgesetzten, Verantwortlichen, Einheiten oder Rollenzuweisungen lässt sich mit `validate`
-  und `evaluate` nicht prüfen. Dafür sind die Ports ihrer Module da.
+  und `evaluate` nicht prüfen oder simulieren. Die Ports ihrer Module führen sie aus; eine Simulation bieten sie nicht.
 - Negativ: `ValidationResult` erhält ein Feld. Wer den Typ selbst baut, etwa in einem eigenen Double, muss es angeben.
 - Restauskunft: Nr. 8 und Nr. 9 stehen bei THR-048 neben der verletzten Eindeutigkeit.
 
