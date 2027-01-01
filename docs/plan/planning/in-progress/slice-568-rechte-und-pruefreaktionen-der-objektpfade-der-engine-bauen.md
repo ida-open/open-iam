@@ -73,8 +73,8 @@ sie, wo noch keiner es tut.
 - Nr. 9, gebaut: Ohne gebundene Prüfung weist `ObjectComponent.checkActiveModel` bei aktivem Modell ab;
   `EngineObjectWriter` weist eine rechterelevante Eingabe ohne Prüfung mit `POLICY_UNAVAILABLE` und Audit ab.
   `ObjectWriteBack` geht einen eigenen Weg ohne diese Prüfung.
-- Nr. 11, **offen:** `EngineObjectWriter` verlangt genau eine Änderung (`prepareMutation`, `open`) und genau einen
-  Handelnden (`open`, `apply`, Audit). Eine leere Änderungsmenge endet in `open` mit `NoSuchElementException`.
+- Nr. 11, gebaut in B: `EngineObjectWriter` nimmt mehrere Handelnde an und weist eine verletzte Vorbedingung mit
+  `IllegalArgumentException` ab. Grenze des Baustands: genau eine Änderung je Aufruf und allein `APPLY` (Träger unten).
 - Nr. 18, gebaut: `EngineObjectWriter.comparePseudonyms` nennt die verglichenen Attribute, `IdentityMutationGuard`
   unterscheidet die drei Zustände. Belegt in `EngineObjectWriterTest`, `MutationGuardTest` (`open-iam-identity`) und
   `ObjectMutationCommandRightsTest`; dem letzten fehlt der Tag.
@@ -216,7 +216,7 @@ Matrix bleiben. Vorhandene Fälle:
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; der Slice ändert sie nicht |
 | `EngineObjectWriter.kt` in `blf-engine` | update | Mehrere Handelnde, Vorbedingungen, `actor` (Nr. 11) |
 | `ObjectComponent.kt` (Anlegen und Löschen einer Relation), `ObjectProcessRelationCommands.kt` · `write`, beide in `blf-engine` | update | die Ereignisse anhängen, bevor `applied` die Paare sperrt (`SPEC-440` Nr. 5 l); RE-1) |
-| `ObjectWriter.kt` in `blf-api` | update | KDoc nennt die Grenze: eine Änderung je Aufruf |
+| `ObjectWriter.kt` in `blf-api` | update | KDoc nennt die Grenzen des Baustands: eine Änderung je Aufruf, allein `APPLY` |
 | `ObjectMutationRights.kt`, `ObjectProcessObjectCommands.kt`, `RecalculationRightCheck.kt`, `ObjectWriteBack.kt` in `blf-engine`, `AssignmentGate.kt` in `open-iam-access` | lesen | Abbildung des Codes, Urheber und Handelnde je Weg |
 | `ObjectUnknownRightsAnswerTest.kt`, `RelationUnknownRightsAnswerTest.kt` mit `UnknownRightsAnswer.kt`, `ObjectWriterPreconditionsTest.kt`, `ObjectWriterActorsTest.kt`, `UncheckedModelInputTest.kt`, `RelationEventsBeforeParticipantTest.kt`, `GuardedPseudonymTest.kt` in den Tests von `blf-engine` | neu | RC-1 / SV-1 / SV-3, SV-4 / BE-1, BE-2 / RE-1 / MG-1 |
 | `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` in den Tests von `blf-engine` | update | wählbare Antwort der Rechteprüfung, Stand der Outbox beim Aufruf des Teilnehmers, Principal am Port |
@@ -242,11 +242,11 @@ muss den jeweiligen Fall brechen.
 | VU-1 | Nr. 8: zwei Vermerke mit verschiedenen Urhebern; je eine Prüfung, die den einen beendet, und eine, die keinen beendet | die Urheber des anderen Vermerks werden mitgeprüft | Unit | allein die Urheber des geprüften Vermerks zählen |
 | BE-1 | Nr. 9: rechterelevante Eingabe eines berechneten Attributs ohne gelaufene Prüfung, je im Befehl eines Principals und eines Prozesses | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Unit | Schreiben ohne Prüfung |
 | BE-2 | Nr. 9: dieselbe Eingabe durch das Zurückschreiben einer Berechnung; bei nicht auswertbarer Policy | geschrieben bzw. nach `SPEC-386` Nr. 9 a) (3) wiederholt; keine Abweisung aus Nr. 5 | Unit | Zurückschreiben abgewiesen |
-| SV-1 | Nr. 11: leere Änderungsmenge; mehr als eine Änderung (Grenze, §1); leeres `actors`; `NONE` außerhalb seiner Wege; fremdes und schon verwendetes Handle | je `IllegalArgumentException` vor jedem Datenzugriff, ohne Kennung, Code und Audit | Unit | je Prüfung entfällt; andere Ausnahme |
+| SV-1 | Nr. 11: Vorbedingungen: leere Änderungsmenge; leeres `actors`; `NONE` außerhalb seiner Wege; fremdes und schon verwendetes Handle. Grenze des Baustands (§1): mehr als eine Änderung (Träger slice-770); `NONE` auch auf seinen Wegen (Träger slice-705) | je `IllegalArgumentException` vor jedem Datenzugriff, ohne Kennung, Code und Audit | Unit | je Prüfung entfällt; andere Ausnahme |
 | SV-3 | Nr. 11: zwei Handelnde | `actor` jedes Audit-Ereignisses ist der erste; beide gehen in Wächter und Prüfung ein | Unit | letzter im Audit; allein der erste geprüft |
 | SV-4 | Nr. 11: `actor` je Weg, den der Hauptquelltext führt: Principal, Prozess, Neuberechnung, Anwenden des Löschprotokolls | der Eintrag, den `SPEC-440` Nr. 6 b) je Weg nennt; die Urheber allein in `causes` | Unit | Urheber als `actor` |
-| MG-1 | Nr. 18: genanntes pseudonymisiertes Attribut: Vergleich gleich, verschieden, fehlt; geführtes Attribut ohne Pseudonymisierung | gespeicherte Form und genannt; genannt mit neuer Form, `ATTRIBUTE_SOURCE_MANAGED`; nicht genannt, `PSEUDONYMIZATION_UNAVAILABLE`; `ATTRIBUTE_SOURCE_MANAGED` | Unit | nicht verglichenes Attribut genannt |
-| RE-1 | Anlegen und Löschen einer Relation über den Objektport, Relationsbefehl eines Prozesses, je mit einem Teilnehmer, der sperrt | die Ereignisse sind angehängt, bevor der Teilnehmer läuft (`SPEC-440` Nr. 5 l)) | Unit | Teilnehmer zuerst, je Weg |
+| MG-1 | Nr. 18: genanntes pseudonymisiertes Attribut: Vergleich gleich, verschieden, fehlt; geführtes Attribut ohne Pseudonymisierung | Gleich: genannt, gespeicherte Form. Verschieden: genannt, `ATTRIBUTE_SOURCE_MANAGED`, am Prozessbefehl die neue Form im Nachher. Fehlt: nicht genannt, `PSEUDONYMIZATION_UNAVAILABLE`. Ohne Pseudonymisierung: `ATTRIBUTE_SOURCE_MANAGED`. Am Objektport belegt der Fall das Vergleichsergebnis und dass die gespeicherte Form allein bei Gleichheit steht. Form im Nachher am Objektport: Folge-Slice | Unit | nicht verglichenes Attribut genannt |
+| RE-1 | Anlegen und Löschen einer Relation über den Objektport, Relationsbefehl eines Prozesses, je mit einem Teilnehmer, der den Stand der Outbox aufzeichnet | die Ereignisse sind angehängt, bevor der Teilnehmer läuft (`SPEC-440` Nr. 5 l)) | Unit | Teilnehmer zuerst, je Weg |
 
 **Gegenproben.** Je Zelle einzeln in einem Klon von `833673e95`, jede mit Treffer des Musters und rotem Fall:
 
@@ -258,8 +258,26 @@ muss den jeweiligen Fall brechen.
 - BE-1: Prüfung entfällt, je am Port und am Prozess; Abhängigkeit zählt nicht. BE-2: Zurückschreiben abgewiesen.
 - SV-1: jede der sechs Prüfungen entfällt oder wirft `IllegalStateException`; Kennung im Text; Katalog vorher gelesen.
 - SV-3: letzter Handelnder im Audit; allein der erste in Wächter und Vergleich. SV-4: anderer `actor` je Weg.
-- MG-1: nicht Verglichenes genannt, Verschiedenes verschwiegen, falsche Form bei Gleichheit und bei Abweichung.
+- MG-1: nicht Verglichenes genannt, Verschiedenes verschwiegen, falsche Form bei Gleichheit, am Prozessbefehl auch bei
+  Abweichung.
 - RE-1: Teilnehmer zuerst, je beim Anlegen, beim Löschen und am Prozessbefehl.
+
+**Aufrufe von Driven Ports.** Drei Stellen hängen die Ereignisse jetzt vor `MutationParticipant.applied` an
+(`EventWriter.append`, darunter `OutboxStore.append`). Geändert ist allein die Folge der beiden Aufrufe; kein Fang und
+kein Ausgang ändert sich. Scheitert einer der beiden, entfallen Ereignisse, Aufträge und Relationen mit der Transaktion.
+
+| Stelle | Art der Ausnahme | Satz | Ausgang | Fall |
+|---|---|---|---|---|
+| `ObjectComponent.kt` · `createRelation` | `TransactionFailed` | `SPEC-441` Nr. 2 a), e) | unveränderte Weitergabe an die Transaktion; `CONFLICT` wiederholt, sonst `PERSISTENCE_UNAVAILABLE` | keiner geschuldet, Ausgang unverändert; die Folge der Aufrufe trägt RE-1 |
+| `ObjectComponent.kt` · `createRelation` | jede andere, auch `BlfException` | `SPEC-441` Nr. 2 a) | Zurückrollen und unveränderte Weitergabe; kein Fang um den Aufruf | wie oben |
+| `ObjectComponent.kt` · `deleteRelation` | `TransactionFailed` | `SPEC-441` Nr. 2 a), e) | wie `createRelation` | wie oben |
+| `ObjectComponent.kt` · `deleteRelation` | jede andere, auch `BlfException` | `SPEC-441` Nr. 2 a) | wie `createRelation` | wie oben |
+| `ObjectProcessRelationCommands.kt` · `write` | `TransactionFailed` | `SPEC-441` Nr. 2 a), e) | unveränderte Weitergabe; `rejected` fängt sie nicht | wie oben |
+| `ObjectProcessRelationCommands.kt` · `write` | `BlfException` | `SPEC-401` Nr. 3 e) | `rejected` umschließt beide Aufrufe: `CommandRejected` ohne Ereignis bei einem Code aus `WITHOUT_EVENT`, sonst unveränderte Weitergabe | wie oben |
+| `ObjectProcessRelationCommands.kt` · `write` | jede andere | `SPEC-441` Nr. 2 a) | Zurückrollen und unveränderte Weitergabe | wie oben |
+
+`EngineObjectWriter.prepare`, `open` und `apply` weisen mit `IllegalArgumentException` ab, bevor sie einen Port aufrufen
+(SV-1).
 
 **Satztabelle:**
 
@@ -270,8 +288,8 @@ muss den jeweiligen Fall brechen.
 | `SPEC-382` Nr. 7 und `SPEC-004` d) und h) Wiederholung ohne Versuch und ohne Wirkung | RC-2c. Zähler und Log der Verschiebung gehören zu W7 von [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). |
 | `SPEC-386` Nr. 9 a) (2): Urheber eines anderen Vermerks | VU-1; Beiträge und Urheber des endenden: Ausnahme, [slice-627](../open/slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) und [slice-628](../open/slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
 | `SPEC-386` Nr. 4 f) und Nr. 5: Eingabe ohne Prüfung | BE-1, BE-2; Lauf einer führenden Quelle und `SPEC-361` Nr. 2: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
-| `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1, SV-3, SV-4; mehrere Änderungen: Ausnahme, [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md); Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) |
-| `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7: Vergleichsinformation | MG-1 |
+| `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1, SV-3, SV-4; mehrere Änderungen: Grenze des Baustands, [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md); Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: Grenze des Baustands, [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) |
+| `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7: Vergleichsinformation | MG-1; Form im Nachher am Objektport: Folge-Slice |
 | `SPEC-440` Nr. 5 l): Ereignisse vor dem Teilnehmer | RE-1 an den Relationswegen |
 | [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md), Fitness Function | Modulgrenze durch `make architecture-check`. Ausnahme für Identitäts-E2E, Security-Fälle und Portverträge zu Organisation und Dienstidentitäten. SV-3 prüft den Writer, keine Fachentscheidungen dieser Module. |
 | [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md), Fitness Function | Ausnahme für Quellen- und Bestands-E2E, Emulation, Security-Fälle, Portverträge und Leistungsmessung. MG-1 prüft die Vergleichsinformation am Objektpfad. Quellenlauf und Bestandsaufnahme liegen außerhalb von §1. |
