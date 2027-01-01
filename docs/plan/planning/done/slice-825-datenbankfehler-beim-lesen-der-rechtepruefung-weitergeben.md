@@ -254,7 +254,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Kein Slice in `in-progress/` nennt in §3 eine der hier geänderten Dateien.
 
 **Bindung nach außen:** Auf diesen Slice folgt
-[slice-833](../next/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), danach
+[slice-833](../in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), danach
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md),
 [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) und
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) in dieser
