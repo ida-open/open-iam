@@ -9646,7 +9646,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-667` | `DECISION_MAX_DEPENDENCIES` | 1000 | Einzelabhängigkeiten je Entscheidung, darüber Abhängigkeit vom Typ (SPEC-653 Nr. 1) |
 | `SPEC-668` | `DECISION_RECHECK_INTERVAL` | 5 s (mindestens 1 s) | Abstand der Fristprüfung offener Zugriffe (SPEC-653 Nr. 4) |
 | `SPEC-669` | `PROTECTIVE_MEASURE_MAX_ATTEMPTS` | 8; Backoff nach `PROVISIONING_BACKOFF` | Höchstzahl der Versuche einer Maßnahme vor `QUARANTINED` (SPEC-653 Nr. 5 a)) |
-| `SPEC-670` | `PROTECTIVE_MEASURE_ESCALATION` | 15 min | Frist ohne Wirkungsnachweis bzw. mit verbleibender Exposition bis `DECISION_MEASURE_ESCALATED` (SPEC-653 Nr. 5 b), SPEC-652 Nr. 6 d)); technischer Default bis zum Wert des Auftraggebers nach [LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) |
+| `SPEC-670` | `PROTECTIVE_MEASURE_ESCALATION` | 15 min | Frist ohne Wirkungsnachweis bis `DECISION_MEASURE_ESCALATED` (SPEC-653 Nr. 5 b)); technischer Default bis zum Wert des Auftraggebers nach [LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) |
 | `SPEC-671` | `SIGNAL_RETENTION` | 30 d | Aufbewahrung einer Aussage nach ihrem `validUntil` (SPEC-656 Nr. 2) |
 | `SPEC-672` | `DECISION_RECORD_RETENTION` | 400 d | Aufbewahrung eines Entscheidungssatzes (SPEC-656 Nr. 2) |
 | `SPEC-673` | `DECISION_INPUT_MAX_BYTES` | 16 KiB (1 KiB bis 1 MiB) | Höchste Größe des kanonischen JSON von `context` einer Entscheidungsanfrage und eines Umschlags einer Sicherheitsinformation (SPEC-647 Nr. 1 b), SPEC-649 Nr. 4) |
@@ -10205,7 +10205,7 @@ Ausgang gilt, steht je Operation in SPEC-647 Nr. 6 und SPEC-652 Nr. 5. Daneben g
 | `DECISION_NOT_FOUND` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) d) | Entscheidung im Mandanten nicht geführt oder entfernt (SPEC-647 Nr. 6) |
 | `ACCESS_ALREADY_OPENED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) c) | Zweite Eröffnung desselben Zugriffs (SPEC-652 Nr. 5 a)) |
 | `DECISION_MEASURE_PENDING` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i) | Neue Erlaubnis, solange eine Maßnahme zu Subjekt und Ressource nicht verifiziert ist (SPEC-653 Nr. 5 c)) |
-| `DECISION_MEASURE_ESCALATED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i) | Maßnahme ohne Nachweis (SPEC-653 Nr. 5 b)) oder verbleibende Exposition (SPEC-652 Nr. 6 d)) nach der Eskalationsfrist; Meldung, kein Fehler eines Aufrufs |
+| `DECISION_MEASURE_ESCALATED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i) | Maßnahme ohne Nachweis nach der Eskalationsfrist (SPEC-653 Nr. 5 b)); Meldung, kein Fehler eines Aufrufs |
 | `ENFORCEMENT_REPORT_STALE` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i) | Bericht mit veraltetem `basedOnSequence` (SPEC-652 Nr. 3 b)) |
 | `SIGNAL_MISSING` | [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) b) | Anforderung ohne Aussage (SPEC-648 Nr. 4) |
 | `SIGNAL_STALE` | [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) b) | Aussage abgelaufen, berechnetes Attribut mit offener Neuberechnung (SPEC-648 Nr. 4 und 5) |
@@ -32538,8 +32538,7 @@ Stelle des Lastenhefts auslegt, deren Wortlaut mehr als eine Umsetzung zulässt.
    MeasureView { measureId: UUID, kind: TERMINATE | RESTRICT | DURABLE, type: Text?, subject: SubjectRef,
                  resource: ResourceRef?, accessId: Text?, state: MeasureState, attempts: Int, escalatedAt: Instant?,
                  version: Long }
-   ExposureEntry { pepId: Text, accessId: Text, state: AccessState, exposedSince: Instant, lastAnswerAt: Instant?,
-                   residualExposure: ResidualExposure? }
+   ExposureEntry { pepId: Text, accessId: Text, state: AccessState, exposedSince: Instant, lastAnswerAt: Instant? }
    ```
 
    `SourceBinding` steht in SPEC-649 Nr. 1, `EnforcementPoint` in SPEC-652 Nr. 1, `ProtectiveOperation` und
@@ -33018,8 +33017,7 @@ g), h) und i).
                        kind: OPENED | CONTINUING | OBLIGATION_MET | OBLIGATION_FAILED | POST_EVIDENCE | CLOSED |
                              TERMINATION_CONFIRMED | TERMINATION_VERIFIED | TERMINATION_FAILED | EFFECT_UNKNOWN |
                              INVENTORY,
-                       obligationId?, evidenceRef?, observedAt, residualExposure: ResidualExposure? }
-   ResidualExposure = NONE | POSSIBLE
+                       obligationId?, evidenceRef?, observedAt }
    AccessStatus     { pepId, accessId, decisionId, state: AccessState, sequence: Long, validUntil: Instant?,
                       measureId: UUID? }
    AccessState      = ISSUED | OPENED | CONTINUING | EXTENDED | EXPIRED | INVALIDATED | TERMINATION_REQUESTED
@@ -33069,23 +33067,6 @@ g), h) und i).
    - c) **Mitteilungen:** `EnforcementPointNotifier.notify` und `requestInventory` (SPEC-646 Nr. 4) melden jeden
      Ausgang als `NotifyResult`; eine Ausnahme des Adapters behandelt das Framework wie `RETRYABLE`. `DELIVERED` von
      `requestInventory` sagt allein, dass die Anfrage angenommen ist; den Bestand nennen die Berichte `INVENTORY`.
-6. **Verifizierte Beendigung und verbleibende Exposition:**
-   - a) `TERMINATION_VERIFIED` sagt, dass die Nutzung des Zugriffs über den Enforcement Point nachweislich beendet ist:
-     Weder er noch ein Replikat noch eine Zwischenstation auf dem Weg zum Ziel führt sie weiter. `evidenceRef` nennt den
-     Nachweis und ist dabei Pflicht. Fehlt der Nachweis, meldet der Enforcement Point `EFFECT_UNKNOWN`.
-   - b) Vorgänge, die der Zugriff vor seinem Ende beim Ziel ausgelöst hat und die dort weiterlaufen können, sind
-     verbleibende Exposition. `residualExposure` weist sie aus und ist bei `TERMINATION_VERIFIED` Pflicht, sonst nicht
-     zulässig: `NONE`, wenn keiner mehr läuft, sonst `POSSIBLE`, auch wenn der Enforcement Point es nicht weiß. Ein
-     Bericht ohne diese Angaben lässt sich nicht bilden.
-   - c) Mit beiden Werten geht der Zugriff nach `TERMINATED_VERIFIED` und seine Maßnahme nach `VERIFIED`; neue
-     Entscheidungen für das Paar sperrt sie danach nicht mehr (SPEC-653 Nr. 5 c)). Lesart der Spezifikation:
-     [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) e) und i) beziehen die
-     verifizierte Beendigung auf den Zugriff und verlangen daneben, dass verbleibende Exposition sichtbar ist und
-     eskaliert wird.
-   - d) Mit `POSSIBLE` führt `DecisionAdminPort.exposure` den Zugriff weiter (`residualExposure`), und das Ereignis
-     `ENFORCEMENT_EVIDENCE` nennt die Angabe. Ein weiterer Bericht `TERMINATION_VERIFIED` mit `NONE` beendet die
-     Exposition, ohne den Zustand zu ändern. Bleibt er `PROTECTIVE_MEASURE_ESCALATION` (SPEC-670) lang aus, schreibt das
-     Framework einmal `DECISION_MEASURE_ESCALATED`; der Eintrag bleibt.
 
 ### SPEC-653 — Invalidierung, Neubewertung und Maßnahmen
 Technische Ausführung von [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a), b), d), e)
@@ -33357,7 +33338,7 @@ Technische Ausführung von [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabh�
    ```text
    decision { kind: Text, decisionId: UUID?, accessId: Text?, pepId: Text?, sourceId: Text?, signalId: Text?,
               measureId: UUID?, obligationId: Text?, delegationId: UUID?, operation: ProtectiveKind?,
-              residualExposure: ResidualExposure?, restoreId: Text?, blockId: Text?, subject: SubjectRef?, resource: ResourceRef?, action: Text?,
+              restoreId: Text?, blockId: Text?, subject: SubjectRef?, resource: ResourceRef?, action: Text?,
               outcome: Outcome?, code: ErrorCode?, epoch: Long?, sequence: Long?, policy: PolicyRef? }
    ```
 
@@ -33462,7 +33443,7 @@ er gilt.
    | `PEP-CT-02` | Invalidierung mit `sequence`; ältere Mitteilung danach | Zugriff beendet, ältere ohne Wirkung |
    | `PEP-CT-03` | Bericht mit veraltetem `basedOnSequence` | `REFUSED` mit `ENFORCEMENT_REPORT_STALE`, Zustand unverändert |
    | `PEP-CT-04` | Entscheidung für andere Ressource, Aktion, Mandant, Zugriff | Ausnahme `DECISION_BINDING_MISMATCH`, kein Zugriff eröffnet |
-   | `PEP-CT-05` | Beendigung bestätigt, nicht verifiziert; verifiziert ohne laufenden Vorgang beim Ziel; verifiziert, während dort ein ausgelöster Vorgang weiterläuft | `EFFECT_UNKNOWN` nach Frist; `TERMINATED_VERIFIED` mit `NONE`; `TERMINATED_VERIFIED` mit `POSSIBLE`, je mit `evidenceRef` |
+   | `PEP-CT-05` | Beendigung bestätigt, nicht verifiziert; verifiziert | `EFFECT_UNKNOWN` nach Frist; `TERMINATED_VERIFIED` |
    | `PEP-CT-06` | Enforcement Point ohne Fähigkeit für Aufzeichnung bzw. Ablauf | `OBLIGATION_UNSUPPORTED`, keine Freigabe |
    | `PEP-CT-07` | Änderung committet, Mitteilung nicht zugestellt; `open` des ausgestellten Zugriffs | `REFUSED` mit `DECISION_INVALIDATED`, kein Zugriff eröffnet |
    | `PEP-CT-08` | `BLOCK_TRUST_ANCHOR`: Fehler nach dem `append` in die Ablage und vor dem Commit; Audit-Schreiben scheitert; Initialisierung danach mit und ohne `RestoreNotice`; Wiederholung mit derselben `operationId` | keine Sperre in der Datenhaltung ohne `PROTECTIVE_OPERATION`; nach der Initialisierung Sperre übernommen mit `PROTECTIVE_OPERATION`, `TRUST_ARCHIVE_RECOVERED`; keine zweite Sperre |
@@ -33473,9 +33454,7 @@ er gilt.
      - (1) einen Zugriff anfordern und lesen, ob er eröffnet ist;
      - (2) den Enforcement Point einen Bericht `CONTINUING` zu einem eröffneten Zugriff mit dem Stand senden lassen, den
        er zuletzt kennt (`PEP-CT-03`);
-     - (3) den Nachweis, mit dem er `TERMINATION_VERIFIED` meldet, zurückhalten und danach zulassen (`PEP-CT-05`);
-     - (4) einen Vorgang beim Ziel auslösen, der das Ende des Zugriffs überdauert (`PEP-CT-05`). Erklärt der Aufrufer,
-       dass seine Ziele keinen solchen Vorgang kennen, entfällt dieser Teil und steht im Bericht als `teil`.
+     - (3) den Nachweis, mit dem er `TERMINATION_VERIFIED` meldet, zurückhalten und danach zulassen (`PEP-CT-05`).
 
      Fehlt ein Mittel, ist der Fall, der es braucht, nicht ausführbar. Die Seite des Frameworks stellt das Testkit als
      Gegenseite: Sie
@@ -38280,4 +38259,3 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Vertragsfälle für Enforcement Points: Einstieg, Gegenseite des Testkits und Grenze des Nachweises (SPEC-659 Nr. 4, SPEC-299 Nr. 2 f)); Entscheidungs-Ports in den Listen der Ports und Kennungen (SPEC-279 Nr. 1, SPEC-299 Nr. 6 und 7) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). |
 | 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |
 | 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
-| 2027-01-01 | Verifizierte Beendigung eines Zugriffs: Sie belegt das Ende der Nutzung über den Enforcement Point; beim Ziel weiterlaufende Vorgänge weist `residualExposure` als verbleibende Exposition aus, sichtbar und nach Frist eskaliert, ohne neue Entscheidungen zu sperren (SPEC-652 Nr. 3 und Nr. 6, SPEC-646 Nr. 6, SPEC-657, SPEC-658, SPEC-659, SPEC-670) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)). |

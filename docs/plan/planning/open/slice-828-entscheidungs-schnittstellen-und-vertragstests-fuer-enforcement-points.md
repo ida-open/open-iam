@@ -73,11 +73,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Ports und Typen:** `blf-api` führt die drei Ports und ihre Typen im Paket
-      `io.github.pt9912.openiam.blf.api.decision`; die Zellen T-1 bis T-7 sind grün, ihre Mutationen rot
+      `io.github.pt9912.openiam.blf.api.decision`; die Zellen T-1 bis T-6 sind grün, ihre Mutationen rot
       ([LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
 - [ ] **Vertrag des Enforcement Points:** `blf-testing` bietet `PEP-CT-01` bis `PEP-CT-07` mit der Gegenseite an. Ein
       simulierter Enforcement Point besteht sie, und jede eingespielte Verletzung lässt genau den genannten Fall
-      scheitern (Zellen P-1 bis P-10,
+      scheitern (Zellen P-1 bis P-9,
       [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)).
 - [ ] **Vertrag der beiden Ports der Entscheidung mit Anleitung:** Der Einstieg `access-decision` bietet die Fälle nach
       `SPEC-659` Nr. 4 b) für jede Umsetzung an (Zellen E-1 bis E-9), und `docs/user/eigenen-adapter-schreiben.md` nennt
@@ -130,7 +130,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 |---|---|---|---|
 | T-1 | Unit, `SPEC-647` Nr. 1 | Felder, Pflicht und Form jedes Typs nach der Spezifikation; `requestId` mit 1 und 128 Zeichen zulässig, mit 0 und 129 nicht | Grenze um eins verschoben |
 | T-2 | Unit, `SPEC-647` Nr. 1 c) und d) | `DENY` ohne Auflagen und ohne `validUntil`, `PERMIT` und `CONDITIONAL` mit `validUntil` | `PERMIT` ohne `validUntil` zulässig |
-| T-7 | Unit, `SPEC-652` Nr. 6 a) und b) | `TERMINATION_VERIFIED` ohne `evidenceRef` oder ohne `residualExposure` und `residualExposure` an jeder anderen Art lassen sich nicht bilden | je Angabe: Prüfung fehlt |
 | T-3 | Unit, `SPEC-647` Nr. 4 | Bindungsprüfwert an festen Vektoren, mit und ohne `accessId` und `scope`, `validUntil` in Millisekunden mit `Z` | ein Feld des Arrays ausgelassen; `validUntil` mit Mikrosekunden |
 | T-4 | `JAV-01` | jede Operation aus Java aufrufbar | Operation fehlt im Java-Fall |
 | T-5 | `make architecture-check`, Beispiel | Import von `EnforcementPointNotifier` in einem Driving-Modul ist ein Befund | Eintrag der Liste fehlt |
@@ -143,8 +142,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | P-6 | `PEP-CT-06` | `OBLIGATION_UNSUPPORTED`, kein Zugriff | Zugriff trotz `DENY` |
 | P-7 | `PEP-CT-07` | `REFUSED` mit `DECISION_INVALIDATED`, kein Zugriff | `REFUSED` als Erfolg gelesen |
 | P-8 | Verletzungsfälle | je Mutation aus P-1 bis P-7 genau der genannte Fall rot | Orakel prüft allein den Code |
-| P-10 | `PEP-CT-05`, `SPEC-652` Nr. 6, Mittel (4) | ohne laufenden Vorgang beim Ziel `TERMINATION_VERIFIED` mit `NONE`, mit einem `POSSIBLE`; `evidenceRef` gesetzt | stets `NONE` gemeldet; `EFFECT_UNKNOWN` trotz Nachweis |
-| P-9 | Prüfaufbau, je Mittel (1) bis (4) | fehlendes Mittel: Fall nicht ausführbar, nicht bestanden | fehlendes Mittel gilt als bestanden |
+| P-9 | Prüfaufbau, je Mittel (1) bis (3) | fehlendes Mittel: Fall nicht ausführbar, nicht bestanden | fehlendes Mittel gilt als bestanden |
 | E-1 | `DEC-CT-03` | vier Abweisungen nach `SPEC-647` Nr. 2 in dieser Reihenfolge, auditiert | Bereich nicht geprüft; Reihenfolge vertauscht |
 | E-2 | `DEC-CT-05` | keine `decisionId`; `open` und `fulfil` mit ihren Angaben je Ausnahme `DECISION_BINDING_MISMATCH` | Simulation ausführbar; `open` liefert `REFUSED` |
 | E-3 | `DEC-CT-08`, Teil | nicht unterstützte Pflichtauflage `OBLIGATION_UNSUPPORTED`; `open` mit offener Vorbedingung `REFUSED` mit `DECISION_PRECONDITION_PENDING`; `PERMIT` erst nach allen Vorbedingungen, `validUntil` unverändert | `PERMIT` nach der ersten; `fulfil` verlängert; `open` bei `CONDITIONAL` erlaubt |
