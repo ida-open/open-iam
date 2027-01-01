@@ -155,8 +155,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (erfüllt) und
-  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) liegen in `done/`. Beide bauen in
-  `blf-engine`.
+  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt)
+  liegen in `done/`. Beide bauen in `blf-engine`.
 - Der Architect hat den Ort der Einstufung geprüft; sein Ergebnis steht in §3.
 - Kein Slice in `in-progress/` nennt in §3 eine der hier geänderten Dateien.
 

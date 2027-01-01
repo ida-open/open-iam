@@ -20,7 +20,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit ist
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) in wave-004-kern.
+[slice-829](slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) in wave-004-kern.
 [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) gehört zu
 wave-016-fachdomaenenunabhaengiges-blf.
 
