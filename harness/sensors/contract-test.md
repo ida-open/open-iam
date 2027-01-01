@@ -9,13 +9,15 @@ prüft die gelesenen Entwürfe, die feste Prüfsumme der ersten Auswahl, den Ans
 vollständigen kanonischen Bytes ohne Attribut und Wert.
 
 Für `target-connector` laufen die Fälle des Connector-Vertrags am Fake-Connector des Testkits: Lesen, Schreiben, Lesen
-je Operation samt mehreren Einträgen und der Wirkung leerer Felder und Mitgliedermengen, nicht beschriebene Operationen,
-Bestandsseiten, Zugangsdaten in Antworten, Deskriptor, Kontext des Nachweises, Schreiben allein des genannten Mitglieds,
-Werte, die das Ziel nur ersetzt, Anlage neben einem vorhandenen Objekt und Inhalt außerhalb des Deskriptors (`SPEC-682`
-Nr. 2). Die Wirkung eines `apply` vergleichen die Fälle mit dem Lesen des Connectors und mit dem Inhalt am Ziel; lief
-ein Vorgang nicht, ist die Zeile nie `PASS`. Ein Fall ist `ERROR`, wenn eine seiner Zeilen nicht ausführbar war, sonst
-`FAIL`, wenn eine scheitert. `teil` nennt nicht anwendbare und entfallene Zeilen mit ihrem Grund. Zu einer Ausnahme
-steht allein hier die Stelle statt der Meldung; die übrigen Ports nennen weiter Klasse und Meldung. · seit slice-824
+je Operation samt mehreren Einträgen und Mitgliedern, deaktivierten Objekten und der Wirkung leerer Felder und
+Mitgliedermengen, nicht beschriebene Operationen, Bestandsseiten, Zugangsdaten in Antworten und Fehlertexten je
+Zielaufruf, Deskriptor, Kontext des Nachweises, Schreiben allein des genannten Mitglieds, Eingriffe nach dem letzten
+Lesen und vor einer Sperre, Werte, die das Ziel nur ersetzt, Anlage neben einem vorhandenen Objekt und Inhalt
+außerhalb des Deskriptors (`SPEC-682` Nr. 2). Die Wirkung eines `apply` vergleichen die Fälle mit dem Lesen und dem
+Bestand des Connectors und mit dem Inhalt am Ziel; lief ein Vorgang nicht, ist die Zeile nie `PASS`. Ein Fall ist
+`ERROR`, wenn eine seiner Zeilen nicht ausführbar war, sonst `FAIL`, wenn eine scheitert. `teil` nennt nicht
+anwendbare und entfallene Zeilen mit ihrem Grund. Zu einer Ausnahme steht allein hier die Stelle statt der Meldung;
+die übrigen Ports nennen weiter Klasse und Meldung. · seit slice-824
 
 Die Fälle für `CalculatedValuePreview` prüfen die Einträge der ausgewerteten Attribute, auch bei Zeitablauf.
 Die Fälle für `RightsChangeGuard` prüfen die Modellangabe getrennt von Entscheidung und Akteurspositionen.

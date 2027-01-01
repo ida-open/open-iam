@@ -820,15 +820,25 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
     Sperren, Füllen, Prüfen, Verwerfen und Freigeben. Das gilt allein für die Zählung; den Ausgang eines stehen
     gebliebenen Entwurfs regelt [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek)
     Nr. 1. `WRITE_DELAYED` verzögert die Übernahme.
-  - **Sperre:** `beforeNextWrite` löst nach dem letzten Lesen Ihres Connectors aus, auch wenn er dann eine Sperre hält.
-    `intervene` ändert das Objekt so, wie es ein anderer Schreiber täte, und meldet `LOCKED_OUT`, wenn das Ziel das
-    allein wegen der Sperre abweist. Das ist kein Fehler; der Nachweis nennt es. Jede andere Abweisung ist eine
-    Ausnahme. Nimmt Ihr Connector eine Sperre, überschreiben Sie auch `beforeNextLock`: Es löst aus, unmittelbar bevor
-    er sie nimmt.
-  - **Störungen mit Zugangsdaten:** `CREDENTIAL_IN_ANSWER` und `CREDENTIAL_IN_ERROR` treffen jeden Aufruf zum Objekt
-    und zum Bestand seiner Klasse. `CREDENTIAL_IN_WRITE_ANSWER` und `CREDENTIAL_IN_WRITE_ERROR` treffen allein den
-    Aufruf, der schreibt oder einen Entwurf füllt; jedes Lesen gelingt dabei ohne Zugangsdaten, auch das innerhalb von
-    `apply`.
+  - **Sperre:** `beforeNextWrite` löst nach dem letzten Lesen Ihres Connectors aus, auch wenn er dann eine Sperre
+    hält. `intervene` ändert das Objekt so, wie es ein anderer Schreiber täte, und meldet `LOCKED_OUT`, wenn das Ziel
+    das allein wegen der Sperre abweist. Das ist kein Fehler; der Nachweis nennt es. Jede andere Abweisung ist eine
+    Ausnahme. `beforeNextLock` löst aus, unmittelbar bevor Ihr Connector eine Sperre nimmt, die andere Schreiber
+    ausschließt. Nimmt er keine, geben Sie ein leeres `AutoCloseable` zurück; die Zeilen „Eingriff vor der Sperre“ und
+    „Objekt entsteht vor der Sperre“ sind dann `OMITTED` mit „das Mittel sah keine Sperre“. Steht dieser Vermerk im
+    Bericht eines Connectors, der eine Sperre nimmt, meldet Ihr Mittel sie nicht, und der Durchgang belegt nichts. Das
+    Testkit erkennt das nicht in jedem Fall; halten Sie den Vermerk gegen die Beschreibung Ihres Connectors.
+  - **Zugangsdaten:** Nach `exposeCredential(refused)` enthält jede Antwort Ihres Ziels an den Connector den Wert aus
+    `credential`. Zählen Sie ab da jeden Zielaufruf, den auch `calls` zählt, beginnend bei 1, und weisen Sie jeden ab,
+    dessen Nummer in `refused` liegt: Er ändert nichts, und sein Fehlertext enthält den Wert ebenso. Welche Art von
+    Aufruf es ist, müssen Sie nicht unterscheiden. Das Testkit weist so nacheinander jeden Aufruf von `read`, `list`
+    und jeder Operation ab, allein und mit allen folgenden, je in einem eigenen Aufbau aus Ihrer Fabrik. Ihre Fabrik
+    läuft deshalb oft; jeder Aufbau beginnt ohne offene Sitzung, Sperre oder Entwurf. Können Erfolgsantworten Ihres
+    Ziels keinen freien Text tragen, geben Sie die drei Zeilen zur Antwort als nicht anwendbar an.
+  - **Nach einer Abweisung:** `read` liefert dann `Unreadable` oder denselben Inhalt wie sonst, nie weniger und nie
+    `Absent`. `list` nennt `complete` allein mit jedem Objekt und dessen ganzem Inhalt. `apply` liefert `Applied`
+    allein, wenn das Ziel den verlangten Stand führt. Auch Fehlertexte beim Verwerfen und Freigeben gehören weder ins
+    Ergebnis noch ins Log, und ebenso wenig der Wert eines Felds mit `secret`.
   - **Ihre Beispielwerte:** `first` und `second` eines Felds sind verschieden. Setzt Ihr Ziel in ein leeres Feld selbst
     einen Wert ein, nennen Sie ihn in `insertedForAll`, wenn er alles erlaubt, oder in `insertedForNone`, wenn er nichts
     erlaubt. `inventoryObjects` ist eine Zahl von Objekten, die `list` auf mindestens zwei Seiten nennt; kommt alles auf
