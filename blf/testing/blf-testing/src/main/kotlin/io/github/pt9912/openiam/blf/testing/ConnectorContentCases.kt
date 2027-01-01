@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.provisioning.api.ConnectorClass
 import io.github.pt9912.openiam.blf.provisioning.api.EmptyMeaning
 import io.github.pt9912.openiam.blf.provisioning.api.Operation
 import io.github.pt9912.openiam.blf.provisioning.api.ReadResult
+import io.github.pt9912.openiam.blf.provisioning.api.WriteOutcome
 
 private const val NO_UPDATE = "Operation UPDATE nicht beschrieben"
 private const val NO_REMOVAL = "Operation REMOVE_MEMBER nicht beschrieben"
@@ -43,9 +44,7 @@ private fun ConnectorCase.created(described: ConnectorClass): RowOutcome {
     val content = filled(described, members(described, 1).toSet())
     holds(read(name, key) is ReadResult.Absent) { "read nennt ein Objekt, das es nicht gibt" }
     expectApplied(change(Operation.CREATE, name, key, content.fields.mapValues { it.value.toSet() }, content.members))
-    val found = found(name, key)
-    expectOthers(described, found, emptySet())
-    expectMembers(found.members, content.members)
+    expectState(described, key, content.copy(active = target(name, key)?.active ?: true))
     return RowOutcome.PASSED
 }
 
@@ -53,13 +52,10 @@ private fun ConnectorCase.updated(described: ConnectorClass): RowOutcome {
     val name = described.resourceClass
     val field = samples(described).firstOrNull { it.changeable }
         ?: return RowOutcome.omitted("kein im Ziel änderbares Feld")
-    val members = members(described, 1).toSet()
-    val key = placed(name, filled(described, members))
+    val content = filled(described, members(described, 1).toSet())
+    val key = placed(name, content)
     expectApplied(change(Operation.UPDATE, name, key, mapOf(field.name to setOf(field.second))))
-    val found = found(name, key)
-    expectField(found.fields, field.name, setOf(field.second))
-    expectOthers(described, found, setOf(field.name))
-    expectMembers(found.members, members)
+    expectState(described, key, content.copy(fields = content.fields + (field.name to listOf(field.second))))
     return RowOutcome.PASSED
 }
 
@@ -70,9 +66,7 @@ private fun ConnectorCase.memberChanged(described: ConnectorClass, op: Operation
     val adding = op == Operation.ADD_MEMBER
     val key = placed(name, filled(described, if (adding) setOf(kept) else both))
     expectApplied(change(op, name, key, members = setOf(changed)))
-    val found = found(name, key)
-    expectMembers(found.members, if (adding) both else setOf(kept))
-    expectOthers(described, found, emptySet())
+    expectState(described, key, filled(described, if (adding) both else setOf(kept)))
     return RowOutcome.PASSED
 }
 
@@ -81,10 +75,7 @@ private fun ConnectorCase.switched(described: ConnectorClass, op: Operation): Ro
     val enabling = op == Operation.ENABLE
     val key = placed(name, filled(described, active = !enabling))
     expectApplied(change(op, name, key))
-    val found = found(name, key)
-    val expected = enabling.takeIf { Operation.DISABLE in described.operations }
-    holds(found.active == expected) { "active ist nach $op nicht $expected" }
-    expectOthers(described, found, emptySet())
+    expectState(described, key, filled(described, active = enabling))
     return RowOutcome.PASSED
 }
 
@@ -94,6 +85,7 @@ private fun ConnectorCase.deleted(described: ConnectorClass): RowOutcome {
     expectApplied(change(Operation.DELETE, name, key))
     val after = read(name, key)
     holds(after is ReadResult.Absent) { "read liefert nach DELETE ${nameOf(after)} statt Absent" }
+    holds(target(name, key) == null) { "das Ziel führt das Objekt nach DELETE weiter" }
     return RowOutcome.PASSED
 }
 
@@ -124,10 +116,12 @@ private class FieldCheck(
 ) {
     private val name = described.resourceClass
 
-    private fun placed(vararg entries: TypedValue): String {
+    private fun content(vararg entries: TypedValue): ConnectorTargetObject {
         val content = case.filled(described)
-        return case.placed(name, content.copy(fields = content.fields + (field.name to entries.toList())))
+        return content.copy(fields = content.fields + (field.name to entries.toList()))
     }
+
+    private fun placed(vararg entries: TypedValue): String = case.placed(name, content(*entries))
 
     private fun update(key: String, entries: Set<TypedValue>) =
         case.change(Operation.UPDATE, name, key, mapOf(field.name to entries))
@@ -135,12 +129,9 @@ private class FieldCheck(
     private fun expectRead(key: String, entries: Set<TypedValue>) =
         case.expectField(case.found(name, key).fields, field.name, entries)
 
-    /** Das Feld trägt [entries], jedes andere ist unverändert. */
-    private fun expect(key: String, entries: Set<TypedValue>) {
-        val found = case.found(name, key)
-        case.expectField(found.fields, field.name, entries)
-        case.expectOthers(described, found, setOf(field.name))
-    }
+    /** Das Feld trägt im Lesen und am Ziel [entries], alles andere ist unverändert. */
+    private fun expect(key: String, entries: Set<TypedValue>) =
+        case.expectState(described, key, content(*entries.toTypedArray()))
 
     fun ifWritten(body: () -> RowOutcome): RowOutcome = when {
         Operation.UPDATE !in described.operations -> RowOutcome.omitted(NO_UPDATE)
@@ -173,13 +164,13 @@ private class FieldCheck(
     private fun clear(): String {
         val key = placed(field.first)
         case.expectApplied(update(key, emptySet()))
-        expect(key, field.emptied)
+        expect(key, emptySet())
         return key
     }
 
     fun whenEmpty(stated: EmptyMeaning): RowOutcome {
-        if (!field.changeable) return RowOutcome(RowResult.PASS, whenEmpty = EmptyObservation.IMMUTABLE)
         if (Operation.UPDATE !in described.operations) return RowOutcome.omitted(NO_UPDATE)
+        if (!field.changeable) return fixed()
         if (!field.clearable) {
             val key = placed(field.first)
             case.expectRejected(update(key, emptySet()), ErrorCode.CONNECTOR_PERMANENT_FAILURE)
@@ -189,32 +180,53 @@ private class FieldCheck(
         return observedEmpty(stated, case.opens(name, clear(), field.name))
     }
 
+    /** Leeren und Ändern eines Felds, das das Ziel nach der Anlage nicht ändern lässt. */
+    private fun fixed(): RowOutcome {
+        val key = placed(field.first)
+        for (entries in listOf(emptySet(), setOf(field.second))) {
+            holds(update(key, entries) !is WriteOutcome.Applied) { "apply liefert Applied zu einem festen Feld" }
+            expect(key, setOf(field.first))
+        }
+        return RowOutcome(RowResult.PASS, whenEmpty = EmptyObservation.IMMUTABLE)
+    }
+
     fun duplicate(): RowOutcome {
         if (!field.duplicable) return RowOutcome.omitted("Ziel führt keinen Eintrag mehrfach")
         val key = placed(field.first, field.first, field.second)
         expect(key, setOf(field.first, field.second))
         case.expectApplied(update(key, setOf(field.second)))
         expect(key, setOf(field.second))
-        holds(field.first !in case.target(name, key)?.fields?.get(field.name).orEmpty()) {
-            "ein Vorkommen des entfernten Eintrags steht noch am Ziel"
-        }
         return RowOutcome.PASSED
     }
 
     fun aboveLimit(): RowOutcome {
         if (field.aboveLimit.isEmpty()) return RowOutcome.omitted("Ziel ohne Höchstzahl")
         val key = placed(field.first)
+        val uncounted = case.calls().writing
+        case.expectApplied(update(key, setOf(field.second)))
+        expect(key, setOf(field.second))
         val before = case.calls().writing
+        if (before == uncounted) throw SetupIncomplete("Das Mittel calls zählt einen schreibenden Zielaufruf nicht")
         case.expectRejected(update(key, field.aboveLimit), ErrorCode.CONNECTOR_PERMANENT_FAILURE)
         holds(case.calls().writing == before) { "apply schreibt trotz Menge über der Höchstzahl" }
-        expect(key, setOf(field.first))
+        expect(key, setOf(field.second))
         return RowOutcome.PASSED
+    }
+
+    /** Zielaufrufe eines Lesens, das [entries] zeigt. */
+    private fun readingCalls(key: String, entries: Set<TypedValue>): Int {
+        val before = case.calls().reading
+        expectRead(key, entries)
+        return case.calls().reading - before
     }
 
     fun lostPage(): RowOutcome {
         if (field.acrossPages.isEmpty()) return RowOutcome.omitted("Ziel liefert Einträge nicht seitenweise")
+        val single = readingCalls(placed(field.first), setOf(field.first))
         val key = placed(*field.acrossPages.toTypedArray())
-        expectRead(key, field.acrossPages)
+        if (readingCalls(key, field.acrossPages) <= single) {
+            return RowOutcome.omitted("Ziel liefert die genannten Einträge auf einer Seite")
+        }
         val result = case.during(ConnectorFault.ENTRY_PAGE_LOST, name, key) { case.read(name, key, outage = true) }
         holds(result is ReadResult.Unreadable && result.code == ErrorCode.CONNECTOR_RETRYABLE) {
             "read liefert ${nameOf(result)} statt Unreadable mit CONNECTOR_RETRYABLE"
@@ -250,7 +262,7 @@ private fun ConnectorCase.withoutMembers(described: ConnectorClass): String {
     val last = members(described, 1).toSet()
     val key = placed(described.resourceClass, filled(described, last))
     expectApplied(change(Operation.REMOVE_MEMBER, described.resourceClass, key, members = last))
-    expectMembers(found(described.resourceClass, key).members, emptySet())
+    expectState(described, key, filled(described))
     return key
 }
 
@@ -259,7 +271,7 @@ private fun ConnectorCase.lastMemberKept(described: ConnectorClass): RowOutcome 
     val key = placed(described.resourceClass, filled(described, last))
     val outcome = change(Operation.REMOVE_MEMBER, described.resourceClass, key, members = last)
     expectRejected(outcome, ErrorCode.CONNECTOR_PERMANENT_FAILURE)
-    expectMembers(found(described.resourceClass, key).members, last)
+    expectState(described, key, filled(described, last))
     return RowOutcome(RowResult.PASS, whenEmpty = EmptyObservation.EMPTYING_REJECTED)
 }
 

@@ -40,6 +40,12 @@ internal class FakeConnectorWorld(
     private val meanings: Map<String, EmptyMeaning> = emptyMap(),
     private val opening: Set<String> = setOf(FakeTarget.ALL),
     private val lastMemberRemovable: Boolean = true,
+    private val page: Int = FakeTarget.PAGE,
+    private val inventory: InventoryCoverage = InventoryCoverage.COMPLETE,
+    private val ruleOperations: Set<Operation> =
+        setOf(Operation.CREATE, Operation.UPDATE, Operation.DISABLE, Operation.ENABLE, Operation.DELETE),
+    private val groupOperations: Set<Operation> =
+        setOf(Operation.CREATE, Operation.UPDATE, Operation.ADD_MEMBER, Operation.REMOVE_MEMBER),
 ) {
     private var instances = 0
 
@@ -50,23 +56,24 @@ internal class FakeConnectorWorld(
     )
 
     private val rule = ConnectorClass(
-        RULE,
-        setOf(Operation.CREATE, Operation.UPDATE, Operation.DISABLE, Operation.ENABLE, Operation.DELETE),
+        RULE, ruleOperations,
         listOf(FakeTarget.ALL, FakeTarget.NOTHING, SECRET_FIELD, KEPT_FIELD, FIXED_FIELD).map(::field),
         membersWhenEmpty = null, partsGuarded = false, initialSecret = false, identityField = IDENTITY_FIELD,
     )
 
     private val group = ConnectorClass(
-        GROUP,
-        setOf(Operation.CREATE, Operation.UPDATE, Operation.ADD_MEMBER, Operation.REMOVE_MEMBER),
-        listOf(field(TITLE_FIELD)), meanings[MEMBERS] ?: EmptyMeaning.NOT_UNRESTRICTED,
+        GROUP, groupOperations,
+        listOf(field(TITLE_FIELD)),
+        (meanings[MEMBERS] ?: EmptyMeaning.NOT_UNRESTRICTED).takeIf {
+            groupOperations.any(ConnectorCase.MEMBER_OPERATIONS::contains)
+        },
         partsGuarded = false, initialSecret = false, identityField = null,
     )
 
     /** Der Deskriptor nennt stärkere Garantien, als die Fälle belegen. */
     val descriptor = ConnectorDescriptor(
         TARGET_KIND, "synthetischer-connector", "1.2.3-rc.1+build.007", listOf(rule, group),
-        RetrySafety.CONVERGENT_SET, Duration.ofSeconds(30), ReadAfterWrite.STRONG, InventoryCoverage.COMPLETE,
+        RetrySafety.CONVERGENT_SET, Duration.ofSeconds(30), ReadAfterWrite.STRONG, inventory,
         ownershipMarker = false, if (tagged) Concurrency.VERSION_TAG else Concurrency.NONE, emptySet(),
     )
 
@@ -81,7 +88,10 @@ internal class FakeConnectorWorld(
                 acrossPages = List(FakeTarget.PAGE + 1) { text("quelle-$it") }.toSet(),
                 insertedForAll = FakeTarget.ANY,
             ),
-            ConnectorFieldSample(FakeTarget.NOTHING, TypedValue.Integer(22), TypedValue.Integer(443), multiple = true),
+            ConnectorFieldSample(
+                FakeTarget.NOTHING, TypedValue.Integer(22), TypedValue.Integer(443), multiple = true,
+                insertedForNone = FakeTarget.NONE,
+            ),
             ConnectorFieldSample(SECRET_FIELD, text(SECRET), text("$SECRET-neu")),
             ConnectorFieldSample(KEPT_FIELD, text("deny"), text("allow"), clearable = false),
             ConnectorFieldSample(FIXED_FIELD, text("zone-a"), text("zone-b"), changeable = false),
@@ -112,7 +122,7 @@ internal class FakeConnectorWorld(
         access: (ConnectorTargetAccess) -> ConnectorTargetAccess = { it },
         change: (TargetConnector) -> TargetConnector = { it },
     ): ConnectorSubject {
-        val target = FakeTarget(CREDENTIAL, lastMemberRemovable)
+        val target = FakeTarget(CREDENTIAL, lastMemberRemovable, page)
         val connector = FakeTargetConnector(target, descriptor, concurrency, defect, instances++)
         return ConnectorSubject(change(connector), access(Access(target, connector)), environment, onClose)
     }

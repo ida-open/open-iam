@@ -15,10 +15,16 @@ interface ConnectorTargetAccess {
     /** Ein `externalKey`, unter dem das Ziel kein Objekt der Klasse führt. */
     fun newKey(resourceClass: String): String
 
-    /** Setzt das Objekt auf genau [content], auch wenn es schon besteht. */
+    /**
+     * Setzt das Objekt auf genau [content], auch wenn es schon besteht. [snapshot] zeigt danach diesen Inhalt, sonst
+     * ist die Zeile `ERROR`.
+     */
     fun put(resourceClass: String, externalKey: String, content: ConnectorTargetObject)
 
-    /** Der wirksame Inhalt am Ziel, auch der, den der Connector nicht nennt; leer, wenn das Objekt fehlt. */
+    /**
+     * Der wirksame Inhalt am Ziel, auch der, den der Connector nicht nennt; leer, wenn das Objekt fehlt. Ein Entwurf
+     * oder eine vorgemerkte Änderung gehört nicht dazu. Gelesen wird am Connector vorbei, nicht aus seinen Antworten.
+     */
     fun snapshot(resourceClass: String, externalKey: String): ConnectorTargetObject?
 
     /** Die Zielaufrufe des Connectors seit dem Aufbau. */
@@ -43,8 +49,11 @@ interface ConnectorTargetAccess {
     fun log(): String
 }
 
-/** Gezählte Zielaufrufe des Connectors, lesend und schreibend. */
-data class ConnectorTargetCalls(val reading: Int, val writing: Int)
+/**
+ * Gezählte Zielaufrufe des Connectors, lesend und schreibend. [withCredential] zählt die Antworten und Fehlertexte des
+ * Ziels an den Connector, die [ConnectorContractSetup.credential] enthielten.
+ */
+data class ConnectorTargetCalls(val reading: Int, val writing: Int, val withCredential: Int)
 
 /** Störungen, die der Aufrufer am Ziel herstellt. */
 enum class ConnectorFault {
@@ -57,13 +66,18 @@ enum class ConnectorFault {
     /** Die zweite Seite der Einträge eines Felds fällt aus. */
     ENTRY_PAGE_LOST,
 
-    /** Das Ziel beantwortet den schreibenden Aufruf nicht und führt ihn erst mit dem Ende der Störung aus. */
+    /**
+     * Das Ziel beantwortet den schreibenden Aufruf zum Objekt nicht und führt ihn erst mit dem Ende der Störung aus.
+     */
     WRITE_DELAYED,
 
     /** Jede Antwort zum Objekt und zum Bestand seiner Klasse enthält [ConnectorContractSetup.credential]. */
     CREDENTIAL_IN_ANSWER,
 
-    /** Das Ziel lehnt jeden Aufruf zum Objekt ab; sein Fehlertext enthält [ConnectorContractSetup.credential]. */
+    /**
+     * Das Ziel lehnt jeden Aufruf zum Objekt und zum Bestand seiner Klasse ab; sein Fehlertext enthält
+     * [ConnectorContractSetup.credential].
+     */
     CREDENTIAL_IN_ERROR,
 
     /** Das Ziel nennt nicht, ob das Objekt aktiv ist; das Konto darf es lesen. */
@@ -138,6 +152,8 @@ class ConnectorClassSample(
     /** Ein Feld des Ziels mit Wert, das der Deskriptor nicht nennt. */
     val unlisted: Pair<String, TypedValue>? = null,
     val documentedFields: Set<String> = emptySet(),
+    /** Zahl der Objekte, die `list` auf mindestens zwei Seiten nennt. */
+    val inventoryObjects: Int = 5,
 )
 
 /** Beispielwerte eines Felds und was das Ziel an ihm zulässt. */
@@ -158,6 +174,15 @@ class ConnectorFieldSample(
     val aboveLimit: Set<TypedValue> = emptySet(),
     /** Eine Menge, die das Ziel auf mindestens zwei Seiten liefert; leer, wenn es nicht seitenweise liefert. */
     val acrossPages: Set<TypedValue> = emptySet(),
-    /** Der Wert für „alle“, den das Ziel in ein leeres Feld einsetzt; einen für „keine“ nennt das Lesen nicht. */
+    /** Der Wert für „alle“, den das Ziel in ein leeres Feld einsetzt. */
     val insertedForAll: TypedValue? = null,
-)
+    /** Der Wert für „keine“, den das Ziel in ein leeres Feld einsetzt; das Lesen nennt ihn nicht. */
+    val insertedForNone: TypedValue? = null,
+) {
+    init {
+        require(first != second) { "Der Prüfaufbau nennt für ein Feld zweimal denselben Eintrag" }
+        require(insertedForAll == null || insertedForNone == null) {
+            "Ein leeres Feld trägt am Ziel einen Wert für alle oder für keine, nicht beide"
+        }
+    }
+}

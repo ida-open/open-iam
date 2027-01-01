@@ -66,23 +66,34 @@ internal class ConnectorCase(
         return own.single()
     }
 
-    /** Ein `apply` mit dem Versionsstand des letzten Lesens, soweit der Connector einen verlangt. */
+    /**
+     * Ein `apply` nach dem Lesen [before]: mit dessen Kennung, außer bei `CREATE`, und mit dessen Versionsstand, soweit
+     * der Connector einen verlangt (SPEC-678 Nr. 1).
+     */
     fun write(
         op: Operation,
         resourceClass: String,
         key: String,
+        before: ReadResult,
         fields: Map<String, Set<TypedValue>> = emptyMap(),
         members: Set<String> = emptySet(),
-        before: ReadResult? = null,
         outage: Boolean = false,
     ): WriteOutcome {
-        val tag = (before as? ReadResult.Found)?.versionTag.takeIf { descriptor.concurrency == Concurrency.VERSION_TAG }
+        val found = before as? ReadResult.Found
+        val tag = found?.versionTag.takeIf { descriptor.concurrency == Concurrency.VERSION_TAG }
+        val identity = if (op == Operation.CREATE) null else found?.let { identityOf(resourceClass, it) }
         val operation = WriteOperation(
-            ref(resourceClass, key), op, fields, members, "contract-${session.attemptId}-${++writes}", tag, null, null,
+            ref(resourceClass, key), op, fields, members, "contract-${session.attemptId}-${++writes}", tag, identity,
+            null,
         )
         return portCall("apply", outage) {
             subject.connector.apply(session, operation) { WritePermission.PROCEED }
         }
+    }
+
+    private fun identityOf(resourceClass: String, found: ReadResult.Found): String? {
+        val name = descriptor.classes.firstOrNull { it.resourceClass == resourceClass }?.identityField
+        return found.fields[name]?.singleOrNull()?.let(::textOf)
     }
 
     /** Lesen und Schreiben, wie die Bibliothek es tut. */
@@ -92,16 +103,27 @@ internal class ConnectorCase(
         key: String,
         fields: Map<String, Set<TypedValue>> = emptyMap(),
         members: Set<String> = emptySet(),
-    ): WriteOutcome = write(op, resourceClass, key, fields, members, read(resourceClass, key))
+    ): WriteOutcome = write(op, resourceClass, key, read(resourceClass, key), fields, members)
 
-    fun newKey(resourceClass: String): String = meansCall("newKey") { subject.target.newKey(resourceClass) }
+    /** Ein Schlüssel, unter dem das Ziel nachweislich kein Objekt führt. */
+    fun newKey(resourceClass: String): String = meansCall("newKey") { subject.target.newKey(resourceClass) }.also {
+        if (target(resourceClass, it) != null) throw SetupIncomplete("Das Mittel newKey nennt einen belegten Schlüssel")
+    }
 
     /** Setzt ein neues Objekt am Ziel und liefert seinen Schlüssel. */
     fun placed(resourceClass: String, content: ConnectorTargetObject): String =
         newKey(resourceClass).also { place(resourceClass, it, content) }
 
-    fun place(resourceClass: String, key: String, content: ConnectorTargetObject) =
+    /** Setzt das Objekt und stellt am Ziel fest, dass es [content] führt, auch jeden doppelten Eintrag. */
+    fun place(resourceClass: String, key: String, content: ConnectorTargetObject) {
         meansCall("put") { subject.target.put(resourceClass, key, content) }
+        val stored = target(resourceClass, key)
+        fun counted(entries: List<TypedValue>?) = entries.orEmpty().groupingBy { it }.eachCount()
+        val same = stored != null && stored.members == content.members && stored.active == content.active &&
+            content.fields.all { (name, entries) -> counted(stored.fields[name]) == counted(entries) } &&
+            stored.unlisted.entries.containsAll(content.unlisted.entries)
+        if (!same) throw SetupIncomplete("Das Mittel put setzt nicht den verlangten Inhalt")
+    }
 
     fun target(resourceClass: String, key: String): ConnectorTargetObject? =
         meansCall("snapshot") { subject.target.snapshot(resourceClass, key) }
@@ -180,11 +202,33 @@ internal class ConnectorCase(
     fun expectField(found: Map<String, Set<TypedValue>>, name: String, expected: Set<TypedValue>) =
         holds(found[name].orEmpty() == expected) { "das Feld $name hat nicht den verlangten Inhalt" }
 
-    /** Jedes Feld außer [except] zeigt weiter seinen ersten Beispielwert. */
-    fun expectOthers(described: ConnectorClass, found: ReadResult.Found, except: Set<String>) =
-        samples(described).filterNot { it.name in except }.forEach {
-            expectField(found.fields, it.name, setOf(it.first))
+    /** `read` und der Inhalt am Ziel sind [expected]; ein leeres Feld zeigt den Wert, den das Ziel dafür einsetzt. */
+    fun expectState(described: ConnectorClass, key: String, expected: ConnectorTargetObject) {
+        val found = found(described.resourceClass, key)
+        for (sample in samples(described)) {
+            val entries = expected.fields[sample.name].orEmpty().toSet()
+            expectField(found.fields, sample.name, entries.ifEmpty { setOfNotNull(sample.insertedForAll) })
         }
+        expectMembers(found.members, expected.members)
+        val active = expected.active.takeIf { Operation.DISABLE in described.operations }
+        holds(found.active == active) { "read nennt active nicht wie verlangt: $active" }
+        expectStored(described, key, expected)
+    }
+
+    /** Der wirksame Inhalt am Ziel ist [expected], am Connector vorbei gelesen. */
+    fun expectStored(described: ConnectorClass, key: String, expected: ConnectorTargetObject) {
+        val stored = target(described.resourceClass, key)
+        holds(stored != null) { "das Ziel führt das Objekt nicht" }
+        for (sample in samples(described)) {
+            val entries = expected.fields[sample.name].orEmpty().toSet()
+            val inserted = setOfNotNull(sample.insertedForAll ?: sample.insertedForNone)
+            holds(stored?.fields?.get(sample.name).orEmpty().toSet() == entries.ifEmpty { inserted }) {
+                "das Feld ${sample.name} hat am Ziel nicht den verlangten Inhalt"
+            }
+        }
+        holds(stored?.members == expected.members) { "die Mitglieder am Ziel sind nicht die verlangten" }
+        holds(stored?.active == expected.active) { "das Aktivsein am Ziel ist nicht das verlangte" }
+    }
 
     fun expectMembers(actual: Set<String>?, expected: Set<String>) =
         holds(actual == expected) { "die Mitglieder sind nicht die verlangten" }
@@ -206,5 +250,4 @@ internal fun nameOf(result: Any): String = when (result) {
     else -> result.javaClass.simpleName
 }
 
-/** Der Inhalt, den das Lesen nach dem Leeren zeigt: kein Wert oder der für „alle“ eingesetzte (SPEC-678 Nr. 1). */
-internal val ConnectorFieldSample.emptied: Set<TypedValue> get() = setOfNotNull(insertedForAll)
+internal fun textOf(value: TypedValue): String = if (value is TypedValue.Text) value.value else value.toString()

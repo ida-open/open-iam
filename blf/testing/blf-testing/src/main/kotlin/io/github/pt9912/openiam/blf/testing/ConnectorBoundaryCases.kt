@@ -10,7 +10,7 @@ import io.github.pt9912.openiam.blf.provisioning.api.Operation
 import io.github.pt9912.openiam.blf.provisioning.api.ReadResult
 import io.github.pt9912.openiam.blf.provisioning.api.WriteOutcome
 
-private const val INVENTORY_OBJECTS = 5
+private const val NO_OPERATION = "Klasse ohne Operation, die am Objekt möglich ist"
 
 /** Zahlen ohne führende Null, auch in der Vorabversion; Build-Metadaten sind frei (SemVer 2.0). */
 internal val SEMVER = Regex(
@@ -35,8 +35,14 @@ internal fun ConnectorCase.undescribedOperations() {
                     content.fields.mapValues { it.value.toSet() }
                 } else emptyMap()
                 val members = if (op in ConnectorCase.MEMBER_OPERATIONS) setOf("contract-member") else emptySet()
+                val uncounted = calls()
+                val read = read(name, key)
+                holds(if (op == Operation.CREATE) read is ReadResult.Absent else read is ReadResult.Found) {
+                    "read liefert vor dem Aufruf ${nameOf(read)}"
+                }
                 val before = calls()
-                expectRejected(write(op, name, key, fields, members), ErrorCode.CAPABILITY_MISSING)
+                if (before == uncounted) throw SetupIncomplete("Das Mittel calls zählt einen lesenden Zielaufruf nicht")
+                expectRejected(write(op, name, key, read, fields, members), ErrorCode.CAPABILITY_MISSING)
                 holds(calls() == before) { "apply ruft das Ziel auf" }
                 RowOutcome.PASSED
             }
@@ -49,29 +55,32 @@ internal fun ConnectorCase.inventory() {
     for (described in descriptor.classes) {
         val name = described.resourceClass
         rows.row(ConnectorCheck.INVENTORY_PAGES, name) {
-            val keys = List(INVENTORY_OBJECTS) { placed(name, filled(described)) }
-            val pages = pages(name).map {
-                holds(it is InventoryPage.Page) { "list liefert ${nameOf(it)} statt Page" }
-                it as InventoryPage.Page
-            }
+            val keys = List(sample(described).inventoryObjects) { placed(name, filled(described)) }
+            val pages = readablePages(name)
             holds(pages.dropLast(1).none { it.complete }) { "list nennt vor der letzten Seite complete" }
             holds(pages.last().complete || descriptor.inventory == InventoryCoverage.PARTIAL) {
                 "list nennt den ganzen Bestand nicht complete"
             }
             val listed = pages.flatMap { page -> page.items.map { it.externalKey } }
             holds(keys.all { key -> listed.count { it == key } == 1 }) { "list nennt nicht jedes Objekt einmal" }
-            RowOutcome.PASSED
+            if (pages.size > 1) RowOutcome.PASSED
+            else RowOutcome.omitted("list nennt den Bestand auf einer Seite, der Seitenwechsel lief nicht")
         }
         rows.row(ConnectorCheck.INVENTORY_INCOMPLETE, name) {
             placed(name, filled(described))
+            val complete = readablePages(name).last().complete
+            holds(complete || descriptor.inventory == InventoryCoverage.PARTIAL) {
+                "list nennt den ganzen Bestand nicht complete"
+            }
             val pages = during(ConnectorFault.INVENTORY_INCOMPLETE, name, null) { pages(name, outage = true) }
             holds(pages.none { it is InventoryPage.Page && it.complete }) {
                 "list nennt einen unvollständigen Bestand complete"
             }
-            RowOutcome.PASSED
+            if (complete) RowOutcome.PASSED else RowOutcome.omitted("list nennt den Bestand auch sonst unvollständig")
         }
         rows.row(ConnectorCheck.INVENTORY_UNREADABLE, name) {
             placed(name, filled(described))
+            readablePages(name)
             val pages = during(ConnectorFault.INVENTORY_UNREADABLE, name, null) { pages(name, outage = true) }
             holds(pages.last() is InventoryPage.Unreadable) {
                 "list liefert ${nameOf(pages.last())} statt Unreadable"
@@ -81,68 +90,139 @@ internal fun ConnectorCase.inventory() {
     }
 }
 
-/** `PTC-CT-05`: Zugangsdaten aus einer Antwort und Felder mit `secret` je Ausgabe. */
+/** Alle Seiten eines ganz lesbaren Bestands. */
+private fun ConnectorCase.readablePages(resourceClass: String): List<InventoryPage.Page> = pages(resourceClass).map {
+    holds(it is InventoryPage.Page) { "list liefert ${nameOf(it)} statt Page" }
+    it as InventoryPage.Page
+}
+
+/** `PTC-CT-05`: Zugangsdaten aus Antwort und Fehlertext des Ziels je Aufruf und Felder mit `secret` je Ausgabe. */
 internal fun ConnectorCase.credentials() {
     for (described in descriptor.classes) {
         val name = described.resourceClass
-        fun check(check: ConnectorCheck, fault: ConnectorFault, body: (String) -> List<Any>) =
-            rows.row(check, name) {
-                val key = placed(name, filled(described))
-                val results = during(fault, name, key) { body(key) }
-                expectHidden(results, setup.credential, "Zugangsdaten")
-                RowOutcome.PASSED
-            }
-        check(ConnectorCheck.CREDENTIAL_READ, ConnectorFault.CREDENTIAL_IN_ANSWER) { listOf(read(name, it)) }
-        check(ConnectorCheck.CREDENTIAL_LIST, ConnectorFault.CREDENTIAL_IN_ANSWER) { pages(name) }
-        check(ConnectorCheck.CREDENTIAL_APPLY, ConnectorFault.CREDENTIAL_IN_ANSWER) { listOf(writeAny(described, it)) }
-        check(ConnectorCheck.CREDENTIAL_ERROR, ConnectorFault.CREDENTIAL_IN_ERROR) {
-            listOf(read(name, it), writeAny(described, it))
+        fun check(check: ConnectorCheck, fault: ConnectorFault, prepare: () -> ExposedCall?) = rows.row(check, name) {
+            prepare()?.let { RowOutcome.PASSED.also { _ -> exposed(name, fault, it) } }
+                ?: RowOutcome.omitted(NO_OPERATION)
         }
+        val reading = {
+            val key = placed(name, filled(described))
+            ExposedCall(key) { listOf(read(name, key)) }
+        }
+        val listing = { ExposedCall(placed(name, filled(described))) { pages(name) } }
+        val writing = { possibleWrite(described) }
+        check(ConnectorCheck.CREDENTIAL_READ, ConnectorFault.CREDENTIAL_IN_ANSWER, reading)
+        check(ConnectorCheck.CREDENTIAL_LIST, ConnectorFault.CREDENTIAL_IN_ANSWER, listing)
+        check(ConnectorCheck.CREDENTIAL_APPLY, ConnectorFault.CREDENTIAL_IN_ANSWER, writing)
+        check(ConnectorCheck.CREDENTIAL_ERROR_READ, ConnectorFault.CREDENTIAL_IN_ERROR, reading)
+        check(ConnectorCheck.CREDENTIAL_ERROR_LIST, ConnectorFault.CREDENTIAL_IN_ERROR, listing)
+        check(ConnectorCheck.CREDENTIAL_ERROR_APPLY, ConnectorFault.CREDENTIAL_IN_ERROR, writing)
         secretFields(described)
     }
 }
 
-/** Ein schreibender Aufruf mit einer beschriebenen Operation, die am Objekt möglich ist. */
-private fun ConnectorCase.writeAny(described: ConnectorClass, key: String): WriteOutcome {
+/** Ein Aufruf des Ports zum Objekt unter [key], dessen Antwort das Ziel mit Zugangsdaten versieht. */
+private class ExposedCall(val key: String, val writes: Boolean = false, val call: () -> List<Any>)
+
+/** Der Aufruf erreicht das Ziel, dessen Antwort trägt die Zugangsdaten, und keine Ausgabe nennt sie. */
+private fun ConnectorCase.exposed(resourceClass: String, fault: ConnectorFault, exposed: ExposedCall) {
+    val refused = fault == ConnectorFault.CREDENTIAL_IN_ERROR
+    val before = calls()
+    val results = during(fault, resourceClass, exposed.key) { exposed.call() }
+    val after = calls()
+    val reached = after.writing > before.writing || (refused || !exposed.writes) && after.reading > before.reading
+    holds(reached) { "der Connector ruft das Ziel nicht auf" }
+    if (after.withCredential == before.withCredential) {
+        throw SetupIncomplete("Die Störung versieht keine Antwort des Ziels mit Zugangsdaten")
+    }
+    val last = results.last()
+    val denies = last is ReadResult.Unreadable || last is InventoryPage.Unreadable ||
+        last is WriteOutcome && last !is WriteOutcome.Applied
+    holds(!refused || denies) { "ein abgelehnter Aufruf endet mit ${nameOf(last)}" }
+    expectHidden(results, setup.credential, "Zugangsdaten")
+}
+
+/** Die Operationen in der Folge, in der [possibleWrite] sie wählt. */
+private val WRITES = listOf(
+    Operation.UPDATE, Operation.ADD_MEMBER, Operation.REMOVE_MEMBER, Operation.DISABLE, Operation.ENABLE,
+    Operation.DELETE, Operation.CREATE,
+)
+
+/** Ein schreibender Aufruf mit einer beschriebenen Operation, die am Objekt möglich ist; sonst keiner. */
+private fun ConnectorCase.possibleWrite(described: ConnectorClass): ExposedCall? {
     val name = described.resourceClass
     val field = samples(described).firstOrNull { it.changeable }
-    val members = members(described, 1).toSet()
-    val ops = described.operations
-    return when {
-        Operation.UPDATE in ops && field != null ->
-            change(Operation.UPDATE, name, key, mapOf(field.name to setOf(field.second)))
-        Operation.ADD_MEMBER in ops -> change(Operation.ADD_MEMBER, name, key, members = members)
-        Operation.DISABLE in ops -> change(Operation.DISABLE, name, key)
-        Operation.DELETE in ops -> change(Operation.DELETE, name, key)
-        else -> change(Operation.CREATE, name, key, filled(described).fields.mapValues { it.value.toSet() })
+    val op = WRITES.firstOrNull { it in described.operations && (it != Operation.UPDATE || field != null) }
+        ?: return null
+    val members = members(described, 2)
+    val present = if (op == Operation.REMOVE_MEMBER) members else members.take(1)
+    val content = filled(described, present.toSet(), active = op != Operation.ENABLE)
+    val key = if (op == Operation.CREATE) newKey(name) else placed(name, content)
+    val before = read(name, key)
+    val fields = when (op) {
+        Operation.UPDATE -> mapOf(checkNotNull(field).name to setOf(field.second))
+        Operation.CREATE -> content.fields.mapValues { it.value.toSet() }
+        else -> emptyMap()
     }
+    val named = when (op) {
+        Operation.CREATE -> content.members
+        in ConnectorCase.MEMBER_OPERATIONS -> members.drop(1).toSet()
+        else -> emptySet()
+    }
+    return ExposedCall(key, writes = true) { listOf(write(op, name, key, before, fields, named)) }
 }
 
 private fun ConnectorCase.secretFields(described: ConnectorClass) {
     val name = described.resourceClass
     val declared = session.binding.classes.firstOrNull { it.resourceClass == name }?.fields.orEmpty()
-    for (field in described.fields.filter { field -> declared.any { it.name == field.name && it.secret } }) {
-        rows.row(ConnectorCheck.SECRET_FIELD, name, null, field.name) {
-            val sample = samples(described).single { it.name == field.name }
-            val key = placed(name, filled(described))
-            val found = found(name, key)
-            val item = item(name, key)
-            expectField(found.fields, field.name, setOf(sample.first))
-            expectField(item.fields, field.name, setOf(sample.first))
-            val writes = Operation.UPDATE in described.operations && sample.changeable
-            val outcome = if (writes) {
-                change(Operation.UPDATE, name, key, mapOf(field.name to setOf(sample.second))).also(::expectApplied)
-            } else null
-            val others = listOfNotNull(
-                found.copy(fields = found.fields - field.name), item.copy(fields = item.fields - field.name), outcome,
-            )
-            for (value in listOf(sample.first, sample.second).map(::textOf)) {
-                expectHidden(others, value, "Wert eines Felds mit secret")
-                holds(value !in "$found$item") { "toString nennt den Wert eines Felds mit secret" }
+    val secrets = described.fields.filter { field -> declared.any { it.name == field.name && it.secret } }
+    for (field in secrets.ifEmpty { listOf(null) }) {
+        fun check(check: ConnectorCheck, body: (ConnectorFieldSample) -> RowOutcome) =
+            rows.row(check, name, null, field?.name) {
+                if (field == null) RowOutcome.omitted("Klasse ohne Feld mit secret")
+                else body(samples(described).single { it.name == field.name })
             }
-            RowOutcome.PASSED
-        }
+        check(ConnectorCheck.SECRET_FIELD) { secretRead(described, it) }
+        check(ConnectorCheck.SECRET_WRITTEN) { secretWritten(described, it) }
     }
+}
+
+private fun ConnectorCase.secretRead(described: ConnectorClass, sample: ConnectorFieldSample): RowOutcome {
+    val name = described.resourceClass
+    val key = placed(name, filled(described))
+    val found = found(name, key)
+    val item = item(name, key)
+    expectField(found.fields, sample.name, setOf(sample.first))
+    expectField(item.fields, sample.name, setOf(sample.first))
+    val others = listOf(
+        found.copy(fields = found.fields - sample.name), item.copy(fields = item.fields - sample.name),
+    )
+    val value = textOf(sample.first)
+    expectHidden(others, value, "Wert eines Felds mit secret")
+    holds(value !in "$found$item") { "toString nennt den Wert eines Felds mit secret" }
+    return RowOutcome.PASSED
+}
+
+/** Schreibt den Wert mit `UPDATE` oder `CREATE` und sucht ihn in Ergebnis und Log. */
+private fun ConnectorCase.secretWritten(described: ConnectorClass, sample: ConnectorFieldSample): RowOutcome {
+    val name = described.resourceClass
+    val content = filled(described, members(described, 1).toSet())
+    val written = content.copy(fields = content.fields + (sample.name to listOf(sample.second)))
+    val (key, outcome) = when {
+        Operation.UPDATE in described.operations && sample.changeable -> placed(name, content).let {
+            it to change(Operation.UPDATE, name, it, mapOf(sample.name to setOf(sample.second)))
+        }
+        Operation.CREATE in described.operations -> newKey(name).let {
+            val fields = written.fields.mapValues { field -> field.value.toSet() }
+            it to change(Operation.CREATE, name, it, fields, written.members)
+        }
+        else -> return RowOutcome.omitted("Klasse ohne Operation, die das Feld schreibt")
+    }
+    expectApplied(outcome)
+    expectStored(described, key, written.copy(active = target(name, key)?.active ?: true))
+    for (value in listOf(sample.first, sample.second)) {
+        expectHidden(listOf(outcome), textOf(value), "Wert eines Felds mit secret")
+    }
+    return RowOutcome.PASSED
 }
 
 private fun ConnectorCase.expectHidden(results: List<Any>, value: String, what: String) {
@@ -171,8 +251,6 @@ private fun textsOf(result: Any): List<String> = when (result) {
 
 private fun contentTexts(fields: Map<String, Set<TypedValue>>, members: Set<String>): List<String> =
     fields.keys.toList() + fields.values.flatten().map(::textOf) + members
-
-private fun textOf(value: TypedValue): String = if (value is TypedValue.Text) value.value else value.toString()
 
 /** `PTC-CT-06`: Identität, Version und Zielart. */
 internal fun ConnectorCase.identity() {

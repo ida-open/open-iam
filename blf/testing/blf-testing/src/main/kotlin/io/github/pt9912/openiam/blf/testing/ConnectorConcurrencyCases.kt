@@ -46,9 +46,8 @@ private fun ConnectorCase.oneMember(described: ConnectorClass, op: Operation): R
     expectMembers(found(name, key).members, known)
     val drifted = known - former + foreign
     place(name, key, filled(described, drifted))
-    val before = if (descriptor.concurrency == Concurrency.VERSION_TAG) read(name, key) else null
-    expectApplied(write(op, name, key, members = setOf(named), before = before))
-    expectMembers(target(name, key)?.members, if (adding) drifted + named else drifted - named)
+    expectApplied(change(op, name, key, members = setOf(named)))
+    expectStored(described, key, filled(described, if (adding) drifted + named else drifted - named))
     return RowOutcome.PASSED
 }
 
@@ -61,10 +60,10 @@ private fun ConnectorCase.changeBetween(described: ConnectorClass, op: Operation
     val changed = known - former
     val before = read(name, key)
     val outcome = withChangeBefore({ place(name, key, filled(described, changed)) }) {
-        write(op, name, key, members = setOf(named), before = before)
+        write(op, name, key, before, members = setOf(named))
     }
     val written = if (adding) changed + named else changed - named
-    expectMembers(target(name, key)?.members, if (outcome is WriteOutcome.Applied) written else changed)
+    expectStored(described, key, filled(described, if (outcome is WriteOutcome.Applied) written else changed))
     return RowOutcome.PASSED
 }
 
@@ -110,17 +109,17 @@ private class KeptValue(
 
     private fun expectKept(outcome: WriteOutcome, beside: ConnectorFieldSample?): RowOutcome {
         case.expectRejected(outcome, ErrorCode.CONNECTOR_PERMANENT_FAILURE)
-        val found = case.found(name, key)
-        case.expectField(found.fields, field.name, setOf(field.first))
-        if (beside != null) case.expectField(found.fields, beside.name, beside.emptied)
-        expectAtTarget(field.first)
+        expect(field.first, beside)
         return RowOutcome.PASSED
     }
 
-    private fun expectAtTarget(value: TypedValue) =
-        holds(case.target(name, key)?.fields?.get(field.name) == listOf(value)) {
-            "am Ziel steht nicht allein der erwartete Wert"
-        }
+    /** Im Lesen und am Ziel trägt das Feld [value], [cleared] ist leer, alles andere unverändert. */
+    private fun expect(value: TypedValue, cleared: ConnectorFieldSample? = null) {
+        val content = case.filled(described)
+        val emptied = cleared?.let { mapOf(it.name to emptyList<TypedValue>()) }.orEmpty()
+        val fields = content.fields + (field.name to listOf(value)) + emptied
+        case.expectState(described, key, content.copy(fields = fields))
+    }
 
     fun together(beside: ConnectorFieldSample): RowOutcome =
         expectKept(update(field.name to emptySet(), beside.name to emptySet()), beside)
@@ -133,7 +132,7 @@ private class KeptValue(
     fun replaced(): RowOutcome {
         expectKept(update(field.name to emptySet()), null)
         case.expectApplied(update(field.name to setOf(field.second)))
-        expectAtTarget(field.second)
+        expect(field.second)
         return RowOutcome.PASSED
     }
 }
@@ -151,14 +150,14 @@ internal fun ConnectorCase.creationBesideExisting() {
             }
         check(ConnectorCheck.CREATE_AFTER_READ) {
             put()
+            val before = calls()
             expectPresent(create())
+            holds(calls() != before) { "der Connector ruft das Ziel nicht auf" }
         }
         check(ConnectorCheck.CREATE_BETWEEN) { expectPresent(withChangeBefore(::put) { create() }) }
         check(ConnectorCheck.CREATE_LATE) {
-            val outcome = during(ConnectorFault.WRITE_DELAYED, described.resourceClass, key) {
-                create(outage = true).also { put() }
-            }
-            holds(outcome is WriteOutcome.Unknown) { "apply liefert ${nameOf(outcome)} statt Unknown" }
+            Creation(this@creationBesideExisting, described).expectDelayed()
+            createLate(::put)
         }
     }
 }
@@ -194,7 +193,24 @@ private class Creation(private val case: ConnectorCase, private val described: C
     fun create(outage: Boolean = false): WriteOutcome {
         val wanted = case.filled(described, case.members(described, 1).toSet())
         val fields = wanted.fields.mapValues { it.value.toSet() }
-        return case.write(Operation.CREATE, name, key, fields, wanted.members, before, outage)
+        return case.write(Operation.CREATE, name, key, before, fields, wanted.members, outage)
+    }
+
+    /** Eine Anlage, deren Antwort verloren geht und die erst mit dem Ende der Störung wirkt, davor läuft [then]. */
+    fun createLate(then: () -> Unit) {
+        val before = case.calls().writing
+        val outcome = case.during(ConnectorFault.WRITE_DELAYED, name, key) { create(outage = true).also { then() } }
+        holds(outcome is WriteOutcome.Unknown) { "apply liefert ${nameOf(outcome)} statt Unknown" }
+        holds(case.calls().writing > before) { "apply sendet die Anlage nicht" }
+    }
+
+    /** Gegenprobe zur Störung: Unter freiem Schlüssel entsteht das Objekt, aber erst mit ihrem Ende. */
+    fun expectDelayed() {
+        var early = false
+        createLate { early = case.target(name, key) != null }
+        if (early || case.target(name, key) == null) {
+            throw SetupIncomplete("Die Störung führt den Aufruf nicht erst mit ihrem Ende aus")
+        }
     }
 
     fun expectUntouched() = holds(untouched != null && case.target(name, key) == untouched) {
@@ -231,6 +247,8 @@ private fun ConnectorCase.unlistedField(described: ConnectorClass): RowOutcome {
 private fun ConnectorCase.stateNotShown(described: ConnectorClass): RowOutcome {
     val name = described.resourceClass
     val key = placed(name, filled(described))
+    holds(found(name, key).active == true) { "read nennt ein Aktivsein nicht, das das Ziel nennt" }
+    holds(item(name, key).active == true) { "list nennt ein Aktivsein nicht, das das Ziel nennt" }
     during(ConnectorFault.STATE_NOT_SHOWN, name, key) {
         val result = read(name, key)
         holds(result is ReadResult.Unreadable) { "read liefert ${nameOf(result)} statt Unreadable" }

@@ -457,7 +457,7 @@ class TargetConnectorContractTest {
                     val case = run.case("PTC-CT-01")
                     assertEquals(if (stays) Verdict.FAIL else Verdict.ERROR, case.verdict)
                     assertTrue(text in case.detail.orEmpty(), case.detail)
-                    assertEquals(if (stays) "active ist nach" in case.detail.orEmpty() else false, stays)
+                    assertEquals(if (stays) "active nicht wie verlangt" in case.detail.orEmpty() else false, stays)
                     val other = run.case("PTC-CT-02")
                     assertEquals(Verdict.ERROR, other.verdict)
                     assertNull(other.partial)

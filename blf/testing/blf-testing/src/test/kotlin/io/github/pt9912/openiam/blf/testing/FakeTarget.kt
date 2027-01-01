@@ -17,9 +17,14 @@ internal class FakeInventory(val objects: List<Pair<String, FakeAnswer>>, val ne
 /**
  * Ein Ziel im Speicher mit Versionsstand je Objekt, bedingtem Schreiben und Anlage allein unter freiem Schlüssel. Es
  * führt Einträge doppelt, setzt in ein leeres [ALL] „any“ und in ein leeres [NOTHING] „none“ ein und liefert Bestand
- * und Einträge seitenweise. Ohne [lastMemberRemovable] weist es das Entfernen des letzten Mitglieds ab.
+ * und Einträge in Seiten zu [page]. Ohne [lastMemberRemovable] weist es das Entfernen des letzten Mitglieds ab, eine
+ * Änderung von [FakeConnectorWorld.FIXED_FIELD] immer.
  */
-internal class FakeTarget(private val credential: String, private val lastMemberRemovable: Boolean = true) {
+internal class FakeTarget(
+    private val credential: String,
+    private val lastMemberRemovable: Boolean = true,
+    val page: Int = PAGE,
+) {
     private class Stored(var content: ConnectorTargetObject, var version: Int)
 
     private val objects = linkedMapOf<Pair<String, String>, Stored>()
@@ -28,7 +33,7 @@ internal class FakeTarget(private val credential: String, private val lastMember
     private var beforeWrite: (() -> Unit)? = null
     private var keys = 0
 
-    var calls = ConnectorTargetCalls(0, 0)
+    var calls = ConnectorTargetCalls(0, 0, 0)
         private set
 
     fun newKey(): String = "synthetisches-objekt-${++keys}"
@@ -38,7 +43,8 @@ internal class FakeTarget(private val credential: String, private val lastMember
         objects[resourceClass to key] = Stored(inserted(content), version)
     }
 
-    private fun inserted(content: ConnectorTargetObject): ConnectorTargetObject {
+    /** Der Inhalt mit den Werten, die das Ziel in ein leeres Feld einsetzt. */
+    fun inserted(content: ConnectorTargetObject): ConnectorTargetObject {
         val fields = content.fields.filterValues { it.isNotEmpty() }.toMutableMap()
         if (ALL in content.fields && ALL !in fields) fields[ALL] = listOf(ANY)
         if (NOTHING in content.fields && NOTHING !in fields) fields[NOTHING] = listOf(NONE)
@@ -67,11 +73,17 @@ internal class FakeTarget(private val credential: String, private val lastMember
     private fun answer(resourceClass: String, key: String, stored: Stored) = FakeAnswer(
         stored.content, stored.version,
         stored.content.active.takeUnless { faulty(ConnectorFault.STATE_NOT_SHOWN, resourceClass, key) },
-        credential.takeIf { faulty(ConnectorFault.CREDENTIAL_IN_ANSWER, resourceClass, key) },
+        credential.takeIf { faulty(ConnectorFault.CREDENTIAL_IN_ANSWER, resourceClass, key) }?.also { carried() },
     )
 
-    private fun refuse(resourceClass: String, key: String) {
-        if (faulty(ConnectorFault.CREDENTIAL_IN_ERROR, resourceClass, key)) throw FakeTargetFailure("token=$credential")
+    private fun carried() {
+        calls = calls.copy(withCredential = calls.withCredential + 1)
+    }
+
+    private fun refuse(resourceClass: String, key: String?) {
+        if (!faulty(ConnectorFault.CREDENTIAL_IN_ERROR, resourceClass, key)) return
+        carried()
+        throw FakeTargetFailure("token=$credential")
     }
 
     /** Liest das Objekt; zu den Einträgen seiner Felder gehört je Seite ein eigener Aufruf. */
@@ -82,12 +94,12 @@ internal class FakeTarget(private val credential: String, private val lastMember
     }
 
     /** Eine weitere Seite der Einträge eines Felds. */
-    fun entries(resourceClass: String, key: String, field: String, page: Int): List<TypedValue> {
+    fun entries(resourceClass: String, key: String, field: String, number: Int): List<TypedValue> {
         calls = calls.copy(reading = calls.reading + 1)
-        if (page > 0 && faulty(ConnectorFault.ENTRY_PAGE_LOST, resourceClass, key)) {
+        if (number > 0 && faulty(ConnectorFault.ENTRY_PAGE_LOST, resourceClass, key)) {
             throw FakeTargetFailure("synthetischer Ausfall der Seite")
         }
-        return snapshot(resourceClass, key)?.fields?.get(field).orEmpty().drop(page * PAGE).take(PAGE)
+        return snapshot(resourceClass, key)?.fields?.get(field).orEmpty().drop(number * page).take(page)
     }
 
     fun inventory(resourceClass: String, from: Int): FakeInventory {
@@ -95,20 +107,22 @@ internal class FakeTarget(private val credential: String, private val lastMember
         if (faulty(ConnectorFault.INVENTORY_UNREADABLE, resourceClass, null)) {
             throw FakeTargetFailure("synthetischer Ausfall des Bestands")
         }
-        val all = objects.filterKeys { it.first == resourceClass }.map { (key, stored) ->
+        refuse(resourceClass, null)
+        val all = objects.filterKeys { it.first == resourceClass }.toList()
+        val shown = all.drop(from).take(page).map { (key, stored) ->
             key.second to answer(resourceClass, key.second, stored)
         }
-        val next = (from + PAGE).takeIf { it < all.size }
+        val next = (from + page).takeIf { it < all.size }
         val whole = !faulty(ConnectorFault.INVENTORY_INCOMPLETE, resourceClass, null)
-        return FakeInventory(all.drop(from).take(PAGE), next, whole)
+        return FakeInventory(shown, next, whole)
     }
 
-    /** Legt an, wenn unter dem Schlüssel nichts steht; [overwrite] umgeht diese Prüfung. */
-    fun create(resourceClass: String, key: String, content: ConnectorTargetObject, overwrite: Boolean): Boolean {
+    /** Legt an, wenn unter dem Schlüssel nichts steht, sonst `null`; [overwrite] umgeht diese Prüfung. */
+    fun create(resourceClass: String, key: String, content: ConnectorTargetObject, overwrite: Boolean): FakeAnswer? {
         val effect = {
             val free = resourceClass to key !in objects
             if (overwrite || free) put(resourceClass, key, content)
-            free
+            if (free) answer(resourceClass, key, objects.getValue(resourceClass to key)) else null
         }
         begin(resourceClass, key)
         return if (faulty(ConnectorFault.WRITE_DELAYED, resourceClass, key)) {
@@ -131,8 +145,18 @@ internal class FakeTarget(private val credential: String, private val lastMember
         if (!lastMemberRemovable && stored.content.members.isNotEmpty() && content?.members?.isEmpty() == true) {
             throw FakeTargetFailure("das letzte Mitglied bleibt")
         }
+        val fixed = stored.content.fields[FakeConnectorWorld.FIXED_FIELD]
+        if (content != null && content.fields[FakeConnectorWorld.FIXED_FIELD] != fixed) {
+            throw FakeTargetFailure("das Feld ist fest")
+        }
         if (content == null) objects -= resourceClass to key else put(resourceClass, key, content)
         return answer(resourceClass, key, objects[resourceClass to key] ?: stored)
+    }
+
+    /** Nimmt eine Änderung in einen Entwurf, der am Objekt nicht wirkt; die Antwort zeigt [content]. */
+    fun draft(resourceClass: String, key: String, content: ConnectorTargetObject): FakeAnswer {
+        begin(resourceClass, key)
+        return answer(resourceClass, key, Stored(content, 1))
     }
 
     private fun begin(resourceClass: String, key: String) {
