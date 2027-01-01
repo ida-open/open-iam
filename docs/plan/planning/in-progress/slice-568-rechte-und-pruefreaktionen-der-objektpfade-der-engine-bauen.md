@@ -195,22 +195,34 @@ der Bau bis zur Klärung und erneuten Planung. A erwirbt damit keinen Schreibzug
 
 ### B. Befehlswege, Schreibvertrag und gemeinsame Nachweise nach Übergabe
 
-Alle hier genannten Pfade bleiben bis zur Übergabe nach §4 ohne Anspruch. Vorhandene Belege für
-RC-1 zählen, wenn der Satz am jeweiligen Eingang samt Gegenprobe vollständig gedeckt ist.
+Die Pfade sind übergeben (§4, „Übergabe am 2027-01-01“). Vorhandene Belege für RC-1 zählen, wenn der Satz am
+jeweiligen Eingang samt Gegenprobe vollständig gedeckt ist.
+
+**Bestand am übernommenen Stand.** slice-820 und slice-776 decken keine Zelle. 820 ändert die Aufbauten: Ein Principal
+braucht `object.read`. 776 setzt Bereitschaft, Sperre und Formprüfung eines Aufrufs am Objektport in `ObjectCallForm`
+vor jede Transaktion; `EngineObjectWriter` ist ein interner Vertrag und hat diese Folge nicht. Die Erwartungen der
+Matrix bleiben. Vorhandene Fälle:
+
+- RC-1: `ObjectMutationRightsOrderTest` für `update` und `AssignmentGateTest` für `END_ASSIGNMENT`, beide mit
+  gemeldeten Auswertungen. Offen sind die leere Liste, die übrigen Befehle des Objektports, die Objekt- und
+  Relationsbefehle des Prozesses und `ProcessStepDeferralTest` mit Auswertungen bei `PREPARE` und `APPLY`.
+- BE-1: Die Ablehnung bei aktivem Modell ohne gebundene Prüfung steht je Prozessbefehl; die rechterelevante Eingabe
+  eines berechneten Attributs ohne Prüfung prüft kein Fall am Kern.
+- MG-1: `EngineObjectWriterTest` und `MutationGuardTest` tragen die drei Lagen ohne Tag zu `SPEC-366` Nr. 1 a). Die
+  Form, die der Wächter je Lage am Prozessbefehl erhält, prüft kein Fall.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; der Slice ändert sie nicht |
-| `ObjectMutationRights.kt` in `blf-engine` | lesen | RC-1 mit der Abbildung aus 789 abgleichen |
-| `ProcessValidationStepTest.kt`, `ProcessPseudonymStepTest.kt` in `blf-testing` | lesen | RC-1 mit den bestehenden Prüfungen der Prozesswirkung bei Ausfall abgleichen |
-| `ProcessStepDeferralTest.kt` in `blf-testing` | bei Lücke ergänzen | RC-1 am Prozessschritt mit Ereignis aus dem abgewiesenen Befehl |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt`, Aufrufer in `ObjectComponent.kt` und `ObjectProcessObjectCommands.kt`, soweit ihr Handle sich ändert | update | Mehrere Handelnde, Vorbedingungen, `actor` (Nr. 11) |
-| `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`, `ObjectMutationRightsOrderTest`, `ObjectProcessObjectCommandsTest`, `ObjectProcessRelationCommandsTest`, `RecalculationRightCheckTest`, `RecalculationTest`, `EngineObjectWriterTest`) | update | Fälle zur Matrix |
+| `EngineObjectWriter.kt` in `blf-engine` | update | Mehrere Handelnde, Vorbedingungen, `actor` (Nr. 11) |
 | `ObjectComponent.kt` (Anlegen und Löschen einer Relation), `ObjectProcessRelationCommands.kt` · `write`, beide in `blf-engine` | update | die Ereignisse anhängen, bevor `applied` die Paare sperrt (`SPEC-440` Nr. 5 l); RE-1) |
-| `AssignmentGate.kt` in `open-iam-access` und zugehöriger `AssignmentGateTest.kt` | Hauptcode lesen, Test bei Lücke ergänzen | RC-1 bei `END_ASSIGNMENT` mit V5 aus 789 abgleichen |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectWriter.kt` | update | KDoc nennt die Grenze: eine Änderung je Aufruf |
-| `iam/application/open-iam-identity/src/test/` (`MutationGuardTest`) | update | Tag und fehlender Teil zu MG-1 |
-| `harness/README.md` §Sensors, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` | ergänzen | Fälle im jeweiligen Commit, gemeinsame Sensorfassung und neu erzeugte Matrix |
+| `ObjectWriter.kt` in `blf-api` | update | KDoc nennt die Grenze: eine Änderung je Aufruf |
+| `ObjectMutationRights.kt`, `ObjectProcessObjectCommands.kt`, `RecalculationRightCheck.kt`, `ObjectWriteBack.kt` in `blf-engine`, `AssignmentGate.kt` in `open-iam-access` | lesen | Abbildung des Codes, Urheber und Handelnde je Weg |
+| `UnknownRightsAnswerTest.kt`, `ObjectWriterPreconditionsTest.kt`, `ObjectWriterActorsTest.kt`, `UncheckedModelInputTest.kt`, `EventsBeforeParticipantTest.kt`, `GuardedPseudonymTest.kt` in den Tests von `blf-engine` | neu | RC-1 / SV-1 / SV-3, SV-4 / BE-1, BE-2 / RE-1 / MG-1 |
+| `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` in den Tests von `blf-engine` | update | wählbare Antwort der Rechteprüfung, Stand der Outbox beim Aufruf des Teilnehmers, Principal am Port |
+| `RecalculationRightCheckTest.kt`, `EngineObjectWriterTest.kt` in den Tests von `blf-engine` | update | VU-1, Tag zu MG-1 |
+| `ProcessStepDeferralTest.kt` in `blf-testing`, `AssignmentGateTest.kt` in `open-iam-access`, `MutationGuardTest.kt` in `open-iam-identity` | update | RC-1 am Prozessschritt und bei `END_ASSIGNMENT` mit leerer Liste, Tag zu MG-1 |
+| `harness/README.md` §Sensors, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` | ergänzen | Fälle im jeweiligen Commit und neu erzeugte Matrix |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 **RC-1 am Prozess.** Am Objektbefehl prüft der Fall die Abbildung der fremden Antwort auf
@@ -318,6 +330,11 @@ die Fälle der Zuweisung, Testaufbauten und gemeinsamen Nachweise. Der Implement
 Hauptzweig-Commit und übergebene Pfade, übernimmt den Stand in den eigenen Zweig und wiederholt
 den Abgleich für alle betroffenen Pfade. RC-2 samt Mutationen läuft auf dem übernommenen Stand
 erneut. Die Sensorangaben, Matrix und Stempel werden auf diesem Stand zusammengeführt.
+
+**Übergabe am 2027-01-01.** Die Koordination hat den Stand `aa4592151` von `main` mit 820 und den eingefrorenen Stand
+`24a8f809b` von 776 übergeben; 776 geht unverändert nach `main`, danach folgen dort nur Dateien unter `docs/`.
+Beide liegen in diesem Zweig als Merges (`7b3876ff0`, `67e3691d1`). Übergeben sind alle Pfade der Tabelle in §3 B.
+Beim Abgleich ändert kein anderer Lauf `blf-engine`.
 
 Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung ruht die betroffene Arbeit.
 Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneuten Abgleich.
