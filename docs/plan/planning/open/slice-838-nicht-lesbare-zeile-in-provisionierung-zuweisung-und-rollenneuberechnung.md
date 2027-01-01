@@ -187,6 +187,8 @@ davon. Nicht betroffen sind `TENANT_ERASURE`, `PRINCIPAL_LINK_EXPIRY`, `SOURCE_*
 
 **Signal.** Eigener Zähler `iam.work.row.unreadable` (`SPEC-1017`), weil `SPEC-130` das Präfix trennt und
 `…tenant.failed` schon so geteilt ist. Aufträge anderer Fachdomänen zählt `blf.work.row.unreadable`.
+Übergehen und Melden nutzt den gemeinsamen Baustein in `blf-model`; wer zuerst baut, slice-836 oder slice-839, legt ihn
+an. Der Name des Zählers ist sein Parameter.
 
 **Portform.** `claim`, `byResource` und `held` des `OrderStore` liefern `StoredOrder`, nach dem Vorbild von `StoredJob`;
 neu ist `changeUnreadable` (freigeben, Lease beenden, leeren, verwerfen; je ohne den Inhalt zu lesen). Den

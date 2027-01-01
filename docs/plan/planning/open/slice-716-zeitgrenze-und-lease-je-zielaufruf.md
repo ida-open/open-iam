@@ -37,11 +37,12 @@ Lease nennt dem Betreiber die Instanz, die er beenden muss.
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit eigenen Läufen je Ziel war er für ein
 Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu. Die
-Typen legt slice-824 an.
+Typen des Connectors legt slice-824 an, `BindingTimeouts` slice-541.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Neue Typen — geliefert mit [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md);
+- Neue Typen — geliefert mit [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
+  `BindingTimeouts` mit slice-541;
   die Werte in der Session (ZG-10) — geliefert mit
   [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md).
 - Verlängern der Lease und Ablauf ohne schreibenden Aufruf — geliefert mit slice-839; hängender Aufruf nach der
@@ -163,7 +164,7 @@ Lease 300 s.
 |---|---|---|
 | `SPEC-678` Nr. 1, Satz 1 | Aufbau und Aufruf enden je in ihrer Grenze | ZG-1, ZG-2 |
 | Satz 2 | Die Grenze schließt den gebrauchten Teil der Antwort ein und beginnt nicht neu | ZG-1 |
-| Satz 3 | Beide Werte stehen in `TargetSession.timeouts`, und die Bibliothek rechnet mit ihnen | ZG-1, ZG-2 (eigener Lauf), ZL-5; Inhalt der Session: slice-541 (ZG-10) |
+| Satz 3 | Beide Werte stehen in `TargetSession.timeouts`, und die Bibliothek rechnet mit ihnen | ZG-1, ZG-2 (eigener Lauf), ZL-5; Inhalt der Session: slice-839 (ZG-10) |
 | Satz 4 | Für `iam` dieselben Werte je Ziel | Ausnahme: slice-660 (ZG-9) |
 | Satz 5 | Ein feststehender Ausgang gilt | ZG-3 |
 | Satz 6 | sonst `UNKNOWN`, sobald etwas gesendet sein kann | ZG-1 |
@@ -178,7 +179,7 @@ Lease 300 s.
 | Senderegel | Gilt auch für `iam` | Ausnahme: slice-660 (ZG-16) |
 | „Nachweis der Zeitgrenze“ | Ohne `PTC-CT-28` für die Operation oder `read` nicht nachgewiesen; `notApplicable` allein mit Grund bestanden | Ausnahme: slice-684 (NN-16 bis NN-18); `iam`: slice-660 (U-66) |
 | letzter Absatz | Connector hält die Grenze nicht ein | geliefert mit slice-839 (ZL-2) und slice-674 (ZL-4); Senden nach dem Ende der Frist, Stillstand zwischen Prüfung und Senden oder der ganzen Maschine, Auftrag bleibt `VERIFIED`: Ausnahme, benannte Grenze ohne Fall; sie steht in der Betreiberanleitung |
-| „Zeitgrenzen je Ziel“ | Eintrag vor `timeouts`; Werte größer als null, geprüft vor der Summe; widersprüchliche Einträge abgewiesen; Eintrag ohne Zielbindung wird geprüft | ZG-7, ZL-5; Vorrang in der Session: slice-541 (ZG-10); Eintrag der Vorgängerin bei einer Ablösung: slice-659, „Zeitgrenzen nach der Ablösung“ |
+| „Zeitgrenzen je Ziel“ | Eintrag vor `timeouts`; Werte größer als null, geprüft vor der Summe; widersprüchliche Einträge abgewiesen; Eintrag ohne Zielbindung wird geprüft | ZG-7, ZL-5; Vorrang in der Session: slice-839 (ZG-10); Eintrag der Vorgängerin bei einer Ablösung: slice-659, „Zeitgrenzen nach der Ablösung“ |
 | `SPEC-119` Nr. 3 | zu kurzer Rest vor dem ersten `PROCEED`: `RETRYABLE`, bei unbekanntem früherem Ausgang `RECONCILING`; Code und Zählung | ZL-5, ZL-7 |
 | `SPEC-210`, `SPEC-013` | zählt als lesende Wiederholung, auch nach `RECONCILING`; nach Erschöpfung `QUARANTINED` | ZL-5, ZL-7 |
 | `SPEC-119` Nr. 3, „Verlorene Lease“; `SPEC-128` | Eintrag und Zahl bei der Übernahme; Eintrag bei der Rückkehr mit `result`; Eintrag ohne Übernahme, wenn der offene Aufruf nicht sofort gespeichert ist; kein Eintrag ändert am Auftrag etwas | ZL-9; ZL-10; ZL-12, dazu als Ausnahme slice-666 (E-29) und slice-659; ZL-9, ZL-10 und ZL-12 |

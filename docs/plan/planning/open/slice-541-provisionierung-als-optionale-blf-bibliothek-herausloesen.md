@@ -201,7 +201,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
       Produkte ihrer Ziele verantwortet, und den Satz: „Eine neue Version des Connectors oder eine neue Konfiguration
       ohne mitgelieferten Nachweis hält jede Operation an ihrem Ziel an, auch Entzüge; sie bleiben geschuldet und
       gemeldet.“ Für `iam` gilt er nicht. Die Regeln der Connector-Dokumentation zu leeren Feldern, eigenen Grenzen und
-      `notApplicable` liefert slice-824 (D-1 bis D-3).
+      `notApplicable` liefert slice-824 (D-1 bis D-4).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -248,15 +248,16 @@ nach.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Errors.kt` | update | Die Codes der Bibliothek aus `SPEC-681`, die slice-824 nicht anlegt, darunter `PROVISIONING_CONFLICT`, `OPERATION_NOT_RELEASED`, `BINDING_NOT_ACTIVE` und `SCOPE_VIOLATION` |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/DesiredStateRecorderImpl.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Erfassung, Zusammenführung, Konfliktsperre, Auftrag |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/TargetBindings.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Vorlage, Freigabe, Überschneidung, `checkBindings` |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/RecordOrderStore.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `OrderStore` über `RecordStore` für Fachdomänen ohne eigenen Speicher (`SPEC-674` Nr. 3 a)): `create`, `load`, `claim`, `byResource`, `compareAndSet`, `changeUnreadable`; `held` mit seinem Fall in slice-674 |
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | neu | Bindung, Bedarf, Ressource, Auftrag mit der Spalte zu `adoption`, Sperren |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationParticipant.checkBindings` mit `BindingFinding`, darin `overlaps` mit `BindingKey`, und ihr Aufruf (`SPEC-428` Nr. 1 und Nr. 3 e)) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-12`, `PRV-CT-16`, `PRV-CT-20`, `PRV-CT-28`, `PRV-CT-30`, `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-103`, `PRV-CT-141` (Liste), `PRV-CT-211` (Pflichtangabe), `PRV-CT-225` (Form, Ablage), `PRV-CT-227` (Deskriptor), je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen (slice-663); dazu die Übergangsfälle |
 | Testkit in `blf/testing/blf-testing/src/main/` und sein Unit-Test | update | Bildung von `ConnectorProof` aus dem Ergebnis des Connector-Vertrags und Vergleich einer geführten Angabe mit der neu gebildeten (NW-1, NW-6, NW-7) |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ConnectorProofs.kt` <!-- d-check:ignore (geplante Datei) --> und sein Unit-Test | neu | Auswertung: welche Operation, welches Feld und welche Garantie ein Nachweis belegt (NW-6) |
-| `referenzanwendung/src/durchstich/`, `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-referenzanwendung.gradle.kts` | update | Träger P: E-5 und NP-5 an PostgreSQL; die zwei Kanten auf die Bibliothek allein am Quellsatz `durchstich` |
+| `referenzanwendung/src/durchstich/`, `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-referenzanwendung.gradle.kts` | update | Träger P: E-5 und NP-5 an PostgreSQL; die zwei Kanten auf die Bibliothek allein am Quellsatz `durchstich`; mit eigener Beispiel-Fachdomäne, die Fixture aus `blf-testing` ist dort nicht sichtbar. Der Test erzeugt das DDL der Bibliothek selbst aus ihrer Schemaressource; `Referenzschema` bleibt unverändert |
 | `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle in `make e2e-embedded` und `make contract-test` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Beispiel-Fachdomäne mit `OrderStore`, `ReleaseCheck` und `ProvisioningAuthority`, mit gestellter nicht lesbarer Zeile (NP-5) |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Beispiel-Fachdomäne ohne eigenen Speicher mit `ReleaseCheck` und `ProvisioningAuthority`; sie zeichnet die Aufrufe an `RecordOrderStore` auf und stellt die nicht lesbare Zeile (NP-5) |
 | Connector-Vertrag und Fake-Connector aus slice-824 | update | nur wenn die Bibliothek eine Ausprägung des Fake-Connectors braucht, die dort fehlt; die Fälle bleiben |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand mit den ergänzten Verträgen; Modulliste und Selbstprobe führt slice-824 (`SPEC-532`) |
 | `settings.gradle.kts`, `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | Modul `blf-provisioning` mit seiner Hälfte von `ARCH-NEG-38`; die vier weiteren Port-Namen und das Beispiel mit allen fünf (`HEX-05`, `ARCH-NEG-17`); das Port-Modul selbst kennt die Konfiguration seit slice-824; `RestrictionLogArchive`, `StandCauseStore` und `DerivationStore` in allen Verbotslisten; Beispiele nach `SPEC-082` |
@@ -333,8 +334,11 @@ Was ein späterer Teil ergänzt:
 Eine angenommene Entscheidung, die einen Typ dieses Stands ändert, steht vor dem Start in dieser Liste (§4).
 
 **Zellen, die slice-824 liefert:** E-6, E-7 und E-8, der Anteil von G-2 und G-4 zu `blf-provisioning-api`, „Nur das
-genannte Mitglied“, „Anlage neben einem Vorhandenen“ und die Zeile zu `PTC-CT-06` und `PTC-CT-07`. Sie stehen unten
-weiter mit ihrem Wortlaut; hier laufen sie als Bestand mit.
+genannte Mitglied“, „Anlage neben einem Vorhandenen“, die Zeile zu `PTC-CT-06` und `PTC-CT-07`, „Stand mit drei
+Modulen“ (`SIG-01`), „Voreinstellung in einem Konstruktor“ (`SIG-04`), „Modul ohne Quelldatei“ (`SIG-06`) und die
+Anteile von `HEX-05`, `ARCH-NEG-38` und `ARCH-NEG-39` zu `blf-provisioning-api`. Von `HEX-05`, `ARCH-NEG-38` und
+`ARCH-NEG-39` liefert dieser Slice allein die Anteile zu `blf-provisioning`. Alle stehen unten weiter mit ihrem
+Wortlaut; hier laufen sie als Bestand mit.
 
 **Träger:** B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, V eine
 Prüfung am Quelltext oder Build, P ein Lauf an PostgreSQL als E2E aus `referenzanwendung/` hinter `make e2e-embedded`:
@@ -376,7 +380,7 @@ ausschließen. Den genannten Slice nennt je Zeile die Zelle; er ersetzt den Fall
 | Löschfreigabe bis slice-666 | B, Übergangsfall ohne Kennung | Je eigener Lauf mit `RELEASE` und `KEEP`, je mit lebendem und ohne lebenden Bedarf: `OPERATION_NOT_RELEASED`, auditiert, nichts gespeichert. | je `decision`: angenommen |
 | Nicht deklarierter Inhalt bis slice-671 | B, Übergangsfall ohne Kennung | Vorlage mit einer Klasse mit `fullyManaged = true`: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert. In slice-671 ersetzt V-22 den Fall | `true` angenommen und nicht beachtet |
 | Listen des Aufrufers bis slice-684 und slice-663 | B, Übergangsfall ohne Kennung | Der Aufrufer füllt je eigener Lauf `unprovenOperations` und `unguardedClasses`: Die gespeicherte Liste ist leer, auch ohne Nachweis für `CREATE` bzw. für `partsGuarded`; die Freigabe gelingt | je Liste: Angabe des Aufrufers übernommen |
-| Kein Zielaufruf bis slice-839 | B, Übergangsfall ohne Kennung | Freigegebene Bindung und je ein fälliger einschränkender, erweiternder und neutraler Auftrag; Initialisierung, Neustart und Uhr um mehr als eine Lease vorgestellt: Jeder Auftrag bleibt `PENDING` mit unveränderten Zählern. `DOMAIN_PROVISIONING_ORDER` weist die Bibliothek mit `SCHEMA_VALIDATION_FAILED` ab, `SecretProvider` und Fake-Connector zeichnen nichts auf. In slice-839 ersetzt „Schleife führt aus“ den Fall | Ein Auftrag verlässt `PENDING`; die Arbeit ist angenommen und bleibt ohne Wirkung; eine Session entsteht |
+| Kein Zielaufruf bis slice-839 | B und V, Übergangsfall ohne Kennung | Freigegebene Bindung und je ein fälliger einschränkender, erweiternder und neutraler Auftrag; Initialisierung, Neustart und Uhr um mehr als eine Lease vorgestellt: Jeder Auftrag bleibt `PENDING` mit unveränderten Zählern, auch nachdem der Test jede Arbeit aufgerufen hat, die die Komposition bindet. `BackgroundWork` führt `DOMAIN_PROVISIONING_ORDER` noch nicht, und die Bibliothek setzt `BackgroundWorkPort` nicht um (Träger V, `make port-signaturen-check` und Quelltext). `SecretProvider` und Fake-Connector zeichnen nichts auf. In slice-839 ersetzt „Schleife führt aus“ den Fall | Ein Auftrag verlässt `PENDING`; eine Session entsteht |
 
 **Mehrere Einträge je Feld** (`SPEC-675` Nr. 1; [ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md)).
 `fields` in Bedarf, Istzustand, Bestand und Schreibaufruf ist `Map<Text, Set<TypedValue>>`, ebenso `absentEntries`,
@@ -445,7 +449,7 @@ slice-839, NP-7 und NP-8 slice-840:
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| NP-5 | B und P, Vertrag des `OrderStore` | `claim` und `byResource` mit einer nicht lesbaren Zeile vor lesbaren, `limit` 1: Sie steht ohne `order` und ohne Lease im Ergebnis, und `claim` übernimmt die nächste lesbare. `held`: slice-674 | Zeile fehlt; Zeile zählt in `limit`; Lease gesetzt |
+| NP-5 | B und P, Vertrag des `OrderStore` gegen `RecordOrderStore` | `claim` und `byResource` mit einer nicht lesbaren Zeile vor lesbaren, `limit` 1: Sie steht ohne `order` und ohne Lease im Ergebnis, und `claim` übernimmt die nächste lesbare. `held`: slice-674 | Zeile fehlt; Zeile zählt in `limit`; Lease gesetzt |
 
 **Fälle der Bibliothek** (`SPEC-682` Nr. 1); die übrigen tragen slice-839 und slice-840:
 
@@ -489,11 +493,11 @@ slice-839, NP-7 und NP-8 slice-840:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle, E-1, E-5, E-9 und E-10, NW-1 und NW-5 bis NW-7
-und die Aufteilung der Zellen auf slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734 und 716 gegen die
-Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Das
-[Plan-Review](../../../reviews/2027-01-01-slice-541-plan-review.md) deckt das zum Teil; offen sind E-1 bis E-10 und die
-Aufteilung auf 681 bis 716.
+**Einplanung** (`open` → `next`), erfüllt: Ein Reviewer hat die Übergangsfälle, E-1, E-5, E-9 und E-10, NW-1 und NW-5
+bis NW-7 und die Aufteilung der Zellen auf slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734 und 716 gegen die
+Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Berichte: erstes
+[Plan-Review](../../../reviews/2027-01-01-slice-541-plan-review.md) mit Nachschau und [Plan-Review zur
+Teilung](../../../reviews/2027-01-01-slice-541-839-840-plan-review.md); dessen Befunde F-1 bis F-4 stehen in §3.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 

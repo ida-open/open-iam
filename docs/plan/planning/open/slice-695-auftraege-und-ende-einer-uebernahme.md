@@ -82,7 +82,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682
       und 691 bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Abbruch einer Übernahme bis slice-695“ aus slice-673
-      ersetzen EA-17, EA-19 und EA-20; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+      ersetzen EA-17, EA-19 und EA-20; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`). Den Übergangsfall „Kennzeichen am
+      Auftrag bis slice-695“ aus slice-541 ersetzt EA-37 für Aufträge einer Übernahme; „Fall → Ziel“ nennt ihn.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
