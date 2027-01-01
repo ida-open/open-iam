@@ -82,7 +82,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Vorhanden allein unter dem genannten Typ:** `createRelation` und `listRelations` suchen und fragen allein mit
       dem Typ, den die Relationsart verlangt (T1 bis T6).
 - [ ] **Befunde am lesbaren Bestand:** `validate` und `evaluate` nennen und werten allein lesbare Befunde, `validate`
-      sagt es mit `restrictedToReadable`, und kein Fehlertext nennt ein nicht genanntes Attribut (B1 bis B22).
+      sagt es mit `restrictedToReadable`, und kein Fehlertext nennt ein nicht genanntes Attribut (B1 bis B23).
 - [ ] **Vertrag und Anleitung:** `OCP-SC-08`, `OQP-SC-06`, `BLR-SC-07` und `BLR-SC-08` prüfen das Verhalten an Double
       und Kern; die Anleitung nennt Feld und Grenze (V1 bis V4).
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot. Die Mutationen
@@ -124,7 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Runtime.kt`, `tools/repo/ports/signaturstand.txt` | ändern | Feld `restrictedToReadable` in `ValidationResult` |
 | `testing/main/…/ObjectRelationWriteScenarios.kt`, `RelationQueryScenarios.kt`, `RuntimeScenarios.kt` | ändern | V1 bis V3; `refusesWrongTypes` erwartet für die Quelle künftig `OBJECT_NOT_FOUND`, `listRelations` mit unbekannter Art `ACCESS_DENIED` |
 | `testing/testFixtures/…/memory/MemoryObjectCommands.kt`, `MemoryObjectQueries.kt`, `MemoryRuntime.kt`, `ObjectPortDefect.kt` | ändern | Double nach dem Text, je Mutation eine Verletzung |
-| `testing/test/…/ObjectPortViolationTest.kt`, `RuleRuntimeTest.kt`, `RuntimeSimulationTest.kt` | ändern | B1 bis B9 und B11 bis B22 am Kern; Zuordnung der Verletzungen |
+| `testing/test/…/ObjectPortViolationTest.kt`, `RuleRuntimeTest.kt`, `RuntimeSimulationTest.kt` | ändern | B1 bis B9 und B11 bis B23 am Kern; Zuordnung der Verletzungen |
 | `blf/core/blf-engine/src/test/` (`ObjectReadRightsBeforeChangeTest`, `ObjectListingsTenantTest`, `ObjectAttributeChecksTest`) | ändern | T1 bis T6, B10 |
 | `blf/testing/blf-testing/verbraucher/src/test/kotlin/beispiel/BeispielLaufzeit.kt` | ändern | neues Feld am eigenen Double |
 | `ref/durchstich/…` (je eine Klasse zu `SEC-133` und `SEC-134`) | neu | beide Fälle an der Basiskomposition |
@@ -157,7 +157,7 @@ Objekt lesen darf, aber nicht alles daran.
 | e und s `trace`: Paket, Version, `correlationId`, `decisionId`, `persisted` | Aufruf, Paketstand, Zufall | keiner | — | — |
 | e und s `trace.inputObjectVersion` | Version des lesbaren Objekts | dass sich an ihm etwas geändert hat; `get` zeigt dasselbe | — | — |
 | e und s `trace.matchedRuleIds`, `effects` | Ergebnis der Regeln, alles Gelesene lesbar | wie `rejections` | a), b), d) (3) | B22 |
-| `ACCESS_DENIED` | Rechte, Deklaration, Pfade der Regeln | dass eine Regel Verborgenes liest oder zu ihm führt | d) (2), f) (1) | B15, B22 |
+| `ACCESS_DENIED` | Rechte, Deklaration, Pfade der Regeln | dass eine Regel Verborgenes liest oder zu ihm führt, auch dass ein verborgenes Objekt an dem geprüften hängt, über das ein gelesener Wert neu gerechnet wird | d) (2), f) (1) | B15, B22, B23 |
 | `SCHEMA_VALIDATION_FAILED` | Aufruf, Schema, lesbare Relationen | keiner | Nr. 3, e) (2), f) (2) | B6, B9, B14 |
 | `OBJECT_NOT_FOUND`, `UNSUPPORTED_CONTRACT_VERSION` | Typ uneingeschränkt lesbar bzw. Leserecht | keiner | `SPEC-126` | T1, T2 |
 | `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED` | Paketstände | ob das Paket die Regel führt | d) (1) | — |
@@ -200,7 +200,7 @@ Offen bleiben damit allein die in `SPEC-456` Nr. 6 d) und THR-048 genannten Ausk
 | B8 | letzte lesbare Relation entfernt, `min` 1, ohne und mit verborgener weiterer | gleiche Antwort ohne Befund, Hinweis wahr | Unit, E2E für `validate` | `min`-Befund nach lesbarer Zahl |
 | B9 | `evaluate` ohne und mit `simulate`, nicht genannter gespeicherter Wert ungültig; einmal liest ihn keine Regel, einmal eine | ohne Leser Erfolg; mit Leser der Fehler der Auswertung nach `SPEC-456` Nr. 4 | Unit, E2E ohne Leser | Abweisung mit `SCHEMA_VALIDATION_FAILED` ohne Leser |
 | B10 | `update` eines Attributs, ein nicht genanntes gespeichertes ist ungültig, lesbar und verborgen; dazu ein ungültiger genannter Wert | `SCHEMA_VALIDATION_FAILED`; Text nennt allein genannte Attribute, nie einen Wert und zum nicht genannten weder Code noch Grund; fehlend und außerhalb der Grenze gleicher Text | Unit, E2E | Text nennt jeden Befund; Text trägt den Code des verborgenen Befunds |
-| B11 | `validate` ohne `objectId` | Hinweis falsch, keine Frage nach `SPEC-456` Nr. 6 e) (1) | Unit | Hinweis wahr bei neuem Objekt |
+| B11 | `validate` ohne `objectId`; dazu eine nicht genannte Relationsart mit `min` 1 | Hinweis falsch, keine Frage nach `SPEC-456` Nr. 6 e) (1); `RELATION_INVALID` an der nicht genannten Art | Unit | Hinweis wahr bei neuem Objekt; Zählung nur genannter Arten beim neuen Objekt |
 | B12 | `validate` mit ungültigem Wert für ein verborgenes Attribut | Befund steht in der Antwort | Unit, E2E | Filter trifft auch genannte Attribute |
 | B13 | `evaluate` mit `simulate`, `change` nennt ein Attribut, das ein berechnetes an D liest: kein D, D verborgen, D verborgen mit lesbarem X dahinter; D-Typ eingeschränkt lesbar | gleiche Antwort: allein das Objekt, Hinweis wahr; mit vollem Leserecht D und X, Hinweis falsch; ohne lesende Berechnung keine Frage, Hinweis falsch | Unit, E2E | Hinweis nur bei entfallenem Objekt; X wird genannt; Hinweis stets wahr |
 | B14 | neues Ziel fehlend und verborgen, Validierung und Regel folgen der Art; `validate` mit und ohne `objectId`, `evaluate` mit `simulate`; auch wenn die lesbare Zahl `max` schon überschreitet | je Paar gleiche Antwort: `RELATION_INVALID` an `addRelations[0]`, dazu gegebenenfalls `relations.<Art>`; `evaluate` `SCHEMA_VALIDATION_FAILED` | Unit, E2E | verborgenes Ziel bleibt im Stand; Zählung nur bei gültigem Ziel |
@@ -212,6 +212,7 @@ Offen bleiben damit allein die in `SPEC-456` Nr. 6 d) und THR-048 genannten Ausk
 | B20 | `removeRelations` mit unbekannter Kennung und mit verborgenem Ziel | gleiche Antwort: `RELATION_INVALID` an `removeRelations[0]` | Unit | verborgene Relation wird entfernt und mitgezählt |
 | B21 | `evaluate` mit `simulate`, ein berechnetes Attribut liest das genannte, das der Aufrufer nicht lesen darf; Wert gleich und verschieden vom gespeicherten | je `ACCESS_DENIED`; mit Leserecht nennt allein der verschiedene die abhängigen Objekte | Unit | Vergleich ohne Frage |
 | B22 | ausgewertete Regel folgt einer ausgeschlossenen Relationsart, Ziel lesbar und verborgen; eine Relation auf dem Pfad ruht, ihr Ziel verborgen | lesbar: Ergebnis; verborgen, auch allein über die ruhende: `ACCESS_DENIED` | Unit | Ruhende Relation ohne Frage |
+| B23 | `evaluate` mit `simulate`, `change` nennt T an O; eine Regel liest an einem lesbaren X ein lesbares berechnetes Attribut, das über ein verborgenes D rechnet; D hängt an O bzw. an einem anderen Objekt; dazu D lesbar | D an O und verborgen: `ACCESS_DENIED`; D am anderen Objekt: Ergebnis mit dem gespeicherten Wert; D an O und lesbar: Ergebnis mit dem neu gerechneten | Unit | Wert wird ohne Frage nach D neu gerechnet; der gespeicherte gilt trotz Abhängigkeit von O |
 
 ### Zellen: Vertrag und Anleitung
 
@@ -220,7 +221,7 @@ Offen bleiben damit allein die in `SPEC-456` Nr. 6 d) und THR-048 genannten Ausk
 | V1 | `OCP-SC-08`: Quelle anderen Typs und fehlende Quelle | je `OBJECT_NOT_FOUND` an Double und Kern | Contract | Double antwortet `RELATION_INVALID` |
 | V2 | `OQP-SC-06`: Ende anderen Typs; nicht deklarierte Art bei lesbarem Ende | leere Seite; `ACCESS_DENIED` | Contract | Double fragt den gefundenen Typ |
 | V3 | `BLR-SC-07`, `BLR-SC-08`: `validate` mit eingeschränktem Leserecht, beide Stände aus B1 | gleiche Antwort, Hinweis wahr | Contract | Hinweis stets falsch; Befund am verborgenen Attribut |
-| V4 | Anleitung zu `validate` und `evaluate` | nennt Hinweis, Bedeutung von `valid`, Mindest- und Höchstzahl, das mögliche Scheitern beim Schreiben, dass der Fehlertext allein genannte Attribute führt, dass betroffene Objekte hinter Verborgenem fehlen, dass Vorgesetzte, Verantwortliche, Einheiten und Rollenzuweisungen hier nicht prüfbar sind und dass ein Tippfehler in der Relationsart bei `listRelations` `ACCESS_DENIED` ergibt | Review | — |
+| V4 | Anleitung zu `validate` und `evaluate` | nennt Hinweis, Bedeutung von `valid`, Mindest- und Höchstzahl, das mögliche Scheitern beim Schreiben, dass der Fehlertext allein genannte Attribute führt, dass betroffene Objekte hinter Verborgenem fehlen, dass Vorgesetzte, Verantwortliche, Einheiten und Rollenzuweisungen hier nicht prüfbar sind, dass eine Regel über Vorgesetzte, Verantwortliche, Einheiten oder Rollenzuweisungen deren Bestehen im Ergebnis zeigt und dass ein Tippfehler in der Relationsart bei `listRelations` `ACCESS_DENIED` ergibt | Review | — |
 
 ### Geschlossene Mengen gegen den Bestand
 
@@ -232,7 +233,8 @@ schon mit dem genannten Typ. `ProcessInstanceQueries.canRead` antwortet für feh
 
 **Aussagen über den gespeicherten Bestand bei einer Prüfung:** Attributbefunde und Kardinalität in `validate` (B1 bis
 B8, B17, B18), dieselben in `evaluate` (B6, B7, B9), betroffene Objekte und Hinweis (B13, B21), neue und entfernte
-Relationen auch in Regelpfaden (B14, B15, B20, B22), Fehlertext von `update` (B10), Code von `update`, `createRelation`
+Relationen auch in Regelpfaden (B14, B15, B20, B22, B23), Fehlertext von `update` (B10), Code von `update`,
+`createRelation`
 und `deleteRelation` (`SPEC-383` Nr. 4 f)). Außerhalb von `validate` und `evaluate`: Vorschau nach
 `SPEC-994` Nr. 4 (verlangt alle Leserechte), eigener Vorteil (Abweisung verlangt das Lastenheft).
 
@@ -246,9 +248,9 @@ Objektports ändert sie. B15 nimmt deshalb keine Prüfung, der ein erlaubter Sch
 
 ### Offene Entscheidungen des Nutzers
 
-**1. Audit der Abweisung beim Ändern.** Ein `update`, das an einem verborgenen Verstoß scheitert, steht im Log, nicht
-im Audit (`SPEC-123` e)). Der Text trägt die erste Fassung; die zweite wäre eine eigene Änderung von `SPEC-123` e) und
-der Operationen in `SPEC-440`.
+**1. Audit der Abweisung beim Ändern.** Ein `update`, das an einem verborgenen Verstoß scheitert, steht nicht im Audit
+und bis slice-063 auch nicht im Log (`SPEC-123` e)). Der Text trägt die erste Fassung; die zweite wäre eine eigene
+Änderung von `SPEC-123` e) und der Operationen in `SPEC-440`.
 
 | Fassung | Für | Gegen |
 |---|---|---|
@@ -258,15 +260,45 @@ der Operationen in `SPEC-440`.
 Ein Eintrag nur bei verborgenem Verstoß scheidet aus: Seine zusätzliche Laufzeit und sein Bestehen zeigten ihn an.
 Das Lastenheft verlangt das Audit nicht und schließt es nicht aus.
 
+Den Logeintrag schreibt [slice-063](slice-063-log-der-ablehnungen.md) und nicht dieser Slice: Nach `SPEC-128` nennt er
+keinen Aufrufer und zeigt also nicht, wer probiert, und slice-063 baut ihn an derselben Stelle für alle Abweisungen.
+
 **2. Regeln über eine Relationsart mit ausgeschlossenem Lesen.** Wer beide Identitäten lesen darf, aber kein
 `organisation.read` hat, kann aus dem Ergebnis einer Regel über die Vorgesetzte auf diese schließen. Der Text trägt die
 erste Fassung (`SPEC-456` Nr. 6 d) (3)).
 
 | Fassung | Für | Gegen |
 |---|---|---|
-| als Auskunft benannt (Empfehlung) | Prüfung und Simulation bleiben für Identitäten mit solchen Regeln nutzbar | der Schluss bleibt möglich, soweit eine unterschriebene Regel ihn hergibt |
+| als Auskunft benannt (Empfehlung) | Prüfung und Simulation bleiben für Identitäten mit solchen Regeln nutzbar | der Schluss bleibt möglich, soweit eine von zwei Principals unterschriebene Regel ihn hergibt; enthält sie einen Vergleich, lässt sich mit eigenen Werten in `change` gezielt probieren |
 | `ACCESS_DENIED`, sobald eine solche Regel ausgewertet wird | kein Schluss | niemand, auch kein voll Berechtigter, kann Objekte mit einer solchen Regel prüfen oder simulieren |
 | das Modul beantwortet dem Kern sein Leserecht | kein Schluss, und Berechtigte prüfen weiter | neuer Vertrag zwischen Kern und Modulen mit eigener Entscheidung und eigenem Slice |
+
+**3. Betroffene Objekte hinter einer ausgeschlossenen Relationsart.** Hängt ein Objekt über Vorgesetzte,
+Verantwortliche, Einheiten oder Rollenzuweisungen vom geprüften ab, fehlt es in der Simulation, auch für Aufrufer mit dem Leserecht des
+Moduls; auch eine geänderte Vorgesetzte lässt sich nicht mehr simulieren. Der Text trägt die erste Fassung.
+
+| Fassung | Für | Gegen |
+|---|---|---|
+| weglassen, Hinweis immer wahr; danach die dritte Fassung als eigener Slice (Empfehlung) | schließt die Lücke sofort | bis dahin sehen auch voll Berechtigte diese Objekte nicht |
+| weglassen auf Dauer | kein weiterer Bau | widerspricht dem Happy Path von [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik); braucht die Ergänzung unten |
+| das Modul nennt dem Kern je Relationsart die verlangte Aktion, der Kern fragt sie über den Autorisierungsschritt | voll Berechtigte sehen alles, andere erfahren nichts Neues; löst auch Entscheidung 2 | neuer Vertrag in `blf-api`, Folge-ADR, eigene Zellen je Relationsart |
+| nennen wie heute | nichts fehlt | zeigt ohne `organisation.read`, wer wessen Vorgesetzte ist; gegen [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) |
+
+Der Happy Path sagt einem berechtigten Anwender die betroffenen Objekte zu. Die Lesart, er meine allein die über die
+Objektports erreichbaren, trägt auf Dauer nicht: Wer das Leserecht des Moduls hat, ist berechtigt. Als Zwischenstand mit
+festem Folge-Slice braucht die erste Fassung keine Änderung des Lastenhefts. Für die zweite lautet der Vorschlag, als
+Satz nach dem Happy Path: „Objekte, deren Abhängigkeit über eine Beziehung führt, die allein ein Port ihres Moduls
+lesen lässt, nennt die Simulation nicht; die Antwort weist darauf hin, dass sie unvollständig sein kann.“
+
+**Umfang der dritten Fassung:** Vertrag für die Angabe des Moduls, Bindung in Identity und Access, Fragen an vier
+Stellen der Laufzeit (genannte Relation, Kardinalität, Regelpfad, betroffene Objekte) und für den Hinweis. Offen ist die
+Aktion: `organisation.read` trägt Einheiten und Vorgesetzte, `access.report.read` Rollenzuweisungen; zur einzelnen
+Verantwortlichen gibt es allein die Liste mit `identity.responsibility.read`, und `organisation.read` kennt keine Frage
+auf Typebene, die der Hinweis braucht. In diesem Slice wäre das ein vierter Liefer-Punkt.
+
+**Nachrüsten:** Ohne Bruch der Signaturen von `BusinessLogicRuntime`; ohne Angabe eines Moduls bleibt die Art
+ausgeschlossen. Berechtigte erhalten mehr. Enger wird allein Entscheidung 2: Wer das Leserecht des Moduls nicht hat,
+erhält bei einer Regel über eine solche Relationsart dann `ACCESS_DENIED` statt des Ergebnisses.
 
 ### Historie-Zeile der Spezifikation
 
@@ -283,7 +315,7 @@ Sie kommt mit der Annahme, mit deren Datum:
 
 ### Reihenfolge
 
-T1 bis T6 mit V1 und V2, dann das Feld und B1 bis B22 mit V3, dann E2E, zuletzt V4 und die Sensorangaben; je Teil ein
+T1 bis T6 mit V1 und V2, dann das Feld und B1 bis B23 mit V3, dann E2E, zuletzt V4 und die Sensorangaben; je Teil ein
 Commit.
 
 ## 4. Trigger
