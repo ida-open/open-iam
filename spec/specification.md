@@ -2768,8 +2768,11 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      Dekodierung, fehlendes Cursorende, fehlende Eindeutigkeit oder abweichende Kardinalität erzeugen kein
      `DirectoryFacts`. Der technische Fehler ist `ManifestUnreadable(cause)` (Ausnahme ohne eigenen
      Fehlercode, die direkte Ursache bleibt erhalten) und beendet die Transaktion
-     (SPEC-441 Nr. 2); der Kern bildet danach die spezifizierte Leseursache. Kein Fehler liefert eine leere
-     Erfolgsliste. Der konkrete technische Fehler bleibt als Ursache erhalten.
+     (SPEC-441 Nr. 2); der Kern bildet danach die spezifizierte Leseursache. Ausgenommen ist ein Fehler der
+     Datenhaltung nach SPEC-441 Nr. 2 h) (5), auch beim Nehmen der Verzeichnissperre: Er bleibt `TransactionFailed` mit
+     seiner Art, an beiden reservierten Tabellen gleich. Dass eine der beiden Tabellen fehlt oder nicht die
+     vorgesehene ist, stellt der Adapter vor der Lesung fest; das ist `ManifestUnreadable`. Kein Fehler liefert eine
+     leere Erfolgsliste. Der konkrete technische Fehler bleibt als Ursache erhalten.
    - `register(artifacts)` trägt jeden Namen der deklarierten Menge ein, soweit er fehlt; vorhandene Einträge
      bleiben unverändert. Die leere Menge hat keine Eintragungswirkung. Es liefert die bestätigte vollständige
      Lesung desselben Nachzustands und stellt sicher, dass alle übergebenen Namen darin stehen. Kein Ergebnis
@@ -3754,8 +3757,9 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
      jede Gruppe schreibt per Compare-and-Set auf `version` des Mandantensatzes. Den Lauf führt allein ein Prozess, der
      jedes Modul des Modulverzeichnisses (SPEC-428 Nr. 8 a)) bindet, weil `eraseTenant` allein die deklarierten Tabellen
      erreicht, und den Port nach SPEC-1013 Nr. 8, wo er verlangt ist. Ein anderer Prozess führt ihn nicht aus, ebenso
-     keiner bei nicht lesbarem Verzeichnis; der Mandant bleibt `DELETION_PENDING`, und jeder so auslassende Prozess
-     schreibt je fälligem Mandanten einen Logeintrag der Stufe `WARN` mit der Ursache (fehlende Module mit
+     keiner bei nicht lesbarem Verzeichnis, auch nach einem `TransactionFailed` seiner Lesung; der Mandant bleibt
+     `DELETION_PENDING`, und jeder so auslassende Prozess schreibt je fälligem Mandanten einen Logeintrag der Stufe
+     `WARN` mit der Ursache (fehlende Module mit
      Artefaktnamen, fehlender Port nach SPEC-1013 Nr. 8 bzw. nicht lesbares Verzeichnis) und meldet die Metrik nach f).
      Ein stillgelegtes Modul hält die Löschung so lange auf, bis es nach SPEC-428 Nr. 8 b) ausgetragen ist.
    - c) Im letzten Schritt, erst nach der Vernichtung der Pseudonymisierungsschlüssel (e) (1)), setzt der Lauf den
@@ -5201,7 +5205,11 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     `MutationParticipant`, wenn es einen umsetzt, gleich ob der Mandant Datensätze oder Objekte des Moduls führt; so
     auch `open-iam-provisioning` mit offenen Aufträgen, `AccountCreation` oder Freigaben zum Löschen ohne jedes
     `account`. Ob ein Modul Pflicht ist, folgt allein aus dem Verzeichnis, nicht aus dem Namen eines Typs. Lässt sich
-    das Verzeichnis nicht lesen, endet die Initialisierung ebenso.
+    das Verzeichnis nicht lesen (`ManifestUnreadable`, SPEC-446 Nr. 5), endet die Initialisierung ebenso, mit
+    `blf_installation_module` als Namen des Vertrags. Ein `TransactionFailed` bei dieser Prüfung sagt nichts über das
+    Verzeichnis: Es gilt SPEC-441 Nr. 2 e), vor dem ersten Eintrag wie in der Transaktion eines Eintrags. Bei `CONFLICT`
+    wiederholt das Framework die Transaktion, und die Initialisierung endet danach sowie bei `UNAVAILABLE` und
+    `OUTCOME_UNKNOWN` mit `InitializationFailed` `PERSISTENCE_UNAVAILABLE`, ebenso ohne zu schreiben.
     Bestehen, Typ und Relationsarten des vorhandenen Objekts liest es in der Transaktion nach (7) über
     `ObjectStoreDeletions.lockReplaySubject` (SPEC-441 Nr. 4 a) (5)). Die Auswahl der abzufragenden Daten
     umfasst auch die der aktuell nicht registrierten Typen und Arten.
@@ -5609,7 +5617,8 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
      ist jedes Modul des Modulverzeichnisses (SPEC-428 Nr. 8 a)) Pflicht, weil die Wirkungen nach Nr. 3 Aufträge
      überholen und Zugriffe, Zuweisungen und Zuordnungen beenden, die andere Module lesen. Fehlt ein Pflichtmodul oder
      ist das Verzeichnis nicht lesbar, endet die Initialisierung fail-closed ohne zu schreiben mit
-     `InitializationFailed` `PORT_NOT_CONFIGURED` und dem Artefaktnamen in `parameter`, auch ohne `RestoreNotice`.
+     `InitializationFailed` `PORT_NOT_CONFIGURED` und dem Artefaktnamen in `parameter`, auch ohne `RestoreNotice`;
+     beim nicht lesbaren Verzeichnis und bei einem `TransactionFailed` der Prüfung gilt SPEC-125 g) (8).
      Führt der Port für den
      Mandanten keinen Eintrag, gilt SPEC-428 Nr. 8 unverändert. Der Kern nennt dabei weder ein Modul noch einen Typ
      noch einen Vertrag eines IAM-Moduls. Den führenden Teilnehmer stellt `open-iam-identity`: Er bejaht
@@ -38748,3 +38757,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Klargestellt: Ein Fehlercode nach bestandener Prüfung ist eine Abweisung und steht im Audit; ein Ausfall der Datenhaltung und eine ungültige Form der Angaben von `activate` sind keine (SPEC-041 e)) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)) |
 | 2027-01-01 | Nicht lesbare Zeile auch bei Provisionierungsaufträgen und den Arbeiten der IAM-Module, die ein Recht entziehen können: Sie hält keine andere Einheit auf und ist gemeldet (SPEC-486 Nr. 1 d), SPEC-531 Nr. 1 und Nr. 4, `BGW-SC-10`, `iam.work.row.unreadable` SPEC-1017, SPEC-1016, SPEC-455, SPEC-128); ein jüngerer Auftrag derselben Ressource geht nach Ablauf der Lease an ihr vorbei und verwirft sie als überholt (SPEC-119 Nr. 3, SPEC-225 Nr. 3, SPEC-677 Nr. 1 e) und Nr. 3, SPEC-674 Nr. 3, `PRV-CT-229`); Löschen, Tilgen und Stilllegen erreichen auch sie, ein abgeschlossener Auftrag behält dabei seinen Zustand (SPEC-125 e), SPEC-450 Nr. 2 d), SPEC-451 Nr. 1, SPEC-675 Nr. 7 f), SPEC-679 Nr. 4 b), SPEC-998 Nr. 6, SPEC-999 Nr. 2); die Freigabe nach einem Restore hält sie nicht auf, im Zweifel gilt der Vorbehalt der eigenen Person (SPEC-989, SPEC-483 Nr. 9, SPEC-677 Nr. 6 d)); das fällige Ende einer Zuweisung oder eines Zugriffs wirkt trotzdem (SPEC-315 Nr. 5 e)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
 | 2027-01-01 | Verifizierte Beendigung eines externen Zugriffs: `TERMINATION_VERIFIED` belegt mit `evidenceRef` das Ende beim Enforcement Point, `residualExposure` weist beim Ziel verbleibende Vorgänge aus, die eskaliert werden und nicht sperren; Wirkungsnachweis je Art der Maßnahme; jeder eröffnete Zugriff hat ab `validUntil` eine Maßnahme `TERMINATE`; „eröffnet“ umfasst gemeldete laufende Zugriffe, auch nach gemeldetem Ende; `MeasureView.subject` ist ohne geführte Entscheidung leer; Übergänge nach `EXTENDED` und `EFFECT_UNKNOWN` vervollständigt; `RESTRICTION_VERIFIED` belegt eine wirksame Einschränkung (`PEP-CT-02` ergänzt) (SPEC-646, SPEC-652, SPEC-653, SPEC-657, SPEC-658, SPEC-659 `PEP-CT-05`, SPEC-664, SPEC-670) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)) |
+| 2027-01-01 | Klargestellt: Ein Fehler der Datenhaltung beim Lesen des Modulverzeichnisses bleibt `TransactionFailed`; das Anwenden der Protokolle wiederholt bei `CONFLICT` und endet sonst mit `PERSISTENCE_UNAVAILABLE`, `PORT_NOT_CONFIGURED` gilt für das nicht lesbare Verzeichnis (SPEC-125 g) (8), SPEC-446 Nr. 5, SPEC-984 Nr. 1 a), SPEC-301 Nr. 5 b)) ([LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
