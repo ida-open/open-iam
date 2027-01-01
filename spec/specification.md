@@ -4797,7 +4797,9 @@ fehlender Schlüssel, Siegelungsgrenze und eine beschädigte gespeicherte Form (
 und nach `FAILED`
 bliebe ein Entzug, den der Schritt bewirken soll, dauerhaft aus, auch wenn die Ursache danach behoben ist. Die Instanz
 bleibt `RUNNING` und führt den Schritt aus, sobald die Ursache behoben ist; abbrechen lässt sie sich nach SPEC-005
-Nr. 4. Ohne Versuch wiederholt wird auch ein Schritt, der nach SPEC-401 Nr. 4 a) (4) auf eine Neuberechnung wartet.
+Nr. 4. Ohne Versuch wiederholt wird auch ein Schritt, der nach SPEC-401 Nr. 4 a) (4) auf eine Neuberechnung wartet,
+und ein Schritt, dessen Frage nach den Eingängen berechneter Attribute an einem nicht ladbaren aktiven Stand endet
+(SPEC-457 Nr. 6 i) (2)); dieser endet wegen eines Fehlers.
 
 **Übernahme nicht möglich:** Lädt der gebundene Stand oder die Definition einer fälligen Instanz nicht, oder ist die
 Zuordnung ihrer Sequenz ungeklärt (`RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, SPEC-005 Nr. 3 und
@@ -5880,8 +5882,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        O ihn nicht, die seines bekannten Wegs. Sie zählen neben der Menge des neuesten Stands (SPEC-402 Nr. 7 d)),
        sobald O die Position oder einen Wert liest, in den sie eingeht, in jeder Stufe: einen Feldwert nach (2), ein
        berechnetes Attribut nach (4) oder einen weiteren Eintrag. So zählt auch, wessen Angabe allein O gelesen hat.
-       Lässt sich nicht feststellen, was in ein berechnetes Attribut eingeht, weil ein aktiver Stand nicht lädt, zählen
-       die Urheber aller Einträge (SPEC-457 Nr. 6 i)). N ist davon nicht berührt.
+       N ist davon nicht berührt. Ob sie für O zählen, lässt sich nicht feststellen, solange ein aktiver Stand nicht
+       lädt; dann gilt SPEC-457 Nr. 6 i).
      - (4) **Berechnete Attribute:** Kein Kandidat berechnet ein Attribut selbst; jeder liest es mit der Urhebermenge
        seines Trägers, N den gespeicherten Wert. Geht eine Position, die einen Eintrag hat oder die eine Activity der
        Instanz schrieb, unmittelbar oder über andere berechnete Attribute nach dem `dependencyGraph` der aktiven Stände
@@ -11204,13 +11206,25 @@ ProcessDeclarations {                               // von ActivationParticipant
      desselben Typs, steht das dort gelesene Attribut ebenfalls im Ergebnis. Der Aufruf liest in der Transaktion des
      Aufrufers allein den Regelkatalog, weder Objekte noch Relationen, Aufträge oder Urhebermengen, wertet nichts aus
      und schreibt nichts. Lädt ein aktiver Stand nicht, endet er mit `RULE_SNAPSHOT_UNAVAILABLE` oder
-     `RULE_PACKAGE_INTEGRITY_FAILED`, nie mit einer kleineren Menge. Der Kern fragt allein für O, und nur, wenn
-     `originalState` der Instanz Einträge führt und O Attribute des auslösenden Objekts liest. Für O zählen dann die
-     Urheber jedes Eintrags, dessen Position im Ergebnis steht (SPEC-401 Nr. 4 a) (3)). Endet die Frage mit einem der
-     beiden Codes, scheitert der Schritt daran abweichend von Nr. 2 nicht: Für O zählen die Urheber aller Einträge. So
-     erhält niemand ein Recht aus eigener Angabe, und ein Entzug hängt nicht am Stand eines anderen Pakets. Der Vorgang
-     ist dadurch nicht abgewiesen, und ein Ereignis nach SPEC-041 i) entsteht aus dieser Frage nicht. Jeder andere
-     Fehler behält seine Folge.
+     `RULE_PACKAGE_INTEGRITY_FAILED`, nie mit einer kleineren Menge.
+     - (1) **Wann gefragt wird:** Der Kern fragt allein für O, und nur, wenn O Attribute des auslösenden Objekts liest
+       und `originalState` der Instanz einen Eintrag an einer nicht gelesenen Position führt, der die Urheber von O
+       änderte: Die Vereinigung der Urheber der Instanz und der Einträge an den gelesenen Positionen ist ohne ihn eine
+       andere als mit ihm. Sonst steht die Menge ohne die Frage fest, und der Schritt hängt an keinem weiteren Stand.
+       Nach der Antwort zählen für O die Urheber jedes Eintrags, dessen Position im Ergebnis steht (SPEC-401 Nr. 4 a)
+       (3)).
+     - (2) **Ohne Antwort:** Endet die Frage mit einem der beiden Codes, fällt abweichend von Nr. 2 keine Wahl. Der
+       Schritt hält nichts fest, auch kein Regelresultat, keinen Eintrag und keinen Wegwechsel, lässt keinen Befehl nach
+       SPEC-401 Nr. 4 k) aus und wird ohne Versuch wiederholt (SPEC-124), gleich welchen Typ er und sein Befehl haben,
+       mit dem Code der Frage in `blf.process.step.deferred`. Ein Entzug bleibt so geschuldet und wirkt, sobald der
+       Stand lädt oder ein anderer an seiner Stelle aktiv ist. Mit den Urhebern aller Einträge wirkt auch er nicht:
+       Sie blieben an der beendeten Zuweisung und der entfernten Relation bestehen (SPEC-402 Nr. 7 b)) und nähmen einer
+       Person ein späteres Recht, deren Angabe nicht einging.
+     - (3) **Nachweis:** Verlangt SPEC-041 i) für den nicht ladbaren Stand ein Ereignis, entsteht es je Durchlauf genau
+       einmal, im selben Commit wie die Folge für die Instanz (SPEC-442 Nr. 1 c)). Den Abstand der Durchläufe und damit
+       der Ereignisse bestimmt das Backoff nach SPEC-124.
+
+     Jeder andere Fehler der Frage behält seine Folge.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -12059,8 +12073,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      (SPEC-301 Nr. 1 f)) eine zwischen der Übernahme (`leaseUntil` abzüglich des Timeouts des Schritts) und
      `leaseUntil`, zählt die abgelaufene Übernahme nicht. Die nächste geht dann, auch für die Prüfung der Höchstzahl,
      vom Wert von `stepAttempts` vor der abgelaufenen aus; `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` zählen nicht
-     (SPEC-382 Nr. 7), ebenso `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124) und das Warten auf eine Neuberechnung (SPEC-401
-     Nr. 4 a) (4)), dessen Ergebnis `WAIT` mit der Wartezeit aus `stepDeferrals` (SPEC-124) ist. Beide Kandidaten, die
+     (SPEC-382 Nr. 7), ebenso `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124), die Frage nach SPEC-457 Nr. 6 i) (2) ohne
+     Antwort und das Warten auf eine Neuberechnung (SPEC-401 Nr. 4 a) (4)), dessen Ergebnis wie das der Frage `WAIT`
+     mit der Wartezeit aus `stepDeferrals` (SPEC-124) ist. Beide Kandidaten, die
      Wahl und ein etwaiger Wegwechsel nach SPEC-401 Nr. 4 gehören zum selben `APPLY_COMMAND`-Schritt. Der Commit hält
      Weg, Wegwechselzahl, Rückwechselgrenze, Befehlsergebnis, Folgeanlage und Auswahl-Audit jeweils für die
      eingetretenen Folgen mit der gültigen Lease fest. Bei einem Wechsel mit fälligem Ziel liefert der Aufruf `CONTINUE`
@@ -38131,4 +38146,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | `architecture-check`: Jeder Befund nennt neben dem Regelnamen von a-check genau eine Kennung der Regel, dazu die Schicht der Datei und bei einer Kante die Zielschicht; die Beispiele vergleichen die Kennung mit; `rule_ids` ist als Schlüssel oberster Ebene zulässig; `ARCH-NEG-09` steht im Nachweis bei `HEX-01` statt `HEX-05` (SPEC-075, SPEC-076, SPEC-080, SPEC-081, SPEC-082, SPEC-279 Nr. 3 und Nr. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)). |
 | 2027-01-01 | Connector-Vertrag der Provisionierungsbibliothek: `ValueType` nennt in `blf-api` die fünf Datentypen, deren Wert ein `TypedValue` ist; neben dem Bericht steht ein Nachweis je Kontext mit einem Ergebnis je Zeile, auch für nicht anwendbare und entfallene Zeilen; eine nicht beschriebene Operation ist `REJECTED` mit `CAPABILITY_MISSING`; `PTC-CT-05` grenzt Felder mit `secret` ab; neuer Fall `PTC-CT-38` zu nicht genannten Feldern und nicht bestimmbarem Aktivsein; Modulzeilen nennen alle Stellen der Ports und Typen; `PRV-CT-225` ohne die Typen, die `ValueType` nicht kennt (SPEC-001, SPEC-107, SPEC-299 Nr. 2 c), SPEC-647, SPEC-674 Nr. 1, SPEC-675 Nr. 1, SPEC-678 Nr. 1, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Connector-Vertrag, nachgeschärft: Bericht und Nachweis der Fälle `PTC-CT-*` nennen zu einer Ausnahme Klassennamen und Stelle statt ihrer Meldung; die Zeile zum Leeren ist `PASS`, wenn das Ziel es abweist oder das Feld nicht änderbar ist; `PTC-CT-38` (b) gilt bei belegtem Leserecht, sonst `PTC-CT-36` (e) (SPEC-087, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
-| 2027-01-01 | Urheber über berechnete Attribute: Der Vertrag der Kandidatenauswertung nennt mit `calculationInputs` die Attribute des auslösenden Typs, die nach den aktiven Ständen in ein gelesenes Attribut eingehen, über jede Stufe; der Kern fragt allein für O und nur bei festgehaltenen Einträgen; lädt ein aktiver Stand nicht, zählen für O die Urheber aller Einträge, und der Schritt läuft weiter (SPEC-401 Nr. 4 a) (3), SPEC-457 Nr. 6 a) und i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
+| 2027-01-01 | Urheber über berechnete Attribute: Der Vertrag der Kandidatenauswertung nennt mit `calculationInputs` die Attribute des auslösenden Typs, die nach den aktiven Ständen in ein gelesenes Attribut eingehen, über jede Stufe; der Kern fragt allein für O und nur, wenn ein festgehaltener Eintrag die Urheber ändern könnte; lädt ein aktiver Stand nicht, fällt keine Wahl, der Schritt wird ohne Versuch wiederholt, und die Abweisung des Stands wird je Durchlauf auditiert (SPEC-124, SPEC-401 Nr. 4 a) (3), SPEC-454 Nr. 3 c), SPEC-457 Nr. 6 a) und i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
