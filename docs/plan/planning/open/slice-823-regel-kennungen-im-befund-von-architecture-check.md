@@ -230,7 +230,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
 [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) liegen in `done/`,
 [ADR-0245](../../adr/0245-regel-kennungen-aus-a-check.md) steht auf `main` auf `Accepted`, und kein Slice in
@@ -239,7 +239,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Reihenfolge zu Slices mit denselben Dateien.** Mehrere Pläne in `open/` ändern `.a-check.yml`, etwa
 [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md),
-[slice-598](slice-598-reflection-nur-in-der-zone-pruefen.md) und
+[slice-598](slice-598-reflection-nur-in-der-zone-pruefen.md),
+[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Keiner wartet auf diesen Slice.
 Schließt einer vorher, ordnet dieser Slice dessen Muster, Schichten und Beispiele mit zu und misst den Bestand neu;
 schließt er danach, bringt er das `id` und die Kennung in `erwartet.txt` selbst mit. Ohne sie ist

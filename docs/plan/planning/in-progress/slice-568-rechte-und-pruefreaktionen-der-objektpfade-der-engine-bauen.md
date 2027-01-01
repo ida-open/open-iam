@@ -322,10 +322,11 @@ Insbesondere bleiben die in B genannten Dateien der Prozessbefehle und Objektkom
 699 und 799, die Prüfung der Zuweisung und ihre Fälle bei 562. Kein Teil geht vorab auf `main`.
 
 **Übergabe für B.** 562, 699, 572, 799, 567, 791 und 776 liegen auf `main` in `done/`. Kein anderer
-Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine`. Einzige Ausnahme ist die
-neue Datei `ActiveCalculationInputs.kt` aus §3 A von
-[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). 642 beansprucht
-und ändert bis zur Übergabe nach 568 in `done/` keinen Kotlin-Pfad aus 568 B.
+Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine`. Einzige Ausnahme ist
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) mit
+`ActiveCalculationInputs.kt`, `ProcessStepEvaluation.kt`, `RecalculationRunner.kt` und der neuen Klasse
+für dessen Signale. 642 beansprucht und ändert bis 568 in `done/` keinen Kotlin-Pfad, den 568 B ändert.
+Wer als Zweiter nach `main` geht, übernimmt den Stand des Ersten und testet neu.
 Kein anderer Lauf beansprucht oder ändert einen der betroffenen Pfade.
 [slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
 liegt ebenfalls auf `main` in `done/`. B übernimmt daraus:
@@ -335,6 +336,13 @@ liegt ebenfalls auf `main` in `done/`. B übernimmt daraus:
   `RE-1`); ohne sie enden die Fälle vor der gemeinten Prüfung mit `ACCESS_DENIED`,
 - den Rang des Leserechts vor `ATTRIBUTE_SOURCE_MANAGED`, falls `MG-1` über den Port läuft,
 - keine Leserechtsfrage auf den Wegen eines Prozesses.
+
+Aus [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) übernimmt B:
+
+- an jeder ändernden Operation die Folge Bereitschaft, Sperre aus einer Activity, Form der Eingabe, Rechte; die
+  Formprüfungen des Objektports stehen in `ObjectCallForm.kt`,
+- die Einordnung in `DrivingPorts` und die Aufrufe in `ActivityPorts` der Referenzanwendung: Eine neue Operation oder
+  Umsetzung eines Driving Ports ohne Eintrag macht `DrivingPortInventoryTest` rot.
 
 Die Koordination übergibt den integrierten Stand der
 Urheberlesungen, der Prozessbefehle, der Objektkomponente mit Mandantenprüfung und Activity-Sperre,

@@ -33,7 +33,7 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md),
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md),
-[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (dazu `PTC-CT-22`),
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md),
 [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md),
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) und
@@ -70,6 +70,12 @@ verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 übrigen stehen in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn
 der spätere. Der Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
+**Vorläufer:** [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) legt
+`blf-provisioning-api`
+mit `TargetConnector` und den Typen an, die ein Connector liest oder nennt, und baut den Connector-Vertrag mit dem
+Fake-Connector. Dieser Slice ergänzt das Port-Modul um die Driving Ports und die Ports der Fachdomäne und baut
+`blf-provisioning`.
+
 **Zwei Umsetzungen im Übergang:** Bis [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
 führt `open-iam-provisioning` seine Aufträge mit der heutigen Zustandsmaschine aus. Beide verwalten nie dasselbe Ziel:
 Keine Komposition mit `iam` bindet die Bibliothek ein (G-4), und ohne Quelle für Zugangsdaten schreibt die Bibliothek
@@ -83,6 +89,9 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- `TargetConnector`, seine Typen und die Fälle `PTC-CT-01` (ohne den Teil von slice-678), `PTC-CT-02`, `PTC-CT-04` bis
+  `PTC-CT-07`, `PTC-CT-12`, `PTC-CT-19`, `PTC-CT-22` und `PTC-CT-38` am Fake-Connector —
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) davor.
 - Situationsklassifikation, Vollständigkeitsbeleg, letzter Bedarf und Erstübernahme —
   [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md).
 - Schutzmaßnahme, Erweiterungssperre und Bedarf mit `DISABLED` (`PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156`) —
@@ -122,7 +131,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 - Teile des Umfangs, neue Fassung einer geltenden Bindung, Prüfwert der Konfiguration, offene Klassen (`PRV-CT-105` bis
   `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-141`, `PTC-CT-16`) —
   [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
-- Ablauf eines Versuchs mit `AttemptValues` (`PRV-CT-142`, `PRV-CT-143`, `PTC-CT-19`) —
+- Ablauf eines Versuchs mit `AttemptValues` (`PRV-CT-142`, `PRV-CT-143`) —
   [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md).
 - Umzug von `iam`, Migration der API, Entfernen der heutigen Zustandsmaschine und der Teil jedes Falls für `iam` —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
@@ -172,18 +181,14 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 
 ### Liefer-Punkte
 
-- [ ] **Bibliothek:** Module `blf-provisioning-api` und `blf-provisioning` ohne IAM-Typen mit Bindung, Bedarf und
-      Sollzustand, Auftrag, Schleife, Verifikation, Quarantäne, Stand je Inhalt und gemeinsamem Commit; belegt mit einer
-      Beispiel-Fachdomäne ohne IAM-Abhängigkeit durch die Zellen in §3.
-- [ ] **Port-Modul und Schreibgrenze:** Der erste Signaturstand, die Architekturregeln, G-1 bis G-4 und die
-      Übergangsfälle sind grün, ihre Mutationen rot.
+- [ ] **Bibliothek:** Modul `blf-provisioning` und die Verträge der Fachdomäne in `blf-provisioning-api`, beide ohne
+      IAM-Typen, mit Bindung, Bedarf und Sollzustand, Auftrag, Schleife, Verifikation, Quarantäne, Stand je Inhalt und
+      gemeinsamem Commit; belegt mit einer Beispiel-Fachdomäne ohne IAM-Abhängigkeit durch die Zellen in §3.
+- [ ] **Port-Modul und Schreibgrenze:** Die Ergänzung des Signaturstands, die Architekturregeln für
+      `blf-provisioning`, G-1 bis G-4 und die Übergangsfälle sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf, die Grenzen aus §1 und dass `RESUME`
-      einen überholten Auftrag beendet. „Leer gilt als unbeschränkt“ ist Pflichtangabe des Deskriptors, `whenEmpty` je
-      Feld und `membersWhenEmpty` für die Mitglieder; die Connector-Dokumentation sagt, wie sie zu ermitteln ist (E-7,
-      E-8). Die Connector-Dokumentation verlangt, dass ein Connector eine Grenze, die nur er prüft, in jedem `apply`
-      vor `beforeWrite` erneut prüft. Sie sagt auch: Eine Zeile eines Vertragsfalls ist nur dann nicht anwendbar, wenn
-      es ihren Gegenstand am Ziel nicht gibt, nicht weil der Connector oder sein Client sie nicht erfüllen kann; ob
-      ein Grund zutrifft, prüft, wer den Nachweis führt (`SPEC-682`, Einleitung; außer für `iam`).
+      einen überholten Auftrag beendet. Die Regeln der Connector-Dokumentation zu leeren Feldern, eigenen Grenzen und
+      `notApplicable` liefert slice-824 (D-1 bis D-3).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -226,7 +231,8 @@ nach.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-provisioning-api/` | neu | `TargetConnector` und alle Verträge und Datentypen nach „Erster Signaturstand“ |
+| `blf/ports/blf-provisioning-api/` | update | Die Verträge und Datentypen nach „Erster Signaturstand“, die slice-824 nicht anlegt: Driving Ports, Ports der Fachdomäne, `ConnectorBinding` |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Errors.kt` | update | Die Codes der Bibliothek aus `SPEC-681`, die slice-824 nicht anlegt, darunter `PROVISIONING_CONFLICT`, `OPERATION_NOT_RELEASED`, `BINDING_NOT_ACTIVE` und `SCOPE_VIOLATION` |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Auftrag, Lease und ihr Verlängern, Prüfungen je Schreibaufruf, Vorab-Abgleich, Verifikation, Quarantäne |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/DesiredStateRecorderImpl.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Erfassung, Zusammenführung, Stand je Inhalt |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ResourceOwnership.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Stabile Kennung und lokaler Beleg der eigenen Anlage |
@@ -237,39 +243,41 @@ nach.
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11` bis `PRV-CT-14`, `PRV-CT-16`, `PRV-CT-18`, `PRV-CT-20` bis `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-28` bis `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-103`, `PRV-CT-114`, `PRV-CT-141`, `PRV-CT-209`, `PRV-CT-211` (Pflichtangabe), je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle; der Nachweis für `CREATE` als Zusatz nach `SPEC-678` Nr. 1 |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Beispiel-Fachdomäne mit `OrderStore`, `ReleaseCheck` und `ProvisioningAuthority` |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | neu | `PTC-CT-01` auch mit `active` nach `DISABLE` und `ENABLE` (rot: `active` fest gemeldet), mit mehreren Einträgen und leerem Feld (E-6, E-7), ohne die übrigen Fälle je Feld (slice-678), `PTC-CT-02`, `PTC-CT-04` bis `PTC-CT-07`, `PTC-CT-12`, `PTC-CT-22` |
+| Connector-Vertrag und Fake-Connector aus slice-824 | update | nur wenn die Bibliothek eine Ausprägung des Fake-Connectors braucht, die dort fehlt; die Fälle bleiben |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` und sein Lauf gegen `blf-provisioning` | update | `BGW-SC` für `DOMAIN_PROVISIONING_ORDER` (`SPEC-486` Nr. 4) |
-| `tools/repo/ports/signaturstand.txt`, `tools/repo/ports/port-signaturen.sh`, `tools/repo/ports/signaturprobe.sh` | update | Textstand, `blf-provisioning-api` in Modulliste und Selbstprobe (`SPEC-532`) |
-| `settings.gradle.kts`, BOM, `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | Neue Module, `ARCH-NEG-38` und `ARCH-NEG-39`; `blf-provisioning-api` als Port-Modul (`HEX-05`, `ARCH-NEG-17`); `adapter.driving` von `blf-provisioning` als Zone mit Verbotsliste (`ARCH-NEG-23`); `RestrictionLogArchive`, `StandCauseStore` und `DerivationStore` in allen Verbotslisten; Beispiele nach `SPEC-082` |
-| `harness/README.md` §Sensors | update | Drei Port-Module statt zwei bei `make port-signaturen-check` und `make port-signaturen-schreiben`; neue Fälle in `make contract-test` |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand mit den ergänzten Verträgen; Modulliste und Selbstprobe führt slice-824 (`SPEC-532`) |
+| `settings.gradle.kts`, `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | Modul `blf-provisioning` mit seiner Hälfte von `ARCH-NEG-38`; die vier weiteren Port-Namen und das Beispiel mit allen fünf (`HEX-05`, `ARCH-NEG-17`); das Port-Modul selbst kennt die Konfiguration seit slice-824; `adapter.driving` von `blf-provisioning` als Zone mit Verbotsliste (`ARCH-NEG-23`); `RestrictionLogArchive`, `StandCauseStore` und `DerivationStore` in allen Verbotslisten; Beispiele nach `SPEC-082` |
+| `harness/README.md` §Sensors | update | Neue Fälle in `make contract-test` |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/README.md` | neu / update | dritter Liefer-Punkt, Ablage nach [MR-002](../../../../harness/conventions/MR-002-dokumentation-nach-zielgruppe.md) |
 | `docs/developer/auftraege-und-warteschlangen.md`, `docs/user/eigenen-adapter-schreiben.md` | update | Arbeit der Bibliothek, wartender Auftrag bei gesperrter Bindung, Bindung der Schleife |
 | `spec/specification.md`, `spec/architecture.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
-**Erster Signaturstand:** Dieser Slice legt jede Angabe an, die ein Connector liest oder nennt, und jeden Typ, den ein
-späterer Teil nur noch auswertet, darunter `ConnectorDescriptor` mit `partsGuarded`, `TargetBinding` mit Umfang aus
-Teilen, `configurationDigest` und `unguardedClasses`, `releaseRemoval` mit `RemovalRelease`, `adopt`, `RestoreHold`
-mit `HoldState` und `HoldSplit`, `RestrictionLedger`, `ProvisioningRestorePort`, `AttemptValues` mit
-`RestrictingValues` und `CompleteValues`, `readRetries`, `reasonCode`, `outcomeUnknown` und `visibleUntil` am Auftrag,
-`apply` mit `WriteGuard`, die Ergebnisse `STOPPED` und `ALREADY_PRESENT`, `reasonCode` und `retryAfter` an den
-Fehlerergebnissen, `reasonCodes` und `fields` im Deskriptor, `DesiredState` mit `DISABLED`, `absentEntries` und
-`absentMembers`, `active` und `ownershipMarker`, je in `ReadResult.FOUND` und `InventoryItem`, `initialSecret` und
-`identityField` in `ConnectorClass`, `initialSecretClasses` in `TargetBinding`, `targetIdentity` in `WriteOperation`
-und an `adopt`, `releaseOwnership` mit `OWNERSHIP_RELEASE`, `unprovenOperations` mit `ClassOperations` und leerbare
-`connectorId` und `connectorVersion` in `TargetBinding`, `confirmAbsence` mit `ABSENCE_CONFIRM`, `reasonCode` und
-`retryAfter` an `STOPPED`, `adoption`, `waitingSince` und `lockId` am Auftrag, `ConnectorAdmission` mit
-`AdmissionRequest`, `Admission` und `AdmissionBinding`, `DeferredConnector`, `confirmedState` in `WriteOperation` mit
-`ConfirmedState` und `ContentState`, `ConnectorBinding` mit `timeouts` und `bindingTimeouts`, `ConnectorTimeouts`,
-`BindingTimeouts` und `TargetSession.timeouts`, `fullyManaged` in der Ressourcenklasse, `undeclared` in
-`ReadResult.FOUND` und `InventoryItem` mit `UndeclaredContent`, `persistence` mit `Persistence` an `FOUND`, `ABSENT`
-und `InventoryItem`, `fields` in `ConnectorClass` als Liste aus `ConnectorField` mit `whenEmpty`, `membersWhenEmpty`
-und `EmptyMeaning`. Dazu kommt der Driving Port `ProvisioningOrderDecisionPort` mit `RESUME` und `DISCARD`, umgesetzt
-in `blf-provisioning`; `ProvisioningOrderPort` von `iam` bleibt daneben bestehen. Eine Angabe, die angenommen und
-nicht beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall. `adoption` schreibt allein die
-Bibliothek: Hier ist es an jedem Auftrag falsch, wahr wird es mit slice-695. Bis dahin vergleicht die Fachdomäne bei
-`create` jeden Auftrag einer übernommenen Ressource mit der Freigabe. Vor slice-658 schließt kein Slice, der einen
-Connector unmittelbar gegen `TargetConnector` baut. Was ein solcher Slice in seine DoD übernimmt, steht in der
+**Erster Signaturstand:** Er entsteht in zwei Schritten: Was ein Connector liest oder nennt, legt slice-824 an (Liste
+dort in §3), alles Übrige dieser Slice. Zusammen legen sie jede Angabe an, die ein Connector liest oder nennt, und
+jeden Typ, den ein späterer Teil nur noch auswertet, darunter `ConnectorDescriptor` mit `partsGuarded`,
+`TargetBinding` mit Umfang aus Teilen, `configurationDigest` und `unguardedClasses`, `releaseRemoval` mit
+`RemovalRelease`, `adopt`, `RestoreHold` mit `HoldState` und `HoldSplit`, `RestrictionLedger`,
+`ProvisioningRestorePort`, `AttemptValues` mit `RestrictingValues` und `CompleteValues`, `readRetries`, `reasonCode`,
+`outcomeUnknown` und `visibleUntil` am Auftrag, `apply` mit `WriteGuard`, die Ergebnisse `STOPPED` und
+`ALREADY_PRESENT`, `reasonCode` und `retryAfter` an den Fehlerergebnissen, `reasonCodes` und `fields` im Deskriptor,
+`DesiredState` mit `DISABLED`, `absentEntries` und `absentMembers`, `active` und `ownershipMarker`, je in
+`ReadResult.FOUND` und `InventoryItem`, `initialSecret` und `identityField` in `ConnectorClass`,
+`initialSecretClasses` in `TargetBinding`, `targetIdentity` in `WriteOperation` und an `adopt`, `releaseOwnership` mit
+`OWNERSHIP_RELEASE`, `unprovenOperations` mit `ClassOperations` und leerbare `connectorId` und `connectorVersion` in
+`TargetBinding`, `confirmAbsence` mit `ABSENCE_CONFIRM`, `reasonCode` und `retryAfter` an `STOPPED`, `adoption`,
+`waitingSince` und `lockId` am Auftrag, `ConnectorAdmission` mit `AdmissionRequest`, `Admission` und
+`AdmissionBinding`, `DeferredConnector`, `confirmedState` in `WriteOperation` mit `ConfirmedState` und `ContentState`,
+`ConnectorBinding` mit `timeouts` und `bindingTimeouts`, `ConnectorTimeouts`, `BindingTimeouts` und
+`TargetSession.timeouts`, `fullyManaged` in der Ressourcenklasse, `undeclared` in `ReadResult.FOUND` und
+`InventoryItem` mit `UndeclaredContent`, `persistence` mit `Persistence` an `FOUND`, `ABSENT` und `InventoryItem`,
+`fields` in `ConnectorClass` als Liste aus `ConnectorField` mit `whenEmpty`, `membersWhenEmpty` und `EmptyMeaning`.
+Dazu kommt der Driving Port `ProvisioningOrderDecisionPort` mit `RESUME` und `DISCARD`, umgesetzt in
+`blf-provisioning`; `ProvisioningOrderPort` von `iam` bleibt daneben bestehen. Eine Angabe, die angenommen und nicht
+beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall. `adoption` schreibt allein die Bibliothek:
+Hier ist es an jedem Auftrag falsch, wahr wird es mit slice-695. Bis dahin vergleicht die Fachdomäne bei `create`
+jeden Auftrag einer übernommenen Ressource mit der Freigabe. Vor slice-658 schließt kein Slice, der einen Connector
+unmittelbar gegen `TargetConnector` baut. Was ein solcher Slice in seine DoD übernimmt, steht in der
 [Roadmap](../in-progress/roadmap.md#nächste-wellen).
 
 **Nicht im ersten Signaturstand:** TLS je Ziel, also `trustAnchors` und `bindingTransport` an `ConnectorBinding` und
@@ -309,6 +317,10 @@ Was ein späterer Teil ergänzt:
 | slice-697 | `bindingRemainder`, `abandonBinding`, `BindingRemainder`, `BINDING_ABANDON`; `connectorReason` am Audit-Block in `blf-api` | Wie bei slice-659; kein Connector setzt sie um |
 
 Eine angenommene Entscheidung, die einen Typ dieses Stands ändert, steht vor dem Start in dieser Liste (§4).
+
+**Zellen, die slice-824 liefert:** E-6, E-7 und E-8, der Anteil von G-2 und G-4 zu `blf-provisioning-api`, „Nur das
+genannte Mitglied“, „Anlage neben einem Vorhandenen“ und die Zeile zu `PTC-CT-06` und `PTC-CT-07`. Sie stehen unten
+weiter mit ihrem Wortlaut; hier laufen sie als Bestand mit.
 
 **Träger:** B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, V eine
 Prüfung am Quelltext oder Build. Fälle binden Quelle und Schleife allein im Test. Eine Fallkennung ohne eigene Zelle
@@ -371,7 +383,7 @@ slice-658; seine Zelle L-1 ersetzt E-10.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| E-1 Form | B, `PRV-CT-225`, Abgewiesen, ohne `absentEntries` | `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | Leere Menge, zweiter Eintrag bei `EXCLUSIVE`, falscher Typ, `UndeterminedValue`, `LIST<TEXT>` oder `DECIMAL` angenommen (je eine) |
+| E-1 Form | B, `PRV-CT-225`, Abgewiesen, ohne `absentEntries` | `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | Leere Menge, zweiter Eintrag bei `EXCLUSIVE`, falscher Typ oder `UndeterminedValue` angenommen (je eine) |
 | E-2 Vereinigung | B, `PRV-CT-225`, Zusammenführung | `CREATE` mit genau {a, b, c}; nach dem Entfall von d1 genau {b, c} | Wert eines Bedarfs gewinnt; b geht mit d1 verloren |
 | E-3 Gleichheit | B, `PRV-CT-225`, andere Reihenfolge und `keys` | Kein Auftrag; `VERIFIED` | Vergleich nach Reihenfolge |
 | E-4 Leeren | B, `PRV-CT-225`, letzter Eintrag von `sources` entfällt | `UPDATE` mit leerer Menge allein für `sources`; beide Formen des Lesens `VERIFIED` | Feld fehlt in der Operation; `ports` mitgesendet; leere Menge gilt als Abweichung |
@@ -560,9 +572,10 @@ liegt nach der Vorlage unter `docs/reviews/`.
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - Die Welle ist eröffnet, und [wave-004-kern](../wave-004-kern.md) liegt in `done/`.
-- [slice-661](slice-661-eigene-datensaetze-externer-module.md),
+- [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
+  [slice-661](slice-661-eigene-datensaetze-externer-module.md),
   [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
-  [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
+  [slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
 - Der Signaturstand steht fest: Über jede vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist
   entschieden. Nimmt der Operator eine an, steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil
   dieses Slice.
@@ -601,6 +614,11 @@ Verifikation und Lerneintrag.
 - Bis slice-681, 673, 675, 674, 678, 733, 741, 734, 716, 666, 676, 682 bis 695, 697 und 698 folgt die Bibliothek der
   Spezifikation nur mit den Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein
   Release gibt. — **Ausgang:** bei der Closure.
+- **Frage an den Architect, Übergabe der Nachweise:** `SPEC-678` Nr. 2 verlangt, dass die Komposition die bestandenen
+  Nachweise je Kontext bereithält und die Bibliothek allein sie berücksichtigt. `ConnectorBinding` hat dafür keine
+  Angabe, und `ConnectorEvidence` (`SPEC-682` Nr. 2) liegt in `blf-testing`, das keine Laufzeitabhängigkeit ist. Über
+  welche Angabe erhält die Bibliothek sie? Vor dem Start zu beantworten; „Anlage nur mit Nachweis“ hängt daran. —
+  **Ausgang:** bei der Closure.
 - **Frage an den Architect, Zeitgrenzen je Ziel:** Über welche Angabe erhält die Bibliothek die Zeitgrenzen eines
   Ziels? — **Ausgang:** entfallen: `SPEC-678` Nr. 1 nennt `ConnectorBinding` mit `timeouts` und `bindingTimeouts` und
   gibt die geltenden Werte in `TargetSession.timeouts` weiter; ZG-10 prüft es.

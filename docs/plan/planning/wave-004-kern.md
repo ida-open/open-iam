@@ -104,7 +104,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) §7
   belegt 1266 Sekunden.
   [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) §7
-  belegt 1165 Sekunden. Alle übrigen Messungen liegen über der
+  belegt 1165 Sekunden.
+  [slice-776](done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §7
+  belegt 1403 Sekunden. Alle Messungen außer der von slice-820 liegen über der
   Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
   berücksichtigt den [Messbericht](../adr/belege/0137/messbericht-slice-572.md) von slice-572.
@@ -203,7 +205,7 @@ vergessen wird.
 | [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md)                                                                        | Regelabhängigkeiten abfragen                                                                      | SPEC-456, SPEC-027                                                                                                                                                                                                                             |
 | [slice-797](done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)                                                                | Objekte nach gleichem Wert auswählen (übernimmt slice-305)                                        | SPEC-025, SPEC-238, SPEC-288                                                                                                                                                                                                                   |
 | [slice-279](done/slice-279-produktive-rueckfuehrung-anbinden.md)                                                                    | Produktive Rückführung                                                                            | SPEC-239, SPEC-484                                                                                                                                                                                                                             |
-| [slice-776](in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)                                                      | Driving Ports im Kontext einer Activity sperren                                                   | SPEC-401, SPEC-082                                                                                                                                                                                                                             |
+| [slice-776](done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)                                                      | Driving Ports im Kontext einer Activity sperren                                                   | SPEC-401, SPEC-082                                                                                                                                                                                                                             |
 | [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md)                                              | Fäden, Abschalten und Mandantensperre im Prozess-Worker                                           | SPEC-454, SPEC-1010, SPEC-428, SPEC-301                                                                                                                                                                                                        |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md)                                                           | Registrierte Prozess-Activities ausführen                                                         | SPEC-401, SPEC-454, SPEC-462                                                                                                                                                                                                                   |
 | [slice-303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)                                                      | Entscheidungswirkungen an der Laufzeit                                                            | SPEC-456, SPEC-461, SPEC-462                                                                                                                                                                                                                   |
@@ -749,7 +751,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
     (die übrigen Läufe);
     darauf wartet keiner der anderen.
-  - Activities: [slice-776](in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+  - Activities: [slice-776](done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
     nach slice-775 und
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
     dieser auch nach slice-296, slice-767 und
@@ -758,11 +760,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     die Texte zu `SPEC-401` Nr. 4 a) (5) „Activity“ und (8) stehen auf `main`; slice-297 →
     [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
     folgt auf slice-775 und wartet sonst auf keinen Slice. An `ProcessKernel.kt` arbeitet nur ein Lauf.
-    776 darf nach §4 in A allein den Kontext und die Sperre an `TenantAllowlist.apply` mit eigenen
-    Unit-Fällen bauen. 776 B beansprucht bis zur Übergabe keine Pfade. Es folgt nach 562, 699, 572, 799,
-    567 und 791 auf `main` und wartet auf freie Prozess- und Engine-Pfade gemäß §4. Die Nennungen
-    in 776 B von `ProcessKernel.kt` und `ObjectComponent.kt` sind in §4 von 699 und 799 abgegrenzt.
-    297 wartet auf den vollständig integrierten Slice 776.
+    776 ist abgeschlossen: Jede ändernde Operation eines Driving Ports weist einen Aufruf aus einer Activity ab. 297
+    wartet noch auf slice-767 und auf freie Prozess- und Engine-Pfade, 781 auf 297.
   - Prüfung der Prozessübergänge: slice-775 →
     [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) →
     [slice-806](done/slice-806-decideforauthorization-in-process-proof-check-halten.md), dieser nicht neben
@@ -803,11 +802,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-434 darf neben slice-296 laufen. Nach 789 darf 568 in A gemäß §4 allein den Unit-Fall
     zur unbekannten Abweisung am gespeicherten Neuberechnungsauftrag ergänzen. 568 B beansprucht
     bis zur Übergabe keine Pfade. Die Nennungen der Prozessbefehle und der Objektkomponente in B
-    sind in §4 von 699 und 799 abgegrenzt. 568 B wartet auf 562, 699, 572, 799, 567, 791 und 776
-    auf `main` und auf freie Engine-Pfade. 569 wartet auf den vollständigen Abschluss von 568.
+    sind in §4 von 699 und 799 abgegrenzt. Die Vorgänger von 568 B (562, 699, 572, 799, 567, 791, 820 und 776) sind
+    abgeschlossen. 569 wartet auf den vollständigen Abschluss von 568.
     [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
     ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. Die Teile B von
-    776, 568 und 642 übernehmen diesen Stand.
+    568 und 642 übernehmen diesen Stand.
     [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet
     auf keinen Slice. Nach slice-434 folgt
     [slice-783](done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an `blf-engine` nicht neben
@@ -871,7 +870,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     dieser auch nach slice-296 und slice-434. Nach 699 darf 642 gemäß §4 in A die interne
     Abfrage der aktiven Abhängigkeiten samt eigenen Unit-Fällen bauen. Die Abgrenzungen für die
     Basiskomposition, den Prozesskern und die neue Engine-Datei stehen in §4 von 799, 776 und 568.
-    642 B folgt nach 572, 799, 567, 791, 776 und 568 auf `main`. Erst nach Abschluss von 642 folgt
+    642 B folgt nach 572, 799, 567, 791 und 776 auf `main` und läuft nach §4 neben 568; vor den E2E-Läufen
+    und der Closure übernimmt 642 den Stand von 568. Erst nach Abschluss von 642 folgt
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
