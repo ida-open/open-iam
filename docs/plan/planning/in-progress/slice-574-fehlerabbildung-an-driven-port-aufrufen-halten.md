@@ -59,22 +59,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Verkörperte Review-Regel mit Anwendungsbeleg:** Das Implementer-Vorgehen und der Reviewer-Skill
+- [x] **Verkörperte Review-Regel mit Anwendungsbeleg:** Das Implementer-Vorgehen und der Reviewer-Skill
       verankern die Aufrufstellen-/Ausgangszuordnung aus §3. Ein unabhängiger schriftlicher Abgleich an tatsächlich
       vorhandenen Aufrufstellen und vorhandenen regulären Fällen zeigt nachvollziehbar, dass die Zuordnung die
       konkrete wiederkehrende Beobachtung erfasst. Der Bericht benennt die tatsächlich geprüften Stellen und
       ihre vertraglichen Ausgänge. Die Regel bleibt innerhalb der bereits bindenden Fehler- und Nachweispflichten.
       Der Registereintrag trägt anschließend `verkörpert` mit tatsächlichen Zielorten, Herkunftsanker und Beleg.
-- [ ] `make gates` grün.
-- [ ] Unabhängiger Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
-- [ ] `make stempel-check` nennt keine Integrations-/Generator-Einheit ohne gültigen Stempel; eine genannte
+- [x] `make gates` grün.
+- [x] Unabhängiger Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
+- [x] `make stempel-check` nennt keine Integrations-/Generator-Einheit ohne gültigen Stempel; eine genannte
       Einheit wird nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a) regulär gefahren.
-- [ ] Die Dateiliste in §7 belegt die E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7; bei einem Auslöser fährt die
+- [x] Die Dateiliste in §7 belegt die E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7; bei einem Auslöser fährt die
       Closure die dort geschuldeten Läufe nach
       [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben; bestehende Evidence-Belege bleiben erhalten.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben; bestehende Evidence-Belege bleiben erhalten.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register, auch für wellenlose Arbeit).
 
 ## 3. Plan (vor Code)
@@ -197,9 +197,13 @@ dasteht.
 
 - Eine Formulierung kann nur die bereits bekannten konkreten Aufrufe wiederholen. Die Überprüfung hält die
   normierte Ausnahmeklasse und die tatsächliche Aufrufstellen-/Ausgangszuordnung auf allgemein anwendbarer
-  Review-Ebene; die konkreten Beispiele verankern diese Zuordnung.
+  Review-Ebene; die konkreten Beispiele verankern diese Zuordnung. — **Ausgang:** entfallen. Die Regel spricht von
+  Aufrufstelle und Art der Ausnahme und nennt keine Klasse des Produkts. Der Abgleich wandte sie auf zwei Stellen
+  außerhalb der Vorschlagsliste an (E1, E2) und fand mit ihr V-1 und V-2.
 - Ein übergreifender Prüfsatz kann unbeabsichtigt fachliche neue Abnahmebedingungen vorgeben. Der gemeinsame
-  Review-Abgleich gegen vorhandene Vertrags- und Harness-Regeln hält die bestehende Pflichtmenge.
+  Review-Abgleich gegen vorhandene Vertrags- und Harness-Regeln hält die bestehende Pflichtmenge. — **Ausgang:**
+  entfallen. Die Regel sagt selbst, dass sie geschuldete Fälle zuordnet und keine neue Fallpflicht schafft; Review und
+  Verifikation bestätigen es.
 
 ## 7. Closure-Notiz
 
@@ -215,7 +219,34 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+**2027-01-01** · Die Regel steht in beiden Guide-Dateien. Das [Review](../../../reviews/2027-01-01-slice-574-review.md)
+hat sie an 14 Aufrufstellen angewandt; die
+[Verifikation](../../../reviews/2027-01-01-slice-574-verifikation.md) bestätigt Regel und Abgleich. F-1 und F-2 des
+Reviews sind behoben, N-1 stellt der Verifikationsbericht richtig, N-2 (Welle in der Roadmap) diese Closure.
+
+**Lerneintrag — geschärfte Regel:** Eine Zusage zur Ausnahme eines Ports gilt je Aufrufstelle und je Art. Wer nur die
+schon gefangenen Typen liest, übersieht die Art, die der Fang falsch abbildet.
+
+- liegt in: `.claude/commands/implement-slice.md` Schritt 18 · seit slice-574
+- liegt in: `.harness/skills/reviewer.md` `§Prüfungen im Plan- und Code-Review` · seit slice-574
+
+**Beobachtung:** `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` steht auf „verkörpert“ und hat mit V-1 und V-2
+einen weiteren [Beleg](../observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/evidence/slice-574.md).
+
+**Folge-Slice:** V-1 und V-2, ein SQL-Fehler beim Lesen der Rechteprüfung als `POLICY_UNAVAILABLE`, behebt
+[slice-825](../open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) (`wave-004-kern`).
+
+**Läufe:** `make gates` auf `6116ac154` grün, `make stempel-check` Exit 0 ohne genannte Integrations- oder
+Generator-Einheit (Verifikation). Danach ändern sich allein Dateien unter `docs/`; `make gates` läuft nach dem Übergang
+nach `done/` noch einmal auf dem letzten Stand des Zweigs.
+
+**E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7:** keiner, kein Lauf geschuldet. Geändert sind:
+
+- `.claude/commands/implement-slice.md` und `.harness/skills/reviewer.md`
+- `docs/reviews/2027-01-01-slice-574-review.md` und `docs/reviews/2027-01-01-slice-574-verifikation.md`
+- unter `docs/plan/planning/`: dieser Plan, slice-825, der Registereintrag mit `state.md` und `evidence/slice-574.md`,
+  `wave-004-kern`, `wave-016-fachdomaenenunabhaengiges-blf`, die Roadmap sowie Verweise und Startbedingungen in
+  slice-539, slice-540, slice-541 und slice-824
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
