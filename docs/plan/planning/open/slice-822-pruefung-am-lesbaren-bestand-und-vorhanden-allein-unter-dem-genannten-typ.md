@@ -274,8 +274,9 @@ erste Fassung (`SPEC-456` Nr. 6 d) (3)).
 | das Modul beantwortet dem Kern sein Leserecht | kein Schluss, und Berechtigte prüfen weiter | neuer Vertrag zwischen Kern und Modulen mit eigener Entscheidung und eigenem Slice |
 
 **3. Betroffene Objekte hinter einer ausgeschlossenen Relationsart.** Hängt ein Objekt über Vorgesetzte,
-Verantwortliche, Einheiten oder Rollenzuweisungen vom geprüften ab, fehlt es in der Simulation, auch für Aufrufer mit dem Leserecht des
-Moduls; auch eine geänderte Vorgesetzte lässt sich nicht mehr simulieren. Der Text trägt die erste Fassung.
+Verantwortliche, Einheiten oder Rollenzuweisungen vom geprüften ab, fehlt es in der Simulation, auch für Aufrufer mit
+dem Leserecht des Moduls; auch eine geänderte Vorgesetzte lässt sich nicht mehr simulieren. Der Text trägt die erste
+Fassung.
 
 | Fassung | Für | Gegen |
 |---|---|---|
