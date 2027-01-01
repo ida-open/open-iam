@@ -48,10 +48,11 @@ mkdir -p "$belege" "$arbeit/laeufe"
 
 aufsetzen() {
 	[ ! -d "$klon" ] || return 0
+	rm -rf "$klon.neu"
 	git clone -q --no-local "$root" "$klon.neu"
 	git -C "$klon.neu" checkout -q --detach "$commit"
 	printf '/.cache-gradle\n/.harness/state/tools\n' >>"$klon.neu/.git/info/exclude"
-	ln -s "$root/.cache-gradle" "$klon.neu/.cache-gradle"
+	cp -a "$root/.cache-gradle" "$klon.neu/.cache-gradle"
 	mkdir -p "$klon.neu/.harness/state"
 	ln -s "$(readlink -f "$root/.harness/state/tools")" "$klon.neu/.harness/state/tools"
 	mv -T "$klon.neu" "$klon"
