@@ -68,7 +68,8 @@ if [ ! -d "$klon/.git" ]; then
 	git clone -q --no-checkout "$root" "$klon" || die "git clone scheitert"
 fi
 git -C "$klon" fetch -q "$root" "$commit" || die "git fetch scheitert"
-git -C "$klon" checkout -qf --detach "$commit" && git -C "$klon" clean -qfd || die "git checkout scheitert"
+git -C "$klon" checkout -qf --detach "$commit" || die "git checkout scheitert"
+git -C "$klon" clean -qfd || die "git clean scheitert"
 if [ ! -d "$klon/.cache-gradle" ]; then
 	(cd "$klon" && bash tools/repo/bind-worktree-tools.sh "$werkzeuge" "$root/.cache-gradle") >/dev/null ||
 		die "die Werkzeugbindung des Klons scheitert"
@@ -268,7 +269,8 @@ mit_maven() {
 	rm -rf "$m2/io/github/pt9912/openiam"
 	env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS -u MAVEN_ARGS HOME="$home" JAVA_HOME="$java_home" \
 		MAVEN_OPTS="-Xmx1g -Duser.home=$home" "$maven/bin/mvn" -B -C -f "$ziel/pom.xml" "-Dmaven.repo.local=$m2" \
-		"-Dablage=file://$ablage" "-Dblf.version=$version" "-Dkotlin.version=$kotlin" "$@" compile \
+		"-Dablage=file://$ablage" "-Dblf.version=$version" "-Dkotlin.version=$kotlin" \
+		-Dkotlin.compiler.daemon=false "$@" compile \
 		>"$ziel.maven.log" 2>&1 || rc=$?
 }
 # Gegenproben laufen ohne Netz; die Ablage ist auch dann lesbar.

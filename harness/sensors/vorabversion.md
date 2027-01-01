@@ -8,6 +8,9 @@ nach [`SPEC-1015`](../../spec/specification.md#spec-1015--lokale-vorabversion) t
 Gradle und einer mit Maven sie außerhalb des Checkouts nutzen. Die Anleitung für Verbraucher steht in
 [Lokale Vorabversion](../../docs/developer/bauen-und-testen.md#lokale-vorabversion).
 
+`make vorabversion` und alles andere in der Probe laufen ohne Netz; Maven lädt beim ersten Lauf der Probe Plugins und
+Kotlin aus Maven Central. Die Gates laufen ohne Netz, deshalb gehört die Probe nicht zu `make gates`.
+
 ## Grenze — was das Grün nicht abdeckt
 
 1. **Betrieb gegen PostgreSQL** — Die Probe lädt Persistenzadapter und JDBC-Treiber und leitet ein Schema ab; sie
