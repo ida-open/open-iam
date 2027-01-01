@@ -177,8 +177,9 @@ aus, wenn frühere Testklassen Daten hinterließen, und allein nicht. Erwartung 
 | Freigabelauf | Je genannter Testklasse ein Lauf mit ihr an erster Stelle, danach zweiter Vergleich | Andere Folge |
 
 **Nachgezogen im Kern: Laufverzeichnis und erzeugte Dateien.** Ohne diese Zellen führe jede E2E-Testklasse immer, weil
-sie Dateien aus dem Verzeichnis des Laufs liest. Was das Laufskript vor der Auswahl dort ablegt, zählt mit seinem Inhalt,
-wechselnde Teile nach der Liste. Was erst ein gestartetes Programm schreibt, steht in der Liste erzeugter Dateien.
+sie Dateien aus dem Verzeichnis des Laufs liest. Was das Laufskript vor der Auswahl dort ablegt, zählt mit seinem
+Inhalt, wechselnde Teile nach der Liste. Was erst ein gestartetes Programm schreibt, steht in der Liste erzeugter
+Dateien.
 
 | Zelle | Erwartung | Rote Mutation |
 |---|---|---|
