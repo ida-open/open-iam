@@ -131,6 +131,9 @@ internal class AbloesungsWelt {
         typen: List<String> = listOf(T1, T2), ereignisse: List<String>? = listOf(SIGNAL), zugang: Boolean = true,
     ) {
         var teilnehmerFehler: RuntimeException? = null
+
+        /** Läuft in der Transaktion der Aktivierung vor dem Prozesskern. */
+        var teilnehmerArbeit: ((Transaction) -> Unit)? = null
         private val kern: ProcessKernel? by lazy { ereignisse?.let(::prozesskern) }
         private val teilnehmer = ereignisse?.let {
             object : ActivationParticipant {
@@ -138,6 +141,7 @@ internal class AbloesungsWelt {
 
                 override fun activated(publication: RegularPublication) {
                     teilnehmerFehler?.let { throw it }
+                    teilnehmerArbeit?.invoke(publication.tx)
                     checkNotNull(kern).activated(publication)
                 }
             }

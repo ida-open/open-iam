@@ -288,6 +288,32 @@ class RegelpaketAbloesungAusnahmenTest {
     }
 
     /**
+     * Der aktive Stand lädt nicht, und der Teilnehmer der Aktivierung liest einen abgelösten Stand von `q`, der
+     * ebenfalls nicht lädt. Die Aktivierung endet mit dessen Code; die Kette führt zu beiden Ständen je ein Ereignis, und
+     * nichts ist aktiviert.
+     *
+     * @spec SPEC-041 i) Ereignis auch bei abgewiesener Aktivierung, je Stand eines
+     */
+    @Test
+    fun `das vorgemerkte Ereignis uebersteht einen nicht ladenden Stand beim Teilnehmer`() {
+        val w = AbloesungsWelt()
+        val instanz = w.Instanz()
+        val gelesen = instanz.aktiv(paket("q", "0"))
+        instanz.aktiv(paket("q", "1"))
+        val alt = instanz.aktiv(paket("p", "1", mapOf(T1 to wert("alt"))))
+        val spaeter = instanz.submit(paket("p", "2", mapOf(T1 to wert("neu"))))
+        listOf(gelesen, alt).forEach(w::beschaedige)
+        instanz.teilnehmerArbeit = { tx -> instanz.catalog.activationStand(tx, w.tenant, "q", gelesen.sequence) }
+        val offen = w.offen()
+        val ab = w.stand()
+        val code = ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
+        assertCode(code) { instanz.activate(spaeter) }
+        assertEquals(listOf("LOADED REJECTED p/1 $code", "LOADED REJECTED q/0 $code"), w.folge(ab))
+        assertEquals(mapOf("p" to "1", "q" to "1"), w.aktive())
+        assertEquals(offen, w.offen())
+    }
+
+    /**
      * Der Satz der Entgegennahme eines früheren Stands nennt einen anderen Stand oder eine `sequence` über der des
      * neuen: Das Lesen ist unvollständig, der Stand gilt nicht als nicht ladend.
      *

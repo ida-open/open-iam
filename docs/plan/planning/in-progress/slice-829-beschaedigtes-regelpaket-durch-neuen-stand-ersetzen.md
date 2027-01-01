@@ -114,6 +114,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/ActivationJobAccess.kt` <!-- d-check:ignore (entsteht mit diesem Slice) --> | neu | Zugang des Katalogs zu den drei Operationen der Aktivierungsaufträge |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`Basiskomposition.kt`, `BlfModelComposition.kt`), `blf/testing/blf-testing/src/test/` (`KatalogWelt.kt`) | update | Zugang des Katalogs zu `openActivations` und `updateActivation` neben `insertActivation` |
 | `blf/core/blf-catalog/src/test/` (`CatalogFixture.kt`) | update | Zugang in der neuen Form |
+| `blf/core/blf-catalog/src/test/` (`FreigabenachweisTest.kt`) | update | Die Aktivierung mit beschädigtem Vorgänger gelingt; das Ereignis zu ihm steht vor dem der Aktivierung |
+| `referenzanwendung/src/test/` (`ProzessHerkunftSpeicherTest.kt`) | update | Zugang in der neuen Form |
 | `blf/testing/blf-testing/src/test/`, eigene Testklassen für Ablösung, Ausnahmen und Abbruchangaben | neu | RP-1 bis RP-14, RP-16, RP-17 an den gebundenen Doubles ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)) |
 | `referenzanwendung/src/durchstich/` | update | RP-15 (`REG-E2E-021`) |
 | `tools/repo/process-proof/soll.tsv`, `JvmProofPolicy.java` | update | Aufrufe des Katalogs stehen im Soll; neu abgeleitet, nicht von Hand. Die Auswahlliste nennt die Methoden, die Belege für Abbrüche lesen; `AuthorityRules.java` bleibt |
@@ -215,7 +217,7 @@ nicht ladbar, nicht typprüfbar. P1 ist der aktive, P2 der spätere Stand des Pa
 | RP-6 | P1 nicht ladend; P2 selbst mit geändertem Inhalt, mit Zyklus, mit fehlender Unterschrift, mit einer Prozessdefinition von Q | Abweisung mit dem Code zu P2, P1 bleibt aktiv | Duldung umfasst P2; Definitionen von Q ungeprüft | Unit |
 | RP-7 | P1 nicht ladend, sein Auftrag für T1 und der eines früheren Stands offen, daneben ein offener von Q; P2 einmal mit Regel an T1, einmal ohne Regel eines berechneten Attributs; danach `RULE_ACTIVATION` bis ohne Rest | Aufträge von P1 und früher `completed` ohne neue Aufgaben, der von Q unberührt; für P2 je Objekt von T1 eine Aufgabe mit der `sequence` von P2 | Kein Abschluss: der Lauf scheitert an P1; Abschluss auch bei Q; P1 wird ohne Regel in P2 nicht geladen | Unit |
 | RP-8 | wie RP-1, P1 auch früherer Stand für `processAborts`, das ein heiler P0 belegt | P2 aktiv, zu P1 genau ein Ereignis | Ereignis je Lesung | Unit |
-| RP-9 | P1 nicht ladend, danach scheitert die Aktivierung am Teilnehmer; und: erster Versuch endet mit Konflikt beim Anhängen | Abweisung mit ihrem Code, Ereignisse zu P1 und zur Abweisung, P1 aktiv; beim Konflikt gelingt der zweite Versuch, je Ereignis genau eines | Ereignis geht mit der Transaktion verloren; Ereignis je Versuch | Unit |
+| RP-9 | P1 nicht ladend, danach scheitert die Aktivierung am Teilnehmer; der Teilnehmer liest selbst einen weiteren nicht ladenden Stand; und: erster Versuch endet mit Konflikt beim Anhängen | Abweisung mit ihrem Code, Ereignisse zu P1 und zur Abweisung, P1 aktiv; beim weiteren Stand je ein Ereignis zu P1 und zu ihm; beim Konflikt gelingt der zweite Versuch, je Ereignis genau eines | Ereignis geht mit der Transaktion verloren; vorgemerktes Ereignis entfällt beim weiteren Stand; Ereignis je Versuch | Unit |
 | RP-10 | Aktiver Stand von Q nicht ladend: Inhalt geändert, Entgegennahme fehlt, andere `installationId`; P2 aktivieren | `RULE_PACKAGE_INTEGRITY_FAILED` bzw. `RULE_PACKAGE_SCOPE_MISMATCH`, ein Ereignis, das Q nennt; kein Stand geändert | Q wird übergangen, P2 aktiv; Code stets der der Integrität | Unit |
 | RP-11 | Q nicht ladbar bzw. nicht typprüfbar bei nachgewiesenem `digest` | `RULE_SNAPSHOT_UNAVAILABLE`, ein Ereignis nach h) zu P2; kein Stand geändert | Code `RULE_PACKAGE_REJECTED` wie heute | Unit |
 | RP-12 | Q nicht ladend; Q2 aktivieren, danach P2; und: P1 und Q nicht ladend, P2 und Q2 aktivieren | Q2 gelingt, P2 gelingt; beide abgewiesen, jede nennt das andere Paket | Q2 wird wegen Q abgewiesen; zwei nicht ladende lassen eines durch | Unit |
@@ -309,6 +311,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+
+Vorgemerkt aus der Verifikation:
+
+- **V-2:** Review und Nachschau liefen ohne den zusätzlichen Lauf von `make e2e-embedded`, den die DoD davor verlangt.
+  Der Lauf danach erfüllt den Punkt der Sache nach.
+- **V-5:** Der erste Lauf von `make integration-test` endete an der Einheit des Keycloak-Connectors mit `ERROR`, vor
+  dem ersten Fall: Das gepinnte Image fehlte auf dem Rechner. Nach dem Holen ist der Lauf mit gleichem Eingang `PASS`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

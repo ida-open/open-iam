@@ -142,7 +142,7 @@ verschieden und gehören verschiedenen Personen. Sie kennen `INSTALLATION_ID` un
 
 **Erfolg:** Im Audit steht zur Übergabe und zur Aktivierung je ein `RULE_PACKAGE_CHANGE` mit `EXECUTED`, der
 `packageId` und der `sequence` des Stands; der Stand ist aktiv. Ersteller und Freigebenden nennt das Audit bei
-Regelpaketen noch nicht; sie stehen in `blf_rule_package_receipt`.
+Regelpaketen nicht; sie stehen in `blf_rule_package_receipt`.
 
 **Wenn es scheitert:**
 [Fehlerkennungen der Freigabe](autorisierung-einrichten.md#nachschlagen-fehlerkennungen-der-freigabe).
