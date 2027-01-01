@@ -508,12 +508,12 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PTC-CT-01](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 3 | 1 | 0 | 0 |
 | [PTC-CT-02](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
 | [PTC-CT-04](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
-| [PTC-CT-05](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-05](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 3 | 1 | 0 | 0 |
 | [PTC-CT-06](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
 | [PTC-CT-07](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
-| [PTC-CT-12](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-12](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 3 | 1 | 0 | 0 |
 | [PTC-CT-19](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
-| [PTC-CT-22](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-22](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 3 | 1 | 0 | 0 |
 | [PTC-CT-38](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
 | [RCG-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [REC-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -823,7 +823,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-542](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | 20 | 0 | 0 | 0 |
 | [SPEC-675](../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) | 3 | 0 | 0 | 0 |
 | [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) | 2 | 0 | 0 | 0 |
-| [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 24 | 0 | 0 | 0 |
+| [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 25 | 0 | 0 | 0 |
 | [SPEC-684](../../spec/specification.md#5-metriken-und-tracing-felder) | 2 | 0 | 0 | 4 |
 | [SPEC-992](../../spec/specification.md#5-metriken-und-tracing-felder) | 3 | 0 | 0 | 0 |
 | [SPEC-993](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
@@ -1516,9 +1516,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
 
 ## Festlegungen eines Werkzeugs
 
