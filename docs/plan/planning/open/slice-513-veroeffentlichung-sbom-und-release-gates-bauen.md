@@ -123,9 +123,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] **Attributfragen in der Lastmessung** (`SPEC-203` Nr. 1): Der Bericht nennt je Operationsart die Zahl der Fragen
       `attribute.read` und `attribute.write` je Aufruf, die Dauer aller Entscheidungen der Policy und gesondert die der
-      Attributfragen. `PERF-GATE-03` ist rot, wenn eine Angabe fehlt oder Fragen fehlen. Die Messung ist in
-      [`skalierungsmessung.md`](../../../../harness/sensors/skalierungsmessung.md) beschrieben, nicht in einer eigenen
-      Datei: An dieser Beschreibung hängt der Re-Evaluierungs-Trigger von
+      Attributfragen. `PERF-GATE-03` ist rot, wenn eine Angabe fehlt oder Fragen fehlen. Dazu misst der Lauf beim Modell
+      der Installation `update` mit 50 Attributen: Zeit je Aufruf und wie lange Rechtezähler und Objektzeile gesperrt
+      bleiben. Einen Zielwert gibt es dafür nicht; Vergleichswerte ohne Lastprofil nennt
+      [slice-820](../in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) §7. Die
+      Messung ist in [`skalierungsmessung.md`](../../../../harness/sensors/skalierungsmessung.md) beschrieben, nicht in
+      einer eigenen Datei: An dieser Beschreibung hängt der Re-Evaluierungs-Trigger von
       [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md).
 - [ ] **Security-Fall:** `SEC-10` (`SPEC-057`): Eine nicht zugelassene Abhängigkeit im gemeinsamen JVM-Prozess lässt die
       Supply-Chain-Prüfung des Release-Gates fehlschlagen; die Dokumentation behauptet keine Sandbox der JVM.

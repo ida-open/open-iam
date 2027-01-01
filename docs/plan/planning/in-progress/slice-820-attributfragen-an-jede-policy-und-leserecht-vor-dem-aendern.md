@@ -115,48 +115,49 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Attributfragen:** Objektport, Gleichheitsauswahl und Laufzeit fragen bei jeder Umsetzung der Policy je
+- [x] **Attributfragen:** Objektport, Gleichheitsauswahl und Laufzeit fragen bei jeder Umsetzung der Policy je
       Attribut. Kein Schalter der Komposition nimmt die Fragen weg (P1 bis P11). Entscheidungen und Antwort jedes
       lesenden Aufrufs stammen aus einem Lesestand (Z1 bis Z10).
-- [ ] **Leserecht vor dem Ändern:** `update`, `delete`, `createRelation` und `deleteRelation` stellen alle Leserechte in
+- [x] **Leserecht vor dem Ändern:** `update`, `delete`, `createRelation` und `deleteRelation` stellen alle Leserechte in
       der festgelegten Folge zuerst, auch bei einer Wiederholung und bei nicht vorhandenen Kennungen (L1 bis L21).
-- [ ] **Vertrag für eigene Umsetzungen:** `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`,
+- [x] **Vertrag für eigene Umsetzungen:** `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`,
       `OCP-SC-14`, `OQP-SC-05` und `OQP-SC-01` mit `get` prüfen das neue Verhalten an Double und Kern, und die
       Anleitungen nennen, was eine eigene Policy und ein Dienst ohne Leserecht ändern müssen (V1 bis V12).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter jeder ihrer Mutationen rot; die
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter jeder ihrer Mutationen rot; die
       Satztabelle in §3 stimmt mit dem gebauten Stand überein. Die Mutationen laufen in Wegwerfkopien des committeten
       Stands. Der Beleg nennt je Mutation den Fall und die Meldung.
-- [ ] `SEC-130`, `SEC-131`, `SEC-132` und `SEC-79` laufen vollständig in `make e2e-embedded`, die geänderten Teile
+- [x] `SEC-130`, `SEC-131`, `SEC-132` und `SEC-79` laufen vollständig in `make e2e-embedded`, die geänderten Teile
       von `SEC-29`
       (b) und (e) ebenso. Jeder Teilfall des Wortlauts hat einen Fall.
-- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review, weil sich die Verdrahtung der
+- [x] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review, weil sich die Verdrahtung der
       Komposition ändert.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make process-proof-check` ist grün. Die Differenz der Sollstände unter `tools/repo/process-proof/` ist im Review
+- [x] `make process-proof-check` ist grün. Die Differenz der Sollstände unter `tools/repo/process-proof/` ist im Review
       gelesen und allein durch die geänderte Verdrahtung erklärt.
-- [ ] `make port-signaturen-check` ist ohne neuen Stand grün.
-- [ ] Die Messung nach §3 ist gefahren; §7 nennt Aufbau, Werte und Grenze.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make port-signaturen-check` ist ohne neuen Stand grün.
+- [x] Die Messung nach §3 ist gefahren; §7 nennt Aufbau, Werte und Grenze.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Die Closure fährt jedes E2E-Target nach `SPEC-542` Anm. 10 Nr. 7 einmal, nacheinander, auf dem Stand, der nach
+- [x] Die Closure fährt jedes E2E-Target nach `SPEC-542` Anm. 10 Nr. 7 einmal, nacheinander, auf dem Stand, der nach
       `main` geht. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit ab erster
       Anfrage und Laufzeit ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md),
       [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md),
       [ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md)).
-- [ ] Lastenheft, Spezifikation, beide ADRs, Reviews, dieser Plan und der Code gehen in einem Push auf `main`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Lastenheft, Spezifikation, beide ADRs, Reviews, dieser Plan und der Code liegen auf einem Zweig und gehen mit
+      dessen Übernahme gemeinsam auf `main`.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation
       belegt die DoD.
-- [ ] Doku-Update nach §3 (V7 bis V9); die Anleitung für Betreiber nennt die Folge langer lesender Aufrufe (V8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update nach §3 (V7 bis V9); die Anleitung für Betreiber nennt die Folge langer lesender Aufrufe (V8).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -174,12 +175,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `engine/ObjectComponent.kt` | ändern | Attributfragen ohne Schalter; Leserechtsfolge in `update` und `delete`; `HIDE` beim Setzen wird `ACCESS_DENIED`; Lesewege stets mit geteiltem Rechtezähler, `get` ohne `forUpdate` |
 | `engine/ObjectReadRights.kt` | neu | einzeln gestellte Leserechtsfolge; `HIDE` und `DENY` enden mit derselben Ausnahme ohne Modellstand |
 | `engine/ObjectRelationWriter.kt` | ändern | Quelle zuerst; entferntes Ziel `ACCESS_DENIED`; unbekannte `relationId` fragt beide Typen, nicht deklarierte Relationsart einmal die genannte Kennung; `relation.delete` entfällt je |
+| `engine/ObjectCommandContent.kt` | ändern | nennt die zu entfernenden Relationen in der Folge des Befehls, für die Leserechte an ihren Zielen |
 | `engine/ObjectCommandLedger.kt` | ändern | Wiederholung verlangt die Leserechte auch, wenn die Aufzeichnung sie nicht führt; Ziel einer Anlage bleibt `RELATION_INVALID` |
 | `engine/ObjectListings.kt` | ändern | `getRelation` fragt bei unbekannter `relationId` auch den Zieltyp |
 | `engine/AttributeSelection.kt`, `RuntimeAccess.kt`, `RuleRuntime.kt` | ändern | Schalter entfällt; Fragen und geteilter Rechtezähler bleiben bei jeder Umsetzung |
 | `engine/ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt` | prüfen | teilen Bausteine mit dem Port und dürfen keine Frage erben (L6) |
 | `blf/core/blf-policy/…/GrantPolicy.kt` | ändern | beantwortet `attribute.read` aus `object.read`, `attribute.write` aus `object.update`, bei `NEW` aus `object.create`; mit `explicit` keine Erlaubnis |
-| `ref/main/…/komposition/Basiskomposition.kt`, `BlfModelComposition.kt`, `NoPolicyData.kt` | ändern | Verdrahtung ohne Schalter; `rightsReads` ist bei jeder Umsetzung `rightsSnapshot`; Kommentare nach dem Stand |
+| `ref/main/…/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | ändern | Verdrahtung ohne Schalter; `rightsReads` ist bei jeder Umsetzung `rightsSnapshot`; Kommentare nach dem Stand |
 | `blf/adapters/driven/blf-persistence-postgresql/…/PostgresUnitOfWork.kt`, dazu beide Kompositionen oben | ändern | Alle Instanzen einer Komposition (schreibend, `rightsSnapshot`, `readOnlySnapshot`) teilen einen Fadenvermerk über die offene Transaktion; geprüft wird vor Verbindung und Rechtesperre (Z10) |
 | `tools/repo/process-proof/soll*.tsv` | nachführen | Sollstand der geänderten Komposition |
 | `testing/main/…/ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectCommandRuleScenarios.kt`, `RelationQueryScenarios.kt` | ändern | V2 bis V5, V10, V12; übrige Szenarien auf Principals ohne Leserecht prüfen |
@@ -187,18 +189,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `testing/main/…/ObjectQueryScenarios.kt` | ergänzen | V11 als Teil von `OQP-SC-01`, ohne eigene Kennung; der Ausnahmetext (`SEEN`) nennt den Attributschutz nicht mehr als ungeprüft |
 | `testing/test/…/ObjectPortKernelFixture.kt` | ändern | beantwortet `attribute.*`; `relation.create` für eine nicht deklarierte Relationsart verweigert sie (V10) |
 | `testing/main/…/PolicyContract.kt`, `Policy*Cases.kt` | ergänzen | `POL-CT-26` (V1) |
-| `testing/testFixtures/…/memory/` (`MemoryDatabase` für Z10, `MemoryPolicy`, `MemoryObjectCommands`, `MemoryObjectQueries`, `ObjectWorld`, `MemoryRuntime`, `ObjectPortDefect`, `PolicyDefect`) | ändern | Double nach dem neuen Text; je Mutation der Fitness Function eine Verletzung |
+| `testing/testFixtures/…/memory/` (`MemoryDatabase` für Z10, `MemoryPolicy`, `MemoryObjectCommands`, `MemoryObjectQueries`, `MemoryObjectVault`, `PeerUnitOfWork`, `ObjectWorld`, `ObjectPortDefect`, `PolicyDefect`) | ändern | Double nach dem neuen Text; je Mutation der Fitness Function eine Verletzung |
 | `testing/test/…/ObjectPortViolationTest.kt`, Policy-Verletzungen, Kern-Verträge | ergänzen | genaue Zuordnung der Verletzungen (V6) |
 | `blf/testing/blf-testing/verbraucher/…/BeispielPolicy.kt` | ändern | `HIDE` statt `DENY` beim Lesen; Muster für eigene Umsetzungen |
 | `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`, neue Klasse zur Leserechtsfolge) | ändern, neu | P1 bis P9, L1 bis L21, Z6 als Unit (Z10 als Unit bei `PostgresUnitOfWorkTest` und am Double); die beiden Fälle „ohne aktives Modell fragt es keines“ widersprechen dem Text und kehren sich um |
 | `iam/application/open-iam-provisioning/src/test/…/KontoEigentumTest.kt` | geprüft, unverändert | trägt `SEC-103`, setzt seine Zustände am Speicher und führt keinen Principal; ein Leserecht hat dort keinen Gegenstand. Fall (a) mit den Principals `P1` und `P2` ist nicht gebaut |
 | `ref/durchstich/…` (je eine Klasse zu `SEC-130`, `SEC-131` und `SEC-132`, Fixture mit aufzeichnender und anhaltender Policy) | neu | P1 bis P8, L1 bis L10, L19, Z1 bis Z10 ohne Z6 im E2E |
 | `ref/durchstich/…/ObjectReadRightsPostgresTest.kt`, `TenantIsolationModel.kt` | ändern | `SEC-29` nach dem neuen Text (L14, L15); die Dateien stammen aus [slice-798](../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
-| `ref/test/`, `ref/durchstich/`, `iam/**/src/test/` mit eigener Policy oder eigenen Zuteilungen | ändern | Principals erhalten das Leserecht, das ihr Fall braucht; keine Erwartung ändert sich. Modelle, deren Leseregel selbst Gegenstand des Falls ist, geben es über eine Angabe in `call.permissions`; keine Änderung am Bestand gibt oder nimmt es |
+| `ref/test/`, `ref/durchstich/`, `blf/**/src/test/`, `iam/**/src/test/` mit eigener Policy oder eigenen Zuteilungen | ändern | Principals erhalten das Leserecht, das ihr Fall braucht; keine Erwartung ändert sich. Modelle, deren Leseregel selbst Gegenstand des Falls ist, geben es über eine Angabe in `call.permissions`; keine Änderung am Bestand gibt oder nimmt es |
 | `ref/durchstich/…/UnknownCausesRestorePostgresTest.kt`, `ProtectedValuesFixture.kt` | ändern | In `UnknownCausesRestorePostgresTest` ruft die begünstigte Person ohne Angabe in `call.permissions` auf und liest das Prüfobjekt deshalb weiter nicht; in `ProtectedValuesFixture` ersetzt `object.read` die Zuteilung von `attribute.read`, die nicht wirkt |
 | `ref/durchstich/…/ModuleWritePostgresTest.kt` | ändern | Der Mitschnitt nach dem Commit des Lesestands enthält auch bei fester Zuteilung die Freigabe des geteilten Rechtezählers |
 | `ref/main/resources/regelpakete/zugang.json` | ändern | Das ausgelieferte Beispielmodell erlaubt `iam-admin` das Ändern von Identitäten; ohne `object.read` und `attribute.read` in derselben Regel endete jedes `update` mit `ACCESS_DENIED` |
 | `docs/user/autorisierung-einrichten.md`, `docs/user/eigenen-adapter-schreiben.md`, `docs/user/komposition.md` | ändern | V7, V8 |
+| `docs/developer/bauen-und-testen.md` | ergänzen | Antwort der Policy nach `POL-CT-26` |
 | `docs/user/pseudonymisierung.md` | ändern | Leserecht bei der Rückführung mit fester Zuteilung; was ein Attribut sperrt |
 | `harness/sensors/skalierungsmessung.md` | ergänzen | V9 |
 | `harness/README.md` §Sensors, `harness/sensors/{test,contract-test,durchstich,process-proof-check}.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | nachführen | neue Fälle; Stempel schreibt allein der Lauf |
@@ -380,7 +383,7 @@ belegt den Weg.
 |---|---|
 | `SEC-130`, `SEC-131`, `SEC-132`, `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`, `OQP-SC-05`, `OQP-SC-01` mit V11 | dieser Slice, Basiskomposition; weitere Komposition [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SEC-29` (b), (e); `SEC-79` | dieser Slice (L14, L15; P9) |
-| `SEC-103` | ohne Änderung in diesem Slice: `KontoEigentumTest` führt keinen Principal; Fall (a) ist dort nicht gebaut |
+| `SEC-103` | ohne Änderung in diesem Slice: `KontoEigentumTest` führt keinen Principal; Fall (a) in den Kompositionen führt die [Roadmap](../in-progress/roadmap.md) bei `wave-007-kompositionen` |
 | `SEC-43` | [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), Teilfälle zu Sperren [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
 | `SEC-44`, `BES-E2E-011`, `BES-E2E-013` | [slice-761](../open/slice-761-bestandsaufnahme-im-e2e-belegen.md) |
 | `E2E-055` | [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), Zelle B2 |
@@ -522,29 +525,40 @@ dasteht.
 
 - Bis slice-513 die Leistungsmessung baut, kann der Re-Evaluierungs-Trigger von
   [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) zur Leistung nicht eintreten; seine übrigen Auslöser
-  können es. Die einmalige Messung aus §3 überbrückt das, ohne die Zielwerte zu belegen — **Ausgang:** bei der Closure.
-- Nach der Reihenfolge in §4 ruhen währenddessen die Teile B von slice-791, slice-776 und slice-568. Deren Pläne
-  auf `main` nennen ihn nicht, weil der Zweig lokal bleibt; die Koordination hält die Reihenfolge — **Ausgang:**
-  bei der Closure.
+  können es. Die einmalige Messung aus §3 überbrückt das, ohne die Zielwerte zu belegen — **Ausgang:** weiter offen,
+  Träger [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md): Seine DoD verlangt Zahl und
+  Dauer der Attributfragen im Bericht, und `PERF-GATE-03` ist ohne sie rot.
+- Nach der Reihenfolge in §4 ruhen währenddessen die Teile B von slice-791, slice-776 und slice-568. Deren Pläne auf
+  `main` nennen ihn nicht, weil der Zweig lokal bleibt; die Koordination hält die Reihenfolge — **Ausgang:** entfallen.
+  slice-791 ist abgeschlossen und übernommen. Die Pläne von slice-776, slice-568 und slice-642 nennen jetzt diesen Slice
+  und was ihr Teil B daraus übernimmt.
 - Einzeln gestellte Leserechte erhöhen Lesesichten und Anweisungen je Aufruf. Die Messung aus §3 zeigt den Aufschlag —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** eingetreten und gemessen (§7). Die Zahl der Fragen folgt der Spezifikation, jede weitere kostet beim
+  Modell fünf Anweisungen wie auf `main`. Den Aufwand unter Last misst slice-513.
 - `update` mit 50 Attributen stellt beim Modell 102 einzelne Fragen mit 53 statt 2 Lesesichten; der Median steigt von
   203 auf 473 ms, das 95. Perzentil von 294 auf 703 ms (§7). So lange bleiben der Rechtezähler geteilt und die
-  Objektzeile gesperrt. Einen Zielwert dafür gibt es nicht; der Aufruf mit vielen Attributen und seine
-  Sperrdauer sind ein Punkt für die Leistungsmessung, die slice-513 baut — **Ausgang:** bei der Closure.
+  Objektzeile gesperrt. Einen Zielwert dafür gibt es nicht; der Aufruf mit vielen Attributen und seine Sperrdauer sind
+  ein Punkt für die Leistungsmessung, die slice-513 baut — **Ausgang:** weiter offen, Träger slice-513. Seine DoD
+  verlangt jetzt auch `update` mit 50 Attributen samt Sperrdauer.
 - Mit eigener Policy halten künftig auch `get`, `list`, `getRelation` und `listRelations` den Rechtezähler geteilt;
   Gleichheitsauswahl und Laufzeit tun es schon heute, beim Mandantenmodell alle. Eine Transaktion, die ihn erhöht oder
   ausschließlich sperrt, wartet auf laufende Leser. Solange sie wartet, warten auch alle später beginnenden lesenden und
   ändernden Aufrufe des Mandanten; wie lange, bestimmt der längste laufende Leser. Dafür entfällt in `get` die Sperre
-  der Objektzeile. Den Betreiber weist V8 darauf hin — **Ausgang:** bei der Closure.
+  der Objektzeile. Den Betreiber weist V8 darauf hin — **Ausgang:** eingetreten, wie `SPEC-382` Nr. 10 es festlegt. Die
+  Anleitung nennt die Folge und was sie begrenzt (`docs/user/komposition.md`, „Lange lesende Aufrufe begrenzen“); die
+  Sperrdauer misst slice-513.
 - Bestandsfälle ändern Objekte ohne Leserecht. Wer dort pauschal Rechte vergibt, kann einen Negativfall entwerten, etwa
   in der Rückführung (`ProtectedValuesFixture`). Der Reviewer liest je geändertem Negativfall, ob er weiter an der
-  gemeinten Prüfung endet — **Ausgang:** bei der Closure.
+  gemeinten Prüfung endet — **Ausgang:** entfallen. Das Review hat die geänderten Bestandsfälle im Diff gelesen und
+  weder einen entwerteten Negativfall noch eine pauschale Vergabe gefunden.
 - Mehrere Prüfungen antworten mit `ACCESS_DENIED`. Ohne die Aufzeichnung der Fragen bliebe ein Fall grün, wenn die
-  gemeinte fehlt; L1 bis L10 prüfen deshalb auch die gestellten Fragen — **Ausgang:** bei der Closure.
+  gemeinte fehlt; L1 bis L10 prüfen deshalb auch die gestellten Fragen — **Ausgang:** entfallen. Die Fälle vergleichen
+  die Fragen, am Mandantenmodell die Unit-Fälle am Kern. Die Mutationen, die eine Frage weglassen oder verschieben, sind
+  rot.
 - Der Zweig bleibt lange lokal. `main` kann dieselben Dateien ändern, und Slice-, ADR- oder Lastenheft-Stände können
-  doppelt vergeben werden. Vor jeder Übernahme von `main` prüft der Implementer die Kennungen 820, 0243 und 0244 und
-  den Stand des Lastenhefts — **Ausgang:** bei der Closure.
+  doppelt vergeben werden. Vor jeder Übernahme von `main` prüft der Implementer die Kennungen 820, 0243 und 0244 und den
+  Stand des Lastenhefts — **Ausgang:** entfallen. `main` ist bis `aaadba6f9` übernommen und steht bei der Closure noch
+  dort; 820, 0243, 0244 und Lastenheft 0.138.0 sind auf `main` nicht vergeben.
 - Die Hinweise zur Version, die [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) verlangt: Solange es weder
   Release noch Changelog gibt, stehen sie in den Anleitungen (V7, V8). Das hat die Koordination am 2026-12-31
   entschieden und dem Nutzer genannt — **Ausgang:** entfallen; der Ort steht fest.
@@ -609,9 +623,116 @@ Eigene Policy, die alles erlaubt:
   dafür nicht. Rechtezähler (geteilt) und Objektzeile bleiben entsprechend länger gesperrt; die Sperrdauer selbst ist
   nicht gemessen. Beides ist ein Punkt für die Leistungsmessung (§6).
 
-### Übrige Closure-Notiz
+### Geliefert
 
-Entsteht bei der Closure.
+Objektport, Gleichheitsauswahl und Laufzeit fragen jede Umsetzung der Policy je Attribut; den Schalter gibt es nicht
+mehr. Wer über die Objekt- und Relationsports ändert, löscht oder verknüpft, braucht zuerst das Leserecht, auch bei
+einer Wiederholung und bei nicht vorhandenen Kennungen. Jeder lesende Aufruf entscheidet und liest auf einem Stand. Das
+Testkit prüft das auch an fremden Umsetzungen, und die Anleitungen nennen, was Policies und Dienste ändern müssen.
+
+### Abschlussläufe am 2027-01-01
+
+Beide Targets liefen nacheinander auf `e884d06882fd84f2d211fa8be456c0e70e90984b`. Der Commit enthält die Spitze von
+`main` (`aaadba6f9`). Alle drei Laufnachweise nennen ihn mit sauberem Baum und `artifactDigest`
+`sha256:baa1301d1446be6bddae48e0c726d75590c5f57386aa4afc68a5d48d35a57e15`. Rechner `legion7i16` mit 20 logischen CPUs
+und 32.580.616 KiB RAM. Zeiten in MEZ.
+
+| Target | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---:|---:|---:|
+| `make e2e-embedded` | 01:53:24 bis 02:10:12 | 0 | 516 | 0,149 s | 1.007,75 s |
+| `make keycloak-e2e-embedded` | 02:10:12 bis 02:12:49 | 0 | 14 und 1 | 0 s | 157 s |
+
+- **Fälle dieses Slice:** `AttributeQuestionsPostgresTest` mit 5, `ReadBeforeChangePostgresTest` mit 9,
+  `ReadStandPostgresTest` mit 8 und `ObjectReadRightsPostgresTest` mit 9 Fällen. Kein Fall beider Targets ist
+  fehlgeschlagen oder übersprungen.
+- **Betriebsart:** Embedded startete über den Runner mit `auto --closure` und lief mit zwei Gruppen. Die Zeile `Profil`
+  nennt als Grund `Freigabe`. Verfügbar waren 18.093.707.264 Bytes RAM, kein Platz war belegt.
+- **`runId`:** `openiam-durchstich-3630943-6339`, `openiam-keycloak-4002409-5218`, `openiam-keycloak-4022240-574`.
+- **Limits Embedded:** Gradle samt Testprozessen 3 GiB und 600 % CPU, je Gruppe PostgreSQL mit 1 GiB und 200 % und bis
+  zu vier Archive mit je 256 MiB und 100 %, je Schemagenerator 384 MiB und 100 %, Steuerung 256 MiB und 100 %.
+- **Limits Keycloak:** PostgreSQL 1 GiB und 200 %, Keycloak 1,5 GiB und 200 %, je Archiv 256 MiB und 100 %,
+  Schemagenerator 384 MiB und 100 %. Der Scope hatte 6 GiB, abgelesen am gleichen Aufruf der ersten Folge. Das Target
+  startete direkt nach Embedded, ohne Runner und ohne Warten.
+- **Verbrauch:** Der Gradle-Scope von Embedded brauchte 718 s CPU-Zeit bei 3,3 s Drosselung und höchstens 1.467 MiB.
+- **Zeitgleich:** Der Runner fand beim Start keinen anderen Lauf im gemeinsamen Budget. Übrige Last auf dem Rechner ist
+  nicht aufgezeichnet.
+- **Keine Anrechnung** nach [ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md): Der
+  Vorabtest lief auf `e67bafa26`, und danach änderten sich Testquellen.
+
+Nach diesem Commit ändern sich nur Dateien unter `docs/`. Sie fallen unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6,
+die Läufe gelten weiter.
+
+### Weitere Belege
+
+- **Zusätzlicher Lauf vor dem Review:** `make e2e-embedded` auf `e67bafa26`, zwei Gruppen, Exit 0 nach 1.024 s. Er
+  ersetzt keinen Abschlusslauf; danach änderten sich Tests, Testkit und Stempel.
+- **Erste Folge der Abschlussläufe auf `f627ce5ae`:** `make e2e-embedded` mit zwei Gruppen, Exit 0 nach 1.123,11 s, 516
+  Fälle; danach `make keycloak-e2e-embedded`, Exit 0 nach rund 186 s, 14 und 1 Fall. Sie zählt nicht als Abschluss: Mit
+  der Behebung von R2-1 und R2-2 änderten sich Testquellen unter `blf/`, und nach `SPEC-542` Anm. 10 Nr. 6 b) laufen
+  dann alle E2E-Targets erneut.
+- **Gates und Integration am 2027-01-01:** `make gates` auf `2b8c4fa73` und `make integration-test` auf `d2d7159aa`,
+  fünf Einheiten, danach `make spec-abdeckung` und `make stempel-check`, je Exit 0. Matrix und Stempel stehen in
+  `e884d0688`; keine Integrations- oder Generator-Einheit hat einen ungültigen Stempel. `make process-proof-check` und
+  `make port-signaturen-check` laufen in `make gates`; der Sollstand unterscheidet sich allein am Konstruktor der
+  Basiskomposition, der Signaturstand bleibt gleich.
+- **Mutationen:** Die Mutationen aus §3 sind in Wegwerfkopien rot. Die zu P1 traf in den Nachläufen des Implementers
+  keine Stelle mehr; den roten Fall belegen Review (2 Fälle) und Verifikation (M1). Nach der Verifikation liefen 14
+  weitere, darunter je Recht zum Ändern eine (L21), alle rot. Die Nachschau fuhr acht; ihr Report nennt neun. Nach ihr
+  liefen 19 zur erneuten Lesung und zum Ziel einer Anlage: Neun blieben vor den neuen Fällen grün, jetzt sind alle rot.
+- **Prüfung:** [Planreview](../../../reviews/2026-12-31-slice-820-plan-review.md) mit
+  [Nachschau](../../../reviews/2026-12-31-slice-820-plan-review-r2.md),
+  [Review](../../../reviews/2027-01-01-slice-820-review.md) mit
+  [Nachschau](../../../reviews/2027-01-01-slice-820-review-r2.md) und
+  [Verifikation](../../../reviews/2027-01-01-slice-820-verifikation.md). F-2 bis F-5, F-7, F-8 und V-1 bis V-4 sind
+  behoben, F-6 trägt slice-513. F-1 und ein nicht geprüfter Punkt liegen außerhalb des Umfangs und sind der Koordination
+  gesondert übergeben. R2-1 und R2-2 der Nachschau sind mit `5366035c5` und `2b8c4fa73` behoben, als ganze Klasse; eine
+  zweite Nachschau gab es nicht.
+- **Grenze:** Die Fälle zur erneuten Lesung (L20) stellen die Lage im Unit-Fall her. Echte Nebenläufigkeit an PostgreSQL
+  ist dafür nicht neu belegt. Die Prüfung nach der Sperre steht im Hauptcode wie vor dem Slice.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Das Planreview klärte Lesestand und Sperren vor dem Bau. Review und Verifikation fanden am
+  Hauptcode nichts zu ändern, allein Fälle, Double, Anleitung und Plan.
+- **Was ging anders als geplant:**
+  - Der Lesestand je Aufruf kam erst mit dem Planreview hinzu, samt dem Fadenvermerk für verschachtelte Aufrufe.
+  - Das ausgelieferte Beispielmodell brauchte das Leserecht für `iam-admin`; der Plan nannte es erst nach dem Start.
+  - „Zusage ohne roten Fall“ trat zweimal auf, im Review und in der Nachschau. Beim ersten Mal kamen Fälle allein zu den
+    genannten Zeilen hinzu, erst danach zur ganzen Klasse der erneuten Lesung.
+  - Die Zählweise der Messung stand zuerst nur im Ergebnis. Die Koordination hat sie bestätigt, §3 nennt sie.
+- **Neuer Sensor:** `POL-CT-26`, L21 in `OCP-SC-14` und die übrigen Szenarien prüfen Attributfragen und Leserecht an
+  jeder Umsetzung, liegt in `harness/sensors/contract-test.md`. `SEC-130` bis `SEC-132` laufen in `make e2e-embedded`,
+  liegt in `harness/sensors/durchstich.md`.
+- **Gelernt:**
+  - Ob der Kern ein Recht fragt, darf kein Schalter der Komposition entscheiden. Die Voreinstellung ließ die Frage weg,
+    und zwei Fälle hielten genau das fest. Ein Fall mit einer eigenen Policy, die ihre Fragen aufzeichnet, zeigt es.
+  - Ein Mutationslauf, dessen Muster nichts trifft, ist kein Beleg. Er zählt erst, wenn die Mutation den Code geändert
+    hat und der gemeinte Fall rot ist.
+  - Wer eine Folge von Rechtefragen neu zusammenstellt, braucht je Recht einen Fall, auch bei der Wiederholung. Die
+    Aufmerksamkeit galt dem neuen Leserecht; die bestehenden Rechte zum Ändern hielt danach kein Fall.
+  - Ein Befund „Zusage ohne roten Fall“ gilt der Klasse, nicht der Zeile. Zu beheben ist er mit einer Liste aller
+    Stellen gleicher Art und je einer Mutation; sonst kehrt er in der Nachschau wieder.
+
+### Register und Folgen
+
+- **Neu:** `BEO-ALL/schalter-der-komposition-entscheidet-ueber-die-rechtefrage` und
+  `BEO-ALL/mutationslauf-ohne-treffer-zaehlt-nicht-als-beleg`.
+- **Wieder aufgetreten:** `BEO-ALL/tragende-stelle-ohne-fall` (V-1, F-2, F-3, R2-2),
+  `BEO-ALL/double-und-adapter-weichen-an-randform-ab` (R2-1), `BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle`
+  (V-1), `BEO-ALL/plan-tabelle-neben-dem-code` (V-2, V-3, F-8), `BEO-ALL/dod-messung-auf-anderem-weg-erhoben` (F-4,
+  V-4), `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (F-5) und
+  `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`.
+- **Ohne neuen Beleg:** F-7 war eine ungenaue Planzeile. Die in §8 gesichteten Beobachtungen traten nicht auf.
+- **Folge-Slices:** keine neuen. [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md) misst
+  Attributfragen und Sperrdauer,
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) fährt die Security-Fälle in
+  der weiteren Komposition.
+- **Wartende Pläne:** slice-776, slice-568 und slice-642 nennen in §4, was ihr Teil B übernimmt.
+- **Risiken aus §6:** zwei eingetreten und beschrieben, zwei weiter offen mit Träger slice-513, fünf entfallen.
+- **Paarungen:** Die Zielorte tragen `seit slice-820`, die Träger liegen in `open/`, die Kennungen haben ihren Beleg im
+  Register. Das Kästchen in §2 setzt die Closure der Welle.
+- **Übernahme:** gemeinsam mit Lastenheft, Spezifikation, ADRs und Reports, ohne Rebase und ohne Squash, damit die
+  genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

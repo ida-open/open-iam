@@ -271,7 +271,10 @@ Sensoren allein die eigenen Angaben im Fall-Commit. Die übrigen Ports, Worker, 
 Referenzanwendung, gemeinsame Tests und Fixtures, Signaturen, Deskriptoren, Sensorzusammenführung,
 Matrix und Stempel bleiben gesperrt. Kein Teil geht vorab auf `main`.
 
-**Übergabe für B.** 562, 699, 572, 799, 567 und 791 liegen auf `main` in `done/`. Kein anderer
+**Übergabe für B.** 562, 699, 572, 799, 567 und 791 liegen auf `main` in `done/`, ebenso
+[slice-820](../in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
+Aus ihm übernimmt B den Stand von `ObjectComponent.kt`: Die Leserechte stehen dort vor jeder anderen Aussage, und die
+Principals der Fälle über den Objektport brauchen sie. Kein anderer
 Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` oder ändert Hauptquelltext von `blf-engine`.
 Für [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) gelten zwei
 Ausnahmen. In §3 A ist im Hauptquelltext allein die neue Datei `ActiveCalculationInputs.kt`

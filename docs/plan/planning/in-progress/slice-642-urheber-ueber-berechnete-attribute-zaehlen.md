@@ -242,7 +242,9 @@ Matrix und Stempel bleiben gesperrt. Kein Teil geht vorab auf `main`.
 A belegt die Fälle mit dem Bericht von `make test` in `blf-engine` und roten Mutationen in
 Wegwerfkopien des committeten Stands. Die Erzeugnisse der Läufe bleiben dort.
 
-**Übergabe für B.** 572, 799, 567, 791, 776 und 568 liegen auf `main` in `done/`.
+**Übergabe für B.** 572, 799, 567, 791, 776 und 568 liegen auf `main` in `done/`, ebenso
+[slice-820](../in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
+Aus ihm übernimmt B beide Kompositionen ohne den Schalter für Attributfragen und den Sollstand des Prozessnachweises.
 Dann gilt die Pfadsperre für B ohne Ausnahme. Die Koordination übergibt ausdrücklich
 beide Kompositionen, Prozesskern, Standwahl, Urheberlesung, Läufer, die Fälle und die gemeinsamen
 Nachweise. Der Implementer nennt hier Hauptzweig-Commit und übergebene Pfade, übernimmt den Stand
