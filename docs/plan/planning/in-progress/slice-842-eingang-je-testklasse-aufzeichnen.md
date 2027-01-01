@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** keine geänderte. Der Slice hält `SPEC-540` Anm. 9, `SPEC-542` Anm. 10 und `SPEC-513` Anm. 6
 ein.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-842`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -45,7 +45,8 @@ Schwelle sinkt. Aufgezeichnet wird in zusätzlichen Läufen.
 - Kein Test wird übersprungen, und die Aufzeichnung läuft nicht in jedem Lauf mit. Beides baut `slice-843` nach einer
   eigenen ADR; bis dahin lässt [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 5 einen Lauf mit
   Agent nicht als Pflichtlauf gelten.
-- Kein E2E-Target. Das liefert [slice-845](../open/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md), damit `slice-843` nicht
+- Kein E2E-Target. Das liefert [slice-845](../open/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md), damit
+  `slice-843` nicht
   auf die langen Läufe wartet. Was die Sonde dafür können muss, entsteht schon hier und ist ohne Docker geprüft: Agent
   im Kindprozess, getrennte Ablage je Testprozess und benannter Abschnitt. Sonst höbe `slice-845` mit jeder Änderung
   der Sonde die Freigabe aus `slice-843` auf.

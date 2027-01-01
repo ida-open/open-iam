@@ -19,7 +19,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
-In Arbeit ist
+In Arbeit sind [slice-842](slice-842-eingang-je-testklasse-aufzeichnen.md) und
 [slice-832](slice-832-gespeicherte-form-am-waechter-des-objektports.md) in wave-004-kern.
 [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und
 [slice-661](slice-661-eigene-datensaetze-externer-module.md) gehören zu
@@ -207,7 +207,8 @@ Parallele Sessions:
   `slice-539` und `slice-540`. Die zwei anderen gehören `wave-004-kern`; die Slices aus `wave-014-nachtraege-am-kern`,
   die nicht auf diese Welle warten, nutzen sie nur, wenn dort kein Slice der `wave-004-kern` starten kann. Ein Slice in
   `in-progress/` behält seinen Platz. Ausnahme nach Entscheidung des Nutzers vom 2027-01-01:
-  [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md) nimmt einmalig den nächsten frei werdenden Platz
+  [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md) nimmt einmalig den nächsten frei
+  werdenden Platz
   von `wave-004-kern`. Dort folgen [slice-843](../open/slice-843-unveraenderte-testklassen-uebernehmen.md),
   [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md), soweit er nicht entfällt,
   [slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md)
