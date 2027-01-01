@@ -72,7 +72,8 @@ Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
   [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md). Hier laufen diese
   Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu
   `PEP-CT-08`, `DEC-CT-12`, mit `EnforcementPointPort` `DEC-CT-14` und die Ergebnisse und Ausnahmen nach `SPEC-652`
-  Nr. 5.
+  Nr. 5. Maßnahme, Sperre und verbleibende Exposition nach `SPEC-652` Nr. 6 und `SPEC-653` Nr. 5 e) und f) baut dieser
+  Slice (Zellen VE-1 bis VE-7).
 - Die generische Entscheidung, Sicherheitsinformationen und Auflagen —
   [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
 - Der Notfallentzug ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h))
@@ -203,6 +204,18 @@ entstehen mit der Satztabelle nach §2.
 |---|---|---|---|
 | Epoche je Restore einmal | `DPOL-E2E-018`, Restore mit Angabe und Abbruch | Abbruch nach `SPEC-428` Nr. 3 d) und vor f): Die Wiederholung erhöht die Epoche einmal, je ein Lauf mit und ohne Angabe. Im Lauf mit Angabe danach: Sperre freigegeben, frische Aussage, offener Zugriff, ein neu angelegter Mandant N mit offenem Zugriff. Erneute Initialisierung mit derselben Angabe: Epoche, Aussage und Zugriff bleiben, auch in N, wo allein die Sperre entsteht | Jede Initialisierung mit Angabe erhöht die Epoche; die Erhöhung wird erst in Nr. 3 f) festgehalten und geht mit dem Abbruch verloren; sie wird auch für N festgehalten |
 
+**Bau-Zellen zur verifizierten Beendigung** (`SPEC-652` Nr. 2 bis 4 und Nr. 6, `SPEC-653` Nr. 4 und Nr. 5 e) und f)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| VE-1 Nachweis je Art | Zusatz nach `SPEC-653` Nr. 5 e) | Je `TERMINATE` und `RESTRICT`: `report(TERMINATION_VERIFIED)` setzt die Maßnahme nach `VERIFIED`, auch aus `QUARANTINED` und `DISMISSED`. `DURABLE`: Der Bericht ändert sie nicht, `MeasureAck.VERIFIED` aus `request` und aus `status` setzt sie nach `VERIFIED`, und der Zugriff bleibt in seinem Zustand | Bericht verifiziert auch `DURABLE`; `MeasureAck.ACCEPTED` genügt; `DISMISSED` bleibt |
+| VE-2 Ende der Sperre | `SPEC-653` Nr. 5 c) und e) | Nach `TERMINATION_VERIFIED` mit `NONE` und mit `POSSIBLE` ist eine neue `PERMIT` für das Paar möglich. Besteht daneben eine offene `DURABLE`, bleibt `DECISION_MEASURE_PENDING` bis zu ihrem Nachweis | `POSSIBLE` sperrt weiter; der Bericht hebt die Sperre trotz offener `DURABLE` auf |
+| VE-3 Nachweis vor der Neubewertung | `SPEC-653` Nr. 5 f) | Der Bericht kommt nach der Invalidierung und vor der Neubewertung, je Ergebnis: `DURABLE` entsteht und sperrt; `TERMINATE` und `RESTRICT` entstehen nicht; `PERMIT` lässt `TERMINATED_VERIFIED` stehen. Dasselbe, wenn vor der Neubewertung die Fristprüfung `TERMINATE` anfordert: keine zweite Maßnahme, `PERMIT` lässt `TERMINATION_REQUESTED` stehen | Neubewertung entfällt, `DURABLE` fehlt; Zugriff geht nach `EXTENDED` |
+| VE-4 Verbleibende Exposition | `SPEC-652` Nr. 6 d) | `POSSIBLE`: Eintrag in `exposure` mit `residualExposure`. `NONE` genau `DECISION_CLOCK_SKEW` nach dem `POSSIBLE`: Eintrag bleibt; eine Millisekunde mehr: Eintrag entfällt. Noch späteres `POSSIBLE` öffnet ihn wieder; ein verspätet eintreffendes `POSSIBLE`, das um mehr als die Toleranz älter ist als `NONE`, ändert nichts, eines innerhalb der Toleranz öffnet ihn; `observedAt` in der Zukunft zählt als Eingang. Zustand, Maßnahme und Sperre bleiben | Vergleich ohne Toleranz; ≥ statt >; zuletzt eingetroffener Bericht gilt; `POSSIBLE` nach `NONE` ohne Wirkung; erneutes Öffnen setzt die Sperre |
+| VE-5 Eskalation und Ablauf | `SPEC-652` Nr. 6 e), `SPEC-653` Nr. 4 | Genau nach der Frist einmal `DECISION_MEASURE_ESCALATED`, nach `NONE` und erneutem `POSSIBLE` nach einer neuen Frist ein zweites Mal. An `validUntil` bleibt ein Zugriff in `TERMINATION_REQUESTED` mit seiner Maßnahme `TERMINATE`; keine zweite Anforderung. Je eigener Lauf entsteht an `validUntil` `TERMINATE`, der Zugriff geht nach `TERMINATION_REQUESTED`, das Paar ist gesperrt, und ohne Nachweis wird nach der Frist eskaliert: `INVALIDATED` mit verifizierter `DURABLE`; `INVALIDATED` vor der Neubewertung; `EXPIRED` durch `report`; `EFFECT_UNKNOWN` mit allein `RESTRICT` | Eskalation je Lauf des Workers; Frist läuft über `NONE` hinweg weiter; Fristprüfung fordert erneut an; sie wählt allein `ISSUED` bis `EXTENDED`; `DURABLE` oder `RESTRICT` zählt als Maßnahme `TERMINATE` |
+| VE-6 Übergänge nach `EXTENDED` | `SPEC-652` Nr. 2, `SPEC-653` Nr. 5 | Neubewertung eines eröffneten Zugriffs in `INVALIDATED` mit `PERMIT` und gleichen Auflagen: `EXTENDED`, `validUntil` nicht nach dem alten. `decide` mit `PERMIT` für denselben Zugriff führt aus `INVALIDATED` nicht nach `EXTENDED`, aus `EXTENDED` erneut dorthin mit höherer `sequence` | `decide` belebt den invalidierten Zugriff; Neubewertung verlängert |
+| VE-7 Gemeldeter laufender Zugriff | `SPEC-652` Nr. 2 und Nr. 3 c) | `INVENTORY` zu einem unbekannten und zu einem nicht eröffneten Zugriff in `ISSUED`, `INVALIDATED` und `EXPIRED`, auch mit veralteter `sequence`: `TERMINATE` angefordert, Eintrag in `exposure`, Eskalation nach der Frist. Ist die Entscheidung geführt, ist das Paar bis zum Nachweis gesperrt; sonst ist `MeasureView.subject` leer, und kein Paar ist gesperrt. Zu `CLOSED` und `TERMINATED_VERIFIED`, je eigener Lauf: `observedAt` genau `DECISION_CLOCK_SKEW` nach dem des Endes: Zustand bleibt; eine Millisekunde mehr: `TERMINATION_REQUESTED`, neue Maßnahme neben der verifizierten, Paar gesperrt | Zugriff ohne `open` fehlt in der Exposition; veraltete `sequence` verwirft die Meldung; `INVENTORY` nach gemeldetem Ende ohne Wirkung; verifizierte `TERMINATE` zählt als Maßnahme für den wieder gemeldeten Zugriff; unbekannte Entscheidung bricht die Aufnahme ab |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
@@ -226,6 +239,11 @@ seine belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-
 
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
 Hauptcode-Datei, die auch dieser Slice ändert.
+
+[LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) e) sagt ausdrücklich,
+dass ein Zugriff mit dem nachgewiesenen Ende beim Enforcement Point verifiziert beendet ist und verbleibende Exposition
+beim Ziel neue Freigaben nicht sperrt. Lehnt der Auftraggeber den Satz ab, ändern sich vor dem Start `SPEC-652` Nr. 6
+c), `SPEC-653` Nr. 5 e) und Zelle VE-2.
 
 **Vor dem Start festzulegen:** `RevocationHandler` (`SPEC-646` Nr. 4) hat keine Vertragsfälle und steht deshalb noch
 nicht in den Listen nach `SPEC-279` Nr. 1 und `SPEC-299` Nr. 6, obwohl jeder Driven Port dort mit Fällen zu führen ist.
