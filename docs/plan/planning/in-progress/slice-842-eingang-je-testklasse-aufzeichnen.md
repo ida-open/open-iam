@@ -223,35 +223,45 @@ Muster trifft; ein Muster für leeren oder beliebigen Text beendet den Testproze
 für die Integration allein der Name des Compose-Projekts. Die Zeilen der E2E liefert `slice-845`; `Wechselnd` ist die
 einzige Stelle, die Regeln liest und anwendet.
 
+**Wer liest.** Eine Datei oder ein Programm zählt bei der Testklasse, wenn Projektcode sie öffnet, auch über Teile des
+JDK oder Kotlins, die sie nur durchreichen, und wenn JUnit je Testklasse aufräumt. Liest eine Bibliothek oder eine
+statische Initialisierung des JDK oder Kotlins für sich, behält sie das Gelesene womöglich: Es zählt für jede
+Testklasse. Ausgenommen sind `PgPassParser` und `PgServiceConfParser`; sie lesen je Verbindung neu und behalten nichts.
+Ein Archiv, das ein eigener Klassenlader außerhalb des Klassenpfads öffnet, bleibt offen und zählt für jede
+Testklasse, mit seinen Einträgen ohne Zeiten.
+
 **Nicht gezählt.** Jede Stelle in Sonde, Ablage, Auswertung und Vorschau, die etwas verwirft, filtert oder nur bei
 beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
 
 | Stelle | Was verworfen wird | Warum es kein Eingang ist oder wo es zählt | Probe |
 |---|---|---|---|
 | Sonde, Umgebung | `OPENIAM_AUFZEICHNUNG*`, `PWD`, `OLDPWD`, `SHLVL`, `_`, solange kein Code sie beim Namen liest | nennen den Aufruf der Shell, nicht den Stand | A12 |
-| Sonde, Umgebung | übrige Variablen, die kein Code liest und deren Namen das JDK, die C-Bibliothek, Docker, PostgreSQL oder das Repository nicht kennt | ungelesen ohne Wirkung; `System.getenv()` als Ganzes zählt jede | B2 ungelesen, ganze Umgebung |
-| Sonde, Umgebung | `System.getenv()` aus `PgPassParser` und `PgServiceConfParser` des PostgreSQL-Treibers: alles außer `PGPASSFILE`, `PGSERVICEFILE`, `PGSYSCONFDIR` | der Bytecode des gepinnten Treibers sucht in der Abbildung allein diese Namen; die Liste ist geschlossen | B2 Treiber |
-| Vorschau, Umgebung | Variable, die allein der neue Lauf liest | keine Testklasse der alten Aufzeichnung las sie; der lesende Code ist geändert und zählt | B2 |
-| Sonde, Eigenschaften | `user.home`, `user.dir`, `user.name`, `java.io.tmpdir` | Ort und Benutzer des Laufs; was dort gelesen wird, zählt als Datei | A12, B2 benutzer |
-| Sonde, Eigenschaften | `java.class.path` | steht im Stand, Eintrag für Eintrag | B2 Archiv |
+| Sonde, Umgebung | übrige Variablen, die kein Code liest und deren Namen das JDK, die C-Bibliothek, Docker, PostgreSQL oder das Repository nicht kennt | ungelesen ohne Wirkung; `System.getenv()` als Ganzes zählt jede, auch aus einer Bibliothek in eigenem Faden | B2 ungelesen, ganze Umgebung, B12 umfeld |
+| Sonde, Umgebung | `System.getenv()` ohne Projektcode auf dem Stapel, gerufen von Gradle (mit `net.rubygrapefruit`) oder JUnit, oder vor dem ersten Test | Ablauf des Testprozesses; in einer weiteren JVM gilt allein die erste Hälfte | B12 gradle, junit, vor dem ersten Test |
+| Sonde, Umgebung | `ProcessBuilder.environment()` | Grenze, in der Sensor-Beschreibung genannt | keine |
+| Sonde, Umgebung | `System.getenv()` aus `PgPassParser` und `PgServiceConfParser` des PostgreSQL-Treibers: alles außer `PGPASSFILE`, `PGSERVICEFILE`, `PGSYSCONFDIR` | der Bytecode des gepinnten Treibers sucht in der Abbildung allein diese Namen; die Liste ist geschlossen | B2 Treiber, Treiber gelesen |
+| Vorschau, Umgebung | Variable, die allein der neue Lauf liest | keine Testklasse der alten Aufzeichnung las sie; der lesende Code ist geändert und zählt als `METHODE` | A8 |
+| Sonde, Eigenschaften | `user.home`, `user.dir`, `user.name`, `java.io.tmpdir` | Ort und Benutzer des Laufs; was in den ersten beiden gelesen wird, zählt als Datei, der temporäre Ordner steht unten | A12, B2 benutzer, B12 heim, B8 |
+| Sonde, Eigenschaften | `java.class.path` | steht im Stand, Eintrag für Eintrag mit Reihenfolge | B2 Archiv, zweites Archiv |
 | Sonde, Eigenschaften | `sun.java.command`, `org.gradle.test.worker` | Startklasse und laufende Nummer des Testprozesses | A14 |
-| Sonde, Eigenschaften | `java.vm.compressedOopsMode`, `sun.management.compiler` | die JVM leitet sie aus Speichergrenze und Version ab; beide zählen | A12 |
-| Sonde, Eigenschaften | was das JDK oder ein Test nach dem Start setzt | folgt aus Code und gezählten Werten; die Zeitzone des Rechners zählt eigens | B2 user.timezone |
+| Sonde, Eigenschaften | `java.vm.compressedOopsMode`, `sun.management.compiler` | die JVM leitet sie aus Speichergrenze und Version ab; beide zählen als `JVM` | A12, B2 argument, B12 Version |
+| Sonde, Eigenschaften | was das JDK oder ein Test nach dem Start setzt | folgt aus Code und gezählten Werten; die Zeitzone des Rechners zählt eigens | B2 user.timezone, B12 Zeitzone |
 | Sonde, Argumente | `-D…`, der eigene Agent | `-D…` steht als Eigenschaft; der Agent liest nur | B2 eigenschaft |
-| Sonde, Werte | Pfad von JDK, Arbeitsbaum, Benutzerordner, temporärem Ordner, Port im Wert, dazu jeder Treffer der Liste wechselnder Werte | nennen den Ort des Laufs; die Version des JDK zählt; je Zeile der Liste steht ihr Grund | A12, B11 |
-| Sonde, Dateien | JDK, `/proc`, `/sys`, `/dev` | Version des JDK zählt; der Rest sind Sichten des Kerns, keine Dateien eines Stands | B8 Keine |
+| Sonde, Werte | Pfad von JDK, Arbeitsbaum, Benutzerordner, temporärem Ordner, Port im Wert, dazu jeder Treffer der Liste wechselnder Werte | nennen den Ort des Laufs; die Version des JDK zählt; je Zeile der Liste steht ihr Grund | A12, B11, B12 Version |
+| Sonde, Dateien | JDK, `/proc`, `/sys`, `/dev` | Version des JDK zählt; der Rest sind Sichten des Kerns, keine Dateien eines Stands | B8 Keine, B12 Version |
 | Sonde, Dateien | Ordner für temporäre Dateien, außer einem Verzeichnis der Liste wechselnder Werte | entsteht im Lauf | B8 Keine, B11 |
 | Sonde, Dateien | Öffnen über `SecureDirectoryStream`, Frage nach Existenz, Größe oder Alter | Grenze, in der Sensor-Beschreibung genannt | keine |
 | Sonde, Dateien | zum Schreiben geöffnet; unter `build/` oder außerhalb auch gelesen, was derselbe Prozess schrieb | Ergebnis des Laufs, nicht Eingang | B8 Keine |
 | Sonde, Dateien | `.cache-gradle/` Ordner der Archive und der Gradle-Distribution | der Pfad nennt Version oder Prüfsumme | B8 Keine |
-| Sonde, Dateien | übriges `.cache-gradle/` ohne Projektcode im Aufruf | Gradle liest es für sich; seine Archive zählen als `BIBLIOTHEK` | A14 |
-| Sonde, Dateien | was ein Klassenlader des JDK öffnet | zählt als Klasse, gesuchter Name, Ressource oder Archiv | B3, B8 Archiv |
-| Sonde, Archive außerhalb des Klassenpfads | Zeiten und Reihenfolge der Einträge | Gradle packt `gradle-worker.jar` je Cache neu | A12 Archivzeit |
+| Sonde, Dateien | übriges `.cache-gradle/`, gelesen von Gradle oder JUnit ohne Projektcode auf dem Stapel oder vor dem ersten Test | Gradle liest es für sich; seine Archive zählen als `BIBLIOTHEK` | A14, B12 gradle-lader |
+| Sonde, Dateien | was ein Klassenlader des JDK von einem Eintrag des Klassenpfads öffnet, auch ein eigener des Tests | zählt als Klasse, gesuchter Name, Ressource oder Archiv; von jedem anderen Ort zählt die Datei | B3, B12 lader-klassenpfad; B12 lader-archiv, lader-ordner, lader-arbeitsbaum, adresse |
+| Sonde, Dateien einer weiteren JVM | Klassen der Projekte auf einem Klassenpfad, den kein Stand nennt | zählen je Methode; die übrigen Einträge zählen | A10 Kind, B12 kind Klasse, kind |
+| Sonde, Archive außerhalb des Klassenpfads | Zeiten und Reihenfolge der Einträge | Gradle packt `gradle-worker.jar` je Cache neu; der Inhalt zählt | A12 Archivzeit und Archivinhalt, B12 Zeit |
 | Sonde, Dateien | Ablage und Archive der Aufzeichnung | gehören nicht zum Test | A10 eigene Dateien |
-| Sonde, Klassen | Klassen und Module des JDK, zur Laufzeit erzeugte Klassen ohne Quelle, Stellvertreter | Version des JDK zählt; Erzeugtes folgt aus gezähltem Code | A12 |
+| Sonde, Klassen | Klassen und Module des JDK, zur Laufzeit erzeugte Klassen ohne Quelle, Stellvertreter | Version des JDK zählt; Erzeugtes folgt aus gezähltem Code | A12, B12 Version |
 | Sonde, Fäden | Fäden, die Gradle und JUnit vor dem ersten Test starten | tragen keinen Projektcode; einer aus Projektcode zählt zu `einmalig` | A6 vor dem ersten Test |
 | Sonde, Namen | vergeblich gesuchte Klassen außerhalb des Pakets der Projekte | neue Klassennamen eines Archivs oder Projekts zählen für alle | B2 neues Archiv, B8 fremde Klasse |
-| Sonde, Prozesse | Argumente eines Programms, das eine Testklasse außerhalb der Einrichtung startet | kommen aus ihrem Code und aus gezählten Werten | A10 Keine |
+| Sonde, Prozesse | Argumente eines Programms, das eine Testklasse außerhalb der Einrichtung startet | kommen aus ihrem Code, gezählten Werten und gelesenen Dateien | A10 Keine, A8, B2 umgebung, A10 Datei |
 | Stand, Klassen | Zeilennummern, lokale Namen, `SourceDebugExtension`, `DebugMetadata`; `kotlin.Metadata` ohne geladene Reflexion | ohne Wirkung auf die Ausführung | A8, A16 |
 | Stand, Klassen | zweite Klasse gleichen Namens | die JVM lädt die erste; eine andere Reihenfolge zählt für alle | B2 |
 | Stand, fremde Archive | Rumpf einer Klasse aus einem Archiv, aus dem keine JVM lud | lief nicht | B2 Archiv ohne Klasse |
@@ -342,6 +352,7 @@ Beseitigung.
 | B8 Dateien und Namen | `DATEI` mit Pfad je Weg: Strom, Kanal, `RandomAccessFile`, `Scanner`, XML-Parser des JDK, fremde Bibliothek, Verzeichnisliste, Pfad aus einer Variablen. Datei unter `build/` aus dem Bau: ebenso. Pfad im temporären Verzeichnis, selbst Geschriebenes unter `build/`, Archiv im Cache: kein Grund. Aufgelistete Wurzel der Ressourcen, aufgelistetes Paket der Klassen, selbst geöffnetes Archiv: `RESSOURCE`, sobald sich Namen oder Inhalt ändern. Vergeblich gesuchte Klasse wird angelegt: `AUFBAU`. Geänderter Diensteintrag für JUnit: alle, Datei genannt | Allein Aufrufstellen der Projektklassen erfasst; je Weg nicht erfasst; Archive des Klassenpfads als `DATEI` gezählt | Probe |
 | B10 Werte | Ein Geheimnis als Variable, Eigenschaft, Argument der JVM und Argument von `docker`, auch in einer Kind-JVM: in keiner Datei des Laufs und keiner Ausgabe; gleicher Wert ohne Grund, anderer mit Name. Schlüssel allein für den Besitzer lesbar und in keiner Ausgabe; offener Schlüssel: Der Testprozess startet nicht; anderer Schlüssel: `UNGUELTIG` | Wert im Klartext; einfache Prüfsumme; Rechte oder Kennung des Schlüssels nicht geprüft | Probe |
 | B11 Wechselnde Werte | Zwei Läufe mit anderem Ordner, Projektnamen, Nummer, Geheimnis, Port und anderer Containerkennung am selben Stand, samt Kind-JVM und Aufruf von `docker`: dieselbe `gemeinsam.tsv`. Ohne je eine Zeile der Liste: verschieden. Anderer Datenbankname: allein `JVM`; anderer Inhalt einer Datei im Ordner des Laufs: allein diese Datei. Fehlerhafte Zeile: Der Testprozess startet nicht und nennt sie | Zeile der Liste weg; Ersatz für den ganzen Wert; Werte nicht an die Kind-JVM gegeben; Ordner des Laufs wie ein temporärer behandelt | Probe |
+| B12 Wer liest | Je Weg zwei Testklassen und eine unbeteiligte: Bibliothek mit statischem Feld, Initialisierung im Paket von Kotlin, Programm einer Bibliothek, Protokoll des JDK: jede. `Files.walk` und Aufräumen durch JUnit: allein die lesende. Umgebung als Ganzes aus dem Faden einer Bibliothek: jede; aus Gradle und JUnit: keine. Eigener Klassenlader und `jar:`-Adresse außerhalb des Klassenpfads: die Datei. Jede Zeile „zählt anderswo“ der Tabelle „Nicht gezählt“ hat ihren Fall. | Je Zeile der Tabelle ihre Regel entfernt oder ihre Zählung an der anderen Stelle | Probe |
 | B9 Vergleich zweier Stände | Gestellte Stände mit einer geänderten, einer am Stand der Aufzeichnung fehlenden und einer gleichen Methode: genau die erste trifft, die zweite steht mit ihrer Zahl im Bericht | Fehlende Methode übergangen; gleiche Methode gezählt | Probe |
 
 **Satztabelle.**

@@ -89,8 +89,8 @@ echo 1 >"$werte/port"
 echo eins >"$arbeit/aussen/datei"
 cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
 mkdir "$arbeit/fremd"
-"$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/Leser.java" \
-	"$quelle/fremd/kotlin/gestellt/Lader.java" || die "javac scheitert an Leser"
+"$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/"*.java \
+	"$quelle/fremd/kotlin/gestellt/"*.java "$quelle/fremd/org/"{gradle,junit}/gestellt/*.java || die "javac scheitert an Leser"
 printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komposition	projekt	Probe" \
 	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
 	"$P.Behalten	rechnen	initialisierung	projekt	Probe" \
@@ -520,11 +520,11 @@ done
 
 # --- B8: Dateien ------------------------------------------------------------------------------------------------------
 lauf "$basis" "$arbeit/dateien" DateiStromTest DateiKanalTest DateiRafTest DateiScannerTest DateiXmlTest \
-	DateiBibliothekTest DateiListeTest DateiStromlisteTest DateiVariableTest DateiKeineTest DateiBauTest
+	DateiListeTest DateiStromlisteTest DateiVariableTest DateiKeineTest DateiBauTest
 ist B8 "$rc" 0
 abschliessen "$basis" "$arbeit/dateien"
 vorschau "$arbeit/v-dateien" "$arbeit/dateien" "$basis.stand" "$basis.stand"
-for name in Strom Kanal Raf Scanner Xml Bibliothek Liste Stromliste Variable; do
+for name in Strom Kanal Raf Scanner Xml Liste Stromliste Variable; do
 	hat "B8 $name" "$arbeit/v-dateien/vorschau.tsv" \
 		"$P.Datei${name}Test	DATEI	liest projekt/dateien/${name,,}	projekt/dateien/${name,,}"
 done
@@ -532,7 +532,12 @@ ist "B8 Keine" "$(gruende "$arbeit/v-dateien" DateiKeineTest)" -
 for name in projekt/build/ausgabe .cache-gradle/daneben; do
 	hat "B8 Bau" "$arbeit/v-dateien/vorschau.tsv" "$P.DateiBauTest	DATEI	liest $name	$name"
 done
-ist "B8 je eine" "$(grep -c DATEI "$arbeit/v-dateien/vorschau.tsv")" 11
+ist "B8 je eine" "$(grep -c DATEI "$arbeit/v-dateien/vorschau.tsv")" 10
+lauf "$basis" "$arbeit/bibliothek" DateiBibliothekTest TrennungEinsTest
+abschliessen "$basis" "$arbeit/bibliothek"
+vorschau "$arbeit/v-bibliothek" "$arbeit/bibliothek" "$basis.stand" "$basis.stand"
+ist "B8 Bibliothek" "$(cut -f2,3 "$arbeit/v-bibliothek/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" \
+	"2 DATEI	liest projekt/dateien/bibliothek"
 
 # --- A12, B2: gemeinsame Eingaenge ------------------------------------------------------------------------------------
 paar=(EinrichtungTest UmgebungTest TrennungEinsTest)
@@ -689,6 +694,7 @@ ist "A12 Archivzeit" "$(cut -f2,3 "$arbeit/v-ar-zeit/vorschau.tsv" | sort -u)" "
 JAVA_HOME="$arbeit/aussen" archivlauf inhalt
 vorschau "$arbeit/v-ar-inhalt" "$arbeit/ar-alt" "$basis.stand" "$basis.stand" "$arbeit/ar-inhalt"
 ist "A12 Archivinhalt" "$(cut -f2,3 "$arbeit/v-ar-inhalt/vorschau.tsv" | sort -u)" "BIBLIOTHEK	selbst-1.0.jar: geändert
+RESSOURCE	Archiv $arbeit/aussen/selbst-1.0.jar geändert
 UMGEBUNG	JAVA_HOME: geändert"
 
 # Der PostgreSQL-Treiber ruft System.getenv() ohne Namen; es zaehlt allein, was er daraus liest. Die Liste der Sonde
@@ -706,7 +712,7 @@ ist "B2 Treiber PgServiceConfParser" "$(treiberliest PgServiceConfParser)" "PGSE
 PGSYSCONFDIR"
 ARGUMENTE+=("-Dprobe.treiber=$treiber")
 treiberlauf() {
-	lauf "$basis" "$arbeit/tr-$1" TreiberUmgebungTest
+	lauf "$basis" "$arbeit/tr-$1" TreiberUmgebungTest TrennungEinsTest
 	ist "B2 Treiber $1" "$rc" 0
 	abschliessen "$basis" "$arbeit/tr-$1"
 }
@@ -714,11 +720,177 @@ PROBE_FREI=eins PGSYSCONFDIR=/eins treiberlauf alt
 hat "B2 Treiber" "$arbeit/tr-alt/jvm-1/gemeinsam.tsv" "umgebung	benannt"
 PROBE_FREI=zwei PGSYSCONFDIR=/eins treiberlauf frei
 vorschau "$arbeit/v-tr-frei" "$arbeit/tr-alt" "$basis.stand" "$basis.stand" "$arbeit/tr-frei"
-ist "B2 Treiber frei" "$(cut -f2,3 "$arbeit/v-tr-frei/vorschau.tsv")" "-	wäre übernommen"
+ist "B2 Treiber frei" "$(cut -f2,3 "$arbeit/v-tr-frei/vorschau.tsv" | sort -u)" "-	wäre übernommen"
 PROBE_FREI=eins PGSYSCONFDIR=/zwei treiberlauf gelesen
 vorschau "$arbeit/v-tr-gelesen" "$arbeit/tr-alt" "$basis.stand" "$basis.stand" "$arbeit/tr-gelesen"
 ist "B2 Treiber gelesen" "$(cut -f2,3 "$arbeit/v-tr-gelesen/vorschau.tsv" | sort)" "RESSOURCE	Datei /eins/pg_service.conf entfallen
+UMGEBUNG	PGSYSCONFDIR: geändert
 UMGEBUNG	PGSYSCONFDIR: geändert"
+# Beide Klassen behalten nichts: kein statisches Feld, das veraenderlich ist oder aus einer Datei kommt.
+for name in PgPassParser PgServiceConfParser; do
+	ist "B2 Treiber $name behaelt nichts" "$("$java_home/bin/javap" -p -cp "$treiber" "org.postgresql.jdbcurlresolver.$name" |
+		grep ' static ' | grep -v '(\|{};\| final java.util.logging.Logger LOGGER;\| final char [A-Z]*;' | paste -sd' ')" ""
+done
+
+# --- B12: wer liest, und was ein eigener Klassenlader oeffnet -----------------------------------------------------------
+# leselauf <name> <Weg von LeseEinsTest> [<Weg von LeseZweiTest>]: LESE nennt weitere Argumente, KLASSEN die Testklassen.
+LESE=()
+KLASSEN=(LeseEinsTest LeseZweiTest TrennungEinsTest)
+leselauf() {
+	ARGUMENTE=("-Dprobe.leseEins=$2" "-Dprobe.leseZwei=${3:-nichts}" "-Dprobe.merker=$arbeit/aussen/merker" "${LESE[@]}")
+	lauf "$basis" "$arbeit/$1" "${KLASSEN[@]}"
+	ist "B12 Lauf $1" "$rc" 0
+	ARGUMENTE=()
+	abschliessen "$basis" "$arbeit/$1"
+}
+# leseunterschied <Zelle> <Klassen> <Grund und Gegenstand>: zwischen l-alt und l-neu trifft genau das genau diese Klassen.
+leseunterschied() {
+	rm -rf "$arbeit/v-l"
+	vorschau "$arbeit/v-l" "$arbeit/l-alt" "$basis.stand" "$basis.stand" "$arbeit/l-neu"
+	ist "B12 $1" "$rc $(betroffen "$arbeit/v-l") $(awk -F '\t' '$2 != "-" { print $2, $3 }' "$arbeit/v-l/vorschau.tsv" |
+		sed "s|$arbeit/||g" | LC_ALL=C sort -u | paste -sd';')" "0 $2 $3"
+	rm -rf "$arbeit/l-alt" "$arbeit/l-neu"
+}
+alle="LeseEins LeseZwei TrennungEins"
+mkdir -p "$arbeit/aussen/"{baum/innen,ordner,heim}
+for name in merker ordner/text heim/datei baum/innen/datei; do echo eins >"$arbeit/aussen/$name"; done
+echo 'handlers=' >"$arbeit/aussen/protokoll"
+echo text >"$arbeit/fremd-text/fremd/text"
+# Was eine Bibliothek, Kotlin oder das JDK einmal je JVM liest oder startet, zaehlt auch fuer den zweiten Benutzer.
+for name in merker initialisierung; do
+	leselauf l-alt "$name" "$name"
+	echo zwei >"$arbeit/aussen/merker"
+	leselauf l-neu "$name" "$name"
+	echo eins >"$arbeit/aussen/merker"
+	leseunterschied "$name" "$alle" "RESSOURCE Datei aussen/merker geändert"
+done
+LESE=("-Dprobe.merker=dateien/strom")
+leselauf l-alt merker merker
+leselauf l-neu merker merker
+leseunterschied "merker im Arbeitsbaum" "$alle" "DATEI liest projekt/dateien/strom"
+LESE=()
+LESE=("-Dprobe.rufer=$arbeit/aussen/docker rufer")
+leselauf l-alt rufer rufer
+echo '# neu' >>"$arbeit/aussen/docker"
+leselauf l-neu rufer rufer
+cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
+leseunterschied rufer "$alle" "RESSOURCE Programm aussen/docker geändert"
+LESE=("-Dprobe.rufer=$JAVA/bin/java -version")
+leselauf l-alt rufer
+hat "B12 rufer java" "$arbeit/l-alt/jvm-1/einmalig.tsv" "k	java	vollstaendig"
+rm -rf "$arbeit/l-alt"
+LESE=(-Dprobe.merker=build/resources/test/probe/eins.txt)
+leselauf l-alt merker
+hat "B12 merker Klassenpfad" "$arbeit/l-alt/jvm-1/einmalig.tsv" "r	probe/eins.txt"
+rm -rf "$arbeit/l-alt"
+LESE=("-Djava.util.logging.config.file=$arbeit/aussen/protokoll")
+leselauf l-alt protokoll
+echo '# neu' >>"$arbeit/aussen/protokoll"
+leselauf l-neu protokoll
+leseunterschied protokoll "$alle" "RESSOURCE Datei aussen/protokoll geändert"
+LESE=()
+# Was das JDK fuer die Testklasse oeffnet oder JUnit je Testklasse aufraeumt, zaehlt allein fuer sie.
+leselauf l-alt baum
+echo neu >"$arbeit/aussen/baum/innen/zweite"
+leselauf l-neu baum
+leseunterschied baum LeseEins "RESSOURCE Datei aussen/baum/innen geändert"
+KLASSEN=(LeseOrdnerTest TrennungEinsTest) LESE=("-Dprobe.lauf=$arbeit/temp")
+printf 'probe.lauf	verzeichnis	/.*/temp	<lauf>	Probe\n' >"$arbeit/wechselnd.tsv"
+WECHSELND="$arbeit/wechselnd.tsv" leselauf l-alt nichts
+ist "B12 JUnit" "$(grep -l '^o	Datei <lauf>/junit' "$arbeit/l-alt/jvm-1/"*.tsv | sed 's|.*/||' | paste -sd' ')" "klasse-$P.LeseOrdnerTest.tsv"
+rm -rf "$arbeit/l-alt"
+KLASSEN=(LeseEinsTest LeseZweiTest TrennungEinsTest) LESE=()
+# System.getenv() als Ganzes, ohne Projektcode auf dem Stapel.
+PROBE_FREI=eins leselauf l-alt umfeld
+PROBE_FREI=zwei leselauf l-neu umfeld
+leseunterschied umfeld "$alle" "UMGEBUNG PROBE_FREI: geändert"
+for name in gradle junit; do
+	leselauf l-alt "$name-umfeld"
+	hat "B12 $name" "$arbeit/l-alt/jvm-1/gemeinsam.tsv" "umgebung	benannt"
+	rm -rf "$arbeit/l-alt"
+done
+LESE=(-Dprobe.umfeld=true)
+leselauf l-alt nichts
+hat "B12 vor dem ersten Test" "$arbeit/l-alt/jvm-1/gemeinsam.tsv" "umgebung	benannt"
+rm -rf "$arbeit/l-alt"
+LESE=()
+# Ein eigener Klassenlader: Ein Archiv bleibt offen und zaehlt fuer jede, ein Ordner je Testklasse. Zeiten zaehlen nicht.
+eigen() { "$java_home/bin/jar" --create --date="$1" --file "$2" -C "$arbeit/fremd-text" .; }
+eigen 2001-02-03T04:05:06Z "$arbeit/aussen/eigen.jar"
+for name in lader-archiv adresse; do
+	wer=LeseEins
+	[ "$name" = adresse ] || wer="$alle"
+	leselauf l-alt "$name"
+	eigen 2011-02-03T04:05:06Z "$arbeit/aussen/eigen.jar"
+	leselauf l-neu "$name"
+	cp -r "$arbeit/l-alt" "$arbeit/l-merk"
+	leseunterschied "$name Zeit" "" ""
+	mv "$arbeit/l-merk" "$arbeit/l-alt"
+	echo neuer >"$arbeit/fremd-text/fremd/text"
+	eigen 2001-02-03T04:05:06Z "$arbeit/aussen/eigen.jar"
+	leselauf l-neu "$name"
+	echo text >"$arbeit/fremd-text/fremd/text"
+	eigen 2001-02-03T04:05:06Z "$arbeit/aussen/eigen.jar"
+	leseunterschied "$name" "$wer" "RESSOURCE Archiv aussen/eigen.jar geändert"
+done
+leselauf l-alt lader-ordner
+echo zwei >"$arbeit/aussen/ordner/text"
+leselauf l-neu lader-ordner
+leseunterschied lader-ordner LeseEins "RESSOURCE Datei aussen/ordner/text geändert"
+leselauf l-alt lader-arbeitsbaum
+leselauf l-neu lader-arbeitsbaum
+leseunterschied lader-arbeitsbaum LeseEins "DATEI liest projekt/dateien/strom"
+# „zaehlt anderswo“: Benutzerordner, Archive von Gradle, Klassenpfad ueber einen eigenen Klassenlader, Version des JDK.
+LESE=("-Duser.home=$arbeit/aussen/heim")
+leselauf l-alt heim
+echo zwei >"$arbeit/aussen/heim/datei"
+leselauf l-neu heim
+leseunterschied heim LeseEins "RESSOURCE Datei <home>/datei geändert"
+LESE=()
+eigen 2001-02-03T04:05:06Z "$basis/.cache-gradle/arbeiter.jar"
+leselauf l-alt gradle-lader
+echo neuer >"$arbeit/fremd-text/fremd/text"
+eigen 2001-02-03T04:05:06Z "$basis/.cache-gradle/arbeiter.jar"
+leselauf l-neu gradle-lader
+leseunterschied gradle-lader "$alle" "BIBLIOTHEK arbeiter.jar: geändert"
+leselauf l-alt lader-klassenpfad
+kopie "$basis" "$arbeit/l-baum"
+eigen 2001-02-03T04:05:06Z "$arbeit/l-baum/.cache-gradle/leer-1.0.jar"
+stand "$arbeit/l-baum"
+vorschau "$arbeit/v-l-pfad" "$arbeit/l-alt" "$basis.stand" "$arbeit/l-baum.stand"
+ist "B12 lader-klassenpfad" "$(betroffen "$arbeit/v-l-pfad") $(gruende "$arbeit/v-l-pfad" LeseEinsTest)" "LeseEins RESSOURCE"
+echo text >"$arbeit/fremd-text/fremd/text"
+rm -rf "$arbeit/l-alt" "$basis/.cache-gradle/arbeiter.jar"
+leselauf version nichts
+ist "B12 Version" "$(grep -c '^JVM	Systemeigenschaft java\.\(vm\|runtime\)\.version	[0-9a-f]\{64\}$' "$arbeit/version/jvm-1/gemeinsam.tsv")" 2
+ist "B12 Zeitzone des Rechners" "$(grep -c '^JVM	Zeitzone des Rechners	[0-9a-f]\{64\}$' "$arbeit/u-alt/jvm-1/gemeinsam.tsv")" 1
+# Klassenpfad einer weiteren JVM: Ein Archiv zaehlt ohne die Klassen der Projekte, die je Methode zaehlen.
+kindarchiv="$arbeit/kindarchiv"
+mkdir -p "$kindarchiv/$V" "$kindarchiv/fremd"
+cp "$basis/projekt/build/classes/java/test/$V/Kind.class" "$kindarchiv/$V/"
+echo eins >"$kindarchiv/fremd/text"
+packen() { "$java_home/bin/jar" --create --date=2001-02-03T04:05:06Z --file "$arbeit/aussen/kind.jar" -C "$kindarchiv" .; }
+packen
+LESE=("-Dprobe.kindpfad=$arbeit/aussen/kind.jar")
+leselauf l-alt kind
+cp "$basis/projekt/build/classes/java/test/$V/Lesen.class" "$kindarchiv/$V/"
+packen
+leselauf l-neu kind
+cp -r "$arbeit/l-alt" "$arbeit/l-merk"
+leseunterschied "kind Klasse" "" ""
+mv "$arbeit/l-merk" "$arbeit/l-alt"
+echo zwei >"$kindarchiv/fremd/text"
+packen
+leselauf l-neu kind
+leseunterschied kind LeseEins "RESSOURCE Klassenpfad aussen/kind.jar geändert"
+LESE=("-Dprobe.kindpfad=$kindarchiv") c="$basis/.cache-gradle/fremd-1.0.jar"
+leselauf l-alt kind
+"$java_home/bin/javac" -g:none -encoding UTF-8 -d "$kindarchiv" -cp "$basis/projekt/build/classes/java/test:$c" \
+	"$basis/projekt/src/test/java/$V/Kind.java"
+echo drei >"$kindarchiv/fremd/text"
+leselauf l-neu kind
+leseunterschied "kind Ordner" LeseEins "RESSOURCE Datei kindarchiv/fremd/text geändert"
+LESE=()
 
 # --- B10: kein Wert im Klartext -----------------------------------------------------------------------------------------
 # geheimlauf <name>: ein Lauf, der das Geheimnis als Variable, Eigenschaft, Argument und Aufruf von docker sieht.
@@ -918,9 +1090,9 @@ mv "$fremd/.cache-gradle/fremd-1.0.jar" "$fremd/.cache-gradle/fremd-2.0.jar"
 echo x >>"$fremd/.cache-gradle/fremd-2.0.jar"
 mkdir -p "$fremd/gradle" && echo neu >"$fremd/gradle/libs.versions.toml"
 BIBLIOTHEKEN="$fremd/.cache-gradle/fremd-2.0.jar:$fremd/.cache-gradle/leer-2.0.jar" stand "$fremd"
-vorschau "$arbeit/v-archiv" "$arbeit/dateien" "$basis.stand" "$fremd.stand"
+vorschau "$arbeit/v-archiv" "$arbeit/bibliothek" "$basis.stand" "$fremd.stand"
 ist "B2 Archiv" "$(awk -F '\t' '$2 == "BIBLIOTHEK"' "$arbeit/v-archiv/vorschau.tsv" | cut -f2- | sort | uniq -c | sed 's/^ *//')" \
-	"11 BIBLIOTHEK	fremd-1.0.jar -> fremd-2.0.jar	gradle/libs.versions.toml"
+	"2 BIBLIOTHEK	fremd-1.0.jar -> fremd-2.0.jar	gradle/libs.versions.toml"
 
 # --- B4: jeder Grund der Liste ----------------------------------------------------------------------------------------
 ARGUMENTE=("-Dprobe.ablage=$arbeit/rot")
