@@ -20,7 +20,7 @@ Aktivierung entstand dort.
 `SPEC-461` Nr. 2 a) · `SPEC-463` Nr. 5 · `SPEC-044` · `SPEC-466` (`REG-E2E-021`). Die Texte sind mit diesem Plan
 festgelegt; der Bau ändert sie nicht.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-829`.
 
 **Autor:** Claude (Architect). **Datum:** 2027-01-01.
 
