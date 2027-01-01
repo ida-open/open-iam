@@ -22,8 +22,8 @@ import java.util.regex.PatternSyntaxException;
  * Musters. {@code *} nennt jeden Wert, jeden Pfad und jedes Argument; {@code Datei <Pfad>} nennt den Inhalt einer Datei,
  * mit dem Pfad, den die Aufzeichnung zeigt.
  * <li>{@code wert}: Der ganze Wert der Variable oder Eigenschaft {@code Name} folgt dem Muster; wo er vorkommt, auch in
- * anderen Werten, steht der Ersatz. Die Konfiguration einer weiteren JVM nennt ihn lesbar, ein Geheimnis steht deshalb
- * unter {@code teil}.
+ * anderen Werten, steht der Ersatz. Ein kürzerer Wert als {@value #MINDESTLAENGE} Zeichen zählt allein unter seinem Namen
+ * als Ersatz. Die Konfiguration einer weiteren JVM nennt ihn lesbar, ein Geheimnis steht deshalb unter {@code teil}.
  * <li>{@code verzeichnis}: wie {@code wert}; eine Datei darin zählt mit ihrem Inhalt und dem Pfad hinter dem Ersatz.
  * <li>{@code gesetzt}: Statt des Werts von {@code Name} steht der Ersatz; ein leerer Wert bleibt leer. Das Muster ist
  * {@code -}.
@@ -31,17 +31,22 @@ import java.util.regex.PatternSyntaxException;
  * einen Pfad außerhalb des Arbeitsbaums steht der Ersatz mit dem Namen der Datei. Das Muster ist {@code -}.
  * </ul>
  *
- * Ein Name, der ein Geheimnis benennt, steht nicht unter {@code wert}; {@code make aufzeichnung-werte-check} hält das in
+ * Ein Name, der ein Geheimnis benennt, steht nicht unter {@code wert} oder {@code verzeichnis}; {@code make aufzeichnung-werte-check} hält das in
  * {@code make gates}.
  *
- * Was das Muster nicht trifft, zählt mit seinem rohen Wert. Ein Muster, das leeren oder beliebigen Text trifft, ist
- * ungültig.
+ * Was das Muster nicht trifft, zählt mit seinem rohen Wert. Ein Muster, das in leerem Text oder in einem der üblichen
+ * Werte {@link #UEBLICH} etwas trifft, ist ungültig.
  */
 public final class Wechselnd {
-    private static final List<String> BELIEBIG = List.of("", "x", "1", "jdbc:x://rechner/Name_1?a=b", "Ä ß/#: %\n");
+    /** Wörter, Zahlen, Pfade und Adressen, die in jedem Lauf dasselbe bedeuten. */
+    private static final List<String> UEBLICH = List.of("", "x", "1", "5", "42", "2027", "true", "eins", "zwei", "pool=5",
+        "jdbc:x://rechner:5432/Name_1?a=b", "/usr/lib/teil-1.0.jar", "Ä ß/#: %\n");
+    private static final int MINDESTLAENGE = 6;
     private static final Pattern ERSATZ = Pattern.compile("<[a-z][a-z0-9-]*>");
     private static final int FELDER = 5;
     private static final List<String> REGELN = List.of("teil", "wert", "verzeichnis", "gesetzt", "pfade");
+    /** Regeln, deren Wert der Ersatz überall ersetzt, wo er vorkommt. */
+    private static final List<String> ERSETZT_UEBERALL = List.of("wert", "verzeichnis");
     /** Regeln ohne Muster. */
     private static final List<String> OHNE_MUSTER = List.of("gesetzt", "pfade");
     private static final Pattern GEHEIM =
@@ -104,8 +109,8 @@ public final class Wechselnd {
             if (!feld[1].equals("teil") && (feld[0].equals("*") || feld[0].startsWith("Datei "))) {
                 throw new IllegalArgumentException(stelle + "die Regel " + feld[1] + " braucht einen Namen");
             }
-            if (feld[1].equals("wert") && geheim(feld[0])) {
-                throw new IllegalArgumentException(stelle + feld[0] + " benennt ein Geheimnis; die Regel wert nennt den Wert"
+            if (ERSETZT_UEBERALL.contains(feld[1]) && geheim(feld[0])) {
+                throw new IllegalArgumentException(stelle + feld[0] + " benennt ein Geheimnis; die Regel " + feld[1] + " nennt den Wert"
                     + " einer weiteren JVM lesbar");
             }
             if (!ERSATZ.matcher(feld[3]).matches()) {
@@ -124,7 +129,7 @@ public final class Wechselnd {
     }
 
     /** Der Name des Produkts Keycloak benennt kein Geheimnis. */
-    private static boolean geheim(String name) {
+    static boolean geheim(String name) {
         return GEHEIM.matcher(name.toUpperCase(java.util.Locale.ROOT).replace("KEYCLOAK", "")).find();
     }
 
@@ -135,7 +140,7 @@ public final class Wechselnd {
         } catch (PatternSyntaxException e) {
             throw new IllegalArgumentException(stelle + "das Muster ist ungültig");
         }
-        if (muster.matcher("").find() || BELIEBIG.stream().filter(b -> muster.matcher(b).matches()).count() > 1) {
+        if (UEBLICH.stream().anyMatch(b -> muster.matcher(b).find())) {
             throw new IllegalArgumentException(stelle + "das Muster trifft beliebigen Text");
         }
         return muster;
@@ -144,9 +149,9 @@ public final class Wechselnd {
     /** Merkt die heutigen Werte der Namen mit {@code wert} und {@code verzeichnis}; frühere gelten weiter. */
     public void merken(UnaryOperator<String> eigenschaft, UnaryOperator<String> umgebung) {
         for (Regel regel : regeln) {
-            if (regel.art().equals("wert") || regel.art().equals("verzeichnis")) {
+            if (ERSETZT_UEBERALL.contains(regel.art())) {
                 for (String wert : new String[] {eigenschaft.apply(regel.name()), umgebung.apply(regel.name())}) {
-                    if (wert != null && regel.muster().matcher(wert).matches()) {
+                    if (wert != null && wert.length() >= MINDESTLAENGE && regel.muster().matcher(wert).matches()) {
                         merken(wert, regel.ersatz(), regel.art().equals("verzeichnis"));
                     }
                 }
@@ -181,7 +186,8 @@ public final class Wechselnd {
                     case "teil" -> ersetzen(regel, ergebnis);
                     case "gesetzt" -> ergebnis.isEmpty() ? "" : regel.ersatz();
                     case "pfade" -> pfade(regel, ergebnis);
-                    default -> ergebnis;
+                    default -> ergebnis.length() < MINDESTLAENGE && regel.muster().matcher(ergebnis).matches()
+                        ? regel.ersatz() : ergebnis;
                 };
             }
         }

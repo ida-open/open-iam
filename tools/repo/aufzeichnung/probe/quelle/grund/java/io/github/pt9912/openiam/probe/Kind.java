@@ -29,6 +29,12 @@ final class Kind {
         if (args[0].equals("wechsel")) {
             System.getenv("PROBE_JDBC");
         }
+        if (args[0].equals("schreiben")) {
+            Lesen.schreiben(Path.of(System.getProperty("probe.aussen")));
+        }
+        if (args[0].equals("geteilt")) {
+            Lesen.geteilt(Path.of(System.getProperty("probe.aussen")));
+        }
         if (args[0].equals("pfad")) {
             Kind.class.getResourceAsStream("/fremd/text").close();
         }
