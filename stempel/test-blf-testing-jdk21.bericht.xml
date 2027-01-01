@@ -158,7 +158,7 @@
   <testcase classname="memory.target-connector" name="PTC-CT-07"/>
   <testcase classname="memory.target-connector" name="PTC-CT-12 (Teil)"/>
   <testcase classname="memory.target-connector" name="PTC-CT-19 (Teil)"/>
-  <testcase classname="memory.target-connector" name="PTC-CT-22"/>
+  <testcase classname="memory.target-connector" name="PTC-CT-22 (Teil)"/>
   <testcase classname="memory.target-connector" name="PTC-CT-38 (Teil)"/>
   <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.1 (Teil)"/>
   <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.2 (Teil)"/>
