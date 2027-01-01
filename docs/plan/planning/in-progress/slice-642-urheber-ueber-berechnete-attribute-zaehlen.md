@@ -19,8 +19,9 @@ erster Teil)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3), (4) und h) · `SPEC-004` h) · `SPEC-128` · `SPEC-1000` ·
 `SPEC-461` Nr. 2 a) und b) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert. `SPEC-457` Nr. 6 a) und i)
-und die Sätze zum nicht ladbaren Stand in `SPEC-401` Nr. 4 a) (3), `SPEC-124` und `SPEC-454` Nr. 3 c) — ergänzt am
-2027-01-01 für §3 B. `SPEC-041` d) und i), `SPEC-442` Nr. 1 c), `SPEC-684` — gelesen, nicht geändert.
+und die Sätze zum nicht ladbaren Stand in `SPEC-401` Nr. 4 a) (3), `SPEC-124` (auch die Ausnahme beim Stand eines
+anderen Pakets) und `SPEC-454` Nr. 3 c) — ergänzt am 2027-01-01 für §3 B.
+`SPEC-041` d) und i), `SPEC-442` Nr. 1 c), `SPEC-684` — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-642)
 
@@ -209,13 +210,14 @@ fun calculationInputs(tx: Transaction, tenantId: TenantId, typeId: String, attri
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessReadCauses.kt`, `tools/repo/ports/signaturstand.txt` | update | Operation `calculationInputs` |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | Umsetzung über `ActiveCalculationInputs` |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | Umsetzung über `ActiveCalculationInputs`; bei offener Position in einem Befehlsfeld alle Felder lesen und ihre Urheber nennen (W8 d)) |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | update | Die übrigen Eingänge auch eines Befehlsfelds lesen, wenn eine Position offen ist (W8 d)) |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`) | update | Urheber der Einträge über die Eingänge, je Stufe; einzige Stelle dieser Regel |
 | `ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` in `blf-process` | update | `RecordedCauses` mit der Abfrage bilden; die eigenen Filter an offenen Positionen durch `RecordedCauses` ersetzen; ein Ladefehler der Frage verlässt den Kandidaten O und gilt nicht als dessen Auswertungsfehler |
 | `StepFailure.kt` in `blf-process` | update | Ladefehler dieser Frage als Durchlauf ohne Versuch mit Code und, wo verlangt, Ereignis; Ladefehler anderer Quellen behalten ihre Folge |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt`, neue Klasse für die Signale daneben | update, neu | Zähler und Logeintrag nach dem Commit, auch nach `writeCompared`; Muster ist `StepDeferralSignals.kt` in `blf-process` |
 | neue Testklassen: V1, V2 (Vertrag) und W7 in `blf-engine`; V3 bis V5, W8 und W9 in `blf-process` | neu | Zellen der Stufe Unit |
-| `CauseEvaluations.kt`, `ProcessWorld.kt`, `ProzessHerkunftSpeicherTest.kt` | update | Doubles setzen die Operation um |
+| `CauseEvaluations.kt`, `ProcessWorld.kt`, `ProzessHerkunftSpeicherTest.kt`, `StandwahlFixture.kt`, `OriginalStateFixture.kt`, `ProcessRevocationTest.kt` | update | Doubles setzen die Operation um, die Fixtures stellen die Antwort und die Urheber offener Befehle, `OpenRoutes` erhält `RecordedCauses` |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessUrheberDurchstichTest.kt` | update | W8 in der Stufe E2E |
 | `docs/user/auftraege-und-warteschlangen.md` | update | `blf.recalculation.deferred`, seine `code` und was hilft; beim Prozessschritt: Auch ein nicht ladbarer aktiver Stand eines anderen Pakets kann ihn aufhalten |
 | `tools/repo/process-proof/soll.tsv` | update, falls das Gate es verlangt | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
@@ -224,6 +226,17 @@ fun calculationInputs(tx: Transaction, tenantId: TenantId, typeId: String, attri
 **Größe.** Zwei neue Kotlin-Dateien in A. `ProcessStandwahl` liegt nahe der Grenze der Klassengröße (`SPEC-180`): Die
 Auswahl der Urheber steht in `RecordedCauses`, nicht in der Standwahl. `ProcessKernel` wächst nicht; das Herauslösen
 eines Teils ist hier nicht geschuldet.
+
+**Wofür gefragt wird.** O trägt seine Urheber in mehreren Mengen: je Regelresultat eine und eine für den Befehl. Der
+Kern stellt die Frage nach `SPEC-457` Nr. 6 i) (1) je Menge: Gelesen sind die Positionen der Regel bzw. aller Felder
+des Befehls, und verglichen wird mit den Urhebern der Instanz und der Einträge an genau diesen Positionen. Ein Eintrag,
+den allein der Befehl liest, kann so nicht verdecken, dass er auch in ein Attribut der Regel eingeht. Der Text spricht
+von den gelesenen Positionen von O im Ganzen; danach fragte der Kern seltener, und die Menge eines Regelresultats bliebe
+unvollständig. Ob der Text „je Menge“ nennen soll, entscheidet der Architect.
+
+**Offene Position in einem Befehlsfeld** (W8 d)). Die Auswertung eines Kandidaten endet bisher am ersten offenen Feld,
+und die Urheber der übrigen Lesungen fehlen. Für einen Befehl gilt dasselbe wie für eine Regel: Die Auswertung liest
+alle Eingänge zu Ende, nennt ihre Urheber und endet danach mit der offenen Position.
 
 **Nicht ladbarer aktiver Stand.** Der Kern fragt allein, wenn ein Eintrag an einer nicht gelesenen Position die Menge
 von O änderte. Bleibt die Antwort aus, fällt keine Wahl, und der Schritt wird ohne Versuch wiederholt
@@ -235,6 +248,9 @@ von O änderte. Bleibt die Antwort aus, fällt keine Wahl, und der Schritt wird 
 | Jeder Schritt läuft mit den Urhebern aller Einträge weiter | Eine Zuweisung scheitert endgültig an jemandem, der nichts beitrug; das widerspricht [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) („Urheber, vollständig“) |
 | Allein Entzüge laufen so weiter | Der Entzug wirkt sofort. Seine Urheber gehen aber in die Zuweisungslage ein (`SPEC-402` Nr. 7 b) und c) (3)), und diese Menge wächst nur: Wer nichts beitrug, erhielte die Rolle auch nach der Reparatur aus keinem Prozess mehr. Derselbe Widerspruch; der Weg braucht eine Folge-ADR |
 | **Ohne Versuch wiederholen** (gewählt) | Nichts Falsches wird festgehalten, und nach der Reparatur entscheidet die genaue Menge. Der Preis: Ein Entzug wartet, solange der Stand nicht lädt und die Menge offen ist, wie bei `PSEUDONYMIZATION_UNAVAILABLE` (`SPEC-124`) |
+
+**Entscheidung des Nutzers vom 2027-01-01,** nach Angabe des Koordinators: Ein fälliger Entzug wartet, solange die
+Frage nach den Eingängen keine Antwort bekommt (`SPEC-457` Nr. 6 i) wie im Text). Damit gehören V4 und V5 zum Umfang.
 
 Dass ein Entzug ein Verbot beendet, braucht keine eigene Regel: Er wartet wie jeder andere Befehl, und danach prüft ihn
 die genaue Menge. Sichtbar ist ein dauerhaft defekter Stand je Durchlauf in `blf.process.step.deferred`, im Logeintrag
@@ -374,6 +390,18 @@ vor 568 nach `main`, entscheidet die Koordination und dreht die Reihenfolge in b
 
 Vor dem ersten Code gleicht der Implementer die Pfade aus §3 B gegen `main` und alle laufenden Zweige ab und nennt hier
 Commit und Ergebnis. Bei Vertragsänderung oder Überschneidung ruht die betroffene Arbeit bis zur Klärung.
+
+**Abgleich des Implementers vor B am 2027-01-01.** Ausgang ist `dc1284aa9` auf `main`, in diesen Zweig übernommen ohne
+Konflikt. Geprüft sind `git diff --name-only main...<zweig>` und der Arbeitsstand der laufenden Zweige:
+
+| Zweig und Stand | Pfade | Ergebnis gegen §3 B |
+|---|---|---|
+| slice-568 `5bcc519db` | im Hauptquelltext `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectWriter.kt`; eigene Tests und Fixtures | frei; gemeinsam allein die Sensorangaben |
+| slice-824 `95e39c643` | Spezifikation und Plan; offen im Arbeitsbaum andere Dateien in `blf-api`, das Modul der Provisionierung und ihr Testkit | frei; gemeinsam `signaturstand.txt` und die Historie der Spezifikation |
+| slice-574 `fdfe471d3` | Anweisung des Implementers und Skill des Reviewers | frei |
+| slice-661 `0e7d88483` | Pläne | frei |
+
+Kein Zweig ändert einen Vertrag, an dem B hängt.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
