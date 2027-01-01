@@ -254,14 +254,16 @@ und §7 hält den Lerneintrag fest.
 ## 6. Risiken und offene Punkte
 
 - Ein verschobener Konstruktoraufruf ändert die Startfolge, ohne dass ein Fall es zeigt. S1 bis S4 halten die Folge,
-  soweit sie heute zugesagt ist; der zusätzliche E2E-Lauf vor dem Review fährt alle Klassen. **Ausgang:** offen bis zur
-  Closure.
+  soweit sie heute zugesagt ist; der zusätzliche E2E-Lauf vor dem Review fährt alle Klassen. **Ausgang:** entfallen:
+  S1 bis S4 sind unter Mutation rot, und alle E2E-Klassen sind auf `dd569e5d1` grün.
 - Der Ausschnitt läuft mit weniger Teilen als jede Anwendung im Betrieb. Ein Fehler, der allein im Zusammenspiel
   entsteht, fällt in den drei Klassen nicht mehr auf. V1 und S6 halten die Übergaben in der vollen Anwendung.
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** entfallen: Jede Übergabe mit abweichendem Wert ist unter Mutation rot, den Start der vollen Anwendung am
+  Altschema hält V2.
 - K1 prüft geladene Klassen. Eine Klasse, die eine ausgeführte Methode nur nennt, lädt die JVM nicht immer; nach der
   Regel der Stempel je Testklasse zählt sie zum Eingang. Sobald die Aufzeichnung aus `slice-845` auf `main` liegt, liest
-  der nächste Slice der Welle den Eingang der drei Klassen dort ab. **Ausgang:** offen bis zur Closure.
+  der nächste Slice der Welle den Eingang der drei Klassen dort ab. **Ausgang:** weiter offen, bis die
+  Aufzeichnung auf `main` liegt. Beim Ausführen laden die drei Klassen keine Klasse der übrigen Teile (M1).
 
 ## 7. Closure-Notiz
 
@@ -292,9 +294,10 @@ und §7 hält den Lerneintrag fest.
 | K3 | Übernahme der Installation ohne Ereignis | `TenantAllowlistInstallationPostgresTest`, alle 5 | leere Kette; keine Ausnahme beim gescheiterten Erfassen |
 | K4 | Registry und Snapshot aus dem ersten Typstand der JVM | `SchemaRestartDurchstichTest`, beide | gleicher Digest statt eines anderen |
 
-Die beiden geplanten Mutationen zu K3 treffen allein die Liste eines Mandanten; `TenantAllowlistInstallationPostgresTest`
-blieb unter ihnen grün. Die dritte kam deshalb hinzu. Ein erster Lauf zu K3 und K4 zählt nicht: Die Mutation zu K4
-tauschte allein die Registry, und jeder Fall scheiterte schon beim Bau des Katalogs mit `PORT_NOT_CONFIGURED`.
+Die beiden geplanten Mutationen zu K3 treffen allein die Liste eines Mandanten. Unter ihnen blieb
+`TenantAllowlistInstallationPostgresTest` grün. Die dritte kam deshalb hinzu. Ein erster Lauf zu K3 und K4 zählt
+nicht: Die Mutation zu K4 tauschte allein die Registry, und jeder Fall scheiterte schon
+beim Bau des Katalogs mit `PORT_NOT_CONFIGURED`.
 
 Die Einzelläufe zu M1, K3, K4 und S6 meldeten Exit 1, auch bei grünen Fällen. Im Klon ist die Prüfung des
 Fallbestands abgeschaltet, weil sie jede Auswahl einzelner Klassen abweist; `tools/repo/durchstich.sh` endet danach mit
@@ -345,6 +348,49 @@ Fremde Teile sind `Basiskomposition` mit ihren inneren Klassen und die Pakete au
 Hauptklassen, darunter 28 fremder Teile. Diese Zahl ist vorher und nachher gleich; sie hängt an den Signaturen der
 übrigen Testklassen. Die Ausführung beginnt im Protokoll mit `JupiterEngineExecutionContext`. Die Tabellenzuordnung
 für die Bereitstellung (`referenceModuleInventory`) läuft in keiner der drei Klassen; sie prüft K1.
+
+### E2E-Läufe an der Closure
+
+Ausgelöst durch die geänderte Verdrahtung (§2). Beide Targets liefen nacheinander auf `dd569e5d1`; der Stand enthält
+`main` bis `38b9d8010`. Danach änderte der Zweig allein Markdown-Dateien.
+
+| Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `dd569e5d1` | 2027-01-01, 23:18 bis 2027-01-02, 00:05 | 0 | 518 | 0,002 s | 2835 s |
+| `make keycloak-e2e-embedded` | `dd569e5d1` | 2027-01-02, 00:05 bis 00:09 | 0 | 16 | nicht erfasst | 235 s |
+
+- **Betriebsart:** `make e2e-embedded` lief über den Runner (`auto --closure`) in einer Gruppe mit 99 Klassen und 509
+  Methoden. Grund nach seiner Ausgabe: „keine Freigabe: kein Freigabelauf“.
+- **Limits:** Build höchstens 300 % CPU und 3 GiB, PostgreSQL 200 % und 1 GiB, sechs weitere Grenzen mit je 100 % und
+  256 oder 384 MiB. `make keycloak-e2e-embedded` lief mit höchstens 300 % CPU und 6 GiB für den aufrufenden Prozess
+  und seine Kinder; die Container fallen nicht darunter.
+- **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 10,3 GiB verfügbar.
+- **Zeitgleich:** Andere Slices arbeiteten in eigenen Arbeitsbäumen. Ihre Targets und Zeiten sind nicht erfasst.
+
+`make gates` lief zuletzt mit Exit 0 auf dem Inhalt von `c63e6aa88`; bis `dd569e5d1` ändert sich danach allein dieser
+Plan.
+
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Beide Bausteine lösten sich ohne Änderung am Kern. Der Ausschnitt braucht außer ihnen
+  allein Autorisierung und Modulverzeichnis.
+- **Was ging anders als geplant:**
+  - Das Modulverzeichnis nannte die Teilnehmertypen der drei IAM-Module selbst und lud damit deren Klassen. Jetzt nennt
+    sie der Aufrufer (§3).
+  - Die Verifikation fand zwei Lücken in `KatalogAusschnittTest`: Die Schemaabfrage ließ sich von der Bereitschaft
+    lösen, ohne dass ein Fall rot wurde, und die Tabellenzuordnung für die Bereitstellung prüfte kein Fall. Beide sind
+    mit Fall und Mutation geschlossen.
+  - Code-Review und Verifikation ohne Testumgebung lagen vor den E2E-Läufen dieses Slice. §2 verlangt den zusätzlichen
+    Lauf vor dem Review. Die Hauptquellen sind seit dem Review unverändert.
+- **Lerneintrag, kein neuer Sensor:** Eine gemeinsame Mutation für mehrere Klassen belegt allein die Klassen, deren
+  Fälle sie an der benannten Prüfung trifft. Bei K3 blieb eine Klasse grün, bei K4 scheiterte der Aufbau.
+- **Beobachtungs-Register:** `evidence/slice-848.md` in
+  [fall-rot-an-anderer-stelle](../observations/BEO-ALL/fall-rot-an-anderer-stelle/observation.md) ergänzt; der Zähler
+  steht damit bei 8.
+- **Folge-Slices:** keiner aus diesem Slice; die übrigen Bausteine plant die
+  [Welle](../wave-020-basiskomposition-in-bausteinen.md).
+- **Risiken aus §6:** jedes mit Ausgang in §6. Die drei Paarungen prüft die nächste Welle-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

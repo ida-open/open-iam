@@ -1037,8 +1037,10 @@ mit produktiver Kandidatenprüfung. · seit slice-469
 `BausteinUebergabenTest` stellt an der vollen Anwendung je Angabe einen Wert ein, der von der Vorgabe abweicht, und
 liest ihn an einem Port von Datenhaltung oder Regelkatalog: Altschlüssel, Typstände ohne eigene Registry, Registry,
 Berechtigungen, Form der Korrelationskennung, größte Ausdruckstiefe, Kennung der Installation und Uhr.
-`KatalogAusschnittTest` startet beide Bausteine allein. Ein Klassenlader weist dabei Basiskomposition, Prozesse, Ablage,
-Identität, Zugriff und Provisionierung ab; die Klassendateien beider Bausteine nennen keinen dieser Teile.
+`KatalogAusschnittTest` startet beide Bausteine allein. Übernahme und Schemaabfrage gelingen allein zwischen
+Start und Ende. Ein Klassenlader weist dabei und bei der Tabellenzuordnung für die Bereitstellung
+Basiskomposition, Prozesse, Ablage, Identität, Zugriff und Provisionierung ab; die
+Klassendateien beider Bausteine nennen keinen dieser Teile.
 `KompositionsStartTest` hält die Folge von Modulbindung und Vorrat beim Ende nach dem Fehler eines Teils.
 · seit slice-848
 
