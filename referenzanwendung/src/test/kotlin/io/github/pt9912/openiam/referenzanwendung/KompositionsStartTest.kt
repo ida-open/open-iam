@@ -552,6 +552,37 @@ class KompositionsStartTest {
         }
     }
 
+    /**
+     * Scheitert ein Teil beim Ende, enden die folgenden trotzdem: erst die Bindung des Modulverzeichnisses, danach der
+     * Vorrat. Der Aufrufer erhält den Fehler dieses Teils; ein zweiter Aufruf wirkt nicht.
+     *
+     * @spec SPEC-428 Nr. 7
+     */
+    @Test
+    fun `Das Ende schließt Modulbindung und Vorrat in dieser Folge auch nach dem Fehler eines Teils`() {
+        val database = Verbindungsprobe()
+        val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration { error("Metrik") }
+        }
+        val app = Basiskomposition(
+            connections = database::open,
+            registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+            archiveObservability = observer,
+        )
+        assertEquals(emptyList<Int>(), database.closed)
+
+        assertEquals("Metrik", assertThrows<IllegalStateException> { app.close() }.message)
+
+        assertEquals(listOf(2, 1), database.closed)
+        app.close()
+        assertEquals(2, database.closes)
+    }
+
     private fun assertBrokerBinding(
         durability: Durability,
         expected: Map<String, Set<String>>,
@@ -607,9 +638,15 @@ class KompositionsStartTest {
         var closes = 0
             private set
 
+        /** Nummern der geschlossenen Verbindungen nach [opens]: 1 gehört dem Vorrat, 2 der Bindung der Module. */
+        val closed = mutableListOf<Int>()
+
         fun open(): Connection {
-            opens++
-            return moduleStore.open { closes++ }
+            val number = ++opens
+            return moduleStore.open {
+                closes++
+                closed += number
+            }
         }
 
         fun decorate(pool: () -> Connection): () -> Connection {

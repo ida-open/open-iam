@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -22,9 +23,12 @@ import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.referenzanwendung.komposition.KatalogAusschnitt
+import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
+import java.nio.file.Path
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
 import java.sql.Connection
@@ -39,14 +43,26 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 
-/** Übernahme, Freigabe und Schlüsselhistorie über die Referenzkomposition mit PostgreSQL (SPEC-336). */
+/**
+ * Übernahme, Freigabe und Schlüsselhistorie über Datenhaltung und Regelkatalog der Basiskomposition mit PostgreSQL
+ * (SPEC-336), in einer eigenen Datenbank.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TenantAllowlistPostgresTest {
-    private val url = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
-    private val freigabe = Freigabe()
-    private val other = Freigabe()
+    private lateinit var url: String
+    private val freigabe = freigabe()
+    private val other = freigabe()
+
+    @BeforeAll
+    fun schema(@TempDir work: Path) {
+        url = installDerivedSchema("tenant_allowlist", Referenzschema.registry(Referenzwerte.registry()), work)
+    }
 
     /** @spec SPEC-336 Nr. 1 Mandant und Initialisierung */
     @Test
@@ -69,7 +85,7 @@ class TenantAllowlistPostgresTest {
             }
             assertEquals(AllowlistState(0, false), port.apply(isolated, emptyList()))
             assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
-                val file = Basiskomposition.anzeigename()
+                val file = Referenzwerte.anzeigename()
                 application.rules.submit(context(isolated), file, freigabe.nachweis(isolated.tenantId, file))
             }
             application.close()
@@ -83,7 +99,7 @@ class TenantAllowlistPostgresTest {
         app(legacyKeys = freigabe.eintraege).use { application ->
             val tenant = tenant(application)
             application.allowlistPort.apply(tenant, freigabe.eintraege)
-            val file = Basiskomposition.anzeigename()
+            val file = Referenzwerte.anzeigename()
             val firstApproval = freigabe.nachweis(tenant.tenantId, file, freigabe = false)
             val stand = application.rules.submit(context(tenant), file, firstApproval).stand
             val legacy = listOf(null)
@@ -286,17 +302,18 @@ class TenantAllowlistPostgresTest {
     private fun app(
         legacyKeys: List<AllowlistEntry> = emptyList(),
         lease: (() -> Connection) -> () -> Connection = { it },
-    ) = Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { NOW }, allowlist = { legacyKeys }, lease = lease,
-        identityLookupKeys = LegacyIdentityFixture.keys,
-        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-    )
+    ) = KatalogAusschnitt(
+        { DriverManager.getConnection(url) }, clock = Clock { NOW }, legacyKeys = { legacyKeys }, lease = lease,
+    ).start()
+
+    private fun freigabe() = Freigabe(Basiskomposition.INSTALLATION_ID, ProcessDeclarations(emptyList()))
 
     private fun scope() = TransactionScope.Tenant(TenantId("allowlist-" + UUID.randomUUID().toString().take(12)))
 
-    private fun tenant(application: Basiskomposition, state: TenantState = TenantState.ACTIVE): TransactionScope.Tenant {
+    private fun tenant(application: KatalogAusschnitt, state: TenantState = TenantState.ACTIVE): TransactionScope.Tenant {
         val scope = scope()
         application.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            application.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(scope.tenantId), state, 1, Instant.EPOCH))
+            application.tenants.insert(tx, Tenant(scope.tenantId, state, 1, Instant.EPOCH))
         }
         return scope
     }
@@ -315,21 +332,21 @@ class TenantAllowlistPostgresTest {
         )
     }
 
-    private fun submit(application: Basiskomposition, scope: TransactionScope.Tenant, version: String): RuleStand {
-        val file = Basiskomposition.anzeigename().decodeToString().replace("1.0.0", version).encodeToByteArray()
+    private fun submit(application: KatalogAusschnitt, scope: TransactionScope.Tenant, version: String): RuleStand {
+        val file = Referenzwerte.anzeigename().decodeToString().replace("1.0.0", version).encodeToByteArray()
         return application.rules.submit(context(scope), file, freigabe.nachweis(scope.tenantId, file)).stand
     }
 
-    private fun activate(application: Basiskomposition, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
+    private fun activate(application: KatalogAusschnitt, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
         application.rules.activate(context(scope), stand.packageId, stand.version, stand.digest)
 
-    private fun load(application: Basiskomposition, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
+    private fun load(application: KatalogAusschnitt, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
         application.unitOfWork.execute(scope) { tx ->
             val catalog = application.rules as CatalogView
             checkNotNull(catalog.standContent(tx, scope.tenantId, stand.packageId, stand.version)).stand
         }
 
-    private fun allowlistEvents(application: Basiskomposition, scope: TransactionScope.Tenant): List<AuditEventDraft> =
+    private fun allowlistEvents(application: KatalogAusschnitt, scope: TransactionScope.Tenant): List<AuditEventDraft> =
         application.unitOfWork.execute(scope) { tx ->
             application.auditChain.records(tx, scope, null, 100).map { it.event.draft }
                 .filter { it.action == "ALLOWLIST_CHANGE" }
@@ -370,7 +387,7 @@ class TenantAllowlistPostgresTest {
     }
 
     private fun receiptVersions(
-        application: Basiskomposition,
+        application: KatalogAusschnitt,
         scope: TransactionScope.Tenant,
         stand: RuleStand,
         stripVersion: Boolean = false,

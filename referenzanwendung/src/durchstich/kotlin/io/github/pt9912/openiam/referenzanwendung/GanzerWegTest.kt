@@ -13,6 +13,9 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
@@ -39,6 +42,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 /**
  * Der ganze Weg der Referenzanwendung gegen PostgreSQL und Keycloak (LH-FA-05, Scope von LH-QA-24): Die Anlage einer
@@ -47,6 +51,7 @@ import org.junit.jupiter.api.Test
  * Keycloak an; die Änderung der Abteilung entzieht sie auf demselben Weg. Neuberechnung, Prozess und Provisionierung
  * laufen nebeneinander in dieser JVM; der Test wartet auf Zustände in der Datenbank und liest Keycloak über eigene
  * Aufrufe der Admin-API zurück, unabhängig vom Connector. Am Ende rechnet er die Audit-Kette des Mandanten nach; sie führt zu jedem Auftrag sein Ergebnis-Ereignis.
+ * Ein eigener Fall startet die volle Anwendung an einem Altschema.
  * Grenze: Die Rolle legt der Test als Datensatz an, ohne Vorlage und Freigabe nach LH-FA-38 f).
  * Grenze: Die Provisionierung läuft im Takt eines Fadens, den der Test stellt ([Takt]); `ProvisioningWorker` hat keine
  * eigene Zeitsteuerung.
@@ -110,6 +115,36 @@ class GanzerWegTest {
     @AfterEach
     fun closeApp() {
         app.close()
+    }
+
+    /**
+     * Die volle Anwendung samt Ablage und Modulteilnehmern startet mit einem Typstand, der zum Schema der Datenbank nicht
+     * kompatibel ist. Sie führt danach diesen Typstand und lässt Spalten, Bedingungen und Indizes unverändert.
+     *
+     * @spec LH-FA-07 Negative Inkompatibler Typstand startet die volle Anwendung und erhält das Altschema.
+     */
+    @Test
+    fun `die volle Anwendung startet mit inkompatiblem Typstand am Altschema`(@TempDir work: Path) {
+        val old = releaseRegistry(ReleaseOne::class.java)
+        val url = installDerivedSchema("ganzer_weg_altschema", Referenzschema.registry(old), work)
+        PostgresUnitOfWork { DriverManager.getConnection(url) }.execute(TransactionScope.Installation) { tx ->
+            PostgresTenantRegistry()
+                .insert(tx, Tenant(LegacyIdentityFixture.provision(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
+        fun catalog() = DriverManager.getConnection(url).use { it.physicalCatalog() }
+        val before = catalog()
+        assertTrue(before.any { "|a_label|" in it } && before.none { "|a_hint|" in it })
+
+        val snapshot = Basiskomposition(
+            { DriverManager.getConnection(url) },
+            grants = listOf(Grant("iam-admin", "schema.read", typeId = null)),
+            registry = releaseRegistry(ReleaseRequired::class.java),
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { started -> checkNotNull(started.schemaQueries.getType(context, RELEASE_TYPE)) }
+
+        assertTrue(snapshot.propertyDefinitions.single { it.attributeId == "hint" }.required)
+        assertEquals(before, catalog())
     }
 
     /**

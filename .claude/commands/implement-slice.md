@@ -368,6 +368,9 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     und die Wahl eines Verfahrens, dessen Prüfung eine Bibliothek leistet (Name der `KeyFactory`); der Bericht nennt je
     Teil die Mutation und den Fall, der rot wurde. · seit wave-012-teststufen — Durchsetzung: Review und Verifikation;
     permanent.
+    Deckt eine Mutation mehrere Testklassen ab, nennt der Bericht je Klasse den roten Fall und seine Meldung. Belegt ist
+    eine Klasse nur, wenn der Fall an der Prüfung scheitert, die den Bruch benennen soll, nicht schon am Aufbau; bleibt
+    sie grün, bekommt sie eine eigene Mutation. · seit slice-848 — Durchsetzung: Review und Verifikation; permanent.
 20. **Jeden in diesem Lauf neu geschriebenen oder geänderten Kommentar gegen `AGENTS.md` §3.7
     prüfen** (Code, Konfiguration, Skripte). Die Probe: beschreibt der Satz den **Ist-Zustand**
     (indikativ, auflösbar), oder trägt er eine Slice-Nummer als Begründung, ein „(… , entschieden)"
