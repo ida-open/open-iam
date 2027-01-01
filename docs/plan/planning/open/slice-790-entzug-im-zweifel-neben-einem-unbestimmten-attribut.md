@@ -141,7 +141,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-648](../done/slice-648-entzug-im-zweifel.md),
-[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`).
 Das [Planreview](../../../reviews/2026-12-25-slice-790-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau

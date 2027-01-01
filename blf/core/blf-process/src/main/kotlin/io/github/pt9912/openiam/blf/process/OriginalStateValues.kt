@@ -142,16 +142,36 @@ internal class OriginalStateValues(
 
 /**
  * Urheber der Einträge je Attributposition: die Vereinigung aller Einträge der Position, auch der ohne Wert (SPEC-402
- * Nr. 7 d)). Sie zählen für O, sobald O die Position liest (SPEC-401 Nr. 4 a) (3)).
+ * Nr. 7 d)). Sie zählen für O, sobald O die Position liest oder ein daraus berechnetes Attribut (SPEC-401 Nr. 4 a)
+ * (3)). [inputs] nennt zu gelesenen Attributen die Eingänge nach den aktiven Ständen und endet ohne Antwort mit
+ * [CalculationInputsUnavailable].
  */
-internal class RecordedCauses(entries: List<OriginalStateEntry>) {
+internal class RecordedCauses(
+    entries: List<OriginalStateEntry>, private val instance: CauseSet, private val inputs: (Set<String>) -> Set<String>,
+) {
     private val positions = entries.groupBy({ it.attributeId }, { it.causes })
         .mapValues { (_, causes) -> ProcessStandwahl.union(causes.first(), causes.drop(1)) }
 
-    fun of(dependencies: Collection<CandidateDependencies>): List<CauseSet> =
-        dependencies.flatMap { it.reads }.map { it.attributeId }.distinct().mapNotNull(positions::get)
+    /**
+     * Urheber der Einträge, die in eine Menge mit den gelesenen Attributen [reads] eingehen: einer Regel oder aller
+     * Felder eines Befehls. [inputs] ist nur gefragt, wenn ein Eintrag an einer anderen Position diese Menge neben den
+     * Urhebern der Instanz änderte (SPEC-457 Nr. 6 i) (1)).
+     */
+    fun of(reads: Set<String>): List<CauseSet> {
+        val direct = positions.filterKeys { it in reads }
+        val known = ProcessStandwahl.union(instance, direct.values.toList())
+        val decisive = (positions - direct.keys).any { (_, causes) -> ProcessStandwahl.union(known, causes) != known }
+        if (reads.isEmpty() || !decisive) return direct.values.toList()
+        val names = inputs(reads)
+        return positions.filterKeys { it in names }.values.toList()
+    }
 
     companion object {
-        val NONE = RecordedCauses(emptyList())
+        /** N zählt keine Einträge. */
+        fun none(instance: CauseSet) = RecordedCauses(emptyList(), instance) { it }
     }
 }
+
+/** Direkt gelesene Attribute des auslösenden Objekts. */
+internal fun Collection<CandidateDependencies>.attributes(): Set<String> =
+    flatMap { it.reads }.mapTo(mutableSetOf()) { it.attributeId }

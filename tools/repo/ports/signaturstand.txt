@@ -1404,6 +1404,7 @@ val reads: List<CandidateRead> = java.util.List.copyOf(reads)
 interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
 fun evaluateWithCauses( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): CandidateStepInputsWithCauses
 fun evaluateRecorded( tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs, ): ObjectValue
+fun calculationInputs( tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>, ): Set<String>
 }
 fun interface OpenConditionReads {
 fun record(causes: StepReadCauses)

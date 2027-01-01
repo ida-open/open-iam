@@ -277,7 +277,7 @@ internal class ProzessUrheberFixture(
             }
         }
         app.unitOfWork.execute(scope) { tx ->
-            val members = setOf("marke", "anstoss", "ziel", "vorher", "bereich", UNIT_LINK, PERSON_LINK)
+            val members = setOf("marke", "anstoss", "ziel", "vorher", "zwischen", "bereich", UNIT_LINK, PERSON_LINK)
             check(PostgresStandCauseStore(objects).recordSetupMarked(tx, tenant, MEMBER, members)) { "nichts" }
         }
     }
@@ -469,7 +469,8 @@ private data class UrheberEinheit(val name: String?, val hinweis: String?)
 @Relation(id = ProzessUrheberFixture.UNIT_LINK, target = ProzessUrheberFixture.UNIT, min = 0, max = 1)
 @Relation(id = ProzessUrheberFixture.PERSON_LINK, target = "identity", min = 0, max = 1)
 private data class UrheberMitglied(
-    val marke: String?, val anstoss: String?, val ziel: UUID?, val vorher: UUID?, @Calculated val bereich: String?,
+    val marke: String?, val anstoss: String?, val ziel: UUID?, val vorher: UUID?, @Calculated val zwischen: String?,
+    @Calculated val bereich: String?,
 )
 
 /** Die Identität trägt ein tokenisiertes Attribut. */

@@ -127,11 +127,14 @@ class ProcessWorkerTest {
      * in `lastFailure`.
      * In den ersten [WINDOW] Durchläufen meldet die nicht scheiternde Prozessarbeit weitere Arbeit, der Worker wartet
      * dort also nicht; bis zum letzten von ihnen ruft er das Entfernen in weniger als der Hälfte der Durchläufe.
+     * [activity] läuft erst weiter, wenn das erste Entfernen den Port erreicht hat: Ohne Adapter nimmt ein zweiter Faden
+     * sie, während der erste das Entfernen schon genommen, aber noch nicht gerufen hat.
      * Grenze: Dauern diese Durchläufe zusammen mehr als `WINDOW / 2 - 1` Abstände, wird der Fall rot, ohne dass der
      * Worker den Abstand verfehlt.
      */
     private fun keepsWorkingAfterFailure(failing: BackgroundWork, activity: BackgroundWork, withAdapter: Boolean) {
         val failure = BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        val firstCleanup = CountDownLatch(1)
         val cleanups = CountDownLatch(2)
         val activities = CountDownLatch(WINDOW)
         val calls = ConcurrentLinkedQueue<Pair<BackgroundWork, WorkScope>>()
@@ -140,9 +143,11 @@ class ProcessWorkerTest {
         var cleanupsInWindow = -1
         val port = BackgroundWorkPort { work, scope ->
             calls += work to scope
+            if (work == activity) firstCleanup.await()
             synchronized(cleanups) {
                 if (work == BackgroundWork.PROCESS_CLEANUP) {
                     cleanupCalls++
+                    firstCleanup.countDown()
                     cleanups.countDown()
                 } else if (work == activity) {
                     if (++activityCalls == WINDOW) cleanupsInWindow = cleanupCalls
@@ -157,7 +162,7 @@ class ProcessWorkerTest {
             activities.await()
             assertSame(failure, worker.lastFailure.get())
         }
-        assertTrue(cleanupsInWindow in 1 until WINDOW / 2, "Entfernen in $WINDOW Durchläufen: $cleanupsInWindow")
+        assertTrue(cleanupsInWindow < WINDOW / 2, "Entfernen in $WINDOW Durchläufen: $cleanupsInWindow")
         val expected = setOf(BackgroundWork.PROCESS_CLEANUP to WorkScope.AllTenants,
             BackgroundWork.PROCESS_ABORT to WorkScope.AllTenants, activity to WorkScope.AllTenants)
         assertEquals(expected, calls.toSet())

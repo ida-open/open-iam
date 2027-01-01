@@ -87,6 +87,12 @@ import java.util.UUID
  * ergab. `evaluateRecorded` wertet ein Feld auf solchen gespeicherten Eingaben aus (SPEC-401 Nr. 4 a) (2)); ein
  * Objekt eines anderen Mandanten darin ist `EVALUATION_ERROR` vor dem ersten Zugriff.
  *
+ * Liest der Schritt eine offene Position des Kandidaten, rechnet er nichts: Er endet mit ihr, gleich in welcher
+ * Reihenfolge die Ausdrücke stehen, und nennt die Urheber aller Eingänge (SPEC-401 Nr. 4 a) (5)). Ein Fehler der
+ * Datenhaltung bei dieser Lesung behält seine Folge.
+ *
+ * `calculationInputs` nennt die Eingänge berechneter Attribute nach den aktiven Ständen ([ActiveCalculationInputs]).
+ *
  * Grenze: Mittelbar über berechnete Attribute erreichte ruhende Beziehungen führen hier zu keiner Neuberechnung
  * der Eingaben (slice-643). Die Auswertung nennt in `resultSteps` je Feld jeden gelesenen Regelschritt
  * einmal, auch wenn sein Ergebnis fehlt. Die erneute Auswertung eines pseudonymisierten
@@ -108,6 +114,7 @@ class ProcessStepEvaluation(
     private val sources = EvaluationSources(this.objects, relations.checked(), standCauses)
     private val candidateReads = CandidateReads(sources)
     private val views = ProcessEqualityViews(stands, evaluation, clearForms)
+    private val activeInputs = ActiveCalculationInputs(stands)
 
     /**
      * Vergleich des Vorschlags mit einer Position für die Eintragsbildung (SPEC-401 Nr. 4 a) (8)).
@@ -190,7 +197,7 @@ class ProcessStepEvaluation(
         val observed = try {
             observed(tx, tenantId, step, subject, results, reads)
         } catch (failure: RuntimeException) {
-            if (failure is OpenConditionReads && reads.condition) {
+            if (failure is OpenConditionReads) {
                 failure.record(reads.causes(tx, tenantId, candidateReads.of(tx).standCauses))
             }
             throw failure
@@ -227,6 +234,10 @@ class ProcessStepEvaluation(
                 ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Feld $field ohne Wert",
             )
     }
+
+    override fun calculationInputs(
+        tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>,
+    ): Set<String> = activeInputs.forReads(tx, tenantId, typeId, attributeIds)
 
     private fun stored(
         tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?,
@@ -318,6 +329,7 @@ class ProcessStepEvaluation(
         if (bound.readsSubject && subject != null) {
             reads?.subject = UsedStand(StandKey.Position(subject.typeId, subject.id), candidate?.inputObjectVersion)
         }
+        if (candidate != null) endAtOpen(tx, bound, candidate, results, reads)
         fun evaluate(
             expr: Expr, field: String?, view: RelationExpressionReads, budget: ExpressionBudget,
         ): InputValue {
@@ -336,7 +348,6 @@ class ProcessStepEvaluation(
                 Evaluator.evaluateCandidate(
                     expr, candidate, uuidAttributes, budget, bound.decimalChoices, observe = observations != null,
                     related = related, stands = read, equality = equality, results = references,
-                    rule = field == null && reads != null,
                 )
             } finally {
                 if (reads != null) {
@@ -366,6 +377,42 @@ class ProcessStepEvaluation(
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent ->
                 error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")
         }
+    }
+
+    /**
+     * Endet mit der ersten offenen Position, die ein Ausdruck des Schritts am Kandidaten liest. [reads] nennt dann die
+     * Stände aller seiner Eingänge: direkte Positionen, Kanten und Ziele der Pfade und gelesene Regelresultate. Ein Ziel
+     * stammt aus dem Speicher, auch wenn der Pfad zum auslösenden Objekt zurückführt, und ist nie offen.
+     */
+    private fun endAtOpen(
+        tx: Transaction, bound: Bound, candidate: CandidateSubject, results: Map<String, Boolean>, reads: StandReads?,
+    ) {
+        val expressions = when (val step = bound.step) {
+            is Step.EvaluateRule -> listOfNotNull(bound.rules.single { it.ruleId == step.ruleId }.condition?.let { null to it })
+            is Step.ApplyCommand -> step.fields.toList()
+            else -> emptyList()
+        }
+        val open = candidate.openPosition(expressions.map { it.second }) ?: return
+        if (reads != null) {
+            val sources = candidateReads.of(tx)
+            val paths = RelationExpressionReads(tx, stands, sources.objects, sources.relations, complete = true)
+            for ((field, expr) in expressions) recordInputs(field, expr, candidate, paths, results, reads)
+        }
+        throw open
+    }
+
+    private fun recordInputs(
+        field: String?, expr: Expr, candidate: CandidateSubject, paths: RelationExpressionReads,
+        results: Map<String, Boolean>, reads: StandReads,
+    ) {
+        val related = paths.resolve(candidate.instance, expr.paths())
+        related.values.firstNotNullOfOrNull { it.failure }?.let { throw it }
+        val edges = related.values.flatMap { it.edgeStands }.map { UsedStand(it, null) }
+        val positions = expr.attributeNodes().flatMap { it.reads(candidate, related).reads }
+            .map { UsedStand(it.position(), it.version) }
+        val references = Evaluator.ResultReads(results)
+        expr.resultStepIds().forEach(references::read)
+        reads.record(field, (edges + positions).toSet(), references)
     }
 
     /** Eine Anforderung muss auch ohne die aus dem Pfad gelesenen ruhenden Beziehungen zutreffen. */
@@ -433,9 +480,7 @@ class ProcessStepEvaluation(
 
     /** Ein zurückführender Pfad kann dieselbe Position in einer anderen Version als der Kandidat lesen. */
     private fun versions(stands: Set<StandKey>, nodes: List<CandidateNodeReads>): List<UsedStand> {
-        val versions = nodes.flatMap { it.reads }.groupBy {
-            StandKey.Position(it.typeId, it.objectId, it.attributeId.takeUnless { name -> name == Expr.Attr.ID })
-        }
+        val versions = nodes.flatMap { it.reads }.groupBy { it.position() }
         return stands.flatMap { stand ->
             if (stand is StandKey.Position) versions.getValue(stand).map { UsedStand(stand, it.version) }
             else listOf(UsedStand(stand, null))
@@ -447,7 +492,7 @@ class ProcessStepEvaluation(
     private class StandReads {
         var subject: UsedStand? = null
         private var rule: Set<UsedStand>? = null
-        val condition: Boolean get() = rule != null
+
         private class Field(val stands: Collection<UsedStand>, val results: Evaluator.ResultReads)
         private val fields = linkedMapOf<String, Field>()
         val nodes = linkedMapOf<String, List<CandidateNodeReads>>()
@@ -472,6 +517,28 @@ class ProcessStepEvaluation(
             )
         }
     }
+}
+
+/** Stand der gelesenen Position, bei `$id` die ohne Attribut. */
+private fun CandidateRead.position() = StandKey.Position(typeId, objectId, attributeId.takeUnless { it == Expr.Attr.ID })
+
+/**
+ * Der Abbruch der ersten offenen Position, die [expressions] direkt lesen; `null` ohne eine solche. Neben einer offenen
+ * geht ein anderer Abbruch beim Lesen vor, etwa ein fehlender Herkunftsbeleg.
+ */
+private fun CandidateSubject.openPosition(expressions: List<Expr>): RuntimeException? {
+    val failures = expressions.asSequence().flatMap { it.attributes() }.filter { it.path.isEmpty() }.map { it.name }
+        .distinct().mapNotNull(::readFailure).toList()
+    val open = failures.firstOrNull { it is OpenConditionReads } ?: return null
+    failures.firstOrNull { it !is OpenConditionReads }?.let { throw it }
+    return open
+}
+
+private fun CandidateSubject.readFailure(attributeId: String): RuntimeException? = try {
+    instance.properties[attributeId]
+    null
+} catch (failure: RuntimeException) {
+    failure
 }
 
 private fun Expr.attributes(): Sequence<Expr.Attr> = attributeNodes().asSequence().map { it.attr }

@@ -49,6 +49,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.QueryForms
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -123,6 +124,12 @@ internal class ProcessPseudonymKernelWorld(
     /** Läuft einmal nach der nächsten zurückgerollten Transaktion des Kerns. */
     var afterRollback: (() -> Unit)? = null
 
+    /** Die Urheber am Kontext jedes vorbereiteten `END_ASSIGNMENT`. */
+    val endedBy = mutableListOf<CauseSet>()
+
+    /** Läuft vor jeder Auswertung eines Kandidaten mit Schritt und Objektversion. */
+    var beforeCandidate: (String, Long) -> Unit = { _, _ -> }
+
     /** Zahl der angewandten `END_ASSIGNMENT`. */
     var ended = 0
         private set
@@ -178,8 +185,11 @@ internal class ProcessPseudonymKernelWorld(
         override fun prepare(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
-        ) = object : PreparedProcessCommand {
-            override val outcome = CommandResult.Outcome.APPLIED
+        ): PreparedProcessCommand {
+            endedBy += context.causes
+            return object : PreparedProcessCommand {
+                override val outcome = CommandResult.Outcome.APPLIED
+            }
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
@@ -233,7 +243,7 @@ internal class ProcessPseudonymKernelWorld(
         val catalog = PackageCatalog(listOf(ORDER, ACCOUNT).map { checkNotNull(fixture.snapshot(it)) }, declarations)
         val forms = with(world.pseudonyms) { PseudonymEqualityForms(ruleKeys(keys), vault, recorded) }
         val evaluation = ProcessStepEvaluation(
-            RuleStands(catalog, declarations, observer = observer), fixture.storage, MemoryRelationStore(null),
+            RuleStands(catalog, declarations, original?.limits ?: EngineLimits(), observer = observer), fixture.storage, MemoryRelationStore(null),
             MemoryStandCauseStore(), compare ?: ReadableEqualityForms(
                 MemoryPolicyData(null, MemoryDeterminations()), world.pseudonyms.keys,
             ), QueryForms { tx, attribute, mode, text ->
@@ -344,6 +354,12 @@ internal class ProcessPseudonymKernelWorld(
         checkNotNull(MemoryObjectStore(null).read(tx, TENANT, ORDER, order, version, version).single().provenance)
     }
 
+    /** Trägt [actor] am Stand des Werts [attribute] am Auftrag ein. */
+    fun contribute(attribute: String, actor: ActorRecord) = fixture.inTenant(TENANT) { tx ->
+        MemoryStandCauseStore().unite(tx, TENANT, StandKey.Position(ORDER, order, attribute),
+            CauseSet.of(setOf(CauseOrigin.OPERATION), setOf(actor)))
+    }
+
     fun unknownPeer() = fixture.inTenant(TENANT) { tx ->
         MemoryStandCauseStore().unite(tx, TENANT, StandKey.Position(ORDER, checkNotNull(partner), "wert"),
             CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true))
@@ -373,7 +389,8 @@ internal class ProcessPseudonymKernelWorld(
             ) = memory.read(tx, tenantId, typeId, objectId, fromVersion, throughVersion).map { row ->
                 val item = row.instance
                 if (beforeProtection && typeId == ORDER && item.version == 1L) {
-                    row.copy(instance = item.copy(properties = item.properties + ("secret" to TypedValue.Text(first))))
+                    row.copy(instance = item.copy(
+                        properties = item.properties + ("secret" to TypedValue.Text(first)) + original.onEvent))
                 } else if (objectId != order || item.version != 2L) row else {
                     val provenance = checkNotNull(row.provenance)
                     val actors = provenance.causes.actors.mapTo(mutableSetOf()) { it.copy(identityId = target) }
@@ -394,6 +411,7 @@ internal class ProcessPseudonymKernelWorld(
             tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
             results: Map<String, Boolean>, correlationId: String,
         ) = try {
+            beforeCandidate(step.stepId, subject.inputObjectVersion)
             engine.evaluateWithCauses(tx, tenantId, step, subject, results, correlationId).also { result ->
                 val observed = checkNotNull(result.observed)
                 observations += listOf(observed.ruleReads, observed.fieldReads, result.fieldNodes.values.flatten().map {
