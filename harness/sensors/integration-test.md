@@ -109,6 +109,20 @@ mit `PASS` schreibt nichts neu. Ist eine Einheit nicht `PASS`, löscht er ihren 
 macht im Aggregat eine Einheit mit passendem Stempel zur Stichprobe; eine andere fährt ohnehin. Die Wahl ist
 freiwillig, kein Gate und keine Closure verlangt sie.
 
+**Auswahl je Testklasse** ([`SPEC-542`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 10
+Nr. 13; [Sensor](klassenauswahl.md)). Nennt `freigabe.tsv` die Einheit, fährt ein Lauf ohne passenden Stempel allein
+die Testklassen mit einem Grund und übernimmt die übrigen aus der Ablage des Benutzers. Fährt keine, startet Docker
+nicht. `auswahl.txt` im Bericht der Einheit nennt je Testklasse `gelaufen` mit Grund oder `uebernommen` mit Commit;
+ohne Auswahl nennt es den Grund. Nach den Tests und vor dem Abbau prüft das Skript jeden Dienst der Compose-Datei: Ein
+ausgefallener Dienst, eine gescheiterte Einrichtung und ein Abbau mit Rest ergeben keinen Eintrag `PASS`.
+`OPENIAM_KLASSENAUSWAHL_MODUS=aus` schaltet die Auswahl für einen Aufruf ab.
+
+**Voller Lauf.** `VOLLER_LAUF=welle-closure make integration-test` (ebenso `release-kandidat` und `release`) fährt jede
+Einheit mit Einträgen und die in `STICHPROBE_INTEGRATION` genannte ohne Stempel, Einträge und Aufzeichnung, bei
+`release` jede Einheit. Der Bericht `build/reports/integration-test/voller-lauf.tsv` nennt Angabe, Commit und je Einheit
+das Ergebnis. Ist eine Testklasse rot, für die ein Eintrag mit gleichem Eingang `PASS` sagt, löscht der Lauf alle
+Einträge der Einheit und endet mit Exit 1.
+
 `make stempel-check` rechnet die Hashes ohne Docker, nennt jede Einheit ohne gültigen Stempel und ist rot für eine
 verletzte Form und für eine Abweichung der Zeilen „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“ der
 Spezifikation von den Projekten mit Quellsatz `integration`: Jedes steht in genau einer der beiden Zeilen.

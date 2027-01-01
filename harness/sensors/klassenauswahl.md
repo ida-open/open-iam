@@ -27,7 +27,16 @@ Ziel bringt mit:
 
 Arbeit im Hintergrund erreicht nicht in jedem Lauf dieselben Methoden. Ein Eintrag führt deshalb auch die Methoden,
 Initialisierungen, Metadaten und Ressourcen, die allein ein früherer gespeicherter bestandener Lauf derselben
-Testklasse benutzte; der Lauf nennt ihre Zahl.
+Testklasse benutzte; der Lauf nennt ihre Zahl. Je Testklasse bleiben höchstens acht bestandene Einträge.
+
+Auch ein Lauf eines anderen Zweigs kann eine Methode erreicht haben, die der passende Eintrag nicht kennt. Jeder Eintrag
+nennt deshalb den übersetzten Stand seines Laufs, der je Prüfsumme einmal neben den Einträgen liegt. Hat sich die
+Methode seit diesem Stand geändert, fährt die Testklasse. Ihr Wert in dem anderen Eintrag zählt nicht, weil er aus
+einem anderen Zweig stammen kann. Fehlt der Stand, ist der Grund `UNGUELTIG`.
+
+`Klassenauswahl reihenfolge` hält drei Aufzeichnungen gegeneinander, zwei gleicher und eine umgekehrter Reihenfolge der
+Testklassen. Was schon zwischen den gleichen schwankt, gilt als schwankend. Eine Methode, die allein mit der Reihenfolge
+zu einer anderen Testklasse wandert, ist ungeklärt; sie gehört in die Liste einmaliger Arbeit (Exit 1).
 
 Mit `vorgaenger` auf `ja` hält ein roter Eintrag fest, welche Testklassen in derselben Gruppe vor der roten liefen. Sie
 fahren mit dem Grund `VORGAENGER` mit, bis die rote einmal nach ihnen bestanden hat, auch wenn sich deren Eingang
@@ -37,31 +46,41 @@ Gradle-Plugin schreibt sie.
 
 ## `make klassenauswahl-listen`
 
-Das Gate liest je Regelsatz beide Listen. Exit 2 mit Liste und Zeile gibt es bei fehlendem Feld, unbekannter Kennung
-oder Regel, leerem Grund, doppelter Zeile, unbekannter Testklasse, abgeschlossenem oder fehlendem Slice und bei einem
-Namen, den weder ein Skript noch ein Quelltext nennt. `make docs-check-host` fährt dieselbe Prüfung, weil ein reiner
-Doku-Stand einen Slice abschließen kann.
+Das Gate liest je Regelsatz beide Listen. Exit 2 mit Liste und Zeile gibt es in der Liste der Ausnahmen bei fehlendem
+Feld, unbekannter Kennung, leerer Ursache, doppelter Zeile, unbekannter Testklasse und abgeschlossenem oder fehlendem
+Slice, in der Liste der Werte bei einem Namen, den weder ein Skript noch ein Quelltext nennt. Form, Regel und Muster der
+Werte prüft `make aufzeichnung-werte-check`. `make docs-check-host` fährt `make klassenauswahl-listen` mit, weil ein
+reiner Doku-Stand einen Slice abschließen kann.
 
 ## `make klassenauswahl-probe`
 
 Gestellte Testklassen fahren mit dem Agenten der Aufzeichnung durch die Aufrufe von `klassenauswahl.sh`. Die Erwartung
-nennt je Lauf genau die Klassen, die fahren. Ohne Netz, Docker und Gradle; kein Gate.
+nennt je Lauf genau die Klassen, die fahren. Ohne Netz, Docker und Gradle; kein Gate. Der Abschnitt zum Laufskript der
+Integration fährt [`integration-test.sh`](../../tools/repo/integration-test.sh) mit Stellvertretern für Gradle und
+Docker; `bash tools/repo/klassenauswahl-probe.sh laufskript` fährt ihn allein.
 
 ## Ausgänge
 
 | Exit | Bedeutung |
 |---|---|
 | 0 | jede Testklasse gelaufen und nicht rot, oder übernommen |
-| 1 | eine Testklasse rot oder ohne Ergebnis, ein Dienst ausgefallen, oder ein voller Lauf widerspricht einem Eintrag |
+| 1 | eine Testklasse rot oder ohne Ergebnis, oder ein voller Lauf widerspricht einem Eintrag |
 | 2 | Fehler der Eingabe, geänderter Stand während des Laufs, Unterschied ohne Grund: kein Ergebnis gilt, kein Eintrag entsteht |
 
 ## Grenze
 
 - Was die [Aufzeichnung](aufzeichnung.md) nicht sieht, sieht die Auswahl nicht; der volle Lauf hält es gegen die
   Einträge.
-- Der Abschnitt `initialisierung` der Liste einmaliger Arbeit ist Exit 2, solange die Sonde ihn nicht kennt.
-- Eine Methode, die noch kein bestandener Lauf einer Testklasse erreichte, steht nicht in ihrem Eingang. Ändert sie
-  sich, wird die Testklasse übernommen, auch wenn ihr nächster Lauf sie erreicht hätte. Der volle Lauf findet das.
+- Ein ausgefallener Dienst macht für sich kein Ergebnis rot. Er verhindert Eintrag und Vermerk; rot ist der Lauf durch
+  die Testklassen, die daran scheiterten.
+- Eine Methode, die kein gespeicherter bestandener Lauf einer Testklasse erreichte, steht nicht in ihrem Eingang. Ändert
+  sie sich, wird die Testklasse übernommen, auch wenn ihr nächster Lauf sie erreicht hätte. Der volle Lauf findet das.
+- Besteht eine Testklasse nach der Änderung einer Methode, die allein ein früherer Lauf erreichte, gilt der neue Stand
+  der Methode als bestätigt, auch wenn dieser Lauf sie nicht erreichte.
+- Liegt eine gelesene Datei in einem Verzeichnis, dessen Name je Lauf wechselt, ist ihr Ort vor dem Lauf nicht bekannt;
+  die Testklasse fährt dann immer.
+- Nennt der Regelsatz `grenze-zeit` als `keine`, hält die Freigabe keine Zeit gegen die vollen Läufe; der Anteil der
+  nicht bestimmbaren Gründe zählt weiter.
 - Steht `vorgaenger` im Regelsatz auf `nein`, fährt nach einem roten Lauf allein die rote Testklasse, auch wenn sie an
   Daten einer anderen scheiterte.
 - Das Gate findet einen Namen auch in einem Kommentar; ob der Wert je Lauf wechselt, hält das Review.

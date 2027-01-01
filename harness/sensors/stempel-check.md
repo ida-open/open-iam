@@ -47,6 +47,15 @@ mit dem Lauf als Kennung und `hash -`, die von [`make durchstich-abdeckung`](dur
   Hash findet kein Lauf von sich aus. Eine geänderte Messdatei mit nachgetragener Prüfsumme fällt allein auf, wenn
   `STICHPROBE` die Einheit nennt und ein Modul mit der frischen Messung unter seine Untergrenze fällt.
 - Ein fehlender oder unpassender Stempel einer Integrations- oder Generator-Einheit ist ein Hinweis, kein Rot.
+- Ob an einer Welle-Closure oder einem Release ein voller Lauf der Integration nötig ist, weiß das Target allein aus der
+  Angabe `VOLLER_LAUF`. Ohne sie verlangt es keinen.
+
+## Voller Lauf der Integration
+
+`VOLLER_LAUF=<welle-closure|release-kandidat|release> make stempel-check` verlangt den Bericht eines Laufs von
+[`make integration-test`](integration-test.md#ablauf) mit derselben Angabe am geprüften Commit und sauberem
+Arbeitsbaum, in dem jede fällige Einheit ohne Aufzeichnung und Übernahme `PASS` hat. Sonst endet es mit Exit 1 und
+nennt, was fehlt.
 
 ## Ausgabe und Ausgänge
 

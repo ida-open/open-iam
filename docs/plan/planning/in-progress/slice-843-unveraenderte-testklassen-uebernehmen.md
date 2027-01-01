@@ -106,7 +106,8 @@ eigenem Regelsatz benutzt. Danach folgt der Anschluss der Integration.
 | Datei des Kerns | Aufgabe |
 |---|---|
 | `Klassenauswahl`, `Auswahl`, `Anlass` in `openiam.aufzeichnung` | Einstieg; Entscheidung je Testklasse; Gründe samt `WECHSELND` |
-| `Eingang`, `Gegenwart`, `Vorgabe`, `Werteliste`, `Geheimnis` | gespeicherter Eingang, sein Vergleich mit dem Stand, Werte der Test-JVM vor dem Start |
+| `Eingang`, `Gegenwart`, `Vorgabe`, `Geheimnis` | gespeicherter Eingang, sein Vergleich mit dem Stand, Werte der Test-JVM vor dem Start; was je Lauf wechselt, ersetzt `sonde/Wechselnd` aus `slice-842` |
+| `Reihenfolge` | Vergleich zweier Läufe gleicher und eines umgekehrter Reihenfolge |
 | `Eintrag`, `Eintraege`, `Ergebnisse`, `Bestand` | Ablage mit Sperre und Prüfsumme; Fälle aus den JUnit-Berichten; Testklassen, wie JUnit sie findet |
 | `Regelsatz`, `Freigabe` | Regeln je Gruppe von Zielen; Freigabezeile und ihre Belege |
 | `openiam.klassenauswahl.gradle.kts` | Vorgabe schreiben, übernommene Klassen am Test-Task auslassen |
@@ -121,6 +122,25 @@ Einheit, und jede Testklasse fährt.
 führt deshalb auch, was allein ein früherer gespeicherter bestandener Lauf der Testklasse benutzte. Der übrige Eingang
 muss dafür nicht gleich sein: Sonst entfiele die Angabe bei jeder Änderung, und gerade dann wird sie gebraucht. Die
 Angabe endet mit dem Eintrag, der sie beobachtet hat. Eine noch nie erreichte Methode deckt das nicht ab.
+
+**Nachgezogen im Kern: Einträge mehrerer Zweige.** Der passende Eintrag kennt nicht, was ein späterer Lauf eines anderen
+Zweigs erreichte. Der Vergleich mit dessen Werten wäre falsch, weil sie den anderen Zweig zeigen. Jeder Eintrag nennt
+deshalb den übersetzten Stand seines Laufs, und die Methode des anderen Eintrags zählt, wenn sie sich seit diesem Stand
+geändert hat.
+
+**Nachgezogen im Kern: Vergleich der Reihenfolgen.** Ein einzelner umgekehrter Lauf trennt Schwankung und einmalige
+Arbeit nicht. Der Freigabelauf fährt deshalb zweimal dieselbe und einmal die umgekehrte Reihenfolge. Eine Methode, die
+mit der Reihenfolge die Testklasse wechselt, verhindert die Freigabe, bis sie in der Liste einmaliger Arbeit steht.
+
+**Nachgezogen im Kern: Zeitgrenze je Regelsatz.** `grenze-zeit` ist eine Zahl oder `keine`. Für die Integration bleibt
+sie 50.
+
+**Anschluss der Integration.** `integration-test.sh` entscheidet vor Docker, welche Testklassen fahren, und startet die
+Testumgebung nicht, wenn keine fährt. Es prüft nach den Tests und vor dem Abbau jeden Dienst der Compose-Datei; ein
+Ausfall oder eine gescheiterte Einrichtung ergibt weder Eintrag noch Vermerk. Den Abbau macht allein das Skript, damit
+sein Fehler bekannt ist. Die Klasse der Vertragsfälle legt ihren Bericht als Beigabe in den Eintrag. `stempel.sh` nimmt
+Auswahl, Regelsatz, Listen und Auswertung in den Eingang der Einheit auf und fährt auf `VOLLER_LAUF=welle-closure`,
+`release-kandidat` oder `release` ohne Stempel, Einträge und Aufzeichnung.
 
 **Nachgezogen im Kern: Vorgängerinnen.** Nach einem roten Lauf fahren die Testklassen mit, die in derselben Gruppe vor
 der roten liefen, bis sie einmal nach ihnen bestanden hat. Der Regelsatz schaltet das je Gruppe von Zielen ein. Für die
