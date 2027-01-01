@@ -184,8 +184,8 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Legt Teil A die Angabe in die Bibliothek, ändert sich deren Vertrag nach dem ersten Signaturstand aus slice-541. Eine
-  frühe Entscheidung vermeidet das. — **Ausgang:** bei der Closure.
+- Legt Teil A die Angabe in die Bibliothek, ändert sich deren Vertrag nach dem ersten Signaturstand aus slice-824 und
+  slice-541. Eine frühe Entscheidung vermeidet das. — **Ausgang:** bei der Closure.
 - Ein vorsorgliches Entfernen ohne bestätigten Wert kann einen von Hand gesetzten Wert löschen. — **Ausgang:** bei der
   Closure.
 
