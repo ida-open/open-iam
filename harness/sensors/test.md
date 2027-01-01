@@ -990,13 +990,13 @@ In `blf-provisioning-api` prüfen die Fälle die Pflichtangaben und die Gleichhe
 eine Menge typisierter Werte, und Textformen nennen weder Werte noch Mitglieder oder Schlüssel. · seit slice-824
 
 Die Fälle des Connector-Vertrags in `blf-testing` fahren den Fake-Connector in diesen Bauformen: bedingtes Schreiben,
-neues Lesen nach einem Konflikt, ohne Versionsstand sowie mit Sperre und Entwurf. `TargetConnectorViolationTest` spielt Verletzungen ein und
-vergleicht je Verletzung die gescheiterten Zeilen und Fälle mit der Sollmenge; jede Prüfung des Vertrags scheitert an
-mindestens einer. `TargetConnectorContractTest` prüft den Nachweis, den Ausgang je Zeile und Fall bei Ausnahmen aus
-Port, Mitteln, Fabrik, Probe und Schließen sowie, dass Bericht und Nachweis weder Feldwerte noch Zugangsdaten oder
-Fehlertexte nennen. `TargetConnectorProofTest` prüft, dass eine Zeile ohne gelaufenen Vorgang `OMITTED` oder `ERROR`
-ist: Bestand und Einträge auf einer Seite, Klassen mit je einer oder keiner Operation, Mittel ohne Wirkung, träge
-gebildete Mengen in Antworten; dazu die Kennung in jedem `apply`. · seit slice-824
+neues Lesen nach einem Konflikt, ohne Versionsstand sowie mit Sperre und Entwurf. `TargetConnectorViolationTest` spielt
+Verletzungen ein und vergleicht je Verletzung die gescheiterten Zeilen und Fälle mit der Sollmenge; jede Prüfung des
+Vertrags scheitert an mindestens einer. `TargetConnectorContractTest` prüft den Nachweis, den Ausgang je Zeile und Fall
+bei Ausnahmen aus Port, Mitteln, Fabrik, Probe und Schließen sowie, dass Bericht und Nachweis weder Feldwerte noch
+Zugangsdaten oder Fehlertexte nennen. `TargetConnectorProofTest` prüft, dass eine Zeile ohne gelaufenen Vorgang
+`OMITTED` oder `ERROR` ist: Bestand und Einträge auf einer Seite, Klassen mit je einer oder keiner Operation, Mittel
+ohne Wirkung, träge gebildete Mengen in Antworten; dazu die Kennung in jedem `apply`. · seit slice-824
 
 ## Testbindung der Java-Nutzbarkeit von `open-iam-api`
 
