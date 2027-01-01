@@ -9,12 +9,15 @@ Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich
 Jede Switch-Zielzuordnung enthält den Default, und jede dynamische Aufrufstelle trägt das tatsächliche
 Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
-Der Konstruktor der Basiskomposition bindet die Schreibsitzung, reicht die Mandantenregistry
+Der Konstruktor der Basiskomposition reicht die Mandantenregistry
 an die Objektkomponente und übergibt die Bereitschaft an
 den Empfänger der Betreiberübergabe. Der Lauf hält auch die Abfrage der
 Bereitschaft vor der Aktivierung im Regelkatalog und den Modulausschluss vor der Tabellensperre für
-die Prozessaktivierung. Im selben Konstruktor hält er, dass Schreibsitzung, Lesestand der Rechte und schreibfreies
-Lesebild aus einer Transaktionsführung entstehen. Zur Java-Methode gehört die Quellform ihrer Datei je gepinntem JDK.
+die Prozessaktivierung. Am Konstruktor von `Datenhaltung` hält er, dass Schreibsitzung, Lesestand der Rechte und
+schreibfreies Lesebild aus einer Transaktionsführung entstehen, am Konstruktor von `Regelkatalog` die Bindung von
+Schlüsselliste, Katalog und Schemaabfrage an diese Datenhaltung. Den Teilnehmer, der Aktivierungen an den Prozesskern
+gibt, baut die Basiskomposition (`Basiskomposition$processActivation$1`).
+Zur Java-Methode gehört die Quellform ihrer Datei je gepinntem JDK.
 
 `ProcessEntry.step` hält am Eingang des Prozessschritts die Bereitschaft vor der Abweisung aus dem
 Ausführungskontext einer Activity; an `RulePackageCatalog.activate` steht dieselbe Folge im gehaltenen Körper.

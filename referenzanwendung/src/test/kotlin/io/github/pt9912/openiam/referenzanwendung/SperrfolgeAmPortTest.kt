@@ -239,7 +239,7 @@ class SperrfolgeAmPortTest {
         val marks = MemoryMarkArchive(null)
         val modules = referenceModuleRegistry(
             ModuleWriteSession(work, MemoryModuleUseStore(database) { _, _ -> true }), types, listOf("open-iam-provisioning"),
-            emptyMap(), mapOf("open-iam-provisioning" to participant)) { layouts ->
+            emptyMap(), IAM_PARTICIPANT_TYPES, mapOf("open-iam-provisioning" to participant)) { layouts ->
             MemoryInstallationManifestStore(RecordDeclarations.load(), layouts)
         }
         val replay = ArchiveDeletionReplay(deletions, port, modules, tenants, types.snapshots, null)

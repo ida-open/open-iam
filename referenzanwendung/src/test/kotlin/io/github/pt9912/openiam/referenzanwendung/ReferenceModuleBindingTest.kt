@@ -77,7 +77,7 @@ class ReferenceModuleBindingTest {
         val artifact = ReferenceTypeArtifact("werkstatt-typen", WerkstattTeilnehmer::class.java)
         val tenant = TenantId("werk-a")
         fun bind(participants: Map<String, MutationParticipant?>) = referenceModuleRegistry(
-            ModuleWriteSession(work, MemoryModuleUseStore(database) { _, _ -> true }), registry, emptyList(), mapOf(SchemaAbleitungTestTypes::class.java to artifact), participants,
+            ModuleWriteSession(work, MemoryModuleUseStore(database) { _, _ -> true }), registry, emptyList(), mapOf(SchemaAbleitungTestTypes::class.java to artifact), emptyMap(), participants,
             openManifest = { MemoryInstallationManifestStore(declarations, it) },
         )
 

@@ -50,6 +50,26 @@ final class Lesen {
                 schreiben(aussen);
                 geteilt(aussen);
             }
+            case "wege" -> {
+                Wege.vorbereiten(aussen.resolve("neu"));
+                if (Files.readString(aussen.resolve("merker")).strip().equals("eins")) {
+                    Wege.eingreifen(aussen.resolve("neu"));
+                }
+            }
+            case "wege-selbst" -> {
+                tun("wege");
+                tun("wege-nachsehen");
+            }
+            case "wege-nachsehen" -> Wege.nachsehen(aussen.resolve("neu"));
+            case "fragen" -> Wege.fragen(aussen.resolve("fragen"));
+            case "gehen", "suchen" -> Wege.gehen(aussen.resolve("fragen"), was.equals("suchen"));
+            case "namen" -> {
+                // Ordner und Datei heißen nach dem gelesenen Inhalt.
+                Path ordner = Files.createDirectory(aussen.resolve("neu"));
+                Path innen = Files.createDirectory(ordner.resolve(Files.readString(aussen.resolve("merker")).strip()));
+                Files.createFile(innen.resolve("leer"));
+                baum(ordner);
+            }
             case "schreiben-kind" -> {
                 schreiben(aussen);
                 Kind.starten("geteilt", 0);
@@ -95,6 +115,14 @@ final class Lesen {
                 Gemeinsam.da("").faden.submit(() -> Files.writeString(Gemeinsam.ziel(), inhalt)).get();
             }
             case "ziel-kind" -> Gemeinsam.da("kind").kindSchreibt(Files.readString(aussen.resolve("merker")).strip());
+            case "kind-hinterlassen" -> {
+                Gemeinsam.inhalt = Files.readString(aussen.resolve("merker")).strip();
+                Gemeinsam.hinterlassen = Gemeinsam.kindStarten();
+            }
+            case "ziel-zurufen" -> {
+                Gemeinsam.zurufen(Gemeinsam.hinterlassen, Gemeinsam.inhalt);
+                Files.readString(Gemeinsam.ziel());
+            }
             case "ziel-wahlfrei" -> {
                 Gemeinsam.da("datei");
                 try (RandomAccessFile datei = new RandomAccessFile(Gemeinsam.ziel().toFile(), "rw")) {

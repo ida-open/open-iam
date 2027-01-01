@@ -20,9 +20,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationM
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleInventory
 import io.github.pt9912.openiam.blf.engine.ModuleParticipant
 import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
-import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
-import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
-import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
 
 /** Eine Deklaration bestimmt die erwartete Implementierung unabhängig von der Bindung im Prozess. */
 data class ReferenceTypeArtifact(val name: String, val mutationParticipant: Class<out MutationParticipant>?) {
@@ -71,16 +68,20 @@ internal fun referenceModuleInventory(
     additionalArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
     previous: Collection<CurrentModuleLayout> = emptyList(),
 ): PostgresModuleInventory = PostgresModuleInventory.fromLayouts(
-    Basiskomposition::class.java.classLoader,
+    ReferenceTypeArtifact::class.java.classLoader,
     TypeArtifacts(registry, additionalArtifacts).layouts(registry, resourceArtifacts) + previous,
 )
 
-/** Artefakte der Referenzkomposition mit ihren Ressourcen, Typen und Erweiterungen. */
+/**
+ * Artefakte der Referenzkomposition mit ihren Ressourcen, Typen und Erweiterungen. [participantTypes] nennt je Modul
+ * den Teilnehmer, den es umsetzt; ein Modul, das weder dort noch in [additionalArtifacts] einen nennt, braucht keinen.
+ */
 internal fun referenceModuleRegistry(
     work: ModuleWriteSession,
     registry: TypeRegistry,
     resourceArtifacts: Collection<String>,
     additionalArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact>,
+    participantTypes: Map<String, Class<out MutationParticipant>>,
     participants: Map<String, MutationParticipant?> = emptyMap(),
     initializationParticipants: Map<String, TypedInitializationParticipant> = emptyMap(),
     openManifest: (Collection<CurrentModuleLayout>) -> InstallationManifestStore = ::postgresManifest,
@@ -88,12 +89,7 @@ internal fun referenceModuleRegistry(
     val types = TypeArtifacts(registry, additionalArtifacts)
     val modules = types.layouts(registry, resourceArtifacts).map { layout ->
         val artifact = layout.artifactName
-        val declaration = types.declarations[artifact] ?: ReferenceTypeArtifact(artifact, when (artifact) {
-            "open-iam-identity" -> IdentityMutationParticipant::class.java
-            "open-iam-access" -> AccessMutationParticipant::class.java
-            "open-iam-provisioning" -> ProvisioningMutationParticipant::class.java
-            else -> null
-        })
+        val declaration = types.declarations[artifact] ?: ReferenceTypeArtifact(artifact, participantTypes[artifact])
         InstallationModule(layout, declaration.participant(participants), initializationParticipants[artifact])
     }
     require(modules.map { it.layout.artifactName }.toSet().containsAll(initializationParticipants.keys))
@@ -115,7 +111,7 @@ private fun registrationUnavailable(cause: RuntimeException): InitializationFail
     InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE, parameter = "blf_installation_module").apply { initCause(cause) }
 
 private fun postgresManifest(layouts: Collection<CurrentModuleLayout>): InstallationManifestStore =
-    PostgresInstallationManifestStore(Basiskomposition::class.java.classLoader, layouts)
+    PostgresInstallationManifestStore(ReferenceTypeArtifact::class.java.classLoader, layouts)
 
 private fun referenceArtifact(provider: Class<out TypeModuleProvider>, explicitOwner: String?): ReferenceTypeArtifact {
     val name = when (provider.name) {

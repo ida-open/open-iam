@@ -14,6 +14,9 @@ import java.util.concurrent.Executors;
 final class Gemeinsam {
     static final CountDownLatch LOS = new CountDownLatch(1);
     static final CountDownLatch DA = new CountDownLatch(1);
+    /** Was die erste Testklasse der zweiten hinterlässt. */
+    static Process hinterlassen;
+    static String inhalt;
     private static Gemeinsam da;
     final ExecutorService faden = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r);
@@ -28,11 +31,15 @@ final class Gemeinsam {
         if (art.equals("datei")) {
             Files.writeString(ziel(), "null");
         }
-        kind = art.equals("kind") ? new ProcessBuilder(List.of(
-            Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+        kind = art.equals("kind") ? kindStarten() : null;
+    }
+
+    /** Eine weitere JVM, die den Inhalt schreibt, den ihr jemand später zuruft. */
+    static Process kindStarten() throws IOException {
+        return new ProcessBuilder(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
             "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"),
             "-Dprobe.aussen=" + System.getProperty("probe.aussen"), "-cp", System.getProperty("java.class.path"),
-            "io.github.pt9912.openiam.probe.Kind", "zuruf")).start() : null;
+            "io.github.pt9912.openiam.probe.Kind", "zuruf")).start();
     }
 
     static Gemeinsam da(String art) throws Exception {
@@ -47,6 +54,10 @@ final class Gemeinsam {
     }
 
     void kindSchreibt(String inhalt) throws IOException, InterruptedException {
+        zurufen(kind, inhalt);
+    }
+
+    static void zurufen(Process kind, String inhalt) throws IOException, InterruptedException {
         try (BufferedWriter ein = kind.outputWriter(); BufferedReader aus = kind.inputReader()) {
             ein.write(inhalt + "\n");
             ein.flush();

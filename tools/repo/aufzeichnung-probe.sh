@@ -95,6 +95,7 @@ printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komp
 	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
 	"$P.Behalten	rechnen	initialisierung	projekt	Probe" \
 	"$P.Lesen	einmal	einmalig	projekt	Probe" "$P.Lesen	anmelden	einmalig	projekt	Probe" \
+	"$P.Wege	vorbereiten	einmalig	projekt	Probe" \
 	"$P.Gemeinsam	<init>	einmalig	projekt	Probe" \
 	"$P.Starter	starten	einmalig	projekt	Probe" "$P.Wechsel	starten	einmalig	projekt	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	projekt	Probe" >"$arbeit/einmalig.tsv"
 
@@ -808,7 +809,7 @@ KLASSEN=(LeseEinsTest LeseZweiTest TrennungEinsTest) LESE=()
 schreiblauf() {
 	local zelle="$1" wer="$2" was="$3" name
 	shift 3
-	for name in l-alt l-neu; do
+	for name in ${REIHE:-l-alt l-neu}; do
 		rm -rf "$arbeit/aussen/"{neu,vorher,ziel} "$basis/projekt/build/geteilt"
 		cp "$arbeit/aussen/merker" "$arbeit/aussen/vorher"
 		leselauf "$name" "$@"
@@ -819,6 +820,7 @@ schreiblauf() {
 }
 geteilt="RESSOURCE Datei <wurzel>/projekt/build/geteilt geändert;RESSOURCE Datei aussen/neu/datei geändert"
 schreiblauf "selbst" LeseEins "" schreiben-lesen
+schreiblauf "eigene Namen" LeseEins "" namen
 schreiblauf "andere schrieb" "LeseEins LeseZwei" "$geteilt" schreiben geteilt
 schreiblauf "einmalig schrieb" "$alle" "" schreiben-einmalig geteilt
 schreiblauf "kind liest" LeseEins "" schreiben-kind
@@ -833,10 +835,77 @@ schreiblauf "umbenannt vorher da" LeseEins "RESSOURCE Datei aussen/neu/datei ge�
 ziel="RESSOURCE Datei aussen/ziel geändert"
 schreiblauf "Faden aus einmaliger Arbeit schrieb" "LeseEins LeseZwei" "$ziel" ziel-pool ziel
 schreiblauf "kind aus einmaliger Arbeit schrieb" "LeseEins LeseZwei" "$ziel" ziel-kind ziel
+schreiblauf "kind der anderen schrieb spaeter" "LeseEins LeseZwei" "$ziel" kind-hinterlassen ziel-zurufen
 schreiblauf "RandomAccessFile schrieb" "LeseEins LeseZwei" "$ziel" ziel-wahlfrei ziel
 schreiblauf "Faden der anderen schrieb" "LeseEins LeseZwei" "$ziel" ziel-eigener-faden ziel-faden
 schreiblauf "Schreiben scheiterte" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-gesperrt
 schreiblauf "Verweis" LeseEins "$ziel" verweis
+# Jeder Aufruf des Betriebssystems, den das JDK fuer Dateien kennt, steht im Plan unter „Dateioperationen“. Eine andere
+# Version mit einem weiteren macht diese Liste unvollstaendig.
+ist "B12 Dateioperationen des JDK" "$("$JAVA/bin/javap" -p java.io.{FileInputStream,FileOutputStream,RandomAccessFile,UnixFileSystem} \
+	sun.nio.fs.{UnixNativeDispatcher,LinuxNativeDispatcher,UnixFileSystem,LinuxWatchService} |
+	sed -n 's/.* native .* \([A-Za-z0-9_]*\)(.*/\1/p' | LC_ALL=C sort -u | paste -sd' ')" "$(echo \
+	access0 available0 bufferedCopy0 canonicalize0 checkAccess0 chmod0 chown0 close0 closedir configureBlocking \
+	createDirectory0 createFileExclusively0 delete0 directCopy0 dup endmntent eventOffsets eventSize fchmod0 fchown0 \
+	fdopendir fgetxattr0 flistxattr fremovexattr0 fsetxattr0 fstat0 fstatat0 futimens0 futimes0 \
+	getBooleanAttributes0 getFilePointer getLastModifiedTime0 getLength0 getNameMax0 getSpace0 getcwd getgrgid \
+	getgrnam0 getlinelen getmntent0 getpwnam0 getpwuid init initIDs inotifyAddWatch inotifyInit inotifyRmWatch \
+	lchown0 length0 link0 list0 lstat0 lutimes0 mkdir0 mknod0 open0 openat0 opendir0 poll position0 posix_fadvise \
+	read0 readBytes readBytes0 readdir0 readlink0 realpath0 rename0 renameat0 rewind rmdir0 seek0 \
+	setLastModifiedTime0 setLength0 setPermission0 setReadOnly0 setmntent0 skip0 socketpair stat0 statvfs0 strerror \
+	symlink0 unlink0 unlinkat0 utimes0 write write0 writeBytes writeBytes0)"
+# Die erste Testklasse loescht, bewegt, schreibt unter einem zweiten Namen oder nimmt Rechte; die zweite sieht nach.
+wege() {
+	local weg
+	for weg in delete file-delete rmdir sicher-delete move file-rename sicher-move umweg; do
+		printf 'RESSOURCE Datei aussen/neu/%s %s;' "$weg" "$1"
+	done
+	for weg in link symlink sicher-write chmod fchmod file-rechte file-nurlesen; do
+		printf 'RESSOURCE Datei aussen/neu/%s/datei %s;' "$weg" "$1"
+	done
+	printf 'RESSOURCE Abfrage aussen/neu/ordner/innen/datei %s;RESSOURCE Datei aussen/neu %s' "$1" "$1"
+}
+schreiblauf "Wege entfallen" "LeseEins LeseZwei" "$(wege entfallen)" wege wege-nachsehen
+REIHE="l-neu l-alt" schreiblauf "Wege neu" "LeseEins LeseZwei" "$(wege neu)" wege wege-nachsehen
+# Sieht dieselbe Testklasse nach, folgt alles aus ihrem Code; nur ein Name in einem selbst umbenannten Ordner zaehlt.
+schreiblauf "Wege selbst" LeseEins "RESSOURCE Abfrage aussen/neu/ordner/innen/datei entfallen" wege-selbst
+# Je Aufruf, der nach einem Pfad fragt, aendert sich allein, was er erfaehrt; das Alter und gehen zaehlen nicht.
+f="$arbeit/aussen/fragen"
+mkdir -p "$f/"{sicher,baum,gehen,a,b,anlegen}
+for name in groesse sicher-groesse file-groesse sicher/datei baum/datei gehen/datei ausfuehrbar alter loeschen; do
+	echo eins >"$f/$name"
+done
+ln -s a "$f/ziel" && ln -s a "$f/ort" && ln -s a "$f/file-ort" && ln -s a "$f/verweis"
+cp "$JAVA/lib/libprefs.so" "$f/bibliothek.so"
+leselauf l-alt fragen
+for name in exists art lesbar file-exists file-lesbar file-alter; do echo neu >"$f/$name"; done
+echo neu >"$basis/projekt/dateien/frage"
+cp "$JAVA/lib/libextnet.so" "$f/bibliothek.so"
+for name in groesse sicher-groesse file-groesse sicher/datei baum/datei gehen/datei; do echo laenger >"$f/$name"; done
+for name in ziel ort file-ort verweis; do ln -sfn b "$f/$name"; done
+chmod +x "$f/ausfuehrbar" && touch -d 2001-02-03T04:05:06Z "$f/alter" && rm -rf "$f/anlegen" "$f/loeschen"
+leselauf l-neu fragen
+rm "$basis/projekt/dateien/frage"
+leseunterschied fragen LeseEins "$(
+	for name in exists art lesbar ausfuehrbar verweis file-exists file-lesbar file-alter ziel; do
+		printf 'RESSOURCE Abfrage aussen/fragen/%s geändert;' "$name"
+	done
+	for name in groesse file-groesse sicher-groesse baum/datei; do
+		printf 'RESSOURCE Größe aussen/fragen/%s geändert;' "$name"
+	done
+	for name in ort file-ort; do printf 'RESSOURCE Ort aussen/fragen/%s geändert;' "$name"; done
+	printf 'RESSOURCE Abfrage <wurzel>/projekt/dateien/frage geändert;RESSOURCE Datei aussen/fragen/sicher/datei geändert'
+	printf ';RESSOURCE Datei aussen/fragen geändert;RESSOURCE Datei aussen/fragen/bibliothek.so geändert'
+)"
+for name in gehen suchen; do
+	echo eins >"$f/gehen/datei"
+	leselauf l-alt "$name"
+	echo laenger >"$f/gehen/datei"
+	leselauf l-neu "$name"
+	leseunterschied "$name" "$([ $name = gehen ] || echo LeseEins)" \
+		"$([ $name = gehen ] || echo "RESSOURCE Größe aussen/fragen/gehen/datei geändert")"
+done
+rm -rf "$f"
 rm -rf "$arbeit/aussen/"{neu,vorher,ziel} "$basis/projekt/build/geteilt"
 # System.getenv() als Ganzes, ohne Projektcode auf dem Stapel.
 PROBE_FREI=eins leselauf l-alt umfeld

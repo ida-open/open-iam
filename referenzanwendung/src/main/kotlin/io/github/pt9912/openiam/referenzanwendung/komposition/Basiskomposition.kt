@@ -1,7 +1,5 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleUseStore
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
@@ -29,7 +27,6 @@ import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
-import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
@@ -78,10 +75,7 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
-import io.github.pt9912.openiam.blf.catalog.ActivationJobAccess
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
-import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
-import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
@@ -120,11 +114,7 @@ import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
@@ -133,8 +123,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.policy.ModelRightsChangeGuard
@@ -147,7 +135,6 @@ import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
 import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
-import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
@@ -212,8 +199,8 @@ import io.github.pt9912.openiam.iam.provisioning.ProvisioningInitializationPorts
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
-import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import io.github.pt9912.openiam.referenzanwendung.komposition.ArchiveTransport
+import io.github.pt9912.openiam.referenzanwendung.komposition.Datenhaltung
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
 import io.github.pt9912.openiam.referenzanwendung.komposition.MarkReplay
@@ -221,6 +208,8 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPersistence
 import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPseudonymForms
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
+import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
+import io.github.pt9912.openiam.referenzanwendung.komposition.Regelkatalog
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
 import io.github.pt9912.openiam.referenzanwendung.komposition.WorkerBinding
@@ -235,7 +224,6 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Basiskomposition der Referenzanwendung in einem JVM-Prozess: verdrahtet Kern, Policy, Katalog der Regelpakete,
@@ -369,17 +357,12 @@ class Basiskomposition(
     private val archiveDecision = archiveSettings.validate(
         installationId, identityDeletionArchive != null, identityMarkArchive != null, databaseConfigured = false,
     )
-    private val pool = PostgresConnectionPool(connections, persistence)
-    private val connectionsForWork = lease(pool)
-    private val database = PostgresUnitOfWork(connectionsForWork)
-    private val writes = ModuleWriteSession(database, PostgresModuleUseStore(connections))
-    val unitOfWork: UnitOfWork = writes
-
-    /** Ein Lesestand je lesendem Aufruf bei jeder Umsetzung der Policy (SPEC-382 Nr. 10). */
-    private val rightsReads = database.rightsSnapshot()
-    val tenants: TenantRegistry = PostgresTenantRegistry()
+    private val data = Datenhaltung(connections, persistence, lease, effectiveId, clock)
+    val unitOfWork: UnitOfWork = data.writes
+    private val rightsReads = data.rightsReads
+    val tenants: TenantRegistry = data.tenants
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
-    val auditChain: AuditChainStore = PostgresAuditChainStore(effectiveId)
+    val auditChain: AuditChainStore = data.auditChain
     val pseudonymVault: PseudonymVault = PostgresPseudonymVault()
 
     /** Jede Abfrage verlangt die Bereitschaft der Komposition und die des aufrufenden OIDC-Adapters. */
@@ -425,10 +408,9 @@ class Basiskomposition(
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
         tenants, customPolicy ?: if (modelPolicyBound) policyWithRoles() else GrantPolicy(grants), policyData, clock,
     ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
-    private val counters = PostgresCounterStore()
-    private val audit = ChainedAuditWriter(PostgresAuditLog(effectiveId), effectiveId, clock)
-    private val lifecycle = AtomicReference(LifecycleState.CREATED)
-    private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY && !writes.lost }
+    private val counters = data.counters
+    private val audit = data.audit
+    private val initialized = data.initialized
 
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
     val operatorBindings = AdoptOperatorBindings(unitOfWork, securityRecords, tenants, counters, audit, clock,
@@ -448,26 +430,23 @@ class Basiskomposition(
 
     /** Der Aufrufer startet den Worker nach dem Aufbau und schließt ihn vor der Komposition. */
     fun issuerRejectionWorker() = workerBinding.bind(IssuerRejectionWorker(issuerRejections))
-    private val tenantAllowlist =
-        TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, effectiveId, initialized)
-    val allowlistPort: AllowlistPort = tenantAllowlist
-    private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
-    private val catalog: RulePackageCatalog = RulePackageCatalog(
-        unitOfWork, catalogRecords, authorization, audit, processObjectSnapshots,
-        object : ActivationParticipant {
-            override fun declarations(): ProcessDeclarations = processes.declarations()
 
-            override fun activated(publication: RegularPublication) = processes.activated(publication)
-        }, clock, effectiveId,
-        tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
-        activationJobs = ActivationJobAccess(jobs::insertActivation, jobs::openActivations, jobs::updateActivation),
-        modelCompiler = tenantPolicy, maxDepth = engineLimits.maxDepth,
-        correlationIds = correlationIds,
+    /** Gibt Aktivierungen an den Prozesskern weiter; [processes] entsteht erst beim Aufruf. */
+    private val processActivation = object : ActivationParticipant {
+        override fun declarations(): ProcessDeclarations = processes.declarations()
+
+        override fun activated(publication: RegularPublication) = processes.activated(publication)
+    }
+
+    /** Typstände der Regelpakete und der Prozesslesesicht; der Bestandsaufbau führt darin allein `identity`. */
+    private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
+    private val ruleCatalog = Regelkatalog(
+        data, catalogRecords, authorization, typeRegistry, processObjectSnapshots, jobs, allowlist, correlationIds,
+        engineLimits.maxDepth, modelCompiler = tenantPolicy, activation = processActivation,
     )
-    val schemaQueries: SchemaQueryPort = SchemaQuery(
-        unitOfWork, authorization, { typeRegistry.takeIf { initialized() } }, audit, counters,
-        correlationIds = correlationIds,
-    )
+    val allowlistPort: AllowlistPort = ruleCatalog.allowlistPort
+    private val catalog: RulePackageCatalog = ruleCatalog.catalog
+    val schemaQueries: SchemaQueryPort = ruleCatalog.schemaQueries
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized, audit,
         groupSize = eventCausesCleanupBatchSize,
@@ -559,10 +538,7 @@ class Basiskomposition(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
                 objectPersistence.versionProvenance, evaluation, evaluation::samePseudonym,
             ),
-            observability = archiveObservability, state = {
-                val current = lifecycle.get()
-                if (current == LifecycleState.READY && writes.lost) LifecycleState.SHUTTING_DOWN else current
-            },
+            observability = archiveObservability, state = { data.state },
         )
     }
 
@@ -694,7 +670,7 @@ class Basiskomposition(
     }
     private val initializers = initializers(typeRegistry, resources.keys, enginePorts, archiveSettings.disabled)
     val moduleRegistry = referenceModuleRegistry(
-        writes, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
+        data.writes, typeRegistry, resources.keys, typeArtifacts, IAM_PARTICIPANT_TYPES, participantsByModule,
         initializationParticipants = initializers,
     )
     private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
@@ -851,19 +827,18 @@ class Basiskomposition(
      * weder an noch zählt es ihn.
      */
     fun close(timeout: Duration): Int {
-        val before = lifecycle.getAndUpdate { if (it == LifecycleState.CLOSED) it else LifecycleState.SHUTTING_DOWN }
-        if (before == LifecycleState.SHUTTING_DOWN || before == LifecycleState.CLOSED) return 0
+        if (!data.shutDown()) return 0
         var running = 0
         closeAll(listOf(
             { brokerReception?.stopAccepting() },
             { activeArchive?.transport?.stopAccepting() },
             { running = closeWithin(timeout, System::nanoTime, processWorkers.map { it::close }) },
-            { lifecycle.set(LifecycleState.CLOSED) },
+            { data.ended() },
             { activeArchive?.transport?.close() },
             { brokerReception?.close() },
             { workerBinding.close() },
             { moduleRegistry.close() },
-            { pool.close() },
+            { data.close() },
         ))
         return running
     }
@@ -918,7 +893,7 @@ class Basiskomposition(
             unitOfWork, auditChain, tenants, audit, keys, effectiveId, clock, archiveObservability,
         )
         val verifier = StoredAuditVerifier(
-            database.readOnlySnapshot(), auditChain, tenants, keys, effectiveId,
+            data.readOnlyReads, auditChain, tenants, keys, effectiveId,
         ) { true }
         RestoreInitialization(unitOfWork, tenants, recovery, recovery::includesInstallation, verifier,
             archiveObservability, clock)
@@ -987,12 +962,12 @@ class Basiskomposition(
             moduleRegistry.start(prepared.registration) {
                 processes.restoreExecutions()
                 brokerReception?.start()
-                lifecycle.set(LifecycleState.READY)
+                data.release()
                 activeArchive?.transport?.start()
             }
             publishRuntime(logic)
         } catch (failure: RuntimeException) {
-            val result = writes.startFailure(failure, lifecycle.get() == LifecycleState.READY)
+            val result = data.startFailure(failure)
             close()
             throw result
         }
@@ -1023,9 +998,7 @@ class Basiskomposition(
         fun registry(
             additionalTypes: List<TypeModuleProvider> = emptyList(),
             additionalArtifact: String? = null,
-        ): TypeRegistry = TypeRegistry.register(
-            additionalArtifact, listOf(IdentityTypeModule(), ReferenceIdentityTypes) + additionalTypes,
-        )
+        ): TypeRegistry = Referenzwerte.registry(additionalTypes, additionalArtifact)
 
         private val LEGACY_REGISTRY = registry()
 
@@ -1041,8 +1014,7 @@ class Basiskomposition(
             checkNotNull(Basiskomposition::class.java.getResource("/regelpakete/zugang.json")).readBytes()
 
         /** Regelpaket der Referenzanwendung: `x_display_name` aus `x_given_name` und `x_family_name` (`regelpakete/`). */
-        fun anzeigename(): ByteArray =
-            checkNotNull(Basiskomposition::class.java.getResource("/regelpakete/anzeigename.json")).readBytes()
+        fun anzeigename(): ByteArray = Referenzwerte.anzeigename()
 
         /**
          * Stand 1.1.0 desselben Pakets: dazu die Regel `DECIDE` `in_berichte` und die Prozesse `rolle_bei_anlage` und
@@ -1190,6 +1162,13 @@ class Basiskomposition(
         fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()
     }
 }
+
+/** Der Teilnehmer, den jedes IAM-Modul der Referenzkomposition umsetzt. */
+internal val IAM_PARTICIPANT_TYPES: Map<String, Class<out MutationParticipant>> = mapOf(
+    "open-iam-identity" to IdentityMutationParticipant::class.java,
+    "open-iam-access" to AccessMutationParticipant::class.java,
+    "open-iam-provisioning" to ProvisioningMutationParticipant::class.java,
+)
 
 /** Nur die aktive Ablage bindet Verbindungsprüfung, Anwenden und Transport für dieselben beiden Ports. */
 private class ActiveArchive(
