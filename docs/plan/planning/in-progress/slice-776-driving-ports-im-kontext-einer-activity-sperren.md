@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 3 · `SPEC-531` Nr. 3 · `SPEC-336` Nr. 1 · `SPEC-357` Nr. 2 · `SPEC-484` · `SPEC-300` Nr. 2 e) · `SPEC-128` —
 gelesen, nicht geändert.
 
-**Verantwortlich:** Codex (slice-776)
+**Verantwortlich:** Claude (slice-776)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -148,19 +148,37 @@ Stands. Die Erzeugnisse bleiben dort. Die lesende Operation aus G3, die anderen 
 
 ### B. Übrige Ports und Gesamtprüfung nach Übergabe
 
-Die folgenden Dateien sind bis zur Übergabe nach §4 gesperrt. Die Nennung begründet keinen Anspruch.
+Die Übergabe nach §4 liegt vor. Die Liste der Umsetzungen ist am Stand `ec2af1723` neu erhoben.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ObjectComponent.kt`, `RulePackageCatalog.kt`, `AdoptOperatorBindings.kt`, `BrokerMessageIntake.kt` | ändern | Prüfung vor jeder ändernden Operation |
-| `ProcessKernel.kt` mit `advance` und `runDue`, `EventProcessing.kt`, `RuleActivationWork.kt`, `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `IssuerRejections.kt`, `PseudonymKeyWork.kt`, `OrderProcessor.kt` | ändern | Jede Umsetzung von `BackgroundWorkPort` und `IamBackgroundWorkPort` am übergebenen Stand prüfen |
-| `DefaultReidentification.kt`, `GrantTransactions.kt`, `DefaultPseudonymizationRuns.kt` in `blf-security` | ändern | G1d an `request`, `decide`, `execute` und `resume`, G3 an den Lesewegen |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/ActivityBarrier.kt` <!-- d-check:ignore (entsteht in B) --> | neu | Eine Abweisung für alle Umsetzungen: Log mit Operation, Code und Geltungsraum, dann `ACCESS_DENIED`. `TenantAllowlist.kt` benutzt sie statt des eigenen Zweigs. |
+| `ObjectComponent.kt`, `RulePackageCatalog.kt`, `AdoptOperatorBindings.kt`, `BrokerMessageIntake.kt` | ändern | Prüfung vor jeder ändernden Operation. Am Objektport deckt sie auch die Anlage über `BoundObjectCreator`. Am Nachrichteneingang entspricht `RETRY` ohne Annahme dem `NOT_INITIALIZED`. |
+| `ProcessKernel.kt` mit `advance` und `runDue` und dem herausgezogenen Eingang `ProcessEntry.kt` <!-- d-check:ignore (entsteht in B) -->, `EventProcessing.kt`, `RuleActivationWork.kt`, `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `IssuerRejections.kt`, `PseudonymKeyWork.kt`, `OrderProcessor.kt` | ändern | Jede Umsetzung von `BackgroundWorkPort` und `IamBackgroundWorkPort` am übergebenen Stand prüfen |
+| `DefaultReidentification.kt`, `GrantTransactions.kt`, `DefaultPseudonymizationRuns.kt` in `blf-security` | ändern | G1d an `request`, `read`, `decide`, `execute` und `resume`, G3 an `list` und `read` der Läufe |
 | `IssuerRejections.kt` in `blf-security` | ändern | G1d auch an `record` vor dem Zähler und vor dem Audit |
 | `Abschalten.kt` in der Referenzanwendung | lesen | Beide Varianten von `admittedWhen` für G1b |
 | neue Klassen in `referenzanwendung/src/test/` | neu | G1b am gebundenen Port. G6 findet die Umsetzungen aller Module über den Klassenpfad. |
+| Doubles der BLF-Ports in `blf/testing/blf-testing/src/testFixtures/` | ändern | Dieselbe Abweisung wie im Kern, unmittelbar nach `NOT_INITIALIZED` |
 | `docs/user/autorisierung-einrichten.md` | update | Ende des Kontexts, Grenze zu Thread-Pools |
-| neue Klassen in `blf-engine`, `blf-process`, `blf-catalog`, `blf-security` und `open-iam-provisioning` (Tests), je Port-Umsetzung | neu / ergänzen | Zellen der Stufe Unit, einschließlich `OrderProcessor` |
+| neue Klassen in `blf/testing/blf-testing/src/test/` | neu | Objektport mit echtem Kern und Bestand (G1, G3, G4), dieselben Aufrufe an den Doubles |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Umsetzungen am übergebenen Stand.** Ändernd und hier zu sperren sind die Klassen der Tabelle oben.
+Lesend bleiben `BusinessLogicRuntime`, `ObjectQueryPort`, `ProcessInstanceQueryPort`, `SchemaQueryPort`,
+`IssuerKeyRecordPort`, `AuditVerifier` und `list` und `read` am `PseudonymizationRunPort`. Die Hüllen der Komposition
+(`admittedWhen`, `CalculationMessaging.kt`, `Basiskomposition.kt`) reichen an diese Klassen weiter. Für die übrigen
+Ports aus `SPEC-279` Nr. 1 gibt es keine produktive Umsetzung. G6 ordnet ihre Operationen ein und wird mit der ersten
+Umsetzung ohne Fall rot.
+
+**`read` am `ReidentificationPort` ist ändernd.** Es schreibt eine abgelaufene Freigabe als `EXPIRED` fest und
+damit mehr als ein Audit-Ereignis. Nach `SPEC-401` Nr. 3 d) fällt es unter die Sperre; die Spezifikation geht der
+früheren Fassung von G1d vor, die `read` zugänglich ließ.
+
+**Form der Fälle.** Ein Aufbau in der Referenzanwendung baut jede Umsetzung über Ports, die jeden Zugriff
+aufzeichnen. Im Kontext bleibt die Aufzeichnung leer, ohne Kontext erreicht derselbe Aufruf einen Port oder endet mit
+dem Fehler seiner Eingabe. Jeder Fall vergleicht Code, Text, Ursache und den ganzen Logeintrag. G6 nimmt die Umsetzungen
+aus dem Klassenpfad und verlangt für jede einen Eintrag in diesem Aufbau.
 
 #### Gegenfälle zum Vorrang der Sperre
 
@@ -174,11 +192,12 @@ einem anderen Modul.
 | G1a | Eigene und fremde Arbeit jeweils mit zulässigem und unzulässigem Geltungsraum. Im Kontext und bereit. | Immer `ACCESS_DENIED`, vor `TenantRun` und Mandantenliste, kein Arbeitsbeginn. Ohne Kontext liefern die ungültigen Paare `SCHEMA_VALIDATION_FAILED`. | Je Eingang erst `work` oder erst `scope` prüfen, in `TenantRun` verlegen oder die Abweisung in einen Mandantenfehler übersetzen. |
 | G1b | Dieselben Paare im Kontext vor der Initialisierung und nach der Freigabe. Bei `IssuerRejections` auch mit fehlender Installationskennung. | Vorher `NOT_INITIALIZED`, danach `ACCESS_DENIED` auch vor dem Fehler der Kennung. | Sperre vor Bereitschaft oder erst nach der Prüfung der Installationskennung. |
 | G1c | `AdoptOperatorBindings.apply` im Kontext mit gültiger Übergabe bzw. ungültigen Bindungen. `changedBy` fehlt, nennt einen Principal oder keinen. | Immer `ACCESS_DENIED`, Log der Abweisung ohne Inhalt, kein Audit und keine Übernahme. Zusätzlich genau eine Warnung wegen `changedBy` allein bei übergebener Angabe ohne Principal. Sie nennt `operation` und `tenant_id` ohne den Eingabewert. | Abweisung überspringt `warnActor`, warnt doppelt oder nennt den Wert. |
-| G1d | `request`, `decide`, `execute`, `resume` und `record` je vor und nach Initialisierung im Kontext. Gültige und fehlerhafte Eingaben, an `request` auch die Leseprobe aus A1 für `attributeIds`. | `NOT_INITIALIZED` vor `ACCESS_DENIED`, keine Kopie, Transaktion oder Prüfung der Eingaben. Kein Verbrauch der Freigabe, kein neuer Lauf oder Zählereintrag. Die Lesewege `read` und `list` bleiben zugänglich, soweit berechtigt. | Je Eingang Sperre auslassen, erst nach Eingabeprüfung oder `session.consume` prüfen, bei `record` allein das Audit unterdrücken oder alle Lesungen sperren. |
+| G1d | `request`, `read`, `decide`, `execute`, `resume` und `record` je vor und nach Initialisierung im Kontext. Gültige und fehlerhafte Eingaben, an `request` auch die Leseprobe aus A1 für `attributeIds`. | `NOT_INITIALIZED` vor `ACCESS_DENIED`, keine Kopie, Transaktion oder Prüfung der Eingaben. Kein Verbrauch der Freigabe, kein neuer Lauf oder Zählereintrag. `read` und `list` der Läufe bleiben zugänglich, soweit berechtigt. | Je Eingang Sperre auslassen, erst nach Eingabeprüfung oder `session.consume` prüfen, bei `record` allein das Audit unterdrücken oder alle Lesungen sperren. |
 
-G1a läuft auch direkt an `RecalculationRunner` und `OrderProcessor`. Beide haben dort keine
-Bereitschaftsabfrage. G1b prüft bei diesen beiden die gebundenen Ports mit den beiden Varianten
-von `admittedWhen` aus `Abschalten.kt` in den Unit-Fällen der Referenzanwendung. Die Hüllen bleiben
+G1a läuft auch direkt an `RecalculationRunner` und `OrderProcessor`. `OrderProcessor` hat dort keine
+Bereitschaftsabfrage, `RecalculationRunner` allein mit einer Schreibsitzung der Module. G1b prüft bei
+diesen beiden die gebundenen Ports mit den beiden Varianten von `admittedWhen` aus `Abschalten.kt` in den
+Unit-Fällen der Referenzanwendung. Die Hüllen bleiben
 unverändert. Bei den übrigen Umsetzungen steht G1b am jeweiligen Eingang. In G1c muss die Meldung
 aus `applyLocked` auch dann erhalten bleiben, wenn die Sperre schon in `apply` vor den Sperren für
 Restore und Mandant greift. Kontrollfälle ohne Kontext halten die einfache Warnung auch dort.
@@ -301,6 +320,13 @@ der Portumsetzungen gegen G6, die Fälle und Mutationen aus A erneut am gemeinsa
 führt Sensorangaben, Matrix und Stempel aus den Läufen zusammen. Bei einer fehlenden Übergabe,
 geändertem Vertrag oder weiteren Überschneidung meldet er dies vor einer Änderung. Die betroffene
 Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
+
+**Übergabe für B am 2027-01-01.** Die Koordination übergibt den integrierten Stand `ec2af1723`. Er enthält den
+Hauptzweig `aaadba6f9` mit 562, 567, 572, 699, 791 und 799 sowie den abgeschlossenen
+[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
+Übergeben sind alle in §3 B genannten Pfade, dazu Tests, Fixtures, Signaturen, Deskriptoren, Sensorangaben, Matrix und
+Stempel. Nach Angabe der Koordination ändert kein anderer Lauf Hauptquelltext. Der Stand ist mit `2141906e1` in den
+Zweig übernommen. Gegenüber `ec2af1723` weichen allein die Dateien aus A und dieser Plan ab.
 
 **Berührung:** `ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
 [Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
