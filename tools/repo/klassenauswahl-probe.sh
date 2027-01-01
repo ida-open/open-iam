@@ -656,6 +656,51 @@ cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
 bauen a
 zuruecksetzen
 
+# Grenze: EinsTest schreibt durch einen Strom, den einmalige Arbeit oeffnet, und ZweiTest liest die Datei. Die Sonde
+# nennt EinsTest nicht als Schreiberin. Die Auswahl uebernimmt ZweiTest nach der Aenderung, der volle Lauf ist rot.
+q="$arbeit/a/projekt/src/java/$V"
+cat >"$q/Strom.java" <<'JAVA'
+package io.github.pt9912.openiam.probe;
+
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+final class Strom {
+    static final Path DATEI = Path.of(System.getProperty("probe.schalter"), "strom.txt");
+    private static OutputStream strom;
+
+    private Strom() {
+    }
+
+    static synchronized OutputStream strom() throws Exception {
+        if (strom == null) {
+            strom = Files.newOutputStream(DATEI);
+        }
+        return strom;
+    }
+}
+JAVA
+printf '%s\tstrom\teinmalig\tprojekt\tProbe\n' "$P.Strom" >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+sed -i 's|Schalter.pruefen|if (!java.nio.file.Files.readString(Strom.DATEI).equals("eins")) { throw new AssertionError("strom"); } Schalter.pruefen|' "$q/ZweiTest.java"
+aendern a EinsTest 's|Schalter.pruefen|Strom.strom().write("eins".getBytes()); Schalter.pruefen|'
+neu
+lauf a
+erwarte "Grenze Strom erster Lauf" 0 "$ALLE"
+aendern a EinsTest 's|"eins".getBytes|"zwei".getBytes|'
+lauf a
+erwarte "Grenze Strom" 0 "$IMMER EinsTest"
+neu
+lauf a
+erwarte "Grenze Strom voll" 1 "$ALLE"
+sagt "Grenze Strom voll" "ZweiTest"
+rm "$q/Strom.java" "$arbeit/schalter/strom.txt"
+cp "$probe/quelle/java/$V/"{EinsTest,ZweiTest}.java "$q/"
+: >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+bauen a
+neu
+zuruecksetzen
+
 # Ein neuer Klassenname in einem Archiv zaehlt fuer jede Testklasse, der Inhalt einer Klasse, die keine lud, fuer keine.
 # archivieren <version> <Klasse=Rueckgabe>...
 archivieren() {

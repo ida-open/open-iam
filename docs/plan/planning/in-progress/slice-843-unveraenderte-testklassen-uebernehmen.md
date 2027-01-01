@@ -164,6 +164,7 @@ fährt die Testklasse im nächsten Lauf mit `UNGUELTIG`. Erwartung je Zelle (Pro
 | Verzeichnis | anderer Inhalt einer Datei darin | neuer Name: die lesende, `RESSOURCE` |
 | Archiv eines eigenen Klassenladers | andere Zeit eines Eintrags | anderer Inhalt: jede, `RESSOURCE` |
 | Klassenpfad einer weiteren JVM | andere Zeit, neue Klasse der Projekte | anderer Inhalt: die startende, `RESSOURCE` |
+| Datei aus einem Strom, den einmalige Arbeit öffnet und eine andere Testklasse füllt | – | Grenze: Die lesende wird übernommen; ein voller Lauf ist rot |
 
 **Nachgezogen im Kern: Methoden, die allein nach Vorgängerinnen laufen.** In den E2E führt eine Testklasse eine Methode
 aus, wenn frühere Testklassen Daten hinterließen, und allein nicht. Erwartung je Zelle:

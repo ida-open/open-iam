@@ -122,6 +122,9 @@ nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenf
   dorthin oder ersetzt eine Regel Werte im Inhalt, fährt sie deshalb immer.
 - Liegt eine gelesene Datei an einem Ort, den weder `orte` noch die Liste erzeugter Dateien nennt, fährt die Testklasse
   immer.
+- Schreibt eine Testklasse durch einen Strom, den einmalige Arbeit geöffnet hat, und liest eine andere die Datei, findet
+  die Auswahl eine Änderung des Geschriebenen nicht und übernimmt die lesende. Der Abschnitt „Grenze“ der Probe zeigt
+  es; rot wird erst ein voller Lauf.
 - Ob Image, Aufruf und Quelle einer Zeile den Inhalt der erzeugten Datei ganz bestimmen, hält das Review; die Auswahl
   prüft, dass sie zählen.
 - Nennt der Regelsatz `grenze-zeit` als `keine`, hält die Freigabe keine Zeit gegen die vollen Läufe; der Anteil der
