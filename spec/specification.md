@@ -10857,11 +10857,13 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
    berechnete Werte.
 6. **Fehler beim Lesen über einen Relationspfad:** Ein Fehler beim Auflösen eines Pfads wirkt erst, wenn die Auswertung
    diesen Pfad liest; ein nicht gelesener Pfad bleibt ohne Wirkung. Gelesen endet die Auswertung mit dem Code des
-   Fehlers: der Grenze nach SPEC-172, `TransactionFailed` nach SPEC-441 Nr. 2 e), eine vertragswidrige Antwort nach
-   SPEC-441 Nr. 1 a), eine Relation ohne Ende nach SPEC-441 Nr. 1 b). Fehlt ein vorbereiteter Pfad, den die Auswertung
-   liest, oder nennt er ein Attribut, das der Zieltyp im gelesenen Stand nicht führt, ist das `EVALUATION_ERROR`, nicht
-   `PORT_NOT_CONFIGURED`. Ein Fehler beim Lesen der Gleichheitsformen eines Vergleichs wirkt ebenso erst mit diesem
-   Vergleich, mit dem Code nach SPEC-238 Nr. 1 f).
+   Fehlers: der Grenze nach SPEC-172, eine vertragswidrige Antwort nach SPEC-441 Nr. 1 a), eine Relation ohne Ende nach
+   SPEC-441 Nr. 1 b). Endet das Lesen eines Speichers oder der Lesesicht selbst mit `TransactionFailed`, ist die
+   Transaktion abgebrochen (SPEC-441 Nr. 2 a)): Der Fehler verlässt die Auswertung sofort nach SPEC-441 Nr. 2 e), auch
+   wenn sie den Pfad nicht läse. Fehlt ein vorbereiteter Pfad, den die Auswertung liest, oder nennt er ein Attribut, das
+   der Zieltyp im gelesenen Stand nicht führt, ist das `EVALUATION_ERROR`, nicht `PORT_NOT_CONFIGURED`. Ein Fehler beim
+   Lesen der Gleichheitsformen eines Vergleichs wirkt ebenso erst mit diesem Vergleich, mit dem Code nach SPEC-238
+   Nr. 1 f).
 
 ### SPEC-462 — Prozessdefinition: Auslöser, Schritte, Fristen und Activities
 Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse); ergänzt SPEC-005
@@ -38448,3 +38450,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Nicht ladbarer Stand eines anderen Pakets: Ein Schritt, der die Frage nach den Eingängen berechneter Attribute stellen muss, wartet auch auf ihn; die Aussage zur Übernahme nennt diese Ausnahme (SPEC-124, SPEC-457 Nr. 6 i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
 | 2027-01-01 | Neuberechnung ohne Versuch: Die Prüfung des letzten Versuchs nach abgelaufener Lease zählt in `blf.recalculation.deferred`, wenn sie den Auftrag nach `PENDING` setzt, nicht, wenn sie ihn unverändert lässt; lädt das Berechtigungsmodell dabei nicht und ist ein Ereignis geschuldet, schreibt dieselbe Transaktion es; die Wartezeit eines Durchlaufs ohne Versuch folgt `leaseVersion`, die eines gezählten `attempts` (SPEC-004 h) und j)) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
 | 2027-01-01 | Genannter Typ und Befunde am lesbaren Bestand: Ein Objekt gilt allein unter dem genannten oder von der Relationsart verlangten Typ als vorhanden, und bei einer nicht deklarierten Relationsart entscheidet immer die Typebene (SPEC-126, SPEC-383 Nr. 4 b), SPEC-440 Nr. 2 b) und Nr. 4 c)); `validate` nennt Befunde am gespeicherten Stand nur mit Leserecht und trägt `restrictedToReadable`, das auch bei `evaluate` allein den Rechten folgt; `evaluate` scheitert nicht mehr an nicht genannten Werten, ein verborgenes neues Ziel gilt als nicht vorhanden, eine Relationsart mit ausgeschlossenem Lesen ist `ACCESS_DENIED`, betroffene Objekte stehen nur bei lesbarem Weg (SPEC-456 Nr. 3 und Nr. 6, SPEC-025); Kardinalität beim Schreiben ist auch in SPEC-010 und SPEC-235 Nr. 4 `RELATION_INVALID`; was die Schemaprüfung eines ändernden Aufrufs zeigt, steht in SPEC-383 Nr. 4 f) und THR-048; neu SEC-133 und SEC-134 ([LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)). |
+| 2027-01-01 | Klargestellt, Fehler beim Lesen über einen Relationspfad: Ein `TransactionFailed` aus dem Lesen des Speichers oder der Lesesicht verlässt die Auswertung sofort, auch bei einem nicht gelesenen Pfad, weil die Transaktion abgebrochen ist (SPEC-461 Nr. 6, SPEC-441 Nr. 2 a)) ([LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |

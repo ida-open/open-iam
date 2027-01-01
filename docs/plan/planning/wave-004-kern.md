@@ -242,7 +242,7 @@ vergessen wird.
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md)                                                          | Principal-Quellen im Modellausdruck belegen                                                       | SPEC-460, SPEC-384                                                                                                                                                                                                                             |
 | [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)                                    | Mandanten vor Modell, Regelständen und Abbildungen prüfen                                         | SPEC-300, SPEC-386, SPEC-440                                                                                                                                                                                                                   |
 | [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)                                                 | Attributrechte bei jeder Policy fragen und Leserecht vor dem Ändern verlangen                     | SPEC-382, SPEC-383, SPEC-385, SPEC-440, SPEC-443, [ADR-0243](../adr/0243-attributfragen-an-jede-policy.md), [ADR-0244](../adr/0244-leserecht-vor-dem-aendern.md)                                                                               |
-| [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)                                                   | Datenbankfehler beim Lesen der Rechteprüfung weitergeben                                          | SPEC-388, SPEC-441, SPEC-382                                                                                                                                                                                                                   |
+| [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)                                                   | Datenbankfehler beim Lesen der Rechteprüfung weitergeben                                          | SPEC-388, SPEC-441, SPEC-382, SPEC-461, SPEC-004, SPEC-401                                                                                                                                                                                     |
 | [slice-829](in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md)                                                         | Ein beschädigtes Regelpaket durch einen neuen Stand ersetzen                                      | SPEC-041, SPEC-005, SPEC-461, SPEC-463                                                                                                                                                                                                         |
 | [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) | Prüfung am lesbaren Bestand und „vorhanden“ allein unter dem genannten Typ | SPEC-126, SPEC-383, SPEC-440, SPEC-456, [ADR-0246](../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md) |
 | [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)                                                  | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen                                   | SPEC-057, SPEC-085, SPEC-126, SPEC-300                                                                                                                                                                                                         |
@@ -805,11 +805,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-822 → slice-569 → slice-826;
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
     slice-434 darf neben slice-296 laufen. 568 ist abgeschlossen: Eine unbekannte Antwort der
-    Rechteprüfung wirkt wie eine nicht erreichbare Policy, und der `ObjectWriter` nimmt mehrere Handelnde an. 569
-    kann beginnen, solange kein Slice in `in-progress/` den Hauptquelltext von `blf-engine` ändert.
+    Rechteprüfung wirkt wie eine nicht erreichbare Policy, und der `ObjectWriter` nimmt mehrere Handelnde an.
     [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) folgt auf
-    568 und 642 (beide erfüllt), nach der Prüfung durch den Architect; neben 569 nur, wenn §3 beider Pläne keine Datei
-    teilt.
+    568, 642 und die Prüfung durch den Architect (alle erfüllt). Danach folgen slice-774 und slice-569 nacheinander:
+    825 teilt `RelationExpressionReads.kt` mit 569 und die Speicher der Neuberechnung mit 774.
     [slice-829](in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) ändert `blf-catalog`
     und wartet auf keinen Slice; 642, nach dem er schließt, ist abgeschlossen.
     [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt auf
@@ -883,7 +882,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     dieser auch nach slice-296 und slice-434. 642 ist abgeschlossen: Urheber zählen auch über berechnete Attribute,
     eine offene Position geht einem Auswertungsfehler vor, und eine Neuberechnung ohne Versuch ist sichtbar.
     Darauf folgt
-    [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
+    [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280
+    und slice-825, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
     [slice-648](done/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651.
