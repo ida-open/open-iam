@@ -76,13 +76,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       abgeschlossen. Ein Fehler der Datenhaltung wird dabei nie geduldet (RP-1 bis RP-7, RP-17).
 - [x] **Nachweis:** Das Ereignis zum nicht ladenden Stand entsteht je Stand einmal, mit der Aktivierung oder mit ihrer
       Abweisung (RP-1, RP-8, RP-9).
-- [ ] **Anderes Paket und Abbruchangaben:** Der nicht ladende Stand eines anderen Pakets und ein unbelegter Abbruch
+- [x] **Anderes Paket und Abbruchangaben:** Der nicht ladende Stand eines anderen Pakets und ein unbelegter Abbruch
       weisen mit dem festgelegten Code ab; ein belegter Abbruch gelingt. Der Weg läuft im E2E (RP-10 bis RP-16).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
-- [ ] Der Diff ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+- [x] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
+- [x] Der Diff ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [x] Anwenderdoku nach §3 angepasst.
 - [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
@@ -90,12 +90,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [x] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
@@ -223,7 +223,7 @@ nicht ladbar, nicht typprüfbar. P1 ist der aktive, P2 der spätere Stand des Pa
 | RP-12 | Q nicht ladend; Q2 aktivieren, danach P2; und: P1 und Q nicht ladend, P2 und Q2 aktivieren | Q2 gelingt, P2 gelingt; beide abgewiesen, jede nennt das andere Paket | Q2 wird wegen Q abgewiesen; zwei nicht ladende lassen eines durch | Unit |
 | RP-13 | `processAborts` in P2 nennt eine Definition, je: P1 (Inhalt geändert) und ein heiler P0 führten sie, in beiden Lesefolgen; allein ein unveränderter früherer Stand führte sie, dessen Typ bzw. Ereignistyp die Anwendung nicht mehr registriert bzw. deklariert | P2 aktiv, Abbruch festgehalten; im zweiten Fall ohne Ereignis zu einem früheren Stand, wenn P2 keine Regel eines berechneten Attributs führt | Lesen endet am ersten nicht ladenden Stand; frühere Stände werden gegen Typen bzw. Deklarationen geprüft | Unit |
 | RP-14 | wie RP-13, je: allein P1 führte sie, sein Inhalt ist geändert, seine Entgegennahme fehlt bzw. sein Aufbau ist bei passendem `digest` nicht lesbar; zwei frühere Stände laden mit verschiedenen Codes nicht, in beiden Folgen; keiner führte sie, alle sind lesbar; P2 führt sie ohne Angabe, P3 nennt sie | `RULE_PACKAGE_INTEGRITY_FAILED` mit einem Ereignis zu P1, ebenso ohne Entgegennahme; `RULE_SNAPSHOT_UNAVAILABLE` mit Ereignis nach h); Code des zuerst gelesenen mit je einem Ereignis; `PROCESS_DEFINITION_INVALID`; P3 aktiv, Abbruch festgehalten | Unbelegte Angabe wird angenommen; Code stets `PROCESS_DEFINITION_INVALID`; fehlende Entgegennahme bleibt unvermerkt; Code des zuletzt gelesenen | Unit |
-| RP-15 | `REG-E2E-021` | wie dort | je eine zu RP-1 und RP-10 | E2E |
+| RP-15 | `REG-E2E-021` | wie dort | Nicht ladender P1 wird nicht geduldet (RP-1); nicht ladendes Q wird übergangen (RP-10) | E2E |
 | RP-16 | Lesen der Zustände, von Q und der früheren Stände samt ihren Schlüsseln, mit den Arten aus RP-5; unvollständige Seite; Satz eines früheren Stands mit fremdem Schlüssel oder zu hoher `sequence` | weiter nach der Tabelle; kein Ereignis mit `LOADED` | Fehler der Datenhaltung gilt als nicht ladender Stand bzw. als nicht belegend; Schlüssel bzw. `sequence` ungeprüft | Unit |
 | RP-17 | P1 nicht ladend, sein Auftrag offen; `openActivations`, `updateActivation` und `insertActivation` werfen je `TransactionFailed` mit `CONFLICT` und `UNAVAILABLE` und `BlfException`; `updateActivation` liefert einmal `false`; und: P1 nicht ladend, der Zugang zu den Aufträgen ist nicht gebunden, P2 mit und ohne Regel eines berechneten Attributs; und: P1 heil, ein früherer Stand nicht ladend, `insertActivation` weist ab | weiter nach der Tabelle; bei `BlfException` aus Abschluss und Anlage und ohne Zugang genau ein Ereignis mit `LOADED` vor dem der Abweisung, Stände und Aufträge unverändert; nach `false` gelingt der zweite Versuch, Auftrag genau einmal abgeschlossen; ohne Zugang `PORT_NOT_CONFIGURED`, P1 aktiv | `false` wird übergangen; Fehler beim Abschluss wird geduldet; fehlender Zugang wird übergangen; das vorgemerkte Ereignis entfällt | Unit |
 
@@ -316,11 +316,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**2027-01-01** · Alle drei Liefer-Punkte sind gebaut; der Weg im E2E ist bis zu seinem Lauf offen. Das
+**2027-01-01** · Alle drei Liefer-Punkte sind gebaut und belegt, auch im E2E. Das
 [Review](../../../reviews/2027-01-01-slice-829-review.md) nennt zwei MEDIUM (F-1, F-2), drei LOW und ein INFO. F-1 bis
 F-5 sind behoben, F-6 ist in §3 geklärt; die Nachschau hat nichts Blockierendes. Die
-[Verifikation](../../../reviews/2027-01-01-slice-829-verifikation.md) ist bis auf den E2E bestanden, V-1, V-3 und V-4
-sind nachgetragen. Vor dem Bau las ein [Planreview](../../../reviews/2027-01-01-slice-829-plan-review.md) den Plan.
+[Verifikation](../../../reviews/2027-01-01-slice-829-verifikation.md) ist bestanden; den E2E, den sie offen ließ, belegt
+die Tabelle unten. V-1, V-3 und V-4 sind nachgetragen. Vor dem Bau las ein
+[Planreview](../../../reviews/2027-01-01-slice-829-plan-review.md) den Plan.
 
 ### Geliefert
 
@@ -339,12 +340,18 @@ bis `55c02e04c`.
 
 | Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
-| `make e2e-embedded` | `1ce453386` | offen | offen | offen | offen | offen |
-| `make keycloak-e2e-embedded` | `1ce453386` | offen | offen | offen | offen | offen |
+| `make e2e-embedded` | `1ce453386` | 2027-01-01, 14:09 bis 15:21 | 0 | 518 | 0,003 s | 4282 s |
+| `make keycloak-e2e-embedded` | `1ce453386` | 2027-01-01, 15:21 bis 15:27 | 0 | 15 | keine | 381 s |
 
-- **Betriebsart und Grund des Runners:** offen.
-- **Rechner und gleichzeitige Läufe:** offen.
-- **Rote Mutationen zu RP-15:** offen; je eine zu RP-1 und RP-10 am Fall von `RegelpaketAbloesungDurchstichTest`.
+- **Betriebsart:** `make e2e-embedded` lief seriell in einer Gruppe über den Runner (`auto --closure`), weil auf dem
+  Rechner kein Freigabelauf für zwei Gruppen vorlag. Build höchstens 300 % CPU und 3 GiB, PostgreSQL 200 % und 1 GiB.
+  `make keycloak-e2e-embedded` lief mit höchstens 300 % CPU und 6 GiB.
+- **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 17 GiB verfügbar.
+- **Zeitgleich:** andere `make`-Läufe auf dem Rechner, darunter Gates und Integrationstests; kein zweites E2E-Target.
+- **RP-15:** Der Fall von `RegelpaketAbloesungDurchstichTest` und die sieben von `RuleActivationPostgresTest` sind grün.
+- **Mutationen zu RP-15:** über den Runner in einem Klon von `1ce453386`, allein mit dieser Testklasse. Ohne Mutation
+  Exit 0. Wird der nicht ladende Stand nicht geduldet (RP-1), ist der Fall rot an der Aktivierung des neuen Stands von
+  A. Wird der nicht ladende Stand des anderen Pakets übergangen (RP-10), ist er rot, weil B nicht abgewiesen wird.
 
 Seit `1ce453386` ändern sich allein Stempel und Markdown-Dateien. Sie fallen unter die Ausnahme nach `SPEC-542`
 Anm. 10 Nr. 6.
@@ -355,9 +362,9 @@ Anm. 10 Nr. 6.
   letzten Stand des Zweigs läuft es vor dem Übergang nach `main` noch einmal.
 - **Verträge und Integration:** `make contract-test` Exit 0 auf `1ce453386`. `make integration-test` dort mit fünf
   Einheiten `PASS`, davon drei gefahren und zwei übernommen; `make stempel-check` Exit 0 auf `40e6249c0`.
-- **Mutationen:** Jede Zelle außer RP-15 hat ihre roten Mutationen (§3). Von 60 Mutationen bleibt allein M13 grün; sie
-  ist gleichwertig, M13b an derselben Stelle ist rot. Die Verifikation fuhr zwölf eigene; grün blieb allein A7 (V-1),
-  und A7 ist mit dem Fall aus `9b6a61156` rot.
+- **Mutationen:** Jede Zelle hat ihre roten Mutationen (§3), RP-15 oben. Von den übrigen 60 Mutationen bleibt allein M13
+  grün; sie ist gleichwertig, M13b an derselben Stelle ist rot. Die Verifikation fuhr zwölf eigene; grün blieb allein A7
+  (V-1), und A7 ist mit dem Fall aus `9b6a61156` rot.
 
 ### Verlauf und Lerneintrag
 
