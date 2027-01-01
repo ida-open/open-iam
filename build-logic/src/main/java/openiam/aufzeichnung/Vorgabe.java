@@ -43,7 +43,7 @@ public final class Vorgabe {
     public static void schreiben(Path ziel, Path eintraege, Path wurzel, Path regeln, Map<String, String> fest,
         List<String> argumente, Map<String, String> umgebung) throws IOException {
         Geheimnis geheimnis = Geheimnis.lesen(eintraege);
-        Wechselnd werte = Wechselnd.lesen(regeln);
+        Wechselnd werte = Wechselnd.lesen(regeln, wurzel);
         Map<String, String> eigenschaften = new TreeMap<>();
         for (String argument : argumente) {
             if (argument.startsWith("-D") && argument.contains("=")) {

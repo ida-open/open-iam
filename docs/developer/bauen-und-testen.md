@@ -146,6 +146,7 @@ verändert die Freigabe nicht. Ausgenommen ist ein Freigabelauf mit `qualify` ab
 | `make a-check-fetch` | holt das Image von a-check unter dem Digest aus `a-check.mk` | ja |
 | `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
+| `make aufzeichnung-werte-check` | prüft die Listen wechselnder Werte der Aufzeichnung je Testklasse; Teil von `make gates` | nein |
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
 | `make integration-test` | fährt nach `make test` und `make contract-test` die Integrations- und Generator-Einheiten der Adapter gegen ihre Testumgebung aus `src/integration/compose.yaml`, übernimmt gestempelte; `make integration-test-<Projekt>` je Adapter; kein Gate ([Sensor](../../harness/sensors/integration-test.md)) | beim ersten Lauf |
 | `make e2e-embedded` | fährt die E2E in einer oder zwei isolierten Gruppen der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose, ohne die Fälle mit Keycloak; kein Gate ([Sensor](../../harness/sensors/durchstich.md)) | beim ersten Lauf |

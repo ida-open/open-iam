@@ -36,6 +36,8 @@ public final class Umbau implements ClassFileTransformer {
     private static final String SONDE = "openiam/aufzeichnung/sonde/Sonde";
     private static final String LAZY = "kotlin/LazyKt";
     private static final String EINMALIG = "einmalig";
+    /** Der Abschnitt einer Methode, deren Arbeit wie eine Initialisierung allein für die Benutzer ihrer Klasse zählt. */
+    private static final String INITIALISIERUNG = "initialisierung";
 
     /** Je Klasse und Methode (Name mit Beginn des Deskriptors) Meldung, Typ und Platz des Arguments, Platz der Schalter. */
     private static final Map<String, Map<String, String[]>> STELLEN = new TreeMap<>(Map.of(
@@ -101,7 +103,11 @@ public final class Umbau implements ClassFileTransformer {
                 throw new IllegalArgumentException(einmalig + ":" + nummer
                     + ": erwartet Klasse, Methode, Abschnitt, Einheit und Grund");
             }
-            Rahmen rahmen = feld[2].equals(EINMALIG) ? Rahmen.EINMAL : new Rahmen("nameBeginnt", "nameEndet", feld[2]);
+            Rahmen rahmen = switch (feld[2]) {
+                case EINMALIG -> Rahmen.EINMAL;
+                case INITIALISIERUNG -> Rahmen.INIT;
+                default -> new Rahmen("nameBeginnt", "nameEndet", feld[2]);
+            };
             if (liste.computeIfAbsent(feld[0].replace('.', '/'), k -> new HashMap<>()).put(feld[1], rahmen) != null) {
                 throw new IllegalArgumentException(einmalig + ":" + nummer + ": doppelte Zeile");
             }

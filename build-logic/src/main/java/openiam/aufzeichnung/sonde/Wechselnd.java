@@ -25,7 +25,14 @@ import java.util.regex.PatternSyntaxException;
  * anderen Werten, steht der Ersatz. Die Konfiguration einer weiteren JVM nennt ihn lesbar, ein Geheimnis steht deshalb
  * unter {@code teil}.
  * <li>{@code verzeichnis}: wie {@code wert}; eine Datei darin zählt mit ihrem Inhalt und dem Pfad hinter dem Ersatz.
+ * <li>{@code gesetzt}: Statt des Werts von {@code Name} steht der Ersatz; ein leerer Wert bleibt leer. Das Muster ist
+ * {@code -}.
+ * <li>{@code pfade}: Der Wert von {@code Name} ist eine Liste von Pfaden, getrennt durch Doppelpunkt oder Komma. Für
+ * einen Pfad außerhalb des Arbeitsbaums steht der Ersatz mit dem Namen der Datei. Das Muster ist {@code -}.
  * </ul>
+ *
+ * Ein Name, der ein Geheimnis benennt, steht nicht unter {@code wert}; {@code make aufzeichnung-werte-check} hält das in
+ * {@code make gates}.
  *
  * Was das Muster nicht trifft, zählt mit seinem rohen Wert. Ein Muster, das leeren oder beliebigen Text trifft, ist
  * ungültig.
@@ -34,6 +41,12 @@ public final class Wechselnd {
     private static final List<String> BELIEBIG = List.of("", "x", "1", "jdbc:x://rechner/Name_1?a=b", "Ä ß/#: %\n");
     private static final Pattern ERSATZ = Pattern.compile("<[a-z][a-z0-9-]*>");
     private static final int FELDER = 5;
+    private static final List<String> REGELN = List.of("teil", "wert", "verzeichnis", "gesetzt", "pfade");
+    /** Regeln ohne Muster. */
+    private static final List<String> OHNE_MUSTER = List.of("gesetzt", "pfade");
+    private static final Pattern GEHEIM =
+        Pattern.compile("PASSWOR[DT]|PASSWD|KENNWORT|SECRET|GEHEIM|TOKEN|CREDENTIAL|KEY|SCHLUESSEL");
+    private static final Pattern EINTRAG = Pattern.compile("[^:,]+");
 
     private record Regel(String name, String art, Pattern muster, String ersatz) {
     }
@@ -43,11 +56,31 @@ public final class Wechselnd {
     }
 
     private final List<Regel> regeln = new ArrayList<>();
+    private final String wurzel;
     private volatile List<Fund> funde = List.of();
 
-    /** Liest die Liste; ohne Liste ist allein der Name des Compose-Projekts der Integration wechselnd. */
-    public static Wechselnd lesen(Path liste) throws IOException {
-        Wechselnd wechselnd = new Wechselnd();
+    private Wechselnd(Path wurzel) {
+        this.wurzel = wurzel.toString();
+    }
+
+    /** Prüft jede genannte Liste. Exit 2 nennt Liste, Zeile und Grund. */
+    public static void main(String[] listen) throws IOException {
+        for (String liste : listen) {
+            try {
+                lesen(Path.of(liste), Path.of("/"));
+            } catch (IllegalArgumentException e) {
+                System.err.println(e.getMessage());
+                System.exit(2);
+            }
+        }
+    }
+
+    /**
+     * Liest die Liste; ohne Liste ist allein der Name des Compose-Projekts der Integration wechselnd. {@code wurzel} ist
+     * der Arbeitsbaum.
+     */
+    public static Wechselnd lesen(Path liste, Path wurzel) throws IOException {
+        Wechselnd wechselnd = new Wechselnd(wurzel);
         if (liste == null) {
             wechselnd.regeln.add(new Regel("openiam.integration.composeProjekt", "wert", Pattern.compile("(?s).+"),
                 "<compose-projekt>"));
@@ -65,11 +98,15 @@ public final class Wechselnd {
             if (feld.length != FELDER || feld[0].isBlank() || feld[4].isBlank()) {
                 throw new IllegalArgumentException(stelle + "erwartet Name, Regel, Muster, Ersatz und Grund");
             }
-            if (!List.of("teil", "wert", "verzeichnis").contains(feld[1])) {
+            if (!REGELN.contains(feld[1])) {
                 throw new IllegalArgumentException(stelle + "unbekannte Regel '" + feld[1] + "'");
             }
             if (!feld[1].equals("teil") && (feld[0].equals("*") || feld[0].startsWith("Datei "))) {
                 throw new IllegalArgumentException(stelle + "die Regel " + feld[1] + " braucht einen Namen");
+            }
+            if (feld[1].equals("wert") && geheim(feld[0])) {
+                throw new IllegalArgumentException(stelle + feld[0] + " benennt ein Geheimnis; die Regel wert nennt den Wert"
+                    + " einer weiteren JVM lesbar");
             }
             if (!ERSATZ.matcher(feld[3]).matches()) {
                 throw new IllegalArgumentException(stelle + "der Ersatz '" + feld[3] + "' hat nicht die Form <name>");
@@ -77,9 +114,18 @@ public final class Wechselnd {
             if (gesehen.put(feld[0] + "\t" + feld[1] + "\t" + feld[2], nummer) != null) {
                 throw new IllegalArgumentException(stelle + "doppelte Zeile");
             }
-            wechselnd.regeln.add(new Regel(feld[0], feld[1], muster(feld[2], stelle), feld[3]));
+            boolean ohne = OHNE_MUSTER.contains(feld[1]);
+            if (ohne && !feld[2].equals("-")) {
+                throw new IllegalArgumentException(stelle + "die Regel " + feld[1] + " hat als Muster allein -");
+            }
+            wechselnd.regeln.add(new Regel(feld[0], feld[1], ohne ? null : muster(feld[2], stelle), feld[3]));
         }
         return wechselnd;
+    }
+
+    /** Der Name des Produkts Keycloak benennt kein Geheimnis. */
+    private static boolean geheim(String name) {
+        return GEHEIM.matcher(name.toUpperCase(java.util.Locale.ROOT).replace("KEYCLOAK", "")).find();
     }
 
     private static Pattern muster(String text, String stelle) {
@@ -98,7 +144,7 @@ public final class Wechselnd {
     /** Merkt die heutigen Werte der Namen mit {@code wert} und {@code verzeichnis}; frühere gelten weiter. */
     public void merken(UnaryOperator<String> eigenschaft, UnaryOperator<String> umgebung) {
         for (Regel regel : regeln) {
-            if (!regel.art().equals("teil")) {
+            if (regel.art().equals("wert") || regel.art().equals("verzeichnis")) {
                 for (String wert : new String[] {eigenschaft.apply(regel.name()), umgebung.apply(regel.name())}) {
                     if (wert != null && regel.muster().matcher(wert).matches()) {
                         merken(wert, regel.ersatz(), regel.art().equals("verzeichnis"));
@@ -130,8 +176,13 @@ public final class Wechselnd {
     public String anwenden(String name, String wert) {
         String ergebnis = wert;
         for (Regel regel : regeln) {
-            if (regel.art().equals("teil") && regel.name().equals(name)) {
-                ergebnis = ersetzen(regel, ergebnis);
+            if (regel.name().equals(name)) {
+                ergebnis = switch (regel.art()) {
+                    case "teil" -> ersetzen(regel, ergebnis);
+                    case "gesetzt" -> ergebnis.isEmpty() ? "" : regel.ersatz();
+                    case "pfade" -> pfade(regel, ergebnis);
+                    default -> ergebnis;
+                };
             }
         }
         for (Fund fund : funde) {
@@ -154,6 +205,14 @@ public final class Wechselnd {
             }
         }
         return ergebnis;
+    }
+
+    private String pfade(Regel regel, String wert) {
+        return EINTRAG.matcher(wert).replaceAll(treffer -> {
+            String pfad = treffer.group();
+            boolean fremd = pfad.startsWith("/") && !pfad.equals(wurzel) && !pfad.startsWith(wurzel + "/");
+            return Matcher.quoteReplacement(fremd ? regel.ersatz() + pfad.substring(pfad.lastIndexOf('/')) : pfad);
+        });
     }
 
     private static String ersetzen(Regel regel, String wert) {

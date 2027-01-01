@@ -26,8 +26,6 @@ import java.util.TreeMap;
 record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, Path einmalig, Path wechselnd, Path ausnahmen, double grenzeZeit) {
     private static final Set<String> NAMEN =
         Set.of("diensteintraege", "vorgaenger", "einmalig", "wechselnd", "ausnahmen", "grenze-zeit");
-    /** Abschnitt der Liste einmaliger Arbeit, der allein für Benutzer der Klasse zählen soll. */
-    private static final String NUR_BENUTZT = "initialisierung";
 
     static Regelsatz lesen(Path datei) throws IOException {
         Map<String, String> werte = new TreeMap<>();
@@ -53,15 +51,10 @@ record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, Path einmalig, Pat
             throw new Befund(datei.getFileName() + ": vorgaenger ist ja oder nein");
         }
         Path einmalig = neben(datei, werte.get("einmalig"));
-        for (String zeile : Files.readAllLines(einmalig)) {
-            String[] feld = zeile.split("\t", -1);
-            // Die Sonde kennt den Abschnitt nicht; sie zählte die Arbeit allein der Testklasse zu, die sie auslöste.
-            if (!zeile.startsWith("#") && feld.length > 2 && feld[2].equals(NUR_BENUTZT)) {
-                throw new Befund(einmalig.getFileName() + ": Abschnitt " + NUR_BENUTZT + " ist der Sonde unbekannt");
-            }
-        }
+        String grenze = werte.get("grenze-zeit");
         return new Regelsatz(dienste.equals("alle"), vorgaenger.equals("ja"), einmalig, neben(datei, werte.get("wechselnd")),
-            neben(datei, werte.get("ausnahmen")), werte.get("grenze-zeit").equals("keine") ? Double.POSITIVE_INFINITY : Double.parseDouble(werte.get("grenze-zeit")));
+            neben(datei, werte.get("ausnahmen")),
+            grenze.equals("keine") ? Double.POSITIVE_INFINITY : Double.parseDouble(grenze));
     }
 
     private static Path neben(Path datei, String name) {

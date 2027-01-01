@@ -68,6 +68,12 @@ nennt dafür unter `wechselnd` eine Liste, je Zeile Name, Regel, Muster, Ersatz 
 | `teil` | im Wert des Namens steht der Ersatz für jeden Treffer des Musters; `*` nennt jeden Wert, Pfad und jedes Argument, `Datei <Pfad>` den Inhalt einer Datei |
 | `wert` | der Wert des Namens folgt ganz dem Muster; überall, wo er vorkommt, steht der Ersatz. Nicht für Geheimnisse: Die Konfiguration einer weiteren JVM nennt ihn bis zum Abschluss lesbar |
 | `verzeichnis` | wie `wert`; eine Datei darin zählt mit ihrem Inhalt und dem Pfad hinter dem Ersatz |
+| `gesetzt` | statt des Werts steht der Ersatz, ein leerer Wert bleibt leer; Muster `-` |
+| `pfade` | Liste von Pfaden, getrennt durch Doppelpunkt oder Komma: Außerhalb des Arbeitsbaums zählt allein der Name der Datei; Muster `-` |
+
+`make aufzeichnung-werte-check` in `make gates` liest `tools/repo/aufzeichnung/wechselnd*.tsv` mit der Klasse,
+die auch die Sonde benutzt, und weist einen Namen unter `wert` ab, der ein Passwort, Secret, Token oder einen Key
+benennt. Ein Geheimnis unter einem anderen Namen sieht die Prüfung nicht.
 
 Was ein Muster nicht trifft, zählt mit dem rohen Wert. Der Testprozess startet nicht, wenn ein Muster leeren oder
 beliebigen Text trifft. Ohne Liste wechselt allein der Name des Compose-Projekts der Integration.
@@ -114,7 +120,8 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
 - Fragt ein Test allein, ob es eine Datei des Arbeitsbaums gibt, zählt das nicht; dasselbe gilt für ihre Größe und ihr
   Alter.
 - Behält ein statisches Objekt einen Wert, den die erste Testklasse außerhalb einer Initialisierung berechnet hat, zählt
-  die Arbeit allein zu ihr. Eine solche Methode gehört nach `einmalig.tsv`; von selbst fällt sie nicht auf.
+  die Arbeit allein zu ihr. Eine solche Methode gehört nach `einmalig.tsv`, mit dem Abschnitt `initialisierung`, wenn
+  allein die Benutzer ihrer Klasse zählen; von selbst fällt sie nicht auf.
 - Ein Compose-Wert mit absolutem Pfad oder einem Pfad außerhalb des Arbeitsbaums zählt als Text, nicht mit dem Inhalt
   der Datei.
 - Eine Variable, die kein Code liest und deren Name weder das JDK, die Sprache, Docker, PostgreSQL noch das Repository

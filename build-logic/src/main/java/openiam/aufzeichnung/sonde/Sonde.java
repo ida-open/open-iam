@@ -160,7 +160,7 @@ public final class Sonde {
             KINDPFAD.add(Path.of(eintrag).toAbsolutePath().normalize().toString());
         }
         String liste = eingabe.getProperty("wechselnd");
-        wechselnd = Wechselnd.lesen(liste == null ? null : Path.of(liste));
+        wechselnd = Wechselnd.lesen(liste == null ? null : Path.of(liste), Path.of(wurzel));
         eingabe.stringPropertyNames().stream().filter(n -> n.startsWith("wechselnd.")).sorted()
             .forEach(n -> wechselnd.uebernehmen(eingabe.getProperty(n)));
         EIGENE.add(agent);

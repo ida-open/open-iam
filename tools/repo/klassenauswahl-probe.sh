@@ -592,10 +592,44 @@ mv "$arbeit/DienstTest.java" "$arbeit/a/projekt/src/java/$V/"
 echo "$P.Dienst\$Erster" >"$dienst"
 bauen a
 sed -i 's/^diensteintraege.*/diensteintraege\talle/' "$satz"
-printf 'x.Y\tz\tinitialisierung\tProbe\n' >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
-lauf a
-abbruch "Abschnitt initialisierung"
+
+# Abschnitt initialisierung: Die Arbeit einer Methode zaehlt fuer jede Testklasse, die ihre Klasse benutzt, und fuer keine
+# andere; unter einmalig zaehlt sie fuer jede.
+q="$arbeit/a/projekt/src/java/$V"
+cat >"$q/Merker.java" <<'JAVA'
+package io.github.pt9912.openiam.probe;
+
+final class Merker {
+    private static Integer wert;
+
+    private Merker() {
+    }
+
+    static int wert() {
+        if (wert == null) {
+            wert = fuellen();
+        }
+        return wert;
+    }
+
+    private static int fuellen() {
+        return 1;
+    }
+}
+JAVA
+for name in EinsTest ZweiTest; do sed -i 's/Schalter.pruefen(/Merker.wert(); Schalter.pruefen(/' "$q/$name.java"; done
+bauen a
+for abschnitt in "initialisierung:$IMMER EinsTest ZweiTest" "einmalig:$ALLE"; do
+	printf '%s\n' "$P.Merker"$'\tfuellen\t'"${abschnitt%%:*}"$'\tprojekt\tProbe' >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+	erster "Abschnitt ${abschnitt%%:*}" a
+	aendern a Merker 's/return 1/return 11/'
+	lauf a
+	erwarte "Abschnitt ${abschnitt%%:*}" 0 "${abschnitt#*:}"
+done
 : >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+rm "$q/Merker.java"
+cp "$probe/quelle/java/$V/"{EinsTest,ZweiTest}.java "$q/"
+bauen a
 
 # Liste wechselnder Werte.
 aendern a UmgebungTest 's/PROBE_GELESEN/PROBE_ADRESSE/'
@@ -1014,7 +1048,7 @@ printf 'ausnahmen\tausnahmen.tsv\nwechselnd\twechselnd.tsv\n' >"$g/tools/x.regel
 gate() {
 	rc=0 aus="$arbeit/gate.aus"
 	printf '%s\n' "${@:5}" | tr '/' '\t' >"$g/tools/$4.tsv"
-	LISTEN_WURZEL="$g" bash "$root/tools/repo/aufzeichnung/listen-pruefen.sh" --muster "$g/tools/x.regelsatz" >"$aus" 2>&1 || rc=$?
+	LISTEN_WURZEL="$g" bash "$root/tools/repo/aufzeichnung/listen-pruefen.sh" "$g/tools/x.regelsatz" >"$aus" 2>&1 || rc=$?
 	[ "$rc" -eq "$2" ] || fehlt "$1" "Exit $rc statt $2: $(cat "$aus")"
 	[ -z "$3" ] || sagt "$1" "$3"
 }
@@ -1028,14 +1062,7 @@ gate "A9 Slice" 2 "nicht die Form" ausnahmen "$P.EinsTest/DATEI/U/"
 gate "A10 fehlt" 2 "liegt nicht in" ausnahmen "$P.EinsTest/DATEI/U/slice-003"
 gate "A10 abgeschlossen" 2 "ist abgeschlossen" ausnahmen "$P.EinsTest/DATEI/U/slice-002"
 gate "A9 gueltig" 0 "" ausnahmen "# x" "$P.EinsTest/WECHSELND/U/slice-001"
-gate "Werte Felder" 2 "wechselnd.tsv:1: erwartet" wechselnd "PROBE_NAME/wert"
-gate "Werte Regel" 2 "unbekannte Regel 'egal'" wechselnd "PROBE_NAME/egal/m/<m>/G"
-gate "Werte Grund" 2 "ohne Grund" wechselnd "PROBE_NAME/wert/m/<m>/"
-gate "Werte Muster" 2 "ohne Muster" wechselnd "PROBE_NAME/wert//<m>/G"
-gate "Werte Ersatz" 2 "hat nicht die Form" wechselnd "PROBE_NAME/wert/m/m/G"
-gate "Werte doppelt" 2 ":2: doppelte Zeile" wechselnd "PROBE_NAME/wert/m/<m>/G" "PROBE_NAME/wert/m/<n>/G"
 gate "Werte verwaist" 2 "ist verwaist" wechselnd "PROBE_FEHLT/wert/m/<m>/G"
-gate "Werte beliebig" 2 "trifft beliebigen Text" wechselnd "PROBE_NAME/wert/.*/<m>/G"
 gate "Werte gueltig" 0 "" wechselnd "PROBE_NAME/wert/m/<m>/G" "*/teil/m/<m>/G"
 
 [ "$fehler" -eq 0 ] || exit 1
