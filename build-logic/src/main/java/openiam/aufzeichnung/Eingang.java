@@ -1,0 +1,312 @@
+package openiam.aufzeichnung;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import openiam.aufzeichnung.Anlass.Ursache;
+
+/**
+ * Der Eingang einer Testklasse als Liste von Angaben mit Werten. Er steht für sich: Ob er noch gilt, sagt der Vergleich
+ * mit der Gegenwart, ohne die Aufzeichnung oder den Stand, aus denen er kam. Eine Angabe ist Art und Gegenstand; der
+ * Wert {@code -} heißt, dass es den Gegenstand nicht gab.
+ */
+final class Eingang {
+    private static final String TAB = "\t";
+    /** Setzt jede Shell je Aufruf anders; zählt allein, wenn der Testprozess sie beim Namen las. */
+    private static final Set<String> SHELL = Set.of("PWD", "OLDPWD", "SHLVL", "_");
+
+    /** Angabe, dann Wert. */
+    final Map<String, String> angaben;
+
+    Eingang(Map<String, String> angaben) {
+        this.angaben = new TreeMap<>(angaben);
+    }
+
+    /** Prüfsumme über alles, was zählt; die Dateien des Build-Rahmens dienen allein dazu, eine Ursache zu nennen. */
+    String summe() {
+        StringBuilder text = new StringBuilder();
+        angaben.forEach((angabe, wert) -> {
+            if (!angabe.startsWith("RAHMEN" + TAB)) {
+                text.append(angabe).append(TAB).append(wert).append('\n');
+            }
+        });
+        return Text.summe(text.toString());
+    }
+
+    // --- Bilden -----------------------------------------------------------------------------------------------------
+
+    /** Der Eingang der Testklasse aus einer gültigen Aufzeichnung, mit den Werten der Gegenwart. */
+    static Eingang bilden(Aufzeichnung aufzeichnung, String klasse, Gegenwart jetzt, Path wurzel) throws IOException {
+        Aufzeichnung.Inhalt inhalt = aufzeichnung.inhalte.get(klasse);
+        Map<String, String> a = new TreeMap<>();
+        inhalt.methoden.forEach((k, methoden) ->
+            methoden.forEach(m -> a.put("METHODE" + TAB + k + TAB + m, jetzt.methode(k, m))));
+        for (String k : inhalt.benutzt) {
+            a.put("AUFBAU" + TAB + k, jetzt.aufbau(k));
+            if (aufzeichnung.metadaten) {
+                a.put("METADATEN" + TAB + k, jetzt.stand.metadaten.getOrDefault(k, "-"));
+            }
+        }
+        for (String name : inhalt.ressourcen) {
+            a.put("RESSOURCE" + TAB + name, jetzt.ressource(name));
+            String andere = name.endsWith("/") ? name.substring(0, name.length() - 1) : name + "/";
+            a.put("RESSOURCE" + TAB + andere, jetzt.ressource(andere));
+        }
+        inhalt.dateien.forEach(d -> a.put("DATEI" + TAB + d, "gelesen"));
+        if (inhalt.kindFehlt) {
+            a.put("KIND" + TAB + "weitere JVM", "fehlt");
+        }
+        gemeinsam(a, aufzeichnung.ort.resolve(aufzeichnung.klassen.get(klasse)).resolve("gemeinsam.tsv"), jetzt, wurzel);
+        return new Eingang(a);
+    }
+
+    /** Ohne Aufzeichnung ist der ganze Stand der Eingang. */
+    static Eingang ganz(Gegenwart jetzt) {
+        Map<String, String> a = new TreeMap<>();
+        a.put("STAND" + TAB + "ganz", standsumme(jetzt));
+        vorgabe(a, jetzt);
+        return new Eingang(a);
+    }
+
+    private static String standsumme(Gegenwart jetzt) {
+        return Text.summe(String.join("\n", jetzt.stand.zeilen()));
+    }
+
+    private static void vorgabe(Map<String, String> a, Gegenwart jetzt) {
+        a.put("FASSUNG" + TAB + "Sonde und Auswertung", jetzt.fassung);
+        a.put("REGEL" + TAB + "Geltung der Diensteinträge", regel(jetzt));
+        jetzt.vorgabe.jvm.forEach((name, wert) -> a.put("JVM" + TAB + name, wert));
+        jetzt.vorgabe.variablen.forEach((name, v) -> {
+            if (v.muster()) {
+                a.put("VARIABLE" + TAB + name, v.wert());
+            }
+        });
+    }
+
+    private static String regel(Gegenwart jetzt) {
+        return jetzt.diensteFuerAlle ? "alle" : "benutzt";
+    }
+
+    private static void gemeinsam(Map<String, String> a, Path datei, Gegenwart jetzt, Path wurzel) throws IOException {
+        vorgabe(a, jetzt);
+        jetzt.fuerAlle().forEach((name, wert) -> a.put("FUERALLE" + TAB + name, wert));
+        jetzt.stand.schema.forEach((name, tabellen) ->
+            tabellen.forEach((tabelle, wert) -> a.put("SCHEMA" + TAB + name + TAB + tabelle, wert)));
+        a.put("KLASSENPFAD" + TAB + "Reihenfolge", String.join("|", jetzt.stand.klassenpfad));
+        jetzt.stand.dienste.forEach((name, wert) -> a.put("DIENST" + TAB + name, wert));
+        jetzt.stand.rahmen.forEach((name, wert) -> a.put("RAHMEN" + TAB + name, wert));
+        boolean ganz = false;
+        for (String zeile : Files.readAllLines(datei)) {
+            String[] feld = zeile.split(TAB, -1);
+            switch (feld[0]) {
+                case "BIBLIOTHEK" -> {
+                    if (feld[2].equals("geladen")) {
+                        String name = Stand.ohneVersion(feld[1]);
+                        a.put("BIBLIOTHEK" + TAB + name, jetzt.bibliothek(name));
+                    } else if (!feld[2].endsWith("temporaer")) {
+                        // Ein Archiv neben dem Klassenpfad steht mit Ort und Summe da; der Ort genügt zum Nachrechnen.
+                        int ende = feld[2].lastIndexOf(' ');
+                        String ort = ende < 0 ? feld[2] : feld[2].substring(0, ende);
+                        a.put("ARCHIV" + TAB + ort, jetzt.geheimnis.archiv(jetzt.ort(ort, wurzel)));
+                    }
+                }
+                case "VARIABLE" -> {
+                    if (feld[3].equals("gelesen")) {
+                        variable(a, feld[1], jetzt);
+                    }
+                }
+                case "UMGEBUNG" -> {
+                    if (feld[feld.length - 1].equals("temporaer")) {
+                        // Was im Ordner für temporäre Dateien liegt, schrieb der Lauf selbst.
+                        continue;
+                    }
+                    // Den Wert in einer weiteren JVM setzt der Testcode; er zählt mit dessen Methode.
+                    if (feld[1].startsWith("Datei ") || feld[1].startsWith("Programm ")) {
+                        String pfad = feld[1].substring(feld[1].indexOf(' ') + 1);
+                        a.put("AUSSEN" + TAB + pfad, jetzt.geheimnis.inhalt(jetzt.ort(pfad, wurzel)));
+                    } else if (!feld[1].startsWith("weitere JVM ")) {
+                        variable(a, feld[1], jetzt);
+                    }
+                }
+                case "EINRICHTUNG" -> a.put(String.join(TAB, feld[0], feld[1], feld[2]), "aufgerufen");
+                case "umgebung" -> ganz = feld[1].equals("ganz");
+                // Was beim Testprozess ankam, steht schon in der Vorgabe; Fehler machen die Aufzeichnung ungültig.
+                case "JVM", "metadaten", "fehler", "schluessel" -> { }
+                default -> throw new Befund("gemeinsam.tsv: unbekannte Angabe " + feld[0]);
+            }
+        }
+        if (ganz) {
+            a.put("UMGEBUNG" + TAB + "ganz", "gelesen");
+            jetzt.vorgabe.variablen.keySet().stream().filter(n -> !SHELL.contains(n)).forEach(n -> variable(a, n, jetzt));
+        }
+    }
+
+    private static void variable(Map<String, String> a, String name, Gegenwart jetzt) {
+        Vorgabe.Variable v = jetzt.vorgabe.variablen.get(name);
+        a.put("VARIABLE" + TAB + name, v == null ? "-" : v.wert());
+    }
+
+    // --- Vergleichen ------------------------------------------------------------------------------------------------
+
+    /** Warum der Eingang nicht mehr gilt, je Gegenstand ein Grund; leer, wenn er gilt. */
+    List<Ursache> unterschied(Gegenwart jetzt, Path wurzel) {
+        List<Ursache> ursachen = new ArrayList<>();
+        Set<String> schemata = schemaUnterschied(jetzt, ursachen);
+        angaben.forEach((angabe, wert) -> {
+            String[] teil = angabe.split(TAB, -1);
+            String gegenstand = teil[1];
+            switch (teil[0]) {
+                case "METHODE" -> melden(ursachen, Grund.METHODE, gegenstand.replace('/', '.') + "." + teil[2], wert,
+                    jetzt.methode(gegenstand, teil[2]), "-");
+                case "AUFBAU" -> melden(ursachen, Grund.AUFBAU, gegenstand.replace('/', '.'), wert,
+                    jetzt.aufbau(gegenstand), "-");
+                case "METADATEN" -> {
+                    if (jetzt.aufbau(gegenstand).equals(angaben.get("AUFBAU" + TAB + gegenstand))) {
+                        melden(ursachen, Grund.AUFBAU, gegenstand.replace('/', '.') + ": kotlin.Metadata", wert,
+                            jetzt.stand.metadaten.getOrDefault(gegenstand, "-"), "-");
+                    }
+                }
+                case "RESSOURCE" -> {
+                    if (!schemata.contains(gegenstand) && !jetzt.fuerAlle(gegenstand)) {
+                        melden(ursachen, Grund.RESSOURCE, gegenstand, wert, jetzt.ressource(gegenstand),
+                            jetzt.quelle(gegenstand));
+                    }
+                }
+                case "DATEI" -> ursachen.add(new Ursache(Grund.DATEI, "liest " + gegenstand, gegenstand));
+                case "KIND" -> ursachen.add(new Ursache(Grund.KIND_UNVOLLSTAENDIG,
+                    "Trefferdatei einer weiteren JVM fehlt", "-"));
+                case "STAND" -> melden(ursachen, Grund.METHODE, "übersetzter Stand", wert, standsumme(jetzt), "-");
+                case "FASSUNG" -> melden(ursachen, Grund.UNGUELTIG, gegenstand, wert, jetzt.fassung, "-");
+                case "BIBLIOTHEK" -> {
+                    String neu = jetzt.bibliothek(gegenstand);
+                    if (!neu.equals(wert)) {
+                        ursachen.add(new Ursache(Grund.BIBLIOTHEK, namen(wert) + " -> " + namen(neu), rahmen(jetzt)));
+                    }
+                }
+                case "ARCHIV" -> melden(ursachen, Grund.BIBLIOTHEK, gegenstand, wert,
+                    jetzt.geheimnis.archiv(jetzt.ort(gegenstand, wurzel)), rahmen(jetzt));
+                case "REGEL" -> melden(ursachen, Grund.UNGUELTIG, gegenstand, wert, regel(jetzt), "-");
+                case "KLASSENPFAD" -> {
+                    List<String> alt = List.of(wert.split("\\|"));
+                    List<String> neu = jetzt.stand.klassenpfad;
+                    if (!alt.stream().filter(neu::contains).toList().equals(neu.stream().filter(alt::contains).toList())) {
+                        ursachen.add(new Ursache(Grund.JVM, "Reihenfolge des Klassenpfads", rahmen(jetzt)));
+                    }
+                }
+                case "VARIABLE" -> {
+                    Vorgabe.Variable v = jetzt.vorgabe.variablen.get(gegenstand);
+                    melden(ursachen, Grund.UMGEBUNG, gegenstand, wert, v == null ? "-" : v.wert(), rahmen(jetzt));
+                }
+                case "AUSSEN" -> melden(ursachen, Grund.UMGEBUNG, gegenstand, wert,
+                    jetzt.geheimnis.inhalt(jetzt.ort(gegenstand, wurzel)), "-");
+                // Mengen vergleicht menge() in beide Richtungen; der Rahmen nennt allein die Ursache.
+                case "FUERALLE", "SCHEMA", "DIENST", "JVM", "EINRICHTUNG", "RAHMEN", "UMGEBUNG" -> { }
+                default -> throw new Befund("nicht zuzuordnender Unterschied " + angabe.replace('\t', ' '));
+            }
+        });
+        if (!angaben.containsKey("STAND" + TAB + "ganz")) {
+            menge("FUERALLE", jetzt.fuerAlle(), (name, alt, neu) -> {
+                if (!schemata.contains(name)) {
+                    melden(ursachen, Grund.RESSOURCE, name, alt, neu, jetzt.quelle(name));
+                }
+            });
+            menge("DIENST", jetzt.stand.dienste, (name, alt, neu) -> {
+                String[] teil = name.split(TAB, -1);
+                melden(ursachen, Grund.DIENST, teil[1] + " " + teil[2], alt, neu, teil[0]);
+            });
+        }
+        menge("JVM", jetzt.vorgabe.jvm, (name, alt, neu) -> melden(ursachen, Grund.JVM, name, alt, neu, rahmen(jetzt)));
+        boolean ganz = angaben.containsKey("UMGEBUNG" + TAB + "ganz");
+        jetzt.vorgabe.variablen.forEach((name, v) -> {
+            if (!angaben.containsKey("VARIABLE" + TAB + name) && (v.muster() || ganz && !SHELL.contains(name))) {
+                melden(ursachen, Grund.UMGEBUNG, name, "-", v.wert(), rahmen(jetzt));
+            }
+        });
+        einrichtung(jetzt, ursachen);
+        return ursachen;
+    }
+
+    /**
+     * Fand der Lauf keine Einrichtung vor, oder lief die Testklasse in einem Testprozess ohne sie, sagt der Vergleich
+     * nichts.
+     */
+    private void einrichtung(Gegenwart jetzt, List<Ursache> ursachen) {
+        Map<String, String> alte = new TreeMap<>();
+        angaben.keySet().stream().filter(k -> k.startsWith("EINRICHTUNG" + TAB))
+            .forEach(k -> alte.put(k.substring("EINRICHTUNG".length() + 1), "aufgerufen"));
+        if (jetzt.einrichtung == null || jetzt.einrichtung.isEmpty() || alte.isEmpty()) {
+            return;
+        }
+        Map<String, String> neue = new TreeMap<>();
+        jetzt.einrichtung.forEach(k -> neue.put(k, "aufgerufen"));
+        menge("EINRICHTUNG", neue, (name, alt, neu) -> {
+            String[] teil = name.split(TAB, -1);
+            melden(ursachen, Grund.EINRICHTUNG, teil[1], alt, neu, teil[0]);
+        });
+    }
+
+    /** Je Tabelle eine Ursache; die Rückgabe nennt die Dateien, deren Änderung damit benannt ist. */
+    private Set<String> schemaUnterschied(Gegenwart jetzt, List<Ursache> ursachen) {
+        Map<String, Map<String, String>> alt = new TreeMap<>();
+        angaben.forEach((angabe, wert) -> {
+            if (angabe.startsWith("SCHEMA" + TAB)) {
+                String[] teil = angabe.split(TAB, -1);
+                alt.computeIfAbsent(teil[1], k -> new TreeMap<>()).put(teil[2], wert);
+            }
+        });
+        Set<String> benannt = new TreeSet<>();
+        alt.forEach((datei, tabellen) -> {
+            Map<String, String> neu = jetzt.stand.schema.get(datei);
+            if (neu == null || neu.equals(tabellen)) {
+                return;
+            }
+            benannt.add(datei);
+            Set<String> namen = new TreeSet<>(tabellen.keySet());
+            namen.addAll(neu.keySet());
+            namen.forEach(t -> melden(ursachen, Grund.SCHEMA, "Tabelle " + t, tabellen.getOrDefault(t, "-"),
+                neu.getOrDefault(t, "-"), jetzt.quelle(datei)));
+        });
+        return benannt;
+    }
+
+    private interface Ziel {
+        void melden(String name, String alt, String neu);
+    }
+
+    private void menge(String art, Map<String, String> neu, Ziel ziel) {
+        Set<String> namen = new TreeSet<>(neu.keySet());
+        angaben.keySet().stream().filter(k -> k.startsWith(art + TAB)).forEach(k -> namen.add(k.substring(art.length() + 1)));
+        for (String name : namen) {
+            ziel.melden(name, angaben.getOrDefault(art + TAB + name, "-"), neu.getOrDefault(name, "-"));
+        }
+    }
+
+    private static void melden(List<Ursache> ursachen, Grund grund, String gegenstand, String alt, String neu,
+        String datei) {
+        if (!alt.equals(neu)) {
+            ursachen.add(new Ursache(grund, gegenstand
+                + (alt.equals("-") ? " neu" : neu.equals("-") ? " entfallen" : " geändert"), datei));
+        }
+    }
+
+    private static String namen(String bibliotheken) {
+        return bibliotheken.equals("-") ? "fehlt" : bibliotheken.replaceAll(" [0-9a-f]{64}", "");
+    }
+
+    /** Die geänderten Dateien des Build-Rahmens; aus einer von ihnen kommt ein anderer gemeinsamer Wert. */
+    private String rahmen(Gegenwart jetzt) {
+        List<String> dateien = new ArrayList<>();
+        menge("RAHMEN", jetzt.stand.rahmen, (name, alt, neu) -> {
+            if (!alt.equals(neu)) {
+                dateien.add(name);
+            }
+        });
+        return dateien.isEmpty() ? "(Aufruf; keine Datei des Build-Rahmens geändert)" : String.join(",", dateien);
+    }
+}

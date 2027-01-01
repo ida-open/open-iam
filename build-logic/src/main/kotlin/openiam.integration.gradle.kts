@@ -15,6 +15,7 @@
 // openiam.integration.composeProjekt und openiam.integration.bericht, die der Task als Systemeigenschaften
 // openiam.integration.composeProjekt, openiam.integration.composeDatei und openiam.integration.bericht weitergibt.
 // Mit OPENIAM_AUFZEICHNUNG=1 in der Umgebung haengt openiam.aufzeichnung den Agenten der Aufzeichnung an den Task.
+// Mit OPENIAM_KLASSENAUSWAHL in der Umgebung laesst openiam.klassenauswahl uebernommene Testklassen am Task aus.
 import java.util.Properties
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 
@@ -62,6 +63,9 @@ tasks.register<Test>("integrationTest") {
 tasks.matching { it.name == "jvmMatrixTest" }.configureEach { dependsOn(quellsatz.classesTaskName) }
 if (providers.environmentVariable("OPENIAM_AUFZEICHNUNG").orNull == "1") {
     apply(plugin = "openiam.aufzeichnung")
+}
+if (providers.environmentVariable("OPENIAM_KLASSENAUSWAHL").isPresent) {
+    apply(plugin = "openiam.klassenauswahl")
 }
 
 val wurzel = rootDir

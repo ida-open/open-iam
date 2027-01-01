@@ -6,7 +6,8 @@
 # temporaeren git-Baum; Werkzeuge, gradle.sh und d-check sind Stellvertreter, die jeden Start vermerken und mit dem
 # gestellten Ausgang enden. Ein Fall haelt Exit und ob ein Programm startete. Jeder Fall einer Aenderung haelt zuerst,
 # dass der Stand davor uebernommen wird, dann, dass die Pruefung faehrt. solid-check.sh ist im Baum der Dokumente ein
-# Stellvertreter, der seine Starts fuer sich vermerkt; L14 haelt ihre Zahl, Argumente und Folge. L12 liest die Rezepte des echten Baums.
+# Stellvertreter, der seine Starts fuer sich vermerkt; L14 haelt ihre Zahl, Argumente und Folge, auch zu
+# listen-pruefen.sh. L12 liest die Rezepte des echten Baums.
 # Kopplung: Eine weitere Datei im Merkmal der Build-Werkzeuge bekommt ihren Fall in l3.
 # Aufrufer: make stempel-probe als Satz fixtures-lokaler-stempel-probe; ein passender Stempel wird uebernommen.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
@@ -103,6 +104,9 @@ dokumente() {
 	echo 0 >"$x/ausnahmen-ausgang"
 	printf 'echo "$*" >>"%s/ausnahmen"\nread -r ausgang <"%s/ausnahmen-ausgang"\nexit "$ausgang"\n' "$x" "$x" \
 		>"$t/tools/repo/solid-check.sh"
+	echo 0 >"$x/listen-ausgang"
+	mkdir -p "$t/tools/repo/aufzeichnung"
+	printf 'read -r ausgang <"%s/listen-ausgang"\nexit "$ausgang"\n' "$x" >"$t/tools/repo/aufzeichnung/listen-pruefen.sh"
 	programm 'd-check: 0 Befund(e)'
 	printf 'links: [docs]\n' >"$t/.d-check.yml"
 	printf '# Seite\n' >"$t/docs/Seite.md"
@@ -372,6 +376,11 @@ l14() {
 	lauf
 	lauf_ist "L14 Stempel gueltig, Ausnahmen Exit 2" 2 nein ja
 	ist "L14 Ausnahmen Exit 2: keine Uebernahme" "$(grep -c uebernommen <<<"$AUS" || true)" 0
+	echo 0 >"$x/ausnahmen-ausgang"
+	echo 2 >"$x/listen-ausgang"
+	lauf
+	lauf_ist "L14 Stempel gueltig, Listen der Klassenauswahl Exit 2" 2 nein ja
+	echo 2 >"$x/ausnahmen-ausgang"
 	: >"$x/ausnahmen"
 	lauf --hilfe
 	lauf_ist "L14 mit Argument" 0 ja ja

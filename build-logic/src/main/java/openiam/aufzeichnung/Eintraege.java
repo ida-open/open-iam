@@ -1,0 +1,164 @@
+package openiam.aufzeichnung;
+
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+
+/**
+ * Die Ablage der Einträge eines Ziels, {@code <ablage>/<ziel>/<Testklasse>/}, außerhalb des Arbeitsbaums und je Rechner
+ * und Benutzer. Alle Arbeitsbäume teilen sie: Der Dateiname nennt den Eingang, deshalb verdrängt kein Stand den eines
+ * anderen. Wer sie öffnet, hält bis zum Schließen die Sperre des Ziels.
+ */
+final class Eintraege implements AutoCloseable {
+    /** Je Testklasse und Zustand; der älteste fällt weg. */
+    static final int JE_KLASSE = 8;
+
+    private final String ziel;
+    private final Path ort;
+    private final FileChannel kanal;
+    private final FileLock sperre;
+    /** Testklasse, dann ihre lesbaren Einträge, die neuesten zuerst. */
+    final Map<String, List<Eintrag>> jeKlasse = new TreeMap<>();
+    /** Testklasse, dann warum einer ihrer Einträge nicht gilt. */
+    final Map<String, String> beschaedigt = new TreeMap<>();
+
+    private Eintraege(String ziel, Path ort, FileChannel kanal, FileLock sperre) {
+        this.ziel = ziel;
+        this.ort = ort;
+        this.kanal = kanal;
+        this.sperre = sperre;
+    }
+
+    static Eintraege oeffnen(Path ablage, String ziel) throws IOException {
+        if (!ziel.matches("[A-Za-z0-9][A-Za-z0-9._-]*")) {
+            throw new Befund("Ziel '" + ziel + "' ist kein Name");
+        }
+        Path ort = ablage.resolve(ziel);
+        Files.createDirectories(ort, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+        if (!Files.isDirectory(ort, LinkOption.NOFOLLOW_LINKS)) {
+            throw new Befund("die Ablage von " + ziel + " ist kein Verzeichnis");
+        }
+        FileChannel kanal = FileChannel.open(ablage.resolve(ziel + ".sperre"), StandardOpenOption.CREATE,
+            StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+        Eintraege eintraege = new Eintraege(ziel, ort, kanal, kanal.lock());
+        eintraege.lesen();
+        return eintraege;
+    }
+
+    private void lesen() throws IOException {
+        for (Path ordner : liste(ort)) {
+            String klasse = ordner.getFileName().toString();
+            if (!Files.isDirectory(ordner, LinkOption.NOFOLLOW_LINKS)) {
+                beschaedigt.put(klasse, "symbolischer Link oder keine Ablage");
+                continue;
+            }
+            List<Eintrag> gelesen = new ArrayList<>();
+            for (Path datei : liste(ordner)) {
+                String name = datei.getFileName().toString();
+                if (name.startsWith(".")) {
+                    continue;
+                }
+                try {
+                    if (!Files.isRegularFile(datei, LinkOption.NOFOLLOW_LINKS)) {
+                        throw new Befund("symbolischer Link oder keine Datei");
+                    }
+                    Eintrag eintrag = Eintrag.auspacken(Files.readAllBytes(datei), ziel, klasse);
+                    if (!eintrag.dateiname().equals(name)) {
+                        throw new Befund("der Name nennt einen anderen Eingang");
+                    }
+                    gelesen.add(eintrag);
+                } catch (IOException | RuntimeException e) {
+                    beschaedigt.put(klasse, "Eintrag " + (e instanceof Befund ? e.getMessage() : "nicht lesbar"));
+                }
+            }
+            gelesen.sort(Comparator.comparingLong(Eintrag::zeit).reversed());
+            jeKlasse.put(klasse, gelesen);
+        }
+    }
+
+    private static List<Path> liste(Path ordner) throws IOException {
+        try (Stream<Path> alle = Files.list(ordner)) {
+            return alle.sorted().toList();
+        }
+    }
+
+    Set<String> klassen() {
+        Set<String> alle = new TreeSet<>(jeKlasse.keySet());
+        alle.addAll(beschaedigt.keySet());
+        return alle;
+    }
+
+    List<Eintrag> zu(String klasse) {
+        return jeKlasse.getOrDefault(klasse, List.of());
+    }
+
+    /** Ersetzt jeden Eintrag desselben Eingangs und Zustands; beschädigte Dateien der Testklasse fallen weg. */
+    void schreiben(Eintrag eintrag) throws IOException {
+        Path ordner = ort.resolve(eintrag.klasse());
+        if (Files.isSymbolicLink(ordner)) {
+            Files.delete(ordner);
+        }
+        Files.createDirectories(ordner);
+        if (beschaedigt.remove(eintrag.klasse()) != null) {
+            Set<String> gueltig = new TreeSet<>(zu(eintrag.klasse()).stream().map(Eintrag::dateiname).toList());
+            for (Path datei : liste(ordner)) {
+                if (!gueltig.contains(datei.getFileName().toString())) {
+                    Files.delete(datei);
+                }
+            }
+        }
+        Path entwurf = Files.createTempFile(ordner, ".", ".neu");
+        Files.write(entwurf, eintrag.packen());
+        Files.move(entwurf, ordner.resolve(eintrag.dateiname()), StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING);
+        List<Eintrag> alle = new ArrayList<>(zu(eintrag.klasse()));
+        alle.removeIf(e -> e.dateiname().equals(eintrag.dateiname()));
+        alle.add(0, eintrag);
+        jeKlasse.put(eintrag.klasse(), alle);
+        List<Eintrag> gleiche = alle.stream().filter(e -> e.zustand() == eintrag.zustand()).toList();
+        for (Eintrag alter : gleiche.subList(Math.min(JE_KLASSE, gleiche.size()), gleiche.size())) {
+            loeschen(alter);
+        }
+    }
+
+    void loeschen(Eintrag eintrag) throws IOException {
+        Files.deleteIfExists(ort.resolve(eintrag.klasse()).resolve(eintrag.dateiname()));
+        List<Eintrag> uebrige = new ArrayList<>(zu(eintrag.klasse()));
+        uebrige.remove(eintrag);
+        jeKlasse.put(eintrag.klasse(), uebrige);
+    }
+
+    /** Löscht jeden Eintrag des Ziels. */
+    void leeren() throws IOException {
+        for (Path ordner : liste(ort)) {
+            if (Files.isDirectory(ordner, LinkOption.NOFOLLOW_LINKS)) {
+                for (Path datei : liste(ordner)) {
+                    Files.delete(datei);
+                }
+            }
+            Files.delete(ordner);
+        }
+        jeKlasse.clear();
+        beschaedigt.clear();
+    }
+
+    @Override
+    public void close() throws IOException {
+        sperre.release();
+        kanal.close();
+    }
+}

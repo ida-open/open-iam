@@ -1,0 +1,451 @@
+package openiam.aufzeichnung;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import openiam.aufzeichnung.Anlass.Ursache;
+import openiam.aufzeichnung.Eintrag.Zustand;
+
+/**
+ * Entscheidet je Testklasse eines Ziels, ob sie fährt oder ihr gespeichertes Ergebnis gilt, und schreibt nach dem Lauf
+ * die Einträge. Gespeichert wird zwischen den Schritten allein im Arbeitsverzeichnis des Laufs:
+ *
+ * <ul>
+ * <li>{@code auswahl.tsv}: je Testklasse {@code gelaufen} oder {@code uebernommen}, Lauf und Commit des übernommenen
+ * Ergebnisses, erwartete Dauer und die Gründe
+ * <li>{@code laufen} und {@code uebernehmen}: die Namen, für Build und Skript
+ * <li>{@code zustand}: ob Übernahme und Aufzeichnung an sind, sonst warum nicht
+ * </ul>
+ */
+final class Auswahl {
+    /** {@code AUSWAHL} gilt allein mit Freigabe; {@code VOLL} ist die Gegenprobe zu den Einträgen. */
+    enum Modus { AUSWAHL, FREIGABELAUF, VOLL, AUS }
+
+    /** Eine Zeile von {@code auswahl.tsv}. */
+    private static final class Wahl {
+        boolean uebernommen;
+        String lauf = "-";
+        String commit = "-";
+        long dauer = -1;
+        final List<Ursache> gruende = new ArrayList<>();
+    }
+
+    private static final String TAB = "\t";
+
+    private final String ziel;
+    private final Path arbeit;
+    private final Path wurzel;
+    private final Gegenwart jetzt;
+    private final Map<String, Wahl> wahl = new TreeMap<>();
+    private boolean an;
+    private boolean voll;
+    private String warum = "-";
+
+    Auswahl(String ziel, Path arbeit, Path wurzel, Gegenwart jetzt) {
+        this.ziel = ziel;
+        this.arbeit = arbeit;
+        this.wurzel = wurzel;
+        this.jetzt = jetzt;
+    }
+
+    // --- Vor dem Lauf -----------------------------------------------------------------------------------------------
+
+    /** {@code hindernis} sagt, warum die Freigabe nicht gilt, oder ist null. */
+    void waehlen(Modus modus, String hindernis, Path ausnahmen, Eintraege eintraege) throws IOException {
+        an = modus == Modus.FREIGABELAUF || modus == Modus.AUSWAHL && hindernis == null;
+        voll = modus == Modus.VOLL;
+        warum = an ? "-" : modus == Modus.VOLL ? "voller Lauf" : modus == Modus.AUS ? "im Aufruf abgeschaltet" : hindernis;
+        List<String> bestand = Files.readAllLines(arbeit.resolve("bestand"));
+        if (bestand.isEmpty() || new TreeSet<>(bestand).size() != bestand.size()) {
+            throw new Befund("der Bestand der Testklassen ist leer oder nennt eine doppelt");
+        }
+        Map<String, List<Ursache>> ausgenommen = ausnahmen(ausnahmen);
+        for (String klasse : bestand) {
+            Wahl w = new Wahl();
+            wahl.put(klasse, w);
+            eintraege.zu(klasse).stream().filter(e -> e.zustand() == Zustand.PASS).findFirst()
+                .ifPresent(e -> w.dauer = e.dauer());
+            if (an) {
+                waehlen(klasse, w, ausgenommen.getOrDefault(klasse, List.of()), eintraege);
+            }
+        }
+        Text.schreiben(arbeit.resolve("stand-vorher"), jetzt.stand.zeilen());
+        schreiben();
+    }
+
+    private void waehlen(String klasse, Wahl w, List<Ursache> ausgenommen, Eintraege eintraege) throws IOException {
+        w.gruende.addAll(ausgenommen);
+        if (eintraege.beschaedigt.containsKey(klasse)) {
+            w.gruende.add(new Ursache(Grund.UNGUELTIG, eintraege.beschaedigt.get(klasse), "-"));
+        }
+        List<Eintrag> alle = eintraege.zu(klasse);
+        if (alle.isEmpty() && w.gruende.isEmpty()) {
+            w.gruende.add(new Ursache(Grund.NEU, "kein Eintrag", "-"));
+        }
+        if (alle.isEmpty()) {
+            return;
+        }
+        Eintrag nah = null;
+        List<Ursache> unterschiede = null;
+        for (Eintrag eintrag : alle) {
+            List<Ursache> u = eintrag.eingang().unterschied(jetzt, wurzel);
+            if (u.isEmpty() && eintrag.zustand() == Zustand.WECHSELND) {
+                w.gruende.add(new Ursache(Anlass.WECHSELND, "zuletzt in Lauf " + eintrag.lauf(), "-"));
+            }
+            if (eintrag.zustand() == Zustand.PASS && (unterschiede == null || u.size() < unterschiede.size())) {
+                nah = eintrag;
+                unterschiede = u;
+            }
+        }
+        Eintrag letzter = alle.get(0);
+        boolean passt = unterschiede != null && unterschiede.isEmpty();
+        // Ein späteres Ergebnis zu einem anderen Eingang, etwa aus einem zweiten Arbeitsbaum, sagt über diesen nichts.
+        switch (passt && !letzter.eingang().unterschied(jetzt, wurzel).isEmpty() ? Zustand.PASS : letzter.zustand()) {
+            case ROT, UEBERSPRUNGEN -> w.gruende.add(new Ursache(Grund.NICHT_BESTANDEN,
+                letzter.zustand().name().toLowerCase(Locale.ROOT) + " in Lauf " + letzter.lauf(), "-"));
+            case UNGUELTIG -> w.gruende.add(new Ursache(Grund.UNGUELTIG, letzter.grund(), "-"));
+            // Ohne Ergebnis zum Übernehmen sagt der Unterschied zum wechselnden Eintrag, was sich geändert hat.
+            case WECHSELND -> unterschiede = nah == null ? letzter.eingang().unterschied(jetzt, wurzel) : unterschiede;
+            case PASS -> { }
+        }
+        if (unterschiede != null) {
+            w.gruende.addAll(unterschiede);
+        }
+        if (w.gruende.isEmpty()) {
+            if (nah == null) {
+                throw new Befund(klasse + " hat kein Ergebnis zum Übernehmen und keinen Grund zu fahren");
+            }
+            uebernehmen(klasse, w, nah);
+        }
+    }
+
+    private void uebernehmen(String klasse, Wahl w, Eintrag eintrag) throws IOException {
+        if (eintrag.faelle().isEmpty() || eintrag.faelle().values().stream().anyMatch(f -> !f.equals("PASS"))) {
+            throw new Befund(klasse + ": ein Eintrag PASS ohne lauter bestandene Fälle");
+        }
+        w.uebernommen = true;
+        w.lauf = eintrag.lauf();
+        w.commit = eintrag.commit();
+        w.dauer = eintrag.dauer();
+        Path ordner = arbeit.resolve("uebernommen").resolve(klasse);
+        Files.createDirectories(ordner);
+        for (Map.Entry<String, byte[]> beigabe : eintrag.beigaben().entrySet()) {
+            Files.write(ordner.resolve(beigabe.getKey()), beigabe.getValue());
+        }
+        List<String> faelle = new ArrayList<>();
+        eintrag.faelle().forEach((name, ergebnis) -> faelle.add(name + TAB + ergebnis));
+        Text.schreiben(ordner.resolve("faelle.tsv"), faelle);
+    }
+
+    /** Form, offenen Slice und bekannte Testklasse prüft tools/repo/aufzeichnung/listen-pruefen.sh. */
+    private static Map<String, List<Ursache>> ausnahmen(Path liste) throws IOException {
+        Map<String, List<Ursache>> ausnahmen = new TreeMap<>();
+        for (String zeile : Files.readAllLines(liste)) {
+            if (zeile.isBlank() || zeile.startsWith("#")) {
+                continue;
+            }
+            String[] feld = zeile.split(TAB, -1);
+            Anlass anlass = feld.length == 4 ? Anlass.zu(feld[1]) : null;
+            if (anlass == null || !anlass.unbestimmt()) {
+                throw new Befund(liste.getFileName() + ": ungültige Zeile '" + zeile + "'");
+            }
+            ausnahmen.computeIfAbsent(feld[0], k -> new ArrayList<>())
+                .add(new Ursache(anlass, "Ausnahme: " + feld[2] + " (" + feld[3] + ")", "-"));
+        }
+        return ausnahmen;
+    }
+
+    // --- Nach dem Lauf ----------------------------------------------------------------------------------------------
+
+    /**
+     * Hält die Einrichtung dieses Laufs gegen die übernommenen Ergebnisse. Was nicht mehr passt, steht danach in
+     * {@code nachlauf} und fährt noch; die Datei ist leer, wenn nichts offen ist.
+     */
+    void nachschau(List<Aufzeichnung> aufzeichnungen, Eintraege eintraege) throws IOException {
+        lesen();
+        Set<String> nachlauf = new TreeSet<>();
+        String ungueltig = ungueltig(aufzeichnungen);
+        for (Map.Entry<String, Wahl> stelle : wahl.entrySet()) {
+            Wahl w = stelle.getValue();
+            if (!w.uebernommen) {
+                continue;
+            }
+            List<Ursache> u = new ArrayList<>();
+            if (ungueltig != null) {
+                u.add(new Ursache(Grund.UNGUELTIG, "Einrichtung nicht prüfbar: " + ungueltig, "-"));
+            } else {
+                Eintrag genommen = eintraege.zu(stelle.getKey()).stream()
+                    .filter(e -> e.zustand() == Zustand.PASS && e.lauf().equals(w.lauf)).findFirst().orElse(null);
+                if (genommen == null) {
+                    u.add(new Ursache(Grund.NEU, "der Eintrag entfiel während des Laufs", "-"));
+                } else {
+                    u.addAll(genommen.eingang().unterschied(jetzt, wurzel));
+                }
+            }
+            if (!u.isEmpty()) {
+                w.uebernommen = false;
+                w.lauf = "-";
+                w.commit = "-";
+                w.gruende.addAll(u);
+                nachlauf.add(stelle.getKey());
+            }
+        }
+        Text.schreiben(arbeit.resolve("nachlauf"), nachlauf);
+        schreiben();
+    }
+
+    private static String ungueltig(List<Aufzeichnung> aufzeichnungen) {
+        for (Aufzeichnung a : aufzeichnungen) {
+            if (a.beschaedigt != null) {
+                return a.beschaedigt;
+            }
+        }
+        return aufzeichnungen.isEmpty() ? "keine Aufzeichnung" : null;
+    }
+
+    /** Was das Skript über den Lauf weiß; {@code dienst} nennt den ausgefallenen Dienst, {@code abbau} den Fehler. */
+    record Lauf(String id, String commit, String dienst, String abbau, List<Path> ergebnisse, Path beigaben) {
+    }
+
+    /** Ob jede Testklasse des Bestands bestanden hat, übersprungen oder übernommen ist. */
+    boolean abschliessen(Lauf lauf, List<Aufzeichnung> aufzeichnungen, Eintraege eintraege, StringBuilder bericht)
+        throws IOException {
+        lesen();
+        Ergebnisse ergebnisse = Ergebnisse.lesen(lauf.ergebnisse(), wahl.keySet());
+        boolean gut = true;
+        for (String klasse : ergebnisse.faelle.keySet()) {
+            Wahl w = wahl.get(klasse);
+            if (w == null) {
+                throw new Befund(klasse + " lief, steht aber nicht im Bestand");
+            }
+            if (w.uebernommen) {
+                throw new Befund(klasse + " lief, obwohl ihr Ergebnis übernommen ist");
+            }
+        }
+        for (Map.Entry<String, Wahl> stelle : wahl.entrySet()) {
+            String klasse = stelle.getKey();
+            if (!stelle.getValue().uebernommen && !ergebnisse.faelle.containsKey(klasse)) {
+                bericht.append("  ").append(klasse).append(": kein Ergebnis\n");
+                gut = false;
+            } else if (!stelle.getValue().uebernommen) {
+                gut &= !ergebnisse.gesamt(klasse).equals("FAIL");
+            }
+        }
+        if (!lauf.dienst().equals("-")) {
+            bericht.append("  Ausfall der Testumgebung: ").append(lauf.dienst())
+                .append("; kein Eintrag und kein Vermerk\n");
+            gut = false;
+        } else if (voll) {
+            gut &= gegenprobe(ergebnisse, eintraege, bericht);
+        } else if (an) {
+            eintragen(lauf, ergebnisse, aufzeichnungen, eintraege, bericht);
+        }
+        berichten(ergebnisse, bericht);
+        return gut;
+    }
+
+    private void eintragen(Lauf lauf, Ergebnisse ergebnisse, List<Aufzeichnung> aufzeichnungen, Eintraege eintraege,
+        StringBuilder bericht) throws IOException {
+        if (!Files.readAllLines(arbeit.resolve("stand-vorher")).equals(List.copyOf(jetzt.stand.zeilen()))) {
+            throw new Befund("der Stand änderte sich während des Laufs; kein Eintrag");
+        }
+        Map<String, Aufzeichnung> zu = new TreeMap<>();
+        for (Aufzeichnung a : aufzeichnungen) {
+            for (String klasse : a.klassen.keySet()) {
+                if (zu.put(klasse, a) != null) {
+                    throw new Befund(klasse + " steht in zwei Aufzeichnungen");
+                }
+            }
+        }
+        long zeit = System.currentTimeMillis();
+        for (Map.Entry<String, Map<String, String>> gelaufen : ergebnisse.faelle.entrySet()) {
+            String klasse = gelaufen.getKey();
+            Aufzeichnung a = zu.get(klasse);
+            String mangel = a == null ? "keine Aufzeichnung" : a.beschaedigt != null ? a.beschaedigt
+                : a.ungueltig.get(klasse);
+            Eingang eingang = mangel == null ? Eingang.bilden(a, klasse, jetzt, wurzel) : Eingang.ganz(jetzt);
+            String gesamt = ergebnisse.gesamt(klasse);
+            Zustand zustand = switch (gesamt) {
+                case "FAIL" -> Zustand.ROT;
+                case "SKIP" -> Zustand.UEBERSPRUNGEN;
+                default -> mangel == null ? Zustand.PASS : Zustand.UNGUELTIG;
+            };
+            if (zustand == Zustand.PASS && !lauf.abbau().equals("-")) {
+                bericht.append("  ").append(klasse).append(": kein Eintrag, Abbau gescheitert: ").append(lauf.abbau())
+                    .append('\n');
+                continue;
+            }
+            List<Eintrag> gleiche = new ArrayList<>();
+            for (Eintrag alter : eintraege.zu(klasse)) {
+                if (alter.eingang().unterschied(jetzt, wurzel).isEmpty()) {
+                    gleiche.add(alter);
+                }
+            }
+            boolean wechselnd = gleiche.stream().anyMatch(e -> e.zustand() == Zustand.WECHSELND);
+            boolean rot = gleiche.stream().anyMatch(e -> e.zustand() == Zustand.ROT);
+            if (zustand != Zustand.PASS) {
+                for (Eintrag alter : gleiche) {
+                    if (alter.zustand() == Zustand.PASS) {
+                        eintraege.loeschen(alter);
+                    }
+                }
+            }
+            // Der Eingang eines roten Laufs endet am Fehlschlag; erst der bestandene zeigt ihn ganz.
+            if (gesamt.equals("PASS") && (wechselnd || rot)) {
+                zustand = Zustand.WECHSELND;
+                // Der wechselnde Eintrag nennt den ganzen Eingang; der rote Teil gilt danach nicht mehr für sich.
+                for (Eintrag alter : gleiche) {
+                    if (alter.zustand() == Zustand.ROT) {
+                        eintraege.loeschen(alter);
+                    }
+                }
+                bericht.append("  ").append(klasse).append(": WECHSELND. ").append(Anlass.WECHSELND.satz()).append('\n');
+            }
+            eintraege.schreiben(new Eintrag(ziel, klasse, zustand, mangel == null ? "-" : mangel, lauf.id(),
+                lauf.commit(), zeit, ergebnisse.dauer.get(klasse), gelaufen.getValue(), beigaben(lauf, klasse), eingang));
+        }
+    }
+
+    private static Map<String, byte[]> beigaben(Lauf lauf, String klasse) throws IOException {
+        Map<String, byte[]> beigaben = new TreeMap<>();
+        Path ordner = lauf.beigaben() == null ? null : lauf.beigaben().resolve(klasse);
+        if (ordner != null && Files.isDirectory(ordner)) {
+            try (var alle = Files.list(ordner)) {
+                for (Path datei : alle.sorted().toList()) {
+                    beigaben.put(datei.getFileName().toString(), Files.readAllBytes(datei));
+                }
+            }
+        }
+        return beigaben;
+    }
+
+    /** Ein roter Lauf ohne Übernahme widerlegt jeden Eintrag mit gleichem Eingang und damit alle des Ziels. */
+    private boolean gegenprobe(Ergebnisse ergebnisse, Eintraege eintraege, StringBuilder bericht) throws IOException {
+        boolean widerspruch = false;
+        for (String klasse : ergebnisse.faelle.keySet()) {
+            if (ergebnisse.gesamt(klasse).equals("PASS")) {
+                continue;
+            }
+            for (Eintrag eintrag : eintraege.zu(klasse)) {
+                if (eintrag.zustand() == Zustand.PASS && eintrag.eingang().unterschied(jetzt, wurzel).isEmpty()) {
+                    bericht.append("  WIDERSPRUCH ").append(klasse).append(": ").append(ergebnisse.gesamt(klasse))
+                        .append(", der Eintrag aus Lauf ").append(eintrag.lauf()).append(" am Commit ")
+                        .append(eintrag.commit()).append(" sagt PASS\n");
+                    widerspruch = true;
+                }
+            }
+        }
+        if (widerspruch) {
+            eintraege.leeren();
+            bericht.append("  Alle Einträge von ").append(ziel).append(" sind gelöscht.\n");
+        }
+        return !widerspruch;
+    }
+
+    // --- Ablage und Bericht -----------------------------------------------------------------------------------------
+
+    private void schreiben() throws IOException {
+        List<String> zeilen = new ArrayList<>();
+        wahl.forEach((klasse, w) -> {
+            zeilen.add(String.join(TAB, "klasse", klasse, w.uebernommen ? "uebernommen" : "gelaufen", w.lauf, w.commit,
+                String.valueOf(w.dauer)));
+            w.gruende.forEach(u -> zeilen.add(String.join(TAB, "grund", klasse, u.anlass().kennung(),
+                Text.einzeilig(u.gegenstand()), Text.einzeilig(u.datei()))));
+        });
+        Text.schreiben(arbeit.resolve("auswahl.tsv"), zeilen);
+        Text.schreiben(arbeit.resolve("laufen"), namen(false));
+        Text.schreiben(arbeit.resolve("uebernehmen"), namen(true));
+        Text.schreiben(arbeit.resolve("zustand"), List.of("uebernahme" + TAB + (an ? "an" : "aus"),
+            "voll" + TAB + (voll ? "ja" : "nein"), "warum" + TAB + warum));
+    }
+
+    private List<String> namen(boolean uebernommen) {
+        return wahl.entrySet().stream().filter(w -> w.getValue().uebernommen == uebernommen).map(Map.Entry::getKey)
+            .toList();
+    }
+
+    private void lesen() throws IOException {
+        for (String zeile : Files.readAllLines(arbeit.resolve("auswahl.tsv"))) {
+            String[] feld = zeile.split(TAB, -1);
+            Wahl w = wahl.computeIfAbsent(feld[1], k -> new Wahl());
+            if (feld[0].equals("klasse")) {
+                w.uebernommen = feld[2].equals("uebernommen");
+                w.lauf = feld[3];
+                w.commit = feld[4];
+                w.dauer = Long.parseLong(feld[5]);
+            } else {
+                w.gruende.add(new Ursache(Anlass.zu(feld[2]), feld[3], feld[4]));
+            }
+        }
+        for (String zeile : Files.readAllLines(arbeit.resolve("zustand"))) {
+            String[] feld = zeile.split(TAB, 2);
+            switch (feld[0]) {
+                case "uebernahme" -> an = feld[1].equals("an");
+                case "voll" -> voll = feld[1].equals("ja");
+                case "warum" -> warum = feld[1];
+                default -> throw new Befund("zustand: unbekannte Angabe " + feld[0]);
+            }
+        }
+    }
+
+    /** Je Testklasse Art und Gründe, danach Summen je Grund; {@code ergebnisse} ist vor dem Lauf null. */
+    void berichten(Ergebnisse ergebnisse, StringBuilder aus) {
+        if (!an) {
+            aus.append("Übernahme aus: ").append(warum).append("; ").append(wahl.size()).append(" Testklassen fahren\n");
+            return;
+        }
+        Map<String, Set<String>> jeGrund = new TreeMap<>();
+        Set<String> unbestimmt = new TreeSet<>();
+        long gesamt = 0;
+        for (Map.Entry<String, Wahl> stelle : wahl.entrySet()) {
+            String klasse = stelle.getKey();
+            Wahl w = stelle.getValue();
+            gesamt += dauer(klasse, ergebnisse);
+            if (w.uebernommen) {
+                aus.append("  uebernommen ").append(klasse).append(" aus Lauf ").append(w.lauf).append(", Commit ")
+                    .append(w.commit).append('\n');
+                continue;
+            }
+            aus.append("  gelaufen    ").append(klasse).append(ergebnisse == null ? "" : " " + (ergebnisse.faelle
+                .containsKey(klasse) ? ergebnisse.gesamt(klasse) : "ohne Ergebnis")).append('\n');
+            w.gruende.stream().sorted(Comparator.comparing(u -> u.anlass().kennung())).distinct().forEach(u -> {
+                aus.append("    ").append(u.anlass().kennung()).append(' ').append(u.gegenstand())
+                    .append(u.datei().equals("-") ? "" : " [" + u.datei() + "]").append('\n');
+                jeGrund.computeIfAbsent(u.anlass().kennung(), k -> new TreeSet<>()).add(klasse);
+            });
+            // Kein Ergebnis zum Übernehmen ist kein Mangel der Aufzeichnung und zählt nicht zum Anteil.
+            if (w.gruende.stream().allMatch(u -> u.anlass().unbestimmt()) && w.gruende.stream()
+                .anyMatch(u -> !Set.of("NEU", "NICHT-BESTANDEN").contains(u.anlass().kennung())
+                    || u.gegenstand().startsWith("Ausnahme: "))) {
+                unbestimmt.add(klasse);
+            }
+        }
+        aus.append(ziel).append(": ").append(namen(false).size()).append(" gelaufen, ").append(namen(true).size())
+            .append(" uebernommen\n");
+        jeGrund.forEach((kennung, klassen) -> {
+            String satz = Anlass.zu(kennung).satz();
+            aus.append("  ").append(kennung).append(": ").append(klassen.size()).append(" Testklassen, ")
+                .append(klassen.stream().mapToLong(k -> dauer(k, ergebnisse)).sum()).append(" ms")
+                .append(satz.isEmpty() ? "" : ". " + satz).append('\n');
+        });
+        double anteil = gesamt == 0 ? 0 : 100.0 * unbestimmt.stream().mapToLong(k -> dauer(k, ergebnisse)).sum() / gesamt;
+        if (anteil > Freigabe.GRENZE_ANTEIL) {
+            aus.append("  BEFUND: ").append(Freigabe.prozent(anteil))
+                .append(" % der Klassenzeit allein aus nicht bestimmbarem Eingang, Grenze 2 %: ")
+                .append(String.join(", ", unbestimmt)).append('\n');
+        }
+    }
+
+    private long dauer(String klasse, Ergebnisse ergebnisse) {
+        long gemessen = ergebnisse == null ? -1 : ergebnisse.dauer.getOrDefault(klasse, -1L);
+        return Math.max(0, gemessen >= 0 ? gemessen : wahl.get(klasse).dauer);
+    }
+}

@@ -1,0 +1,102 @@
+package openiam.aufzeichnung;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.util.HexFormat;
+import java.util.stream.Stream;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+/**
+ * Prüfsummen von Werten, die ein Geheimnis sein können, mit einem Schlüssel je Ablage der Einträge. Der Schlüssel liegt
+ * als {@code .schluessel} darin, lesbar allein für den Besitzer; keine Ausgabe nennt ihn.
+ */
+final class Geheimnis {
+    private static final int LAENGE = 32;
+    private final Mac pruefung;
+
+    private Geheimnis(Mac pruefung) {
+        this.pruefung = pruefung;
+    }
+
+    static Geheimnis lesen(Path eintraege) throws IOException {
+        Path datei = eintraege.resolve(".schluessel");
+        if (!Files.exists(datei, LinkOption.NOFOLLOW_LINKS)) {
+            Files.createDirectories(eintraege, PosixFilePermissions.asFileAttribute(
+                PosixFilePermissions.fromString("rwx------")));
+            byte[] neu = new byte[LAENGE];
+            new SecureRandom().nextBytes(neu);
+            Path entwurf = Files.createTempFile(eintraege, ".schluessel-", "");
+            try {
+                Files.writeString(entwurf, HexFormat.of().formatHex(neu));
+                // Ein Verweis entsteht ganz oder gar nicht, auch wenn zwei Läufe zugleich beginnen.
+                Files.createLink(datei, entwurf);
+            } catch (FileAlreadyExistsException e) {
+                // Der andere Lauf war schneller; sein Schlüssel gilt.
+            } finally {
+                Files.delete(entwurf);
+            }
+        }
+        if (!Files.isRegularFile(datei, LinkOption.NOFOLLOW_LINKS)
+            || !PosixFilePermissions.toString(Files.getPosixFilePermissions(datei)).endsWith("------")) {
+            throw new Befund(".schluessel der Einträge ist keine Datei, die allein ihr Besitzer liest");
+        }
+        try {
+            byte[] schluessel = HexFormat.of().parseHex(Files.readString(datei).strip());
+            if (schluessel.length != LAENGE) {
+                throw new Befund(".schluessel der Einträge hat nicht die erwartete Länge");
+            }
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(schluessel, "HmacSHA256"));
+            return new Geheimnis(mac);
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            throw new Befund(".schluessel der Einträge ist nicht lesbar");
+        }
+    }
+
+    /** {@code -} ohne Wert. */
+    String summe(String wert) {
+        return wert == null ? "-" : summe(wert.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private synchronized String summe(byte[] wert) {
+        return HexFormat.of().formatHex(pruefung.doFinal(wert));
+    }
+
+    /** Der Inhalt einer Datei, die Namen eines Verzeichnisses, oder {@code -}, wenn beides nicht lesbar ist. */
+    String inhalt(Path pfad) {
+        try {
+            if (Files.isDirectory(pfad)) {
+                try (Stream<Path> namen = Files.list(pfad)) {
+                    return summe(String.join("\n", namen.map(p -> p.getFileName().toString()).sorted().toList()));
+                }
+            }
+            return Files.isRegularFile(pfad) ? summe(Files.readAllBytes(pfad)) : "-";
+        } catch (IOException e) {
+            return "-";
+        }
+    }
+
+    /** Ein Archiv, oder jede Datei eines Verzeichnisses mit Klassen. */
+    String archiv(Path ort) {
+        if (!Files.isDirectory(ort)) {
+            return inhalt(ort);
+        }
+        try (Stream<Path> alle = Files.walk(ort)) {
+            StringBuilder text = new StringBuilder();
+            for (Path datei : alle.filter(Files::isRegularFile).sorted().toList()) {
+                text.append(ort.relativize(datei)).append(' ').append(summe(Files.readAllBytes(datei))).append('\n');
+            }
+            return summe(text.toString());
+        } catch (IOException e) {
+            return "-";
+        }
+    }
+}

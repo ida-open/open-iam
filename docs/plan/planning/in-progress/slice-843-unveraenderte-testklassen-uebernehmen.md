@@ -99,6 +99,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | Messbericht von `slice-842` | update | C: Werte mit Auswahl |
 | `docs/developer/bauen-und-testen.md`, `AGENTS.md` §3.8, `harness/README.md`, Sensor-Beschreibungen, `.claude/agents/`, `.claude/commands/` | update | Verhalten, Grenze, Pflichtläufe |
 
+**Schnitt: erst der Kern.** Auswahl, Einträge, Freigabe, Gegenprobe und Gate der Listen entstehen zuerst und ohne
+Bezug auf die Integration, damit [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) sie mit
+eigenem Regelsatz benutzt. Danach folgt der Anschluss der Integration.
+
+| Datei des Kerns | Aufgabe |
+|---|---|
+| `Klassenauswahl`, `Auswahl`, `Anlass` in `openiam.aufzeichnung` | Einstieg; Entscheidung je Testklasse; Gründe samt `WECHSELND` |
+| `Eingang`, `Gegenwart`, `Vorgabe`, `Werteliste`, `Geheimnis` | gespeicherter Eingang, sein Vergleich mit dem Stand, Werte der Test-JVM vor dem Start |
+| `Eintrag`, `Eintraege`, `Ergebnisse`, `Bestand` | Ablage mit Sperre und Prüfsumme; Fälle aus den JUnit-Berichten; Testklassen, wie JUnit sie findet |
+| `Regelsatz`, `Freigabe` | Regeln je Gruppe von Zielen; Freigabezeile und ihre Belege |
+| `openiam.klassenauswahl.gradle.kts` | Vorgabe schreiben, übernommene Klassen am Test-Task auslassen |
+| `tools/repo/klassenauswahl.sh`, `tools/repo/klassenauswahl-probe.sh` | Schnittstelle für Laufskripte; Proben |
+| `tools/repo/aufzeichnung/listen-pruefen.sh`, `integration.regelsatz`, `wechselnd-integration.tsv`, `freigabe.tsv` | Gate `make klassenauswahl-listen` und seine Listen |
+
+**Abweichung durch den Sofortbau.** Die eingebauten Fehler zu B1 und B2 stehen noch nicht mit Datei und Zeile in diesem
+Plan, obwohl die ADR das vor dem Bau verlangt. Bis sie dort stehen und gefahren sind, nennt `freigabe.tsv` keine
+Einheit, und jede Testklasse fährt.
+
+**Offen: Daten einer Vorgängerin.** Hinterlässt eine Testklasse Daten, an denen eine spätere scheitert, fährt danach
+allein die rote und wird ohne Korrektur grün. In der Persistenz ist das möglich: Jeder Fall bekommt eine frische
+Datenbank, aber `PostgresPseudonymVaultIntegrationTest`, `PostgresSchemaIntegrationTest` und
+`PersistenzVertragsfaelleTest` legen Rollen an, die für den ganzen Datenbankserver gelten. Archiv und Keycloak haben je
+eine Testklasse. Einen Grund dafür hat die geschlossene Liste der Integration nicht.
+
 **Vorarbeiten während `slice-842`.** Sie ändern keine Datei, die `slice-842` ändert, und verkürzen den Weg danach:
 
 | Vorarbeit | Wer | Ergebnis |

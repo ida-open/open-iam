@@ -286,6 +286,18 @@ vorabversion-probe: ## Ablage der Vorabversion pruefen und mit je einem Verbrauc
 aufzeichnung-probe: ## Proben der Aufzeichnung je Testklasse und ihrer Vorschau an gestellten Testklassen, ohne Netz und Docker — KEIN Gate
 	@bash tools/repo/aufzeichnung-probe.sh
 
+# Auswahl je Testklasse (ADR-0249). Das Gate liest die Listen neben den Regelsaetzen; die Proben fahren die Auswahl an
+# gestellten Testklassen und sind kein Gate.
+.PHONY: klassenauswahl-listen klassenauswahl-probe
+
+klassenauswahl-listen: ## Testklassen, die immer fahren, mit Grund und offenem Slice, und Werte, die je Lauf wechseln — in gates
+	@bash tools/repo/aufzeichnung/listen-pruefen.sh
+
+klassenauswahl-probe: ## Proben der Auswahl je Testklasse an gestellten Testklassen, ohne Netz und Docker — KEIN Gate
+	@bash tools/repo/klassenauswahl-probe.sh
+
+GATE_CHECKS += klassenauswahl-listen
+
 # Integrationsstufe (SPEC-542 Anm. 10 Nr. 2 bis 4 und Nr. 8; ADR-0102). Kein Gate: braucht Docker. Laeuft nach make test
 # und make contract-test, deren Huelle und Bericht es liest.
 .PHONY: integration-test integration-test-blf-archive-postgresql integration-ddl-schreiben-blf-archive-postgresql \

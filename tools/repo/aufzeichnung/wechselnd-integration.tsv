@@ -1,0 +1,5 @@
+# wechselnd-integration.tsv — Variablen und Systemeigenschaften der Integration, deren Wert erst der Lauf vergibt.
+# Je Zeile, durch Tabulator getrennt: Name, Regel (gesetzt, adresse, pfade, nichts), Grund. Jeder andere Name zaehlt mit
+# seinem Wert. Die Regeln stehen an openiam.aufzeichnung.Werteliste.
+openiam.integration.composeProjekt	gesetzt	Der Name des Compose-Projekts nennt den Lauf.
+openiam.integration.bericht	gesetzt	Der Ort des Berichts liegt im Verzeichnis des Laufs.

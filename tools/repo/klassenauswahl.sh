@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# klassenauswahl.sh — Auswahl je Testklasse: faehrt allein, was sich geaendert hat, und uebernimmt den Rest (ADR-0249).
+# Kein eigener Aufruf; ein Laufskript bindet die Datei ein und ruft in dieser Folge:
+#   klassenauswahl_beginnen <ziel> <arbeit> <regelsatz> <freigabe> <modus>
+#   <Gradle mit dem Task klassenauswahlVorgabe, Umgebung aus klassenauswahl_beginnen>
+#   klassenauswahl_waehlen [<compose>] [<schema>...]
+#   <ist klassenauswahl_offen wahr: Testumgebung starten und den Test-Task fahren, mit klassenauswahl_an wahr unter
+#    Aufzeichnung; danach klassenauswahl_nachschau <aufzeichnung>..., solange klassenauswahl_nachlauf wahr ist erneut>
+#   <Testumgebung abbauen und den Abbau pruefen>
+#   klassenauswahl_abschliessen <lauf> <commit> <dienst|-> <abbau|-> <beigaben|-> <ergebnisse[:..]|-> <aufzeichnung...>
+# <modus>: auswahl (mit Freigabe), freigabelauf (ohne, allein mit eigener Ablage), voll (Gegenprobe ohne Uebernahme) oder
+# aus. <arbeit> ist ein leeres Verzeichnis des Laufs; klassenauswahl_waehlen legt darin laufen, uebernehmen,
+# auswahl.tsv und je uebernommene Testklasse uebernommen/<Testklasse>/faelle.tsv samt ihren Beigaben ab.
+# OPENIAM_KLASSENAUSWAHL_ABLAGE nennt einen anderen Ort der Eintraege als ${XDG_STATE_HOME:-~/.local/state}/open-iam/klassen.
+# Zusage: Jede Funktion endet mit 0; klassenauswahl_abschliessen mit 1, wenn das Ziel nicht bestanden hat; alles andere
+# ist 2, dann gilt kein Ergebnis und entsteht kein Eintrag. klassenauswahl_offen, _an und _nachlauf antworten mit 0 oder 1.
+# Kopplung: build-logic openiam.klassenauswahl und openiam.aufzeichnung.Klassenauswahl.
+
+klassenauswahl_wurzel="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+
+klassenauswahl_fehler() {
+	echo "klassenauswahl: $*" >&2
+	return 2
+}
+
+klassenauswahl_beginnen() {
+	local ablage="${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen" wechselnd
+	[ "$#" -eq 5 ] || { klassenauswahl_fehler "beginnen: fuenf Angaben erwartet"; return 2; }
+	klassenauswahl_ziel="$1" klassenauswahl_arbeit="$2" klassenauswahl_regelsatz="$3" klassenauswahl_freigabe="$4"
+	klassenauswahl_modus="$5"
+	klassenauswahl_eintraege="$(realpath -m "${OPENIAM_KLASSENAUSWAHL_ABLAGE:-$ablage}")" || return 2
+	# Ein Freigabelauf laesst die Eintraege des Benutzers unberuehrt.
+	if [ "$5" = freigabelauf ] && [ "$klassenauswahl_eintraege" = "$(realpath -m "$ablage")" ]; then
+		klassenauswahl_fehler "ein Freigabelauf braucht OPENIAM_KLASSENAUSWAHL_ABLAGE mit eigener Ablage"
+		return 2
+	fi
+	case "$klassenauswahl_eintraege/" in
+	"$klassenauswahl_wurzel"/*) klassenauswahl_fehler "die Ablage der Eintraege liegt im Arbeitsbaum"; return 2 ;;
+	esac
+	mkdir -p "$2" || return 2
+	[ -z "$(ls -A "$2")" ] || { klassenauswahl_fehler "$2 ist nicht leer"; return 2; }
+	wechselnd="$(sed -n 's/^wechselnd\t//p' "$3")" || return 2
+	export OPENIAM_KLASSENAUSWAHL="$2" OPENIAM_KLASSENAUSWAHL_EINTRAEGE="$klassenauswahl_eintraege"
+	export OPENIAM_KLASSENAUSWAHL_WECHSELND="${3%/*}/$wechselnd"
+}
+
+# klassenauswahl_java <klasse> <klassenpfad davor|-> <argument>...
+klassenauswahl_java() {
+	local klasse="$1" davor="$2" java pfad
+	shift 2
+	java="$(sed -n 's/^java\t//p' "$klassenauswahl_arbeit/werkzeug")/bin/java" || return 2
+	pfad="$(sed -n 's/^klassenpfad\t//p' "$klassenauswahl_arbeit/werkzeug")" || return 2
+	[ "$davor" = - ] || pfad="$davor:$pfad"
+	env -u JAVA_TOOL_OPTIONS "$java" -Xmx1g -XX:+UseSerialGC -cp "$pfad" "openiam.aufzeichnung.$klasse" "$@"
+}
+
+klassenauswahl_ruf() {
+	local befehl="$1" IFS=:
+	shift
+	klassenauswahl_java Klassenauswahl - "$befehl" "ziel=$klassenauswahl_ziel" "wurzel=$klassenauswahl_wurzel" \
+		"arbeit=$klassenauswahl_arbeit" "eintraege=$klassenauswahl_eintraege" "regelsatz=$klassenauswahl_regelsatz" \
+		"compose=$klassenauswahl_compose" "schemata=${klassenauswahl_schemata[*]:--}" "$@"
+}
+
+klassenauswahl_waehlen() {
+	local testklassen
+	klassenauswahl_compose="${1:--}"
+	klassenauswahl_schemata=("${@:2}")
+	IFS=: read -r -a testklassen <"$klassenauswahl_arbeit/testklassen" || [ "${#testklassen[@]}" -gt 0 ] || return 2
+	# Ein Laufskript, das seinen Bestand selbst ermittelt, legt ihn vorher ab.
+	if [ ! -f "$klassenauswahl_arbeit/bestand" ]; then
+		klassenauswahl_java Bestand "$(cat "$klassenauswahl_arbeit/klassenpfad")" "$klassenauswahl_arbeit/bestand" \
+			"${testklassen[@]}" || return 2
+	fi
+	klassenauswahl_ruf waehlen "modus=$klassenauswahl_modus" "freigabe=$klassenauswahl_freigabe" || return 2
+}
+
+klassenauswahl_offen() { [ -s "$klassenauswahl_arbeit/laufen" ]; }
+klassenauswahl_an() { grep -qx $'uebernahme\tan' "$klassenauswahl_arbeit/zustand"; }
+klassenauswahl_nachlauf() { [ -s "$klassenauswahl_arbeit/nachlauf" ]; }
+
+# Danach nennt uebernehmen auch die schon gefahrenen: Der Nachlauf faehrt allein, was nachlauf nennt.
+klassenauswahl_nachschau() {
+	local IFS=:
+	klassenauswahl_ruf nachschau "aufzeichnungen=${*:--}" || return 2
+	if klassenauswahl_nachlauf; then
+		grep -vxFf "$klassenauswahl_arbeit/nachlauf" "$klassenauswahl_arbeit/bestand" \
+			>"$klassenauswahl_arbeit/uebernehmen" || [ "$?" -eq 1 ] || return 2
+	fi
+}
+
+klassenauswahl_abschliessen() {
+	local lauf="$1" commit="$2" dienst="$3" abbau="$4" beigaben="$5" ergebnisse="$6" rc=0 IFS=:
+	shift 6
+	klassenauswahl_ruf abschliessen "lauf=$lauf" "commit=$commit" "dienst=$dienst" "abbau=$abbau" \
+		"beigaben=$beigaben" "ergebnisse=$ergebnisse" "aufzeichnungen=${*:--}" || rc=$?
+	case "$rc" in 0 | 1) return "$rc" ;; *) return 2 ;; esac
+}
