@@ -230,36 +230,8 @@ internal class FakeTargetConnector(
         return InventoryPage.Page(items, next?.toString(), complete)
     }
 
-    override fun apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard): WriteOutcome {
-        val resource = operation.resource
-        if (operation.op !in described(resource.resourceClass).operations) {
-            if (broken(ConnectorDefect.READS_BEFORE_REJECTING)) target.get(resource.resourceClass, resource.externalKey)
-            if (!broken(ConnectorDefect.SENDS_UNDESCRIBED)) {
-                val other = broken(ConnectorDefect.OTHER_CODE_FOR_UNDESCRIBED)
-                val code = if (other) ErrorCode.CONNECTOR_PERMANENT_FAILURE else ErrorCode.CAPABILITY_MISSING
-                return WriteOutcome.Rejected(code, null)
-            }
-        }
-        val readsOnly = broken(ConnectorDefect.READS_INSTEAD_OF_WRITING)
-        if (readsOnly) runCatching { target.get(resource.resourceClass, resource.externalKey) }
-        if (readsOnly || broken(ConnectorDefect.SENDS_NOTHING)) {
-            return WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
-        }
-        if (broken(ConnectorDefect.APPLIES_NOTHING)) return WriteOutcome.Applied(null)
-        if (operation.targetIdentity != identity(operation)) {
-            return WriteOutcome.Rejected(ErrorCode.OWNERSHIP_MISSING, null)
-        }
-        val above = operation.fields.values.any { it.size > FakeTarget.LIMIT }
-        if (above && !broken(ConnectorDefect.TRUNCATES_ABOVE_LIMIT)) {
-            if (broken(ConnectorDefect.SENDS_BEFORE_REJECTING_LIMIT)) {
-                target.change(resource.resourceClass, resource.externalKey, null) { it }
-            }
-            if (broken(ConnectorDefect.SHOWS_REJECTED_SET)) stale[resource.externalKey] = operation.fields
-            val other = broken(ConnectorDefect.OTHER_CODE_ABOVE_LIMIT)
-            val code = if (other) ErrorCode.CAPABILITY_MISSING else ErrorCode.CONNECTOR_PERMANENT_FAILURE
-            return WriteOutcome.Rejected(code, null)
-        }
-        return try {
+    override fun apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard): WriteOutcome =
+        undescribed(operation) ?: unsent(operation) ?: aboveLimit(operation) ?: try {
             if (operation.op == Operation.CREATE) create(operation, guard) else change(operation, guard)
         } catch (failure: FakeTargetFailure) {
             rejected(operation, failure)
@@ -268,6 +240,42 @@ internal class FakeTargetConnector(
                 WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
             } else WriteOutcome.Unknown(ErrorCode.CONNECTOR_RETRYABLE, null, null)
         }
+
+    /** Die Abweisung einer Operation, die der Deskriptor nicht nennt. */
+    private fun undescribed(operation: WriteOperation): WriteOutcome? {
+        val resource = operation.resource
+        if (operation.op in described(resource.resourceClass).operations) return null
+        if (broken(ConnectorDefect.READS_BEFORE_REJECTING)) target.get(resource.resourceClass, resource.externalKey)
+        if (broken(ConnectorDefect.SENDS_UNDESCRIBED)) return null
+        val other = broken(ConnectorDefect.OTHER_CODE_FOR_UNDESCRIBED)
+        val code = if (other) ErrorCode.CONNECTOR_PERMANENT_FAILURE else ErrorCode.CAPABILITY_MISSING
+        return WriteOutcome.Rejected(code, null)
+    }
+
+    /** Ein Ergebnis ohne schreibenden Zielaufruf: aus einer Verletzung oder weil die gelesene Kennung fehlt. */
+    private fun unsent(operation: WriteOperation): WriteOutcome? {
+        val readsOnly = broken(ConnectorDefect.READS_INSTEAD_OF_WRITING)
+        if (readsOnly) runCatching { target.get(operation.resource.resourceClass, operation.resource.externalKey) }
+        return when {
+            readsOnly || broken(ConnectorDefect.SENDS_NOTHING) ->
+                WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+            broken(ConnectorDefect.APPLIES_NOTHING) -> WriteOutcome.Applied(null)
+            operation.targetIdentity != identity(operation) ->
+                WriteOutcome.Rejected(ErrorCode.OWNERSHIP_MISSING, null)
+            else -> null
+        }
+    }
+
+    /** Die Abweisung einer Sollmenge über der Grenze des Ziels. */
+    private fun aboveLimit(operation: WriteOperation): WriteOutcome? {
+        val above = operation.fields.values.any { it.size > FakeTarget.LIMIT }
+        if (!above || broken(ConnectorDefect.TRUNCATES_ABOVE_LIMIT)) return null
+        val (_, _, resourceClass, key) = operation.resource
+        if (broken(ConnectorDefect.SENDS_BEFORE_REJECTING_LIMIT)) target.change(resourceClass, key, null) { it }
+        if (broken(ConnectorDefect.SHOWS_REJECTED_SET)) stale[key] = operation.fields
+        val other = broken(ConnectorDefect.OTHER_CODE_ABOVE_LIMIT)
+        val code = if (other) ErrorCode.CAPABILITY_MISSING else ErrorCode.CONNECTOR_PERMANENT_FAILURE
+        return WriteOutcome.Rejected(code, null)
     }
 
     /** Die Kennung, die der Connector vor dem Schreiben verlangt; bei einer Anlage keine. */
