@@ -33,13 +33,13 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die bereits dreimal beobachtete Lücke in der Zuordnung der vertraglich geschuldeten Fehlerabbildung zu
-tatsächlichen Driven-Port-Aufrufstellen hat eine dauerhafte, im Rollenablauf verankerte Review-Regel. Ein regulärer
-Plan und ein unabhängiges Review können anhand der konkreten Aufrufstellen, geltenden Ausnahme-/Fehlerverträge
-und zugehörigen bereits geschuldeten Fallbelege feststellen, ob jede geänderte Aufrufgrenze ihren vereinbarten
-Ausgang trägt. Die Lücke ist bei Closure durch die tatsächlich geschriebene Regel und einen konkret nachvollziehbaren
-Anwendungsbeleg geschlossen. Der Träger räumt die vorgefundene übergreifende Beobachtung aus; er startet keinen
-W16-Produktbau.
+**Ziel:** Die wiederholt beobachtete Lücke (Belege in §8) in der Zuordnung der vertraglich geschuldeten
+Fehlerabbildung zu tatsächlichen Driven-Port-Aufrufstellen hat eine dauerhafte, im Rollenablauf verankerte
+Review-Regel. Ein regulärer Plan und ein unabhängiges Review können anhand der konkreten Aufrufstellen, geltenden
+Ausnahme-/Fehlerverträge und zugehörigen bereits geschuldeten Fallbelege feststellen, ob jede geänderte Aufrufgrenze
+ihren vereinbarten Ausgang trägt. Die Lücke ist bei Closure durch die tatsächlich geschriebene Regel und einen konkret
+nachvollziehbaren Anwendungsbeleg geschlossen. Der Träger räumt die vorgefundene übergreifende Beobachtung aus; er
+startet keinen W16-Produktbau.
 
 **Abgrenzung:**
 
@@ -87,7 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `.claude/commands/implement-slice.md` Schritt 18 | update | Bestehende Plan-/Nachweispflichten konkret auf die tatsächlichen geänderten Driven-Port-Aufrufgrenzen und geltenden normierten Ausnahme- und Fehlerausgänge bezogen. |
-| `.harness/skills/reviewer.md` §Prüfungen im Plan- und Code-Review | update | Unabhängiger Abgleich der tatsächlichen Aufrufstellen und der vertraglich geschuldeten Ausgänge gegen die vorgesehenen regulären Fallträger. |
+| `.harness/skills/reviewer.md` §Prüfungen im Plan- und Code-Review, Version 19 | update | Unabhängiger Abgleich der tatsächlichen Aufrufstellen und der vertraglich geschuldeten Ausgänge gegen die vorgesehenen regulären Fallträger. |
 | `docs/reviews/` | neu | Unabhängige Prüfung und Verifikation der Regel und der tatsächlichen Anwendung, mit auflösbaren Belegen. |
 | `docs/plan/planning/observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/state.md` | update | Tatsächlich verkörperter Ausgang mit Herkunfts-Anker erst bei bestätigter Closure. |
 | Dieser Plan, ggf. betroffene Registerbelege | update | Closure und tatsächliche Anwendung. |
@@ -110,6 +110,55 @@ neue explizite Regel die fehlende Zuordnung erfasst, die im ursprünglichen Revi
 Für die geplanten 539, 540, 541 und 660 benennt er die tatsächliche Anwendung des Regelwegs auf deren bestehende
 fachliche Zulassungs-, Fehler- und Port-Verträge. Die Produktfälle bleiben ihren dortigen Lieferträgern
 zugeordnet. Es entsteht kein eigener Sensor und keine neue Schwelle oder fachliche Fallverpflichtung.
+
+### Messung vor der Änderung (Implementer, 2027-01-01)
+
+**Bestand.** Das Register führt acht Belege (§8). Sie zeigen vier Formen derselben Lücke. Die Review-Regel nennt sie
+als Zeichen (1) bis (4):
+
+| Zeichen | Belege |
+|---|---|
+| (1) Aufruf oder Vorbereitung außerhalb des Fangs | slice-137 (`policyData.view`), slice-572 (Schlüsselermittlung) |
+| (2) Art der Ausnahme nicht erfasst | slice-789 (`IOException`) |
+| (3) Code oder Stand aus einem anderen Vertrag, oder Abbildung statt Weitergabe | slice-376, slice-531, slice-317 (SQL-Fehler als Ausfall der Pseudonymisierung) |
+| (4) Fall oder Double zählt jede Ausnahme | slice-137 (`endsUnavailable`), slice-446, slice-562 |
+
+slice-789 änderte allein den Fang, nicht den Aufruf. Die Regel nennt deshalb beides; das Ziel in §1 spricht von der
+geänderten Aufrufgrenze.
+
+**Abgrenzung zu bestehenden Regeln.** Schritt 18 verlangt schon, dass eine *Umsetzung* eines Ports ihre Zusagen hält
+(seit wave-012-teststufen). Die neue Regel gilt dem *Aufrufer*. Die Regeln zu tragender Stelle, Prüffall und
+Spec-Lücke bleiben unverändert; die Regel verweist für die Lücke auf Schritt 9.
+
+**Gelesen wurden** `SPEC-041` i), `SPEC-236` Nr. 8, `SPEC-382` Nr. 1 b), `SPEC-388` Nr. 1 a) und d) und Nr. 7 e),
+`SPEC-401` Nr. 3 e), `SPEC-441` Nr. 1 a), Nr. 2 a) und d), `SPEC-442` Nr. 1, `SPEC-646`, `SPEC-649`, `SPEC-654` und
+`SPEC-674` Nr. 3. Die vier Stellen im Kopf bestehen weiter.
+
+### Vorgeschlagene Aufrufstellen für den Abgleich
+
+Die Auswahl deckt die Stellen aus slice-531 und slice-550 und je Zeichen mindestens eine weitere. Ausgang und Urteil
+trägt der Bericht des Reviewers; er darf Stellen ergänzen.
+
+| Nr. | Aufrufstelle heute | Norm | Vorhandener Fall | Grund der Auswahl |
+|---|---|---|---|---|
+| 1 | `RulePackageCatalog.Rejection.unless` und `modelCandidate`, Aufruf von `RecordStore` | `SPEC-041` e), h), i) | `FremderVertragInDerAktivierungTest`, `ModellKatalogTest` „ein Lesefehler beim Laden des Modellstands …“ | slice-531; `modelCandidate` fand erst die Messung im Slice, (3) |
+| 2 | `ObjectTransactions.executePrepared`, Aufruf von `ObjectStore` | `SPEC-041` i), `SPEC-441` Nr. 2 a), `SPEC-442` Nr. 1 | `FremderVertragInDerObjektoperationTest` | slice-531, (3) |
+| 3 | `RecalculationRunner.processJob` und `expireFailure`, Aufruf von `ObjectStoreReads` | `SPEC-004` d), e), h), j), `SPEC-041` i) | `RecalculationLoadAuditTest` „Ausnahme eines anderen Vertrags im Versuch …“ und „… in der Pruefung der letzten Lease …“ | slice-531, (3) |
+| 4 | `RuleActivationWork.materialize` und `verifiedStand` | `SPEC-041` i), `SPEC-441` Nr. 2 a) | `RuleActivationWorkTest` „Ladeabweisung eines anderen Vertrags im Lauf …“ | slice-531, enger Fang, (1) und (3) |
+| 5 | `ProcessCommandChecks.checkActiveModel` (früher in `ObjectProcessRelationCommands`) | `SPEC-386` Nr. 5, `SPEC-041` i) | `ObjectProcessRelationCommandsTest` „ohne gebundene Pruefung traegt allein das Laden des Modells den Stand“ | slice-531; die Stelle ist seither umgezogen |
+| 6 | `ProcessKernel.step` mit `stepSource` | `SPEC-041` i), `SPEC-401` Nr. 3 e), `SPEC-005` Nr. 3 | `ProcessKernelLoadRejectionTest` | slice-550, die in slice-531 erst spät erkannte Stelle, (3) |
+| 7 | `ProcessClaimPlanner.plan` und `verifyExpiredLease` | `SPEC-041` i), `SPEC-441` Nr. 2 a) | `ProcessKernelGrundlageTest` „eine Ausnahme eines anderen Vertrags in der Leseprobe der Uebernahme …“ | slice-550, (3) |
+| 8 | `DefaultAuthorizationStep.authorize`, Aufruf von `PolicyDataSource.view` und `PolicyPort.decide` | `SPEC-382` Nr. 1 b), `SPEC-388` Nr. 7 e) | `SecurityTest`, vier Fälle zu Ladeabweisung, geprüfter Ausnahme, Transaktion und Laufzeitfehler | slice-137 und slice-531; vier Arten mit verschiedenem Ausgang, (1) bis (3) |
+| 9 | `ModelRightsChangeGuard.open` und `check` | `SPEC-388` Nr. 1 a) und Nr. 7 e) | `RightsChangeGuardTest` „Ausnahme beim Bilden der Sicht …“, `ChangeEvaluationGuardTest` „Ausnahme der Sicht oder eines Vertrags …“, `PendingValueRightsTest` | slice-376 und slice-789; zwei Fänge in einer Klasse, (2) und (3) |
+| 10 | `RuleGraphCalculationPreview.preview` | `SPEC-388` Nr. 1 a) und d) | `PendingValueRightsTest` „bei einer IOException nennt die Abweisung …“ und „die Vorschau reicht Transaktionsfehler … weiter“ | slice-789, (2) |
+| 11 | `pseudonymOperation` über `JdbcVaultAccess.vaultQuery` | `SPEC-236` Nr. 8, `SPEC-441` Nr. 2 d) | `ProtectedValuesDurchstichTest` „ein Datenbankfehler im Tresor …“ (E2E), `PostgresPseudonymVaultIntegrationTest` | slice-317, (3) an der Grenze zum Adapter |
+| 12 | `StandCauseOperationTest` „die erwartete Ausnahme am falschen Aufruf verletzt den Vertrag“ | `SPEC-087`, `SPEC-441` Nr. 2 a) | derselbe | slice-562, (4) am Testkit |
+
+Für die geplanten Slices sind die Einstiege: 539 mit der Prüfung der Komposition (`SPEC-646` Nr. 3 a)) und den Quellen
+(`SPEC-649` Nr. 5) gegen `SPEC-658`; 540 mit `SignalSource` und der Schutzoperation (`SPEC-649`, `SPEC-654`); 541 mit
+`ProvisioningAuthority`, `ReleaseCheck` und dem Connector (`SPEC-674` Nr. 3, `SPEC-677` Nr. 2 und Nr. 4) gegen
+`SPEC-681`;
+660 mit den Umsetzungen von `iam` zu denselben Verträgen (`SPEC-674` Nr. 4).
 
 ## 4. Trigger
 
@@ -189,7 +238,9 @@ Harness-Regeln des gemeinsamen Produkt- und Review-Ablaufs sowie deren Anwendung
 **Vorgelagert — offene Beobachtungen sichten:** Die Eröffnungsprüfung von W16 am 2026-12-22 hat
 `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` mit drei tatsächlichen Belegen (`slice-137`, `slice-376`,
 `slice-531`) festgestellt. Dieser Slice übernimmt die übergreifende Regelbildung aufgrund des erreichten Triggers.
-Die anderen bereits verkörperten allgemeinen Review- und Vertragsregeln gelten weiter. Beim tatsächlichen
-Start ist der gemergte Registerstand erneut zu sichten.
+Die anderen bereits verkörperten allgemeinen Review- und Vertragsregeln gelten weiter.
+
+Beim Start am 2027-01-01 erneut gesichtet: Der Eintrag führt acht Belege (`slice-137`, `slice-317`, `slice-376`,
+`slice-446`, `slice-531`, `slice-562`, `slice-572`, `slice-789`) und den Stand „geplant“ mit diesem Slice als Träger.
 
 Alle berührten Sub-Areas GF.
