@@ -179,3 +179,8 @@ eigenen Mutationen auf `66e76e95a` tragen die Zusage auch ohne sie.
 
 **Offen für die Closure:** die E2E-Läufe wie im Bericht, das Nachtragen ihrer Ergebnisse in §7 und die Paarungen der
 Welle.
+
+**Nachtrag zu `fd47fb0c9`** (2027-01-01, claude-opus-5-6): Bestanden — der Merge mit slice-825 (`b9a65cf41`) behält bei
+den zwei Konflikten in `harness/README.md` und der Matrix beide Seiten, die Matrix nach ihrer Neuerzeugung auf
+`fd47fb0c9`, und WF-16 belegt samt KDoc beide Ausgänge: Meldet der Kern eine gescheiterte Lesung des Wächters als
+Zulassung, wird der Fall rot, bei jeder Art an `UNAVAILABLE` und allein bei `CONFLICT` an der fehlenden Wiederholung.
