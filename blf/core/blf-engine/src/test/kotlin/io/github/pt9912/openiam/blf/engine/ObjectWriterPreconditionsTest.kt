@@ -34,10 +34,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Verletzte Vorbedingungen von [EngineObjectWriter]: Speicher, Herkunft, Katalog und Ereignisse zeichnen jeden Aufruf
+ * Abgewiesene Aufrufe von [EngineObjectWriter]: Speicher, Herkunft, Katalog und Ereignisse zeichnen jeden Aufruf
  * auf. Der Attributwert und die Kennungen der Aufrufe stehen in keinem Text.
  *
- * @spec SPEC-440 Nr. 6 b) verletzte Vorbedingung vor jedem Datenzugriff, ohne Kennungen, Code und Audit
+ * Grenze des Baustands sind die Abweisungen mehrerer Änderungen (Träger slice-770) und von `NONE` auf den Wegen, die es
+ * zulassen (Träger slice-705).
+ *
+ * @spec SPEC-440 Nr. 6 b) leere Änderungsmenge, leeres `actors`, fremdes und verwendetes Handle vor jedem Datenzugriff
  */
 internal class ObjectWriterPreconditionsTest {
     private val tenant = TenantId("geheimer-mandant")
@@ -102,18 +105,24 @@ internal class ObjectWriterPreconditionsTest {
             listOf<Any>(state.objects, state.history, state.outbox, state.audit, state.standCauses), text)
     }
 
-    /** Die Änderungsmenge trägt genau einen Eintrag; die Grenze gilt für [EngineObjectWriter.prepare] und `open`. */
+    /**
+     * Eine leere Änderungsmenge ist eine verletzte Vorbedingung. Dass [EngineObjectWriter.prepare] und `open` auch
+     * mehrere Änderungen abweisen, ist Grenze des Baustands, Träger slice-770.
+     */
     @Test
-    fun `keine und mehr als eine Aenderung sind eine verletzte Vorbedingung`() {
+    fun `keine und mehr als eine Aenderung weist der Schreiber ab`() {
         for (changes in listOf(emptyList(), listOf(create, update), listOf(update, update))) {
             violated(ONE_CHANGE) { writer.prepare(tx, tenant, changes) }
             violated(ONE_CHANGE) { writer.open(tx, write, changes) }
         }
     }
 
-    /** `NONE` ist auf jedem Weg, den der Schreiber führt, eine verletzte Vorbedingung. */
+    /**
+     * Ein leeres `actors` ist auf jedem Weg eine verletzte Vorbedingung. Dass der Schreiber `NONE` auch dort abweist,
+     * wo es zulässig ist, ist Grenze des Baustands, Träger slice-705.
+     */
     @Test
-    fun `leeres actors und NONE sind eine verletzte Vorbedingung`() {
+    fun `leeres actors und NONE weist der Schreiber ab`() {
         for (change in listOf(create, update)) for (path in WritePath.entries) {
             violated("Ein Schreibvorgang nennt mindestens einen Handelnden") {
                 writer.open(tx, write.copy(actors = emptyList(), path = path), listOf(change))

@@ -484,7 +484,10 @@ internal class AuditableObjectWriteRejection(code: ErrorCode) : BlfException(cod
 /** Der erste Handelnde stellt den `actor` jedes Audit-Ereignisses (SPEC-440 Nr. 6 b)). */
 private fun WriteContext.auditActor() = actors.first().let { Actor(it.issuer, it.principalId) }
 
-/** Der Schreiber nimmt je Aufruf genau eine Änderung an; jede andere Zahl ist eine verletzte Vorbedingung. */
+/**
+ * Eine leere Änderungsmenge ist eine verletzte Vorbedingung. Dass der Schreiber auch mehrere Änderungen abweist, ist
+ * Grenze des Baustands (Träger slice-770).
+ */
 private fun requireSingle(changes: List<ObjectWriteChange>) =
     require(changes.size == 1) { "Der Objektpfad schreibt je Aufruf genau eine Änderung" }
 

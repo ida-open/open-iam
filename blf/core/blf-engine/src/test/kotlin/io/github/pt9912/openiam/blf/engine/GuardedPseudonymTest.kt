@@ -15,9 +15,10 @@ import java.time.Instant
 
 /**
  * Was der Wächter über ein genanntes pseudonymisiertes Attribut erfährt, je nachdem, ob sein Klartext der gespeicherten
- * Form gleicht, von ihr abweicht oder der Vergleich kein Ergebnis hat.
+ * Form gleicht, von ihr abweicht oder der Vergleich kein Ergebnis hat: an beiden Wegen das Vergleichsergebnis, am
+ * Prozessbefehl dazu die Form im Nachher. Form im Nachher am Objektport: Folge-Slice.
  *
- * @spec SPEC-366 Nr. 1 a) Vergleichsergebnis und Form im Nachher des Wächters
+ * @spec SPEC-366 Nr. 1 a) Vergleichsergebnis an Objektport und Prozessbefehl, Form im Nachher am Prozessbefehl
  * @spec SPEC-356 Nr. 7
  */
 internal class GuardedPseudonymTest : ObjectCommandsFixture() {
@@ -70,7 +71,7 @@ internal class GuardedPseudonymTest : ObjectCommandsFixture() {
         }
     }
 
-    /** Am Objektport steht dieselbe Vergleichsinformation, bei Gleichheit mit der gespeicherten Form. */
+    /** Am Objektport steht dieselbe Vergleichsinformation; die gespeicherte Form steht allein bei Gleichheit. */
     @Test
     fun `am Objektport nennt der Waechter allein ein verglichenes Attribut`() {
         val port = component(forms = forms, counters = PortCounter, keys = keys)

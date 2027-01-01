@@ -1194,14 +1194,20 @@ Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `Ope
 einen Rechtevergleich, der mit `ACCESS_DENIED` ablehnt, einem Code außerhalb seines Vertrags: Der Aufrufer erhält
 `POLICY_UNAVAILABLE`, das Audit allein die gemeldeten Auswertungen, und nichts wirkt
 (`ObjectUnknownRightsAnswerTest`, `RelationUnknownRightsAnswerTest`). `AssignmentGateTest` prüft dasselbe ohne
-gemeldete Auswertung beim Beenden einer Zuweisung, `ProcessStepDeferralTest` die Wiederholung des Schritts ohne Versuch.
+gemeldete Auswertung beim Beenden einer Zuweisung. `ProcessStepDeferralTest` reicht dem Prozessschritt die fertige
+Abweisung mit `POLICY_UNAVAILABLE` ein und belegt seine Wiederholung ohne Versuch.
 `UncheckedModelInputTest` ändert die Eingabe eines rechterelevanten berechneten Attributs ohne gebundenen Vergleich:
 Principal und Prozess werden abgewiesen, das Zurückschreiben der Berechnung nicht.
-`ObjectWriterPreconditionsTest` belegt die verletzten Vorbedingungen von `ObjectWriter` vor jedem Datenzugriff,
-`ObjectWriterActorsTest` zwei Handelnde in Wächter und Vergleich und den ersten im Audit, dazu Principal und Prozess.
+`ObjectWriterPreconditionsTest` belegt vor jedem Datenzugriff die verletzten Vorbedingungen von `ObjectWriter` (leere
+Änderungsmenge, leeres `actors`, fremdes und verwendetes Handle) und die Abweisungen an der Grenze des Baustands.
+`ObjectWriterActorsTest` belegt zwei Handelnde in Wächter und Vergleich und den ersten im Audit, dazu Principal und
+Prozess.
 `RelationEventsBeforeParticipantTest` belegt die Ereignisse in der Outbox vor dem Aufruf des Teilnehmers.
-`GuardedPseudonymTest` nennt, was der Wächter bei gleichem, verschiedenem und fehlendem Vergleich erhält.
-Grenze: Mehr als eine Änderung je Aufruf weist der Schreiber ab. · seit slice-568
+`GuardedPseudonymTest` belegt bei gleichem, verschiedenem und fehlendem Vergleich das Vergleichsergebnis am Wächter und
+am Prozessbefehl die Form im Nachher; am Objektport steht die gespeicherte Form allein bei Gleichheit.
+Grenze: Die Doubles der Teilnehmer sperren nicht. Mehrere Änderungen je Aufruf weist der Schreiber ab (Träger
+slice-770), `NONE` auch auf den Wegen, die es zulassen (Träger slice-705). Form im Nachher am Objektport: Folge-Slice.
+· seit slice-568
 
 ## Antworten der Speicher an den Objektpfaden
 

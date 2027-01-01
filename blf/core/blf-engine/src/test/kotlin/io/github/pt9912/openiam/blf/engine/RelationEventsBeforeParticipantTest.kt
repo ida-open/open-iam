@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Der Teilnehmer, der beim Mitschreiben sperrt, findet beim Aufruf von `applied` alle Ereignisse der Operation in der
- * Outbox.
+ * Beim Aufruf von `applied` stehen alle Ereignisse der Operation in der Outbox. Grenze: Der Teilnehmer ist ein Double,
+ * das den Stand der Outbox aufzeichnet; er sperrt nicht.
  *
  * @spec SPEC-440 Nr. 5 l) Ereignisse über `EventWriter` vor `MutationParticipant.applied`
  */

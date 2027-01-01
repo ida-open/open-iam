@@ -324,11 +324,12 @@ internal class ProcessStepDeferralTest {
     }
 
     /**
-     * Die Abweisung eines Rechtevergleichs, dessen Code der Kern auf `POLICY_UNAVAILABLE` abbildet, wiederholt den
-     * Schritt ohne Versuch, aus der Vorbereitung und aus der Anwendung. Je Durchlauf steht genau ihr Ereignis mit den
-     * gemeldeten Auswertungen im Audit, bei leerer Liste ohne Auswertung.
+     * Ein Befehl, der mit `POLICY_UNAVAILABLE` abweist, wiederholt den Schritt ohne Versuch, aus der Vorbereitung und
+     * aus der Anwendung. Je Durchlauf steht genau sein Ereignis mit den gemeldeten Auswertungen im Audit, bei leerer
+     * Liste ohne Auswertung. Grenze: Der Fall reicht die fertige Abweisung ein; einen unbekannten Code bilden die
+     * Prozessbefehle in `blf-engine` ab.
      *
-     * @spec SPEC-388 Nr. 1 a) unbekannter Code beim Prozess: Wiederholung ohne Versuch
+     * @spec SPEC-388 Nr. 1 a) `POLICY_UNAVAILABLE` beim Prozess: Wiederholung ohne Versuch
      * @spec SPEC-124
      * @spec SPEC-401 Nr. 3 e)
      */
