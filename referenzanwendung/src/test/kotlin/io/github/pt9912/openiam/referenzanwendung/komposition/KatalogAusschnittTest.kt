@@ -65,7 +65,7 @@ class KatalogAusschnittTest {
         Lebenslauf().run()
     }
 
-    /** Übernahme einer leeren Liste und Schemaabfrage vor dem Start, danach und nach dem Ende und Tabellenzuordnung. */
+    /** Übernahme einer leeren Liste und Schemaabfrage vor dem Start, danach und nach dem Ende, Tabellenzuordnung. */
     class Lebenslauf : Runnable {
         private val database = TabellenDatenbank(Referenzschema.registry(Referenzwerte.registry()).toByteArray())
         private var opened = 0
