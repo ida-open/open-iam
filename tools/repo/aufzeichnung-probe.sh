@@ -200,6 +200,10 @@ hat A5 "$(k "$a" EinmaligTest)" "$(m Werk 'zwei()I')"
 # --- A1 bis A4, A6, A7 ------------------------------------------------------------------------------------------------
 lauf "$basis" "$arbeit/hin" TrennungEinsTest TrennungZweiTest AbbruchTest InitEinsTest InitZweiTest LazyEinsTest \
 	LazyZweiTest FadenTest FadenLangTest FadenDanachTest VorNachTest
+# Arbeit nach dem Ende der letzten Testklasse zaehlt fuer jede.
+lauf "$basis" "$arbeit/danach" DanachTest
+hat "A1 danach" "$arbeit/danach/jvm-1/einmalig.tsv" "$(m Werk 'danach()V')"
+ohne "A1 danach" "$(k "$arbeit/danach/jvm-1" DanachTest)" "$(m Werk 'danach()V')"
 lauf "$basis" "$arbeit/her" LazyZweiTest LazyEinsTest InitZweiTest InitEinsTest
 for lauf in hin her; do
 	a="$arbeit/$lauf/jvm-1"
@@ -231,7 +235,7 @@ stand() {
 	haupt stand "$1" "$1.standpfad" "$(compose "$1")" "$1.stand" || die "stand $1 scheitert"
 }
 # abschliessen <baum> <ablage>
-abschliessen() { haupt abschliessen "$2" "$1" "$(compose "$1")" probe 0 sauber PASS || die "abschliessen $2 scheitert"; }
+abschliessen() { haupt abschliessen "$2" "$1" "$(compose "$1")" "${EINMALIG:-$arbeit/einmalig.tsv}" probe 0 sauber PASS || die "abschliessen $2 scheitert"; }
 # vorschau <ziel> <aufzeichnung> <stand-vorher> <stand-nachher> [<neue aufzeichnung>]: Ausgabe in <ziel>.aus, Exit in $rc
 : >"$arbeit/keine.tsv"
 AUSNAHMEN="$arbeit/keine.tsv"
@@ -466,6 +470,13 @@ defekt klasse '$d' "jvm-1/klasse-$P.NameTest.tsv" Name
 defekt einmalig '$d' jvm-1/einmalig.tsv "Einmalig Name NameWurf"
 defekt stand '$d' stand.tsv "Einmalig Name NameWurf"
 defekt format 's/^format.*/format	0/' kopf "Einmalig Name NameWurf"
+
+# Ein Eintrag der einmaligen Arbeit ohne seine Methode; eine Klasse einer anderen Einheit ist kein Fehler.
+printf '%s\n' "fremd.Klasse	x	einmalig	Probe" "$P.Benannt	umbenannt	einmalig	Probe" >"$arbeit/einmalig-alt.tsv"
+cp -r "$arbeit/name" "$arbeit/name-alt"
+rc=0
+AUS="$(haupt abschliessen "$arbeit/name-alt" "$basis" - "$arbeit/einmalig-alt.tsv" probe 0 sauber PASS 2>&1)" || rc=$?
+ist "A5 Eintrag ohne Methode" "$rc $(grep -c "einmalig-alt.tsv:2: $P.Benannt hat keine Methode umbenannt" <<<"$AUS")" "2 1"
 
 # --- B5, B6: unbekannte Angaben, Summen -------------------------------------------------------------------------------
 # verfaelschen <name> <datei> <zeile>: haengt eine Zeile an und traegt die neue Pruefsumme in den Kopf ein.

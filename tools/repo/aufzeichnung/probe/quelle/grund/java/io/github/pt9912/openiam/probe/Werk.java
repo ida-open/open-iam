@@ -43,6 +43,9 @@ final class Werk {
     static void nurBenannt() {
     }
 
+    static void danach() {
+    }
+
     static void einmalig() {
     }
 }

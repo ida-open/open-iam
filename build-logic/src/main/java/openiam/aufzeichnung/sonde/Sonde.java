@@ -34,7 +34,7 @@ public final class Sonde {
     private static final byte[] LEER = new byte[0];
     /** Rahmen zwischen der Anfrage und dem, der fragt. */
     private static final String[] VERMITTLER = {"openiam.aufzeichnung.sonde.", "java.lang.", "java.io.", "java.nio.",
-        "java.net.URL", "java.util.ServiceLoader", "sun.nio.", "jdk.internal.", "kotlin."};
+        "java.net.URL", "java.security.", "java.util.ServiceLoader", "sun.nio.", "jdk.internal.", "kotlin."};
     private static final String[] LADER = {"jdk.internal.loader.", "java.net.URLClassLoader"};
     /** Umgebung, die das JDK, die C-Bibliothek oder Docker ohne {@code System.getenv} liest. */
     private static final Pattern UMGEBUNG = Pattern.compile(
@@ -714,7 +714,7 @@ public final class Sonde {
         }
         ergebnis = ergebnis.replace(wurzel, "<wurzel>");
         String tmp = eigenschaften.getProperty("java.io.tmpdir", "/tmp");
-        ergebnis = ergebnis.replaceAll(Pattern.quote(tmp) + "/[^/:\\s]+", "<tmp>");
+        ergebnis = ergebnis.replaceAll("(?<![\\w.>-])" + Pattern.quote(tmp) + "/[^/:\\s]+", "<tmp>");
         ergebnis = ergebnis.replace(System.getProperty("user.home"), "<home>");
         ergebnis = ergebnis.replaceAll("(127\\.0\\.0\\.1|localhost):\\d+", "$1:<port>");
         return ergebnis.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");

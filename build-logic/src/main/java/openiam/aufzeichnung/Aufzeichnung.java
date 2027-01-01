@@ -201,12 +201,30 @@ final class Aufzeichnung {
         return typen;
     }
 
+    /** Eine Klasse, die der Stand nicht kennt, gehört zu einer anderen Einheit. */
+    private static void einmaligPruefen(Path liste, Stand stand) throws IOException {
+        int nummer = 0;
+        for (String zeile : Files.readAllLines(liste)) {
+            nummer++;
+            String[] feld = zeile.split("\t", -1);
+            if (zeile.isBlank() || zeile.startsWith("#") || feld.length < 2) {
+                continue;
+            }
+            Map<String, Stand.Methode> methoden = stand.methoden.get(feld[0].replace('.', '/'));
+            if (methoden != null && methoden.keySet().stream()
+                .noneMatch(m -> m.equals(feld[1]) || m.startsWith(feld[1] + "("))) {
+                throw new Befund(liste.getFileName() + ":" + nummer + ": " + feld[0] + " hat keine Methode " + feld[1]);
+            }
+        }
+    }
+
     /**
      * Schließt die Ablage eines Laufs ab: prüft jeden Testprozess, bildet den Stand und schreibt den Kopf. Ein
-     * Testprozess ohne {@code fertig} ist ein Abbruch.
+     * Testprozess ohne {@code fertig} ist ein Abbruch, eine Zeile von {@code einmalig} ohne ihre Methode ein Fehler.
      */
-    static void abschliessen(Path ort, Stand stand, String lauf, String commit, String arbeitsbaum, String ergebnis)
-        throws IOException {
+    static void abschliessen(Path ort, Stand stand, Path einmalig, String lauf, String commit, String arbeitsbaum,
+        String ergebnis) throws IOException {
+        einmaligPruefen(einmalig, stand);
         List<Path> prozesse;
         try (Stream<Path> alle = Files.list(ort)) {
             prozesse = alle.filter(p -> p.getFileName().toString().startsWith("jvm-")).sorted().toList();

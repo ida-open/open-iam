@@ -16,7 +16,8 @@
 # Stellvertreter von docker, der das Schema als DDL kopiert (Paare und Migrationspaare: Aufruf, Abweichung je DDL,
 # Gegenprobe je DDL, Form, Schreiben aus Datei und Verzeichnis); der Vergleich der Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
 # `gradle.sh test` Gradle startet (ohne docker, DOCKER_HOST ins Leere); die Stufengrenze des Klassenpfads
-# (openiam.integration) an einem gestellten Gradle-Build.
+# (openiam.integration) an einem gestellten Gradle-Build; der Probelauf mit Aufzeichnung (jede Einheit faehrt, stempel/
+# bleibt) und der Agent der Aufzeichnung allein mit Schalter.
 # Jeder Fall prueft Exit UND eine Meldung oder einen Zustand.
 # Aufrufer: make stempel-probe als Satz fixtures-integration-probe; ein passender Stempel wird uebernommen.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
@@ -31,7 +32,7 @@ faelle=0
 trap 'rc=$?; rm -rf "$tmp"; [ "$rc" -eq 0 ] && exit 0; [ "$rc" -eq 1 ] && [ "$fehler" -gt 0 ] && exit 1
 	echo "integration-probe: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
-unset STICHPROBE STICHPROBE_INTEGRATION
+unset STICHPROBE STICHPROBE_INTEGRATION OPENIAM_AUFZEICHNUNG OPENIAM_DURCHSTICH_ABDECKUNG
 
 ki=integration-adapter-jdk21
 kd=ddl-adapter
@@ -432,6 +433,28 @@ check_fall "Zeile Teilweise fehlt" 1 "Zeile Teilweise umgestellte Adapter fehlt"
 rm "$t/spec/specification.md"
 check_fall "Zeile fehlt" 1 "Zeile Umgestellte Adapter fehlt"
 
+# --- Aufzeichnung: ein Probelauf faehrt jede Einheit und laesst stempel/ byte-gleich ---
+
+baum
+lauf
+for zustand in gueltig ungueltig; do
+	[ "$zustand" = gueltig ] || printf '# x\n' >>"$t/adapter/Quelle.kt"
+	vorher="$(stempel_stand)"
+	for rc in 0 1; do
+		rm -f "$p" "$d"
+		OPENIAM_AUFZEICHNUNG=1 PROBE_RC="$rc" lauf
+		ist "Aufzeichnung, Stempel $zustand, Lauf $rc: Exit" "$RC" "$rc"
+		ist "Aufzeichnung, Stempel $zustand, Lauf $rc: gefahren" "$(gefahren)" "ddl integration"
+		ist "Aufzeichnung, Stempel $zustand, Lauf $rc: stempel/" "$(stempel_stand)" "$vorher"
+		meldung "Aufzeichnung, Stempel $zustand, Lauf $rc" "$ki Probelauf mit Aufzeichnung"
+	done
+done
+ist "Aufzeichnung: ungueltiger Stempel bleibt ungueltig" \
+	"$([ "$(sed -n 's/^hash //p' "$t/stempel/$ki")" = "$(hash "$ki")" ] && echo gueltig || echo ungueltig)" ungueltig
+baum
+OPENIAM_AUFZEICHNUNG=ja vorbedingung "Aufzeichnung mit fremdem Wert" "OPENIAM_AUFZEICHNUNG=ja"
+OPENIAM_AUFZEICHNUNG=1 OPENIAM_DURCHSTICH_ABDECKUNG=x vorbedingung "Aufzeichnung und Abdeckung" "schliessen sich aus"
+
 # --- Generator-Einheit ohne Huelle und mit zwei Paaren (Nr. 8 b)) ---
 
 # baum_p: baum mit einem Projekt zweig/persistenz ohne Huelle, Paaren eins/ und zwei/, dem Migrationspaar drei/ und
@@ -772,6 +795,25 @@ done
 for m in ":erlaubt ->" ":kern-transitiv -> :helfer-mit-kern"; do
 	ist "Klassenpfad ohne Befund $m" "$(grep -qF -- "$m" <<<"$AUS" && echo ja || echo nein)" nein
 done
+
+# --- Agent der Aufzeichnung (openiam.aufzeichnung): allein mit Schalter am Task integrationTest ---
+
+rm -rf "$g/blf" "$g/iam" "$g/referenzanwendung"
+sed -i '/^projekt(/d' "$g/settings.gradle.kts"
+projekt allein blf/adapters/driven/allein 'plugins {
+    java
+    id("openiam.integration")
+}
+repositories { mavenCentral() }
+println("ARGUMENTE " + tasks.named<Test>("integrationTest").get().allJvmArgs.joinToString(" "))'
+# agenten <Schalter>: Zahl der Agenten, die der Task bekaeme; `-`, wenn die Konfiguration scheitert.
+agenten() {
+	AUS="$(OPENIAM_AUFZEICHNUNG="$1" OPENIAM_AUFZEICHNUNG_ABLAGE="$tmp/ablage" \
+		bash "$wurzel/tools/repo/gradle.sh" gestellt "$g" 2>&1)" || { printf '%s\n' "$AUS" | tail -20 >&2; echo -; return; }
+	sed -n 's/^ARGUMENTE //p' <<<"$AUS" | grep -o -- '-javaagent:[^ ]*' | grep -c 'aufzeichnung-agent.jar=' || true
+}
+ist "Aufzeichnung: Agent ohne Schalter" "$(agenten "")" 0
+ist "Aufzeichnung: Agent mit Schalter" "$(agenten 1)" 1
 
 echo "integration-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

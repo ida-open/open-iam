@@ -13,8 +13,8 @@ import java.util.List;
  *
  * <ul>
  * <li>{@code stand <wurzel> <klassenpfad-datei> <compose|-> <aus> [<schema>...]}: der Stand eines übersetzten Baums
- * <li>{@code abschliessen <ablage> <wurzel> <compose|-> <lauf> <commit> <sauber|geaendert> <PASS|FAIL>}: bildet den
- * Stand und schreibt den Kopf
+ * <li>{@code abschliessen <ablage> <wurzel> <compose|-> <einmalig> <lauf> <commit> <sauber|geaendert> <PASS|FAIL>}:
+ * bildet den Stand und schreibt den Kopf
  * <li>{@code vorschau <aufzeichnung> <stand-vorher> <stand-nachher> <neue aufzeichnung|-> <ausnahmen> <planung> <ziel>}
  * </ul>
  *
@@ -32,11 +32,11 @@ public final class Hauptprogramm {
                 List<Path> schemata = Arrays.stream(args, 5, args.length).map(Path::of).toList();
                 Stand stand = Stand.bilden(wurzel, klassenpfad(Path.of(args[2])), pfad(args[3]), schemata);
                 Text.schreiben(Path.of(args[4]), stand.zeilen());
-            } else if (args.length == 8 && args[0].equals("abschliessen")) {
+            } else if (args.length == 9 && args[0].equals("abschliessen")) {
                 Path ablage = Path.of(args[1]);
                 Stand stand = Stand.bilden(Path.of(args[2]), klassenpfad(ablage.resolve("klassenpfad")), pfad(args[3]),
                     List.of());
-                Aufzeichnung.abschliessen(ablage, stand, args[4], args[5], args[6], args[7]);
+                Aufzeichnung.abschliessen(ablage, stand, Path.of(args[4]), args[5], args[6], args[7], args[8]);
             } else if (args.length == 8 && args[0].equals("vorschau")) {
                 Aufzeichnung alt = Aufzeichnung.lesen(Path.of(args[1]));
                 Path zweite = pfad(args[4]);

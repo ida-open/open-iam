@@ -150,8 +150,8 @@ aufzeichnung_abschliessen() {
 	pfad="$(sed -n 's/^klassenpfad\t//p' "$neu/werkzeug")"
 	[ "$4" -eq 0 ] || ergebnis=FAIL
 	[ -z "$(git -C "$root" status --porcelain)" ] || baum=geaendert
-	"$java" -cp "$pfad" openiam.aufzeichnung.Hauptprogramm abschliessen "$neu" "$root" "$3" "$1" \
-		"$(git -C "$root" rev-parse HEAD)" "$baum" "$ergebnis" ||
+	"$java" -cp "$pfad" openiam.aufzeichnung.Hauptprogramm abschliessen "$neu" "$root" "$3" \
+		"$root/tools/repo/aufzeichnung/einmalig.tsv" "$1" "$(git -C "$root" rev-parse HEAD)" "$baum" "$ergebnis" ||
 		{ echo "Aufzeichnung: verworfen" >&2 && return 1; }
 	rm -f "$neu/konfiguration" "$neu/klassenpfad" "$neu/werkzeug"
 	rm -rf "$ziel.vorher"
