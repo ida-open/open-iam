@@ -22,7 +22,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 In Arbeit ist
 [slice-825](slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) und
 [slice-832](slice-832-gespeicherte-form-am-waechter-des-objektports.md) in wave-004-kern.
-[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) gehört zu
+[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und
+[slice-661](slice-661-eigene-datensaetze-externer-module.md) gehören zu
 wave-016-fachdomaenenunabhaengiges-blf.
 
 

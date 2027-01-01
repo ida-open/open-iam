@@ -154,7 +154,8 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 - Stilllegung mit Rest und belegter Bereich danach (`PRV-CT-202`, `PRV-CT-203`) —
   [slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) und
   [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md).
-- Arbeitsbereich für eigene Datensätze — [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md) davor; hier liegt
+- Arbeitsbereich für eigene Datensätze — [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md)
+  davor; hier liegt
   der gemeinsame Commit mit Bedarf und Auftrag (`PRV-CT-103`).
 - `PTC-CT-23`, `PTC-CT-24` und der Vergleich der stabilen Kennung —
   [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md).
