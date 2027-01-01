@@ -275,8 +275,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) liegt in `done/`; er baut die
   Prüfung auf demselben Übernahmeweg. Ihm gehen slice-833 und slice-774 voraus.
-- [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`; beide
-  ändern `tools/repo/process-proof/soll.tsv`.
+- [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`
+  (erfüllt); beide ändern `tools/repo/process-proof/soll.tsv`.
 - Die Sätze zu den Spec-Stellen im Kopf liegen gegengelesen auf `main` (erfüllt).
 - Das unabhängige Planreview ist bestanden ([Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md),
   erfüllt).

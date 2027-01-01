@@ -331,7 +331,12 @@ class FreigabenachweisTest {
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
     }
 
-    /** @spec SPEC-041 i) */
+    /**
+     * Der Nachfolger löst den Vorgänger mit geändertem Inhalt ab; vor dem Ereignis der Aktivierung steht das zum
+     * versuchten Laden des Vorgängers.
+     *
+     * @spec SPEC-041 i)
+     */
     @Test
     fun `Aktivierung mit beschaedigtem Vorgaenger erfasst den versuchten Ladevorgang`() {
         val (first, next) = second()
@@ -340,11 +345,10 @@ class FreigabenachweisTest {
         }
         val caller = fixture.context()
 
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code {
-            catalog.activate(caller, next.packageId, next.version, next.digest)
-        })
-        assertEquals(listOf(first), active())
-        val event = fixture.audit.last()
+        catalog.activate(caller, next.packageId, next.version, next.digest)
+        assertEquals(listOf(next), active())
+        assertEquals("EXECUTED" to null, lastAudit())
+        val event = fixture.audit[fixture.audit.lastIndex - 1]
         assertEquals("RULE_PACKAGE_CHANGE", event.action)
         assertEquals(Actor("system", "catalog"), event.actor)
         assertEquals("REJECTED" to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.outcome to event.reasonCode)

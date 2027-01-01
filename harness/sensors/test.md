@@ -458,6 +458,15 @@ Die Katalogfälle beobachten den Status beider Paketstände vor und nach ihrer A
 von Paketkennung, Version und Digest. Die Snapshot-Fälle prüfen vollständige Kompatibilitätsberichte
 und erhaltene Versionen und kanonische Bytes beider Eingaben. · seit slice-470
 
+`RegelpaketAbloesungTest` aktiviert einen späteren Stand, während der aktive nicht lädt, und hält Zustände, Aufträge
+und Auditfolge fest: je Ursache des Nichtladens, bei ladendem Stand, bei fehlerhaftem neuen Stand, bei Abweisung und
+Wiederholung und bei nicht ladendem anderen Paket. Die Neuberechnung läuft danach bis ohne Rest.
+`RegelpaketAbloesungAbbruchTest` prüft, welcher frühere Stand einen Prozessabbruch belegt.
+`RegelpaketAbloesungAusnahmenTest` stört das Lesen der Stände und Schlüssel und den Zugang zu den Aufträgen; keine
+dieser Ausnahmen gilt als nicht ladender Stand. Weist ein Auftrag oder der fehlende Zugang die Ablösung ab, steht das
+Ereignis zum nicht ladenden Stand trotzdem in der Kette. Der Prozesskern der Fälle ist Teilnehmer der Aktivierung und
+führt keinen Prozessschritt aus. · seit slice-829
+
 ## Testbindung der Schema- und Pseudonymformate
 
 Die Unit-Tests für Snapshot und Schema vergleichen beide SHA-256-Werte mit separat gebildeten Sollwerten

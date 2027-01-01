@@ -20,8 +20,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit ist
-[slice-825](slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
-[slice-829](slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) und
+[slice-825](slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) und
 [slice-832](slice-832-gespeicherte-form-am-waechter-des-objektports.md) in wave-004-kern.
 [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) gehört zu
 wave-016-fachdomaenenunabhaengiges-blf.

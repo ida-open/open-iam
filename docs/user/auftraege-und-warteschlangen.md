@@ -428,7 +428,10 @@ weiter, auch die desselben Mandanten.
   nicht passt, und `RULE_PACKAGE_INTEGRITY_FAILED`, wenn der Inhalt vom freigegebenen abweicht; dann schreibt jeder
   Durchlauf auch ein Audit-Ereignis.
 - **Beheben:** Binden Sie die fehlende Deklaration bzw. den Befehl wieder, oder stellen Sie den Paketstand her. Oder
-  legen Sie den Abbruch der Definition mit `processAborts` fest; er braucht den alten Stand nicht.
+  legen Sie den Abbruch der Definition mit `processAborts` in einer neuen `version` fest. Das gelingt ohne den alten
+  Stand, wenn ein anderer früherer Stand des Pakets lesbar ist und die Definition führte. Führte allein der alte Stand
+  sie, gehen Sie in zwei Schritten vor: Aktivieren Sie eine `version`, die die Definition führt, ohne sie abzubrechen,
+  und brechen Sie sie mit der nächsten ab. Fehlt die Entgegennahme des alten Stands, stellen Sie sie zuerst wieder her.
 - **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter.
 
 **Der aktive Stand eines anderen Pakets lädt nicht:** Ein Schritt kann auch an einem Regelpaket warten, aus dem sein
@@ -440,7 +443,8 @@ Schritt nichts fest, kein Versuch zählt, und ein Entzug wartet mit.
   `RULE_SNAPSHOT_UNAVAILABLE` oder `RULE_PACKAGE_INTEGRITY_FAILED`. Fehlt der Inhalt des Stands oder weicht er vom
   freigegebenen ab, nennt ein Audit-Ereignis je Durchlauf Paket und Version.
 - **Beheben:** Ist der gespeicherte Inhalt beschädigt oder fehlt er, stellen Sie ihn wieder her, etwa aus der Sicherung.
-  Passt der Inhalt nicht zu den gebundenen Modulen, binden Sie die passende Fassung wieder.
+  Passt der Inhalt nicht zu den gebundenen Modulen, binden Sie die passende Fassung wieder. Oder
+  [ersetzen Sie das Paket](regelpakete.md#ein-paket-ersetzen-dessen-aktiver-stand-nicht-lädt) durch eine neue `version`.
 - **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter.
 
 **Die Prozessarbeit eines Mandanten scheitert:** Lässt sich etwa seine Datenhaltung nicht lesen, laufen die übrigen

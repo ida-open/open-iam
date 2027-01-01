@@ -703,7 +703,7 @@ zweites gleiches Element weist den Stand ab, der Feldpfad nennt das spätere. De
 | Fehlerkennung | Ursache | Abhilfe |
 |---|---|---|
 | `RULE_PACKAGE_NOT_APPROVED` | Unterschrift oder Principal fehlt, dieselbe Person, Übernahme der Liste gescheitert | Unterschriften und Liste prüfen |
-| `RULE_PACKAGE_INTEGRITY_FAILED` | Digest, Unterschrift oder Schlüssel ungültig, auch bei der Aktivierung abgelaufen | Neu erstellen und mit gültigen Schlüsseln unterschreiben |
+| `RULE_PACKAGE_INTEGRITY_FAILED` | Digest, Unterschrift oder Schlüssel ungültig, auch bei der Aktivierung abgelaufen | Neu erstellen und mit gültigen Schlüsseln unterschreiben; nennt das Audit `LOADED`, [lädt ein aktiver Stand nicht](regelpakete.md#ein-paket-ersetzen-dessen-aktiver-stand-nicht-lädt) |
 | `RULE_PACKAGE_SCOPE_MISMATCH` | Stand für andere Installation oder anderen Mandanten | Für das richtige Ziel unterschreiben |
 | `RULE_PACKAGE_SUPERSEDED` | Stand steht vor einem schon aktivierten | Unter neuer Version erstellen |
 | `RULE_PACKAGE_REJECTED` | Unzulässiger Inhalt, mit Regel bzw. Feldpfad | [Paket korrigieren](regelpakete.md) |

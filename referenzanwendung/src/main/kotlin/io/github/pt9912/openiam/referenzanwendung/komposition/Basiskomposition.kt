@@ -78,6 +78,7 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import io.github.pt9912.openiam.blf.catalog.ActivationJobAccess
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
@@ -459,7 +460,7 @@ class Basiskomposition(
             override fun activated(publication: RegularPublication) = processes.activated(publication)
         }, clock, effectiveId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
-        activationJobs = jobs::insertActivation,
+        activationJobs = ActivationJobAccess(jobs::insertActivation, jobs::openActivations, jobs::updateActivation),
         modelCompiler = tenantPolicy, maxDepth = engineLimits.maxDepth,
         correlationIds = correlationIds,
     )

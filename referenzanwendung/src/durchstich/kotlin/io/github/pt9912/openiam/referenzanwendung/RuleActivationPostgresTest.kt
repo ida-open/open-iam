@@ -45,6 +45,7 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.catalog.ActivationJobAccess
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
@@ -330,7 +331,10 @@ class RuleActivationPostgresTest {
 
         fun newCatalog() = RulePackageCatalog(
             unit, records, AllowActivation, audit, registry.snapshots, participant(), clock, INSTALLATION,
-            keys.allowlist, counters, activationJobs = store::insertActivation,
+            keys.allowlist, counters,
+            activationJobs = ActivationJobAccess(
+                store::insertActivation, store::openActivations, store::updateActivation,
+            ),
         )
 
         fun worker(jobs: RecalculationStore = store, catalog: RulePackageCatalog = this.catalog) =

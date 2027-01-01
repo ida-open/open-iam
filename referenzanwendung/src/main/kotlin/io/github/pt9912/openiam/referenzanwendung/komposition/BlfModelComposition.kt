@@ -35,6 +35,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.catalog.ActivationJobAccess
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
@@ -143,7 +144,7 @@ class BlfModelComposition(
         unitOfWork, records, authorization, audit, REGISTRY.snapshots, null,
         clock, installationId, allowlist, counters, modelCompiler = policy,
         registry = REGISTRY, maxDepth = engineLimits.maxDepth,
-        activationJobs = jobs::insertActivation,
+        activationJobs = ActivationJobAccess(jobs::insertActivation, jobs::openActivations, jobs::updateActivation),
         correlationIds = correlationIds,
     )
     val schemaQueries: SchemaQueryPort = SchemaQuery(

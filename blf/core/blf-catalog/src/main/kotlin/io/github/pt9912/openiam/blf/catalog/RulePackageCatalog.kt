@@ -66,12 +66,12 @@ import io.github.pt9912.openiam.blf.model.ProcessStateFacts.Lifecycle
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts.PackageKind
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts.Receipt
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts.StandKey
-import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.requireDepth
 
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
+import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.LoadRejections
@@ -79,6 +79,7 @@ import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.rules.DeclaredEventCycles
 import io.github.pt9912.openiam.blf.rules.RuleChecker
+import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.time.Instant
 import java.util.UUID
 
@@ -103,6 +104,9 @@ import java.util.UUID
  * Abweisungsaudit nehmen die Sperre geteilt. Eine wiederholte Aktivierung rollt die Erhöhung zurück.
  * `standContent`, `activeModel` und `modelCandidate` prüfen Digest, Bindung und Signaturen beim Laden.
  *
+ * Lädt der aktive Stand eines Regelpakets nicht, ersetzt ihn ein späterer Stand desselben Pakets; lädt der eines
+ * anderen Pakets nicht, weist die Aktivierung mit dessen Code ab (SPEC-041 f) (4) und (5)).
+ *
  * Modellannahme und Modellaktivierung führen `ruleApproval` im Ereignis, einschließlich abgewiesener
  * parsebarer Stände. Bei einem Ladefehler erhält der Transaktionseigner die verworfene Referenz und
  * den Grund für das Ablehnungsaudit nach SPEC-041 i) und SPEC-442.
@@ -125,7 +129,7 @@ class RulePackageCatalog private constructor(
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
     private val modelCompiler: PolicyModelCompiler? = null,
-    private val activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
+    private val activationJobs: ActivationJobAccess? = null,
     registry: TypeRegistry? = null,
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
     private val maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
@@ -149,7 +153,7 @@ class RulePackageCatalog private constructor(
         counters: CounterStore,
         ids: () -> UUID = UUID::randomUUID,
         maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
-        activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
+        activationJobs: ActivationJobAccess? = null,
         correlationIds: CorrelationIdForm = CorrelationIdForm(),
         maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
     ) : this(
@@ -172,7 +176,7 @@ class RulePackageCatalog private constructor(
         counters: CounterStore,
         legacyKeys: (TenantId) -> List<AllowlistEntry> = { emptyList() },
         modelCompiler: PolicyModelCompiler? = null,
-        activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
+        activationJobs: ActivationJobAccess? = null,
         registry: TypeRegistry? = null,
         correlationIds: CorrelationIdForm = CorrelationIdForm(),
         maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
@@ -438,31 +442,61 @@ class RulePackageCatalog private constructor(
             throw AlreadyActive(stand)
         }
         val activatedAt = clock.now()
-        val publication = checkActivation(hold, caller, stand, receipt, state, failure, activatedAt)
-        if (publication == null) {
+        val earlier = if (model || state == null) null else earlierJobs(tx, tenantId, stand)
+        val checked = checkActivation(hold, caller, stand, receipt, state, earlier, failure, activatedAt)
+        if (checked == null) {
             states.publishModel(hold, state, stand)
             audit.append(tx, TransactionScope.Tenant(tenantId),
                 listOf(successEvent(tx, caller, stand, true, RuleApprovalTransition.ACTIVATED, activatedAt)))
             return stand
         }
-        publishRegular(publication, state, caller, failure)
-        return publication.stand.stand
+        failure.keepTolerated { publishRegular(checked.publication, state, caller, failure, checked.superseded) }
+        return checked.publication.stand.stand
     }
 
-    private fun publishRegular(publication: RegularPublication, state: Record?, caller: Caller, failure: Rejection) {
+    /** Offene Aktivierungsaufträge früherer Stände des Pakets; `null` ohne gebundenen Zugang. */
+    private fun earlierJobs(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<ActivationJob>? =
+        activationJobs?.open?.invoke(tx, tenantId)?.filter {
+            it.tenantId == tenantId && it.packageId == stand.packageId && it.sequence < stand.sequence
+        }
+
+    private fun boundJobs(): ActivationJobAccess =
+        activationJobs ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Aktivierungsaufträge")
+
+    /** Schließt die Aufträge des nicht ladenden Stands und seiner Vorgänger ohne weitere Aufgaben (SPEC-041 f) (4)). */
+    private fun completeSuperseded(publication: RegularPublication, superseded: Superseded) {
+        val update = boundJobs().update
+        superseded.jobs.orEmpty().forEach { job ->
+            val completed = job.copy(completed = true, version = job.version + 1)
+            if (!update(publication.tx, publication.tenantId, completed, job.version)) {
+                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
+        }
+    }
+
+    private fun publishRegular(
+        publication: RegularPublication, state: Record?, caller: Caller, failure: Rejection, superseded: Superseded?,
+    ) {
         states.publish(publication, state)
         failure.unless { publication.participation?.participant?.activated(publication) }
+        if (superseded != null) completeSuperseded(publication, superseded)
         if (publication.activationJobs.isNotEmpty()) {
-            val insert = activationJobs ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Aktivierungsaufträge")
+            val insert = boundJobs().insert
             publication.activationJobs.forEach { insert(publication.tx, publication.tenantId, it) }
         }
         val stand = publication.stand.stand
         val event = event(caller, stand.packageId, stand.sequence, "EXECUTED", null, publication.activatedAt)
             .copy(tenantId = publication.tenantId, actor = publication.actor)
-        audit.append(publication.tx, TransactionScope.Tenant(publication.tenantId), listOf(event))
+        audit.append(publication.tx, TransactionScope.Tenant(publication.tenantId), failure.toleratedEvents + event)
     }
 
     private class AlreadyActive(val stand: RuleStand) : RuntimeException()
+
+    /** Der abgelöste Stand lädt nicht; [jobs] sind die offenen Aufträge bis zu ihm, `null` ohne gebundenen Zugang. */
+    private class Superseded(val jobs: List<ActivationJob>?)
+
+    /** Geprüfte Veröffentlichung; [superseded] steht, wenn der abgelöste Stand nicht lädt. */
+    private class CheckedPublication(val publication: RegularPublication, val superseded: Superseded?)
 
     /** Prüfungen vor der Aktivierung nach dem schon aktiven Stand (SPEC-041 c) bis f), g) (3), SPEC-461 Nr. 2 a)). */
     private fun checkActivation(
@@ -471,9 +505,10 @@ class RulePackageCatalog private constructor(
         stand: RuleStand,
         receipt: Record,
         state: Record?,
+        earlier: List<ActivationJob>?,
         rejected: Rejection,
         activatedAt: Instant,
-    ): RegularPublication? {
+    ): CheckedPublication? {
         val tx = hold.tx
         val tenantId = hold.tenantId
         if (regularStands.otherDigestActivated(tx, tenantId, stand.packageId, stand.version, stand.digest)) {
@@ -495,43 +530,66 @@ class RulePackageCatalog private constructor(
             val others = regularStands.activeForPublication(tx, tenantId)
                 .filter { it.packageId != stand.packageId }
                 .map { regularStands.loadRegular(tx, tenantId, it, declared) }
+            val graph = others.flatMap { otherGraph(it, declared) }
             val read = content.regular(tx, tenantId, stand, receipt, activating = true, declared = declared)
             RuleChecker.checkCreationPaths(read.content)
             CatalogPublicationProof.checkDefinitions(read, others, declared)
             DeclaredEventCycles.check(read.content, others)
-            val witnesses = regularStands.abortWitnesses(tx, tenantId, stand, read.content.processAborts)
+            val witnesses = regularStands.abortWitnesses(
+                tx, tenantId, stand, read.content.processAborts, rejected::tolerate,
+            )
             val proof = CatalogPublicationProof.checked(stand, read, others, declared, witnesses)
-            val graph = others.flatMap { RuleChecker.check(it, ::snapshot, declared) }
             RuleChecker.checkTogether(graph + RuleChecker.check(read.content, ::snapshot, declared))
-            val affected = affectedTypes(tx, tenantId, read, state, declared)
+            val calculated = read.content.rules.filter { it.effect is Effect.SetCalculated }
+            val compare = state != null && (calculated.isNotEmpty() || earlier == null || earlier.isNotEmpty())
+            val replaced =
+                if (compare) replacedRules(tx, tenantId, checkNotNull(state), declared, rejected) else emptySet()
             val causes = activationCauses(caller, signers)
+            val affected = calculated.filterNot(replaced.orEmpty()::contains).mapTo(sortedSetOf()) { it.typeId }
             val jobs = affected.map { typeId ->
                 ActivationJob(tenantId, stand.packageId, stand.sequence, typeId, causes, null, false, 1)
             }
-            proof.publication(
+            val publication = proof.publication(
                 hold, activatedAt, Actor(caller.principal.issuer, caller.principal.principalId), causes, jobs, participation,
             )
+            CheckedPublication(publication, if (replaced == null) Superseded(earlier) else null)
         }
     }
 
-    private fun affectedTypes(
-        tx: Transaction, tenantId: TenantId, read: ReadPackage, previous: Record?, declared: ProcessDeclarations?,
-    ): Set<String> {
+    /** Graph eines aktiven Stands eines anderen Pakets; ein nicht typprüfbarer ist nicht ladbar (SPEC-463 Nr. 5). */
+    private fun otherGraph(other: RulePackage, declared: ProcessDeclarations?): List<RuleDependency> = try {
+        RuleChecker.check(other, ::snapshot, declared)
+    } catch (failure: BlfException) {
+        throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.message ?: failure.code.name)
+    }
 
-        val calculated = read.content.rules.filter { it.effect is Effect.SetCalculated }
-        if (calculated.isEmpty()) return emptySet()
-        val old = previous?.let { state ->
-            val stand = RuleStand(
-                text(state, "package_id"), text(state, "active_version"), text(state, "active_digest"),
-                long(state, "active_sequence"),
-            )
-            checkedLoad(stand) {
-                content.regular(tx, tenantId, stand, regularStands.standReceipt(tx, tenantId, stand), declared = declared)
-                    .content.rules.toSet()
+    /**
+     * Regeln des abgelösten Stands zum Vergleich; `null`, wenn er nicht lädt (SPEC-041 f) (4)). Dann steht das Ereignis
+     * seiner gescheiterten Prüfung beim Laden in [rejected]; ein nicht ladbarer oder nicht typprüfbarer hat keines.
+     */
+    private fun replacedRules(
+        tx: Transaction, tenantId: TenantId, state: Record, declared: ProcessDeclarations?, rejected: Rejection,
+    ): Set<Rule>? {
+        val stand = RuleStand(
+            text(state, "package_id"), text(state, "active_version"), text(state, "active_digest"),
+            long(state, "active_sequence"),
+        )
+        val old = try {
+            regularStands.loadRegular(tx, tenantId, stand, declared)
+        } catch (failure: BlfException) {
+            if (!doesNotLoad(failure)) throw failure
+            rejected.tolerate(failure)
+            return null
+        }
+        return old.rules.toSet().takeIf { typeable(old, declared) }
+    }
 
-            }
-        }.orEmpty()
-        return calculated.filterNot(old::contains).mapTo(sortedSetOf()) { it.typeId }
+    /** Die Typprüfung liest allein den gelesenen Inhalt und die registrierten Snapshots. */
+    private fun typeable(read: RulePackage, declared: ProcessDeclarations?): Boolean = try {
+        RuleChecker.check(read, ::snapshot, declared)
+        true
+    } catch (_: BlfException) {
+        false
     }
 
     override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> =
@@ -639,6 +697,18 @@ class RulePackageCatalog private constructor(
         private val version: Long?,
         private val ruleApproval: RuleApprovalChange? = null,
     ) {
+        private val tolerated = linkedMapOf<RejectedStand, AuditEventDraft>()
+
+        /** Je nicht ladendem Stand, den der Vorgang duldet, ein Ereignis in der Folge des Lesens (SPEC-041 i)). */
+        val toleratedEvents: List<AuditEventDraft> get() = tolerated.values.toList()
+
+        /** Merkt das Ereignis zur vermerkten Abweisung eines Stands vor, je Stand einmal. */
+        fun tolerate(failure: BlfException) {
+            if (!LoadRejections.noted(failure)) return
+            val stand = (failure as RejectedRulePackageLoad).rejectedStand
+            tolerated.getOrPut(stand) { stand.loadRejection(caller, failure.code, clock.now(), ids()) }
+        }
+
         /** Die Modellfreigabe umgeht die Policy. Eine zugeordnete Identität muss auch dafür aktiv sein. */
         fun requireActive() {
             if (caller.identity?.active == false) {
@@ -649,7 +719,7 @@ class RulePackageCatalog private constructor(
         fun of(code: ErrorCode, message: String?): RuntimeException =
             AuditedRejection(
                 BlfException(code, message ?: code.name),
-                event(caller, packageId, version, "REJECTED", code).copy(ruleApproval = ruleApproval),
+                toleratedEvents + event(caller, packageId, version, "REJECTED", code).copy(ruleApproval = ruleApproval),
             )
 
         /**
@@ -665,6 +735,17 @@ class RulePackageCatalog private constructor(
             }
         }
 
+        /**
+         * [work] nach bestandener Prüfung. Steht ein Ereignis zu einem geduldeten Stand an, ist eine [BlfException]
+         * daraus eine Abweisung, die es mit dem eigenen erfasst (SPEC-041 i)); sonst verlässt sie den Aufruf
+         * unverändert.
+         */
+        fun <T> keepTolerated(work: () -> T): T = try {
+            work()
+        } catch (failure: BlfException) {
+            throw if (tolerated.isEmpty()) failure else of(failure.code, failure.message)
+        }
+
         private fun loaded(failure: BlfException): AuditedRejection? {
             if (!LoadRejections.noted(failure)) return null
             val stand = when (failure) {
@@ -672,17 +753,20 @@ class RulePackageCatalog private constructor(
                 is RejectedModelLoad -> failure.stand
                 else -> return null
             }
-            return AuditedRejection(failure, stand.loadRejection(caller, failure.code, clock.now(), ids()))
+            if (stand in tolerated) return AuditedRejection(failure, toleratedEvents)
+            val event = stand.loadRejection(caller, failure.code, clock.now(), ids())
+            return AuditedRejection(failure, toleratedEvents + event)
         }
     }
 
     private class AuditedRejection(
         val failure: BlfException,
-        val event: AuditEventDraft,
+        val events: List<AuditEventDraft>,
     ) : RuntimeException(failure.code.name)
 
     /**
-     * Wie die Object-Komponente: Abweisung zurückrollen, Ereignis in neuer Transaktion, dann der Code (SPEC-442 Nr. 1).
+     * Wie die Object-Komponente: Abweisung zurückrollen, Ereignisse in neuer Transaktion, dann der Code (SPEC-442
+     * Nr. 1).
      */
     private fun <T> transaction(
         tenantId: TenantId,
@@ -695,13 +779,13 @@ class RulePackageCatalog private constructor(
                 work(tx)
             }
         } catch (rejection: AuditedAuthorizationRejection) {
-            AuditedRejection(rejection, rejection.event)
+            AuditedRejection(rejection, listOf(rejection.event))
         } catch (rejection: AuditedRejection) {
             rejection
         }
         attempts(tenantId) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-            audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejected.event))
+            audit.append(tx, TransactionScope.Tenant(tenantId), rejected.events)
         }
         throw rejected.failure
     }
@@ -955,9 +1039,13 @@ private class RegularPackageStands(private val records: RecordStore, private val
             content.regular(tx, tenantId, stand, standReceipt(tx, tenantId, stand), declared = declared).content
         }
 
-    /** Ein Zeuge ist ein tatsächlich früher aktivierter und geprüfter Inhalt desselben Pakets. */
+    /**
+     * Ein Zeuge ist ein tatsächlich früher aktivierter und geprüfter Inhalt desselben Pakets. Ein Stand, der nicht
+     * lädt, belegt nichts und geht an [unreadable]; bleibt eine Angabe unbelegt, gilt die Abweisung des ersten
+     * (SPEC-005 Nr. 4).
+     */
     fun abortWitnesses(
-        tx: Transaction, tenantId: TenantId, stand: RuleStand, aborts: List<String>,
+        tx: Transaction, tenantId: TenantId, stand: RuleStand, aborts: List<String>, unreadable: (BlfException) -> Unit,
     ): Map<String, HistoricalWitness> {
         val remaining = aborts.toMutableSet()
         if (remaining.isEmpty()) return emptyMap()
@@ -966,17 +1054,17 @@ private class RegularPackageStands(private val records: RecordStore, private val
         val count = records.count(tx, tenantId, RulePackageCatalog.LIFECYCLE, query)
         val keys = mutableSetOf<StandKey>()
         val cursors = mutableSetOf<RecordCursor>()
+        val failures = mutableListOf<BlfException>()
         do {
             val page = records.find(tx, tenantId, RulePackageCatalog.LIFECYCLE, query)
             for (record in page.records) {
                 val key = metadataKey(tenantId, record) ?: unavailable()
                 if (key.packageId() != stand.packageId || !keys.add(key)) unavailable()
                 if (text(record, "status") !in setOf(PUBLISHED, RETIRED)) continue
-                val witness = readHistorical(tx, tenantId, stand, key)
-                witness.read.content.processes.map { it.id }.filter { it in remaining }.forEach { id ->
-                    witnesses[id] = witness
-                    remaining.remove(id)
-                }
+                loadedWitness(tx, tenantId, stand, key) {
+                    unreadable(it)
+                    failures += it
+                }?.prove(remaining, witnesses)
                 if (remaining.isEmpty()) return witnesses.toMap()
             }
             if (keys.size.toLong() > count) unavailable()
@@ -984,20 +1072,42 @@ private class RegularPackageStands(private val records: RecordStore, private val
             query = query.copy(after = page.next)
         } while (query.after != null)
         if (keys.size.toLong() != count) unavailable()
+        if (failures.isNotEmpty()) throw failures.first()
         return witnesses.toMap()
     }
 
-    private fun readHistorical(tx: Transaction, tenantId: TenantId, publishing: RuleStand, key: StandKey): HistoricalWitness {
+    /** Trägt sich für jede offene Angabe ein, deren Definition der Stand führt. */
+    private fun HistoricalWitness.prove(
+        remaining: MutableSet<String>, witnesses: MutableMap<String, HistoricalWitness>,
+    ) {
+        read.content.processes.map { it.id }.filter(remaining::remove).forEach { witnesses[it] = this }
+    }
+
+    /** Der Zeuge zu [key]; `null`, wenn er nicht lädt, seine Abweisung geht dann an [unreadable]. */
+    private fun loadedWitness(
+        tx: Transaction, tenantId: TenantId, publishing: RuleStand, key: StandKey, unreadable: (BlfException) -> Unit,
+    ): HistoricalWitness? = try {
+        readHistorical(tx, tenantId, publishing, key)
+    } catch (failure: BlfException) {
+        if (!doesNotLoad(failure)) throw failure
+        unreadable(failure)
+        null
+    }
+
+    private fun readHistorical(
+        tx: Transaction, tenantId: TenantId, publishing: RuleStand, key: StandKey,
+    ): HistoricalWitness {
         val ref = RejectedStand(key.packageId(), key.version(), key.digest())
-        val receipt = records.get(
-            tx, tenantId, RulePackageCatalog.RECEIPT, listOf(text(key.packageId()), text(key.version()), text(key.digest())),
-            LockMode.NONE,
-        ) ?: throw RejectedRulePackageLoad(ref, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-        if (metadataKey(tenantId, receipt) != key) unavailable()
-        val stand = RuleStand(ref.packageId, ref.version, ref.digest, long(receipt, "sequence"))
-        if (stand.sequence >= publishing.sequence) unavailable()
-        val read = checkedLoad(stand) { content.historical(tx, tenantId, stand, receipt) }
-        return HistoricalWitness(stand, read)
+        return checkedLoad(ref) {
+            val receipt = records.get(
+                tx, tenantId, RulePackageCatalog.RECEIPT,
+                listOf(text(ref.packageId), text(ref.version), text(ref.digest)), LockMode.NONE,
+            ) ?: throw LoadCheckFailed(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${ref.packageId}: Inhalt fehlt")
+            if (metadataKey(tenantId, receipt) != key) unavailable()
+            val stand = RuleStand(ref.packageId, ref.version, ref.digest, long(receipt, "sequence"))
+            if (stand.sequence >= publishing.sequence) unavailable()
+            HistoricalWitness(stand, content.historical(tx, tenantId, stand, receipt))
+        }
     }
 
     private fun unavailable(): Nothing = throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
@@ -1010,7 +1120,18 @@ private class RegularPackageStands(private val records: RecordStore, private val
 
 /** Ladevertrag eines Regelpakets: seine Abweisung mit Stand ist in [LoadRejections] vermerkt. */
 private fun <T> checkedLoad(stand: RuleStand, load: () -> T): T =
+    checkedLoad(RejectedStand(stand.packageId, stand.version, stand.digest), load)
+
+private fun <T> checkedLoad(stand: RejectedStand, load: () -> T): T =
     LoadRejections.rules { checked({ RejectedRulePackageLoad(stand, it) }, load) }
+
+/**
+ * Wahr, wenn ein über [checkedLoad] gelesener Stand nicht lädt (SPEC-041 f) (4)): die vermerkte Abweisung der Prüfung
+ * beim Laden oder die des Inhalts. Jede andere Ausnahme, auch mit demselben Code, ist falsch; ein Fehler der
+ * Datenhaltung oder der Schlüsselquelle zählt so nie als nicht ladender Stand.
+ */
+private fun doesNotLoad(failure: BlfException): Boolean =
+    failure is ContentNotLoadable || LoadRejections.noted(failure)
 
 /**
  * Allein eine Abweisung der Prüfung beim Laden ([LoadCheckFailed]) bekommt den Stand für das Audit über [rejected]
