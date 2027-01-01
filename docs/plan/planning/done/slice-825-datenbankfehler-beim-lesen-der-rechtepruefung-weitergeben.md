@@ -259,7 +259,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) und
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) in dieser
 Reihenfolge. [slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) folgt
-auf slice-833. Maßgeblich ist die [Roadmap](roadmap.md).
+auf slice-833. Maßgeblich ist die [Roadmap](../in-progress/roadmap.md).
 
 **Rückführungen:**
 
