@@ -798,13 +798,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Aussagen und Läufe auf dem gemeinsamen Stand folgen 308 §5.
   - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben);
     slice-561 auch nach slice-434 und nach slice-280; dieser erzeugt dieselben DDL-Stände.
-  - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 → slice-569;
+  - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 → slice-822 →
+    Teil B von slice-642 → slice-569;
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
     slice-434 darf neben slice-296 laufen. Nach 789 darf 568 in A gemäß §4 allein den Unit-Fall
     zur unbekannten Abweisung am gespeicherten Neuberechnungsauftrag ergänzen. 568 B beansprucht
     bis zur Übergabe keine Pfade. Die Nennungen der Prozessbefehle und der Objektkomponente in B
     sind in §4 von 699 und 799 abgegrenzt. Die Vorgänger von 568 B (562, 699, 572, 799, 567, 791, 820 und 776) sind
     abgeschlossen. 569 wartet auf den vollständigen Abschluss von 568.
+    [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt
+    allein auf 568, weil beide den Hauptquelltext von `blf-engine` ändern.
     [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
     ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. Die Teile B von
     568 und 642 übernehmen diesen Stand.
@@ -871,7 +874,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     dieser auch nach slice-296 und slice-434. Nach 699 darf 642 gemäß §4 in A die interne
     Abfrage der aktiven Abhängigkeiten samt eigenen Unit-Fällen bauen. Die Abgrenzungen für die
     Basiskomposition, den Prozesskern und die neue Engine-Datei stehen in §4 von 799, 776 und 568.
-    642 B folgt nach 572, 799, 567, 791, 776 und 568 auf `main`. Erst nach Abschluss von 642 folgt
+    642 B folgt nach 572, 799, 567, 791, 776, 568 und 822 auf `main`. Erst nach Abschluss von 642 folgt
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
