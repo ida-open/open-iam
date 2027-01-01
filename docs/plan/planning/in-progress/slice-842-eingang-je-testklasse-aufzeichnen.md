@@ -57,7 +57,9 @@ Schwelle sinkt. Aufgezeichnet wird in zusätzlichen Läufen.
 - Kein JaCoCo als Messagent: Seine Messpunkte liegen hinter den Aufrufen. Eine Methode, deren erster Aufruf wirft,
   gilt dort als nicht ausgeführt, und Abweisungen sind ein Hauptgegenstand dieser Tests.
 - `make test` zeichnet nichts auf; seine Einheiten sind je Projekt gestempelt.
-- Kein Gate in `make gates`: Solange nichts übernommen wird, schützt es nichts. Es kommt mit `slice-843`.
+- Kein Gate über Aufzeichnung oder Vorschau in `make gates`: Solange nichts übernommen wird, schützt es nichts. Es
+  kommt mit `slice-843`. Ausgenommen ist `make aufzeichnung-werte-check`: Eine Liste wechselnder Werte, die ein
+  Geheimnis lesbar ablegt, schadet schon im ersten Lauf.
 
 ## 2. Definition of Done
 
@@ -137,7 +139,8 @@ zählt weiter zur Testklasse und ist zusätzlich mit dem Namen gekennzeichnet. `
 Komposition.
 
 **Dateien und Namen.** Jede Datei und jedes Verzeichnis hält die Sonde dort fest, wo das JDK sie öffnet oder auflistet:
-`FileInputStream`, `RandomAccessFile`, Kanäle und Verzeichnislisten. Damit zählt auch, was eine fremde Bibliothek oder
+`FileInputStream`, `RandomAccessFile`, Kanäle und Verzeichnislisten, dazu jede Frage nach Art, Größe, Ziel oder Ort
+eines Pfads; die Tabelle „Dateioperationen“ nennt jeden Aufruf. Damit zählt auch, was eine fremde Bibliothek oder
 das JDK selbst liest. Ein Pfad im Arbeitsbaum ergibt `DATEI` mit diesem Pfad. Auf dem Klassenpfad ist er eine
 Ressource, auch als Wurzel, Paket oder ganzes Archiv. Ein Pfad außerhalb des Arbeitsbaums zählt mit seinem Inhalt bei
 der Testklasse, die ihn benutzt, als `RESSOURCE`; aus `init` und `einmalig` bei jeder. Was nicht zählt,
@@ -232,14 +235,42 @@ Testklasse. Ausgenommen sind `PgPassParser` und `PgServiceConfParser`; sie lesen
 Ein Archiv, das ein eigener Klassenlader außerhalb des Klassenpfads öffnet, bleibt offen und zählt für jede
 Testklasse, mit seinen Einträgen ohne Zeiten.
 
-**Wer schrieb.** Die Sonde hält je Pfad mit Zeit fest, welche Abschnitte ihn anlegten, leerten, weiter beschrieben oder
-umbenannten, sobald das gelang, auch in einer weiteren JVM. Die zählt zu den Abschnitten, die sie startete, und zu dem,
-der lief, als sie schrieb. Eine gelesene Datei zählt nicht, wenn sie zuvor entstand oder geleert wurde und seitdem für
-jedes Schreiben allein der Lesende oder `einmalig` in Frage kommt. Sonst zählt ihr Inhalt bei jedem Lesen: wenn eine
-andere Testklasse beteiligt sein kann, der Erzeuger unbekannt ist, etwa ein Programm oder ein Skript vor dem Lauf, unter
-dem Pfad eine andere Datei oder ein Verweis liegt, oder vorhandener Inhalt blieb. Bei einem Verzeichnis gilt das je
-Name. Eine Initialisierung gilt als fremder Schreiber, weil ihr Code nicht für jede Testklasse zählt. Für Dateien unter
-`build/`, die niemand in diesem Lauf schrieb, bleibt `DATEI`.
+**Dateioperationen.** Gemeldet wird dort, wo das JDK das Betriebssystem ruft; `Files`, `File`, Ströme, Kanäle und
+Verzeichnisströme kommen alle dort an. Die Probe hält die Aufrufe des gepinnten JDK gegen ihre Liste: Kommt einer hinzu,
+ist sie rot, und er bekommt hier eine Zeile.
+
+| Operation | Aufruf des JDK | Erfasst als | Fall |
+|---|---|---|---|
+| Lesen: `FileInputStream`, `Files.newInputStream`, `readString`, Kanal, auch asynchron und abgebildet, `Scanner`, Archive | `FileInputStream.open`, `open`, `ZipFile` | Inhalt | B8, B12 |
+| `RandomAccessFile` | `RandomAccessFile.open` | `r`: Inhalt; `rw`: Inhalt und Schreiben | B8, B12 RandomAccessFile schrieb |
+| Schreiben: `FileOutputStream`, `Files.write`, Kanal; `truncate` und `setLength` brauchen ihn offen | `FileOutputStream.open`, `open` | Schreiben, nach dem Gelingen | B12 andere schrieb, Schreiben scheiterte |
+| Auflisten: `File.list`, `Files.list`, `walk`, `walkFileTree`, `find` | `File.normalizedList`, `opendir`, `open` | Namen | B8, B12 baum, Wege |
+| `SecureDirectoryStream`: lesen, schreiben, auflisten, löschen, umbenennen, Angaben | `openat`, `unlinkat`, `renameat`, `fstatat` | wie ohne ihn | B12 fragen, Wege |
+| Anlegen: `createFile`, `createDirectory`, `File.createNewFile`, `mkdir` | `open`, `mkdir`, `createFileExclusively`, `createDirectory` | Schreiben, nach dem Gelingen | B12 selbst, eigene Namen, andere schrieb |
+| Löschen: `Files.delete`, `File.delete`, auch ein Ordner | `unlink`, `rmdir`, `UnixFileSystem.delete` | Schreiben; fehlt der Name durch einen anderen, zählt die Liste | B12 Wege entfallen, neu, selbst |
+| Umbenennen, Verschieben | `rename`, `UnixFileSystem.rename` | Schreiben am neuen Namen, Löschen am alten | B12 umbenannt vorher da, Wege |
+| Kopieren | `open`, `mkdir`, `readlink`, `symlink` | Lesen der Quelle, Schreiben des Ziels | je Aufruf oben |
+| Symbolischer Verweis, zweiter Name | `symlink`, `link` | Schreiben des Namens; der Inhalt dahinter zählt | B12 Verweis, Wege |
+| Schreiben oder Löschen über einen anderen Namen derselben Datei | Erkennung der Datei, Ordner ohne Verweise | Schreiben an der Datei selbst | B12 Wege, umweg, link, symlink |
+| Rechte ändern | `chmod`, `fchmod`, `setPermission`, `setReadOnly` | Schreiben: Sie entscheiden, ob ein anderer lesen kann | B12 Wege |
+| Gibt es ihn, was ist er, darf ich: `exists`, `isDirectory`, `isReadable`, `isExecutable`, `canRead` | `stat`, `stat2`, `lstat`, `access`, `hasBooleanAttributes`, `checkAccess`, `getLastModifiedTime` | `Abfrage`: Art, Ausführbarkeit, Ziel des Verweises | B12 fragen |
+| Größe: `Files.size`, `readAttributes`, `walkFileTree`, `find`, `File.length` | `stat`, `lstat`, `fstatat`, `getLength` | `Größe`: dazu die Länge | B12 fragen, suchen |
+| Verweis lesen, wirklicher Ort: `readSymbolicLink`, `toRealPath`, `getCanonicalPath` | `readlink`, `realpath`, `canonicalize` | `Abfrage` mit Ziel, `Ort` | B12 fragen |
+| Native Bibliothek laden | `NativeLibraries.loadLibrary` | Inhalt | B12 fragen |
+| Angaben einer offenen Datei: Länge, Stelle, Sperre, `force` | `fstat`, `length`, `size`, `lock` | nicht gezählt: Das Öffnen zählt schon mit dem Inhalt | B8 |
+| Zeiten, Eigentümer, erweiterte Attribute setzen oder lesen | `utimes`, `chown`, `getpwuid`, `fgetxattr` und verwandte | nicht gezählt: git und Gradle übertragen sie nicht | B12 fragen, Alter |
+| Freier Platz, Art des Dateisystems, `WatchService`, Arbeitsordner | `statvfs`, `getSpace`, `getmntent`, `inotify`, `getcwd` | nicht gezählt: Zustand des Rechners; der Arbeitsordner ist der des Projekts | keine |
+| `mknod` | nur beim Kopieren eines Geräts | nicht gezählt: keine Datei eines Stands | keine |
+| Lesen und Schreiben eines offenen Stroms | `read`, `write`, `map`, `transferTo` | nicht gezählt: Das Öffnen entscheidet; Grenze beim Strom eines anderen | „Nicht gezählt“ |
+
+**Wer schrieb.** Die Sonde hält je Pfad mit Zeit fest, welche Abschnitte ihn anlegten, leerten, weiter beschrieben,
+umbenannten, verknüpften oder löschten, sobald das gelang, auch in einer weiteren JVM. Die zählt zu den Abschnitten, die
+sie startete, und zu dem, der lief, als sie schrieb. Eine gelesene Datei zählt nicht, wenn sie zuvor entstand oder
+geleert wurde und seitdem für jedes Schreiben allein der Lesende oder `einmalig` in Frage kommt. Sonst zählt ihr Inhalt
+bei jedem Lesen: wenn eine andere Testklasse beteiligt sein kann, der Erzeuger unbekannt ist, etwa ein Programm oder ein
+Skript vor dem Lauf, unter dem Pfad eine andere Datei oder ein Verweis liegt, oder vorhandener Inhalt blieb. Bei einem
+Verzeichnis gilt das je Name. Eine Initialisierung gilt als fremder Schreiber, weil ihr Code nicht für jede Testklasse
+zählt. Für Dateien unter `build/`, die niemand in diesem Lauf schrieb, bleibt `DATEI`.
 
 **Nicht gezählt.** Jede Stelle in Sonde, Ablage, Auswertung und Vorschau, die etwas verwirft, filtert oder nur bei
 beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
@@ -261,8 +292,13 @@ beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
 | Sonde, Werte | Pfad von JDK, Arbeitsbaum, Benutzerordner, temporärem Ordner, Port im Wert, dazu jeder Treffer der Liste wechselnder Werte | nennen den Ort des Laufs; die Version des JDK zählt; je Zeile der Liste steht ihr Grund | A12, B11, B12 Version |
 | Sonde, Dateien | JDK, `/proc`, `/sys`, `/dev` | Version des JDK zählt; der Rest sind Sichten des Kerns, keine Dateien eines Stands | B8 Keine, B12 Version |
 | Sonde, Dateien | Ordner für temporäre Dateien, außer einem Verzeichnis der Liste wechselnder Werte | entsteht im Lauf | B8 Keine, B11 |
-| Sonde, Dateien | Öffnen über `SecureDirectoryStream`, Frage nach Existenz, Größe oder Alter | Grenze, in der Sensor-Beschreibung genannt | keine |
-| Sonde, Dateien | Datei, Verzeichnis oder Name darin, die der Lesende samt seiner weiteren JVM oder einmalige Arbeit zuvor erzeugt hat | der Inhalt folgt aus Eingängen, die für ihn schon zählen; Regel unter „Wer schrieb“ | B8 Keine, B12 selbst, eigene Namen, einmalig schrieb, kind liest, kind schrieb; gezählt: andere schrieb, kind einer anderen schrieb, kind der anderen schrieb spaeter, Programm schrieb, vorher gelesen, vorher da, umbenannt vorher da, Faden oder kind aus einmaliger Arbeit schrieb, RandomAccessFile schrieb, Faden der anderen schrieb, Schreiben scheiterte, Verweis |
+| Sonde, Dateien | Alter, Eigentümer, erweiterte Attribute, freier Platz, `WatchService` | git und Gradle übertragen sie nicht; sie beschreiben den Rechner und den Lauf; Existenz und Größe zählen | B12 fragen |
+| Sonde, Dateien | was ein Aufruf zum Anlegen, Löschen, Kopieren oder Umbenennen vorfindet | er stellt den Zustand selbst her; der Rest eines früheren Laufs steht in keinem Stand | B12 fragen |
+| Sonde, Dateien | Frage eines Klassenladers, eines Archivs, von Gradle oder JUnit für sich | was sie danach lesen, steht schon da | A14, B12 lader-klassenpfad |
+| Sonde, Dateien | Größe bei `Files.walk` | der Aufrufer bekommt allein Pfade; nach `Files.find` zählt sie | B12 gehen, suchen |
+| Sonde, Schreiben | Schreiben durch einen Strom, den einmalige Arbeit oder eine andere Testklasse öffnete | Grenze, in der Sensor-Beschreibung genannt: Als Schreiber gilt, wer öffnet | keine |
+| Vorschau, Dateien | Angabe, die allein der neue Lauf nennt, wenn die Testklasse schon einen Grund hat | ihr Code ist geändert; ohne eigenen Grund zählt die Angabe als „neu“ | B12 Wege neu |
+| Sonde, Dateien | Datei, Verzeichnis oder Name darin, die der Lesende samt seiner weiteren JVM oder einmalige Arbeit zuvor erzeugt hat | der Inhalt folgt aus Eingängen, die für ihn schon zählen; Regel unter „Wer schrieb“ | B8 Keine, B12 selbst, eigene Namen, Wege selbst, einmalig schrieb, kind liest, kind schrieb; gezählt: andere schrieb, kind einer anderen schrieb, kind der anderen schrieb spaeter, Programm schrieb, vorher gelesen, vorher da, umbenannt vorher da, Faden oder kind aus einmaliger Arbeit schrieb, RandomAccessFile schrieb, Faden der anderen schrieb, Schreiben scheiterte, Verweis, Wege entfallen und neu |
 | Sonde, Dateien | allein zum Schreiben geöffnet | kein Eingang | B8 Keine |
 | Sonde, Dateien | `.cache-gradle/` Ordner der Archive und der Gradle-Distribution | der Pfad nennt Version oder Prüfsumme | B8 Keine |
 | Sonde, Dateien | übriges `.cache-gradle/`, gelesen von Gradle oder JUnit ohne Projektcode auf dem Stapel oder vor dem ersten Test | Gradle liest es für sich; seine Archive zählen als `BIBLIOTHEK` | A14, B12 gradle-lader |
@@ -420,9 +456,9 @@ Verifikation bestätigen §2. §7 hält den Lerneintrag fest und nennt die Werte
   zählt in `slice-843` gegen die Ersparnis. **Ausgang:** offen bis zur Closure.
 - Die Änderung an `build-logic/` macht alle Stempel einmal ungültig; der erste Lauf danach fährt jede Einheit.
   **Ausgang:** offen bis zur Closure.
-- Fragt ein Test nur, ob es eine Datei des Arbeitsbaums gibt, oder liest sie ein Aufruf außerhalb der JVM, sieht die
-  Sonde das nicht; ebenso, wenn ein statisches Objekt einen Wert behält, den die erste Testklasse außerhalb einer
-  Initialisierung berechnet hat. Die Sensor-Beschreibung nennt die Grenze. **Ausgang:** offen bis zur Closure.
+- Liest ein Aufruf außerhalb der JVM eine Datei des Arbeitsbaums, sieht die Sonde das nicht; ebenso, wenn ein statisches
+  Objekt einen Wert behält, den die erste Testklasse außerhalb einer Initialisierung berechnet hat. Die
+  Sensor-Beschreibung nennt die Grenze. **Ausgang:** offen bis zur Closure.
 - Die Sonde greift in Klassen des JDK ein, die Dateien öffnen. Nach einem Wechsel der JDK-Version können die Stellen
   anders heißen; B8 zeigt es. **Ausgang:** offen bis zur Closure.
 

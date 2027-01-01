@@ -98,7 +98,18 @@ public final class Sonde {
     private static final char NEU = 'e';
     private static final char WEITER = 'w';
     private static final char UMBENANNT = 'u';
+    private static final char GELOESCHT = 'l';
+    /** Ein Verweis oder ein zweiter Name; den Inhalt dahinter schrieb womöglich jemand anderes. */
+    private static final char VERWEIS = 'v';
     private static final String LISTE = "liste:";
+    /** Art einer Frage nach einem Pfad statt nach seinem Inhalt: Art der Datei, dazu ihre Größe, der wirkliche Ort. */
+    private static final String ABFRAGE = "Abfrage";
+    private static final String GROESSE = "Größe";
+    private static final String ORT = "Ort";
+    private static final Set<String> FRAGEN = Set.of(ABFRAGE, GROESSE, ORT);
+    /** Methoden des JDK, die vor dem Anlegen, Löschen oder Umbenennen nachsehen, was unter dem Pfad steht. */
+    private static final Set<String> VORBEREITUNG = Set.of("implDelete", "createDirectories", "createAndCheckIsDirectory",
+        "copy", "move");
     private static final int ZUGRIFF = 3;
 
     private static final Object SPERRE = new Object();
@@ -126,7 +137,11 @@ public final class Sonde {
     /** Je Pfad, wann diese JVM ihn anlegte, schrieb oder umbenannte. */
     private static final Map<String, List<Schreiben>> GESCHRIEBEN = new ConcurrentHashMap<>();
     /** Dasselbe mit allen weiteren JVMs; entsteht beim Schreiben der Ablage. */
-    private static Map<String, List<Schreiben>> geschriebenAlle = Map.of();
+    private static TreeMap<String, List<Schreiben>> geschriebenAlle = new TreeMap<>();
+    /** Dasselbe je Erkennung der Datei, gleich unter welchem Namen sie geschrieben wurde. */
+    private static final Map<String, List<Schreiben>> JE_DATEI = new HashMap<>();
+    /** Ob {@code Files.find} lief: Sein Filter bekommt die Größe jeder Datei. */
+    private static volatile boolean sucheLief;
     /** Was eine weitere JVM anders vorfand als diese, dann die Prüfsummen der Werte. */
     private static final Map<String, Set<String>> WEITERE = new TreeMap<>();
 
@@ -705,7 +720,166 @@ public final class Sonde {
     }
 
     public static void umbenannt(Object von, Object nach) {
-        schreiben(nach, von, false, true);
+        if (bereit && nach != null && !ausserhalb(nach)) {
+            schreiben(nach, von, false, true);
+        } else {
+            geloescht(von);
+        }
+    }
+
+    public static void umbenanntBei(int ordner, Object von, int zielordner, Object nach) {
+        umbenannt(bei(ordner, von), bei(zielordner, nach));
+    }
+
+    /** Auch das Löschen bestimmt, was ein anderer unter dem Pfad oder in seinem Verzeichnis findet. */
+    public static void geloescht(Object pfad) {
+        vormerken(pfad, null, GELOESCHT);
+    }
+
+    public static void geloeschtBei(int ordner, Object name) {
+        geloescht(bei(ordner, name));
+    }
+
+    /** Ein neuer Verweis oder ein zweiter Name einer Datei. */
+    public static void verknuepft(Object pfad) {
+        vormerken(pfad, null, VERWEIS);
+    }
+
+    /** Andere Rechte entscheiden mit, ob ein anderer die Datei lesen kann. */
+    public static void geaendert(Object pfad) {
+        schreiben(pfad, null, false, true);
+    }
+
+    public static void geaendertBei(int offen) {
+        geaendert(bei(offen, null));
+    }
+
+    public static void kanalBei(int ordner, Object name, int schalter) {
+        kanal(bei(ordner, name), schalter);
+    }
+
+    /** Der Pfad zu einem Namen in einem offenen Verzeichnis, ohne Namen der des offenen Verzeichnisses oder der Datei. */
+    private static String bei(int offen, Object name) {
+        Faden faden = FADEN.get();
+        if (!bereit || faden.arbeitet) {
+            return null;
+        }
+        faden.arbeitet = true;
+        try {
+            String ort = Files.readSymbolicLink(Path.of("/proc/self/fd/" + offen)).toString();
+            return name == null ? ort : Path.of(ort).resolve(new String((byte[]) name)).toString();
+        } catch (IOException | RuntimeException e) {
+            eigenerFehler("Datei", new IllegalStateException(e));
+            return null;
+        } finally {
+            faden.arbeitet = false;
+        }
+    }
+
+    private static boolean ausserhalb(Object pfad) {
+        Faden faden = FADEN.get();
+        if (faden.arbeitet) {
+            return true;
+        }
+        faden.arbeitet = true;
+        try {
+            wechselnd.merken(System::getProperty, n -> System.getenv().get(n));
+            String ziel = absolut(pfad);
+            return temporaer(ziel) || unter(ziel, ablage.toString());
+        } finally {
+            faden.arbeitet = false;
+        }
+    }
+
+    // Fragen nach einem Pfad. Was der Test erfährt, steht als Wert da: die Art, die Größe oder der wirkliche Ort.
+
+    /** Ob es den Pfad gibt und was er ist; die Größe dazu, wenn der Fragende sie mitbekommt. */
+    public static void frage(Object pfad) {
+        fragen(pfad, null);
+    }
+
+    public static void frageBei(int ordner, Object name) {
+        fragen(bei(ordner, name), null);
+    }
+
+    public static void groesse(Object pfad) {
+        fragen(pfad, GROESSE);
+    }
+
+    /** Das Ziel eines Verweises; auch beim Kopieren eines Verweises zählt es. */
+    public static void verweis(Object pfad) {
+        fragen(pfad, ABFRAGE);
+    }
+
+    public static void ort(Object pfad) {
+        fragen(pfad, ORT);
+    }
+
+    public static void suche() {
+        sucheLief = true;
+    }
+
+    private static void fragen(Object genannt, String genau) {
+        if (!bereit || genannt == null) {
+            return;
+        }
+        Faden faden = FADEN.get();
+        if (faden.arbeitet) {
+            return;
+        }
+        faden.arbeitet = true;
+        try {
+            String pfad = absolut(genannt);
+            if (eigenes(pfad) || pfad.endsWith(".jar") && List.of(klassenpfad).contains(pfad)
+                || unveraenderlich(pfad)) {
+                return;
+            }
+            wechselnd.merken(System::getProperty, n -> System.getenv().get(n));
+            if (temporaer(pfad)) {
+                return;
+            }
+            String art = genau;
+            boolean mitGroesse = false;
+            for (StackWalker.StackFrame r : StackWalker.getInstance().walk(Stream::toList)) {
+                String klasse = r.getClassName();
+                // Ein Klassenlader und ein Archiv fragen für sich; was sie lesen, steht schon da.
+                if (beginnt(klasse, LADER) || klasse.startsWith("java.util.zip.") || klasse.startsWith(ARCHIVADRESSE)) {
+                    return;
+                }
+                if (genau == null && (klasse.startsWith("java.nio.file.Files") || klasse.startsWith("sun.nio.fs."))) {
+                    String methode = r.getMethodName();
+                    if (VORBEREITUNG.contains(methode)) {
+                        return;
+                    }
+                    mitGroesse |= methode.equals("readAttributes");
+                    if (methode.equals("isSymbolicLink")) {
+                        art = ABFRAGE;
+                    }
+                }
+                if (klasse.equals("java.nio.file.FileTreeIterator") && !sucheLief) {
+                    art = ABFRAGE;
+                }
+            }
+            if (beginnt(aufruferklasse(), TESTLAUF)) {
+                return;
+            }
+            aussen(art != null ? art : mitGroesse ? GROESSE : ABFRAGE, pfad, leseziele(faden));
+        } catch (RuntimeException e) {
+            eigenerFehler("Datei", e);
+        } finally {
+            faden.arbeitet = false;
+        }
+    }
+
+    /** Ablage und Archive der Aufzeichnung, das JDK und Sichten des Kerns. */
+    private static boolean eigenes(String pfad) {
+        return unter(pfad, ablage.toString()) || EIGENE.stream().anyMatch(e -> unter(pfad, e)) || unter(pfad, javaHome)
+            || KERN.stream().anyMatch(k -> unter(pfad, k));
+    }
+
+    private static boolean unveraenderlich(String pfad) {
+        String cache = wurzel + "/.cache-gradle/";
+        return pfad.startsWith(cache) && UNVERAENDERLICH.stream().anyMatch(pfad.substring(cache.length())::startsWith);
     }
 
     /** {@code RandomAccessFile}: Vorhandener Inhalt bleibt und ist lesbar. */
@@ -719,8 +893,7 @@ public final class Sonde {
         if (!faden.arbeitet) {
             faden.schreibt = null;
         }
-        boolean leer = (schalter & LEEREN) != 0
-            || (schalter & ANLEGEN) != 0 && bereit && !Files.exists(Path.of(absolut(pfad)), LinkOption.NOFOLLOW_LINKS);
+        boolean leer = (schalter & LEEREN) != 0 || (schalter & ANLEGEN) != 0 && bereit && pfad != null && !da(pfad);
         if ((schalter & ZUGRIFF) != SCHREIBEND && !((schalter & ZUGRIFF) != 0 && leer)) {
             oeffnen(pfad, false);
         }
@@ -729,8 +902,25 @@ public final class Sonde {
         }
     }
 
+    private static boolean da(Object pfad) {
+        Faden faden = FADEN.get();
+        boolean vorher = faden.arbeitet;
+        faden.arbeitet = true;
+        try {
+            return Files.exists(Path.of(absolut(pfad)), LinkOption.NOFOLLOW_LINKS);
+        } finally {
+            faden.arbeitet = vorher;
+        }
+    }
+
     /** {@code leer}: Vom alten Inhalt bleibt nichts. {@code vorhanden}: Auch eine Datei, die schon da ist, wird geschrieben. */
     private static void schreiben(Object genannt, Object von, boolean leer, boolean vorhanden) {
+        if (bereit && genannt != null && (vorhanden || !da(genannt))) {
+            vormerken(genannt, von, von != null ? UMBENANNT : leer || !da(genannt) ? NEU : WEITER);
+        }
+    }
+
+    private static void vormerken(Object genannt, Object von, char art) {
         if (!bereit || genannt == null) {
             return;
         }
@@ -742,13 +932,11 @@ public final class Sonde {
         faden.arbeitet = true;
         try {
             String pfad = absolut(genannt);
-            boolean da = Files.exists(Path.of(pfad), LinkOption.NOFOLLOW_LINKS);
             wechselnd.merken(System::getProperty, n -> System.getenv().get(n));
-            if (da && !vorhanden || temporaer(pfad) || unter(pfad, ablage.toString())) {
+            if (temporaer(pfad) || unter(pfad, ablage.toString())) {
                 return;
             }
-            char art = von != null ? UMBENANNT : leer || !da ? NEU : WEITER;
-            faden.schreibt = new String[] {pfad, String.valueOf(art), von == null ? "-" : absolut(von)};
+            faden.schreibt = new String[] {wirklich(pfad), String.valueOf(art), von == null ? "-" : wirklich(absolut(von))};
         } catch (RuntimeException e) {
             eigenerFehler("Datei", e);
         } finally {
@@ -772,16 +960,34 @@ public final class Sonde {
         }
         faden.arbeitet = true;
         try {
-            Schreiben neu = new Schreiben(Set.of(ziele(faden)), System.nanoTime(), offen[1].charAt(0), offen[2],
-                erkennung(offen[0]));
-            merken(GESCHRIEBEN, offen[0], neu);
-            if (kinddatei != null) {
-                kinddatei.zeile(String.join("\t", "w", offen[0], "" + neu.zeit(), offen[1], offen[2], neu.datei()));
+            long zeit = System.nanoTime();
+            char art = offen[1].charAt(0);
+            geschrieben(offen[0], new Schreiben(Set.of(ziele(faden)), zeit, art, offen[2], erkennung(offen[0])));
+            if (art == UMBENANNT) {
+                geschrieben(offen[2], new Schreiben(Set.of(ziele(faden)), zeit, GELOESCHT, "-", "-"));
             }
         } catch (RuntimeException e) {
             eigenerFehler("Datei", e);
         } finally {
             faden.arbeitet = false;
+        }
+    }
+
+    private static void geschrieben(String ort, Schreiben neu) {
+        merken(GESCHRIEBEN, ort, neu);
+        if (kinddatei != null) {
+            kinddatei.zeile(String.join("\t", "w", ort, "" + neu.zeit(), "" + neu.art(), neu.von(), neu.datei()));
+        }
+    }
+
+    /** Der Pfad mit aufgelösten Verweisen in den Ordnern davor; derselbe Eintrag hat damit einen Namen. */
+    private static String wirklich(String pfad) {
+        Path alles = Path.of(pfad);
+        Path ordner = alles.getParent();
+        try {
+            return ordner == null ? pfad : ordner.toRealPath().resolve(alles.getFileName()).toString();
+        } catch (IOException e) {
+            return pfad;
         }
     }
 
@@ -845,8 +1051,7 @@ public final class Sonde {
             }
             return;
         }
-        if (unter(pfad, ablage.toString()) || EIGENE.stream().anyMatch(e -> unter(pfad, e)) || unter(pfad, javaHome)
-            || KERN.stream().anyMatch(k -> unter(pfad, k))) {
+        if (eigenes(pfad)) {
             return;
         }
         wechselnd.merken(System::getProperty, n -> System.getenv().get(n));
@@ -869,9 +1074,7 @@ public final class Sonde {
         }
         String name = pfad.length() == wurzel.length() ? "." : pfad.substring(wurzel.length() + 1);
         if (name.startsWith(".cache-gradle/")) {
-            String innen = name.substring(".cache-gradle/".length());
-            if (UNVERAENDERLICH.stream().anyMatch(innen::startsWith)
-                || !projektAufStapel() && (!faedenZaehlen || beginnt(aufruferklasse(), TESTLAUF))) {
+            if (unveraenderlich(pfad) || !projektAufStapel() && (!faedenZaehlen || beginnt(aufruferklasse(), TESTLAUF))) {
                 return;
             }
         }
@@ -890,10 +1093,11 @@ public final class Sonde {
      * bis dahin schrieb; ob sie zählt, entscheidet {@link #aussen(Set, String, long, Abschnitt)}.
      */
     private static void aussen(String art, String pfad, Abschnitt[] ziele) {
-        int geschrieben = GESCHRIEBEN.getOrDefault(pfad, List.of()).size();
+        String wirklich = wirklich(pfad);
+        int geschrieben = GESCHRIEBEN.getOrDefault(wirklich, List.of()).size();
         long zeit = System.nanoTime();
         String angabe = art + "\t" + pfad + "\t" + jetzt(art, pfad, geschrieben) + "\t" + geschrieben
-            + "\t" + erkennung(pfad);
+            + "\t" + erkennung(pfad) + "\t" + wirklich;
         for (Abschnitt ziel : ziele) {
             if (ziel.aussen.putIfAbsent(angabe, zeit) == null && kinddatei != null) {
                 kinddatei.zeile("a\t" + angabe + "\t" + zeit);
@@ -904,10 +1108,15 @@ public final class Sonde {
     /** Die Prüfsumme des Inhalts; bei einem Verzeichnis seine Namen, denn woher sie kommen, steht erst am Ende fest. */
     private static String jetzt(String art, String pfad, int geschrieben) {
         Path datei = Path.of(pfad);
+        if (FRAGEN.contains(art)) {
+            return geheim("Datei " + einzeilig(pfad), antwort(art, datei));
+        }
         try {
             if (Files.isDirectory(datei)) {
                 try (Stream<Path> namen = Files.list(datei)) {
-                    return LISTE + String.join("/", namen.map(p -> p.getFileName().toString()).sorted().toList());
+                    // Davor der wirkliche Ordner, in dem die Namen stehen; ein Name enthält keinen Schrägstrich.
+                    return LISTE + datei.toRealPath().toString().replace('/', '\\') + "/"
+                        + String.join("/", namen.map(p -> p.getFileName().toString()).sorted().toList());
                 }
             }
             if (!Files.isRegularFile(datei)) {
@@ -929,36 +1138,74 @@ public final class Sonde {
         }
     }
 
+    private static String antwort(String art, Path datei) {
+        try {
+            if (art.equals(ORT)) {
+                return datei.toRealPath().toString();
+            }
+            String verweis = Files.isSymbolicLink(datei) ? "Verweis auf " + Files.readSymbolicLink(datei) + "\n" : "";
+            return verweis + (Files.isDirectory(datei) ? "Verzeichnis" : !Files.exists(datei) ? "fehlt"
+                : (Files.isExecutable(datei) ? "ausführbare Datei" : "Datei")
+                    + (art.equals(GROESSE) ? " " + Files.size(datei) : ""));
+        } catch (IOException e) {
+            return "fehlt";
+        }
+    }
+
     /**
      * Ob feststeht, dass allein {@code leser} und einmalige Arbeit bestimmt haben, was zu dieser Zeit unter dem Pfad
      * stand: Der Inhalt folgt dann aus Eingängen, die für ihn schon zählen. Kommt bei einem Schreiben ein anderer
      * Abschnitt in Frage, ist es falsch, ebenso ohne bekannten Erzeuger, bei einer anderen {@code datei} als der
      * zuletzt geschriebenen und in einer Initialisierung, deren Code allein für die Benutzer ihrer Klasse zählt.
-     * {@code datei} ist null, wenn allein der Name zählt.
+     * {@code ort} ist der {@linkplain #wirklich wirkliche} Pfad, {@code datei} ist null, wenn er da war und allein der
+     * Name feststeht. Mit {@code inhalt} zählt auch, wer unter einem anderen Namen hineinschrieb.
      */
-    private static boolean selbst(String pfad, Abschnitt leser, long zeit, String datei) {
-        List<Schreiben> bisher = geschriebenAlle.getOrDefault(pfad, List.of()).stream().filter(s -> s.zeit() < zeit)
+    private static boolean selbst(String ort, Abschnitt leser, long zeit, String datei, boolean inhalt) {
+        List<Schreiben> bisher = geschriebenAlle.getOrDefault(ort, List.of()).stream().filter(s -> s.zeit() < zeit)
             .sorted(java.util.Comparator.comparingLong(Schreiben::zeit).reversed()).toList();
-        if (datei != null && !bisher.isEmpty() && !bisher.get(0).datei().equals(datei)) {
+        if (bisher.isEmpty()
+            || (datei == null ? bisher.get(0).art() == GELOESCHT : !bisher.get(0).datei().equals(datei))) {
             return false;
         }
         for (Schreiben s : bisher) {
-            if (!s.wer().stream().allMatch(w -> w == EINMALIG || w == leser && w != INIT)) {
+            if (fremd(s, leser)) {
                 return false;
             }
             if (s.art() != WEITER) {
-                return s.art() == NEU || selbst(s.von(), leser, s.zeit(), null);
+                return switch (s.art()) {
+                    case UMBENANNT -> selbst(s.von(), leser, s.zeit(), null, inhalt);
+                    case VERWEIS -> !inhalt;
+                    default -> true;
+                } && !(inhalt && fremdesDazwischen(JE_DATEI.get(datei), leser, s.zeit(), zeit));
             }
         }
         return false;
+    }
+
+    private static boolean fremd(Schreiben s, Abschnitt leser) {
+        return !s.wer().stream().allMatch(w -> w == EINMALIG || w == leser && w != INIT);
+    }
+
+    private static boolean fremdesDazwischen(List<Schreiben> alle, Abschnitt leser, long von, long bis) {
+        return alle != null && alle.stream().anyMatch(s -> s.zeit() > von && s.zeit() < bis && fremd(s, leser));
+    }
+
+    /** Ob in einem aufgelisteten Verzeichnis ein Name fehlt, den es ohne einen anderen Abschnitt womöglich gäbe. */
+    private static boolean fehltDurchAndere(String ordner, Set<String> da, Abschnitt leser, long zeit) {
+        String anfang = ordner.equals("/") ? "/" : ordner + "/";
+        return geschriebenAlle.subMap(anfang, anfang + Character.MAX_VALUE).entrySet().stream().anyMatch(e -> {
+            String name = e.getKey().substring(anfang.length());
+            return name.indexOf('/') < 0 && !da.contains(name) && e.getValue().stream().anyMatch(s -> s.zeit() < zeit)
+                && !selbst(e.getKey(), leser, zeit, "-", false);
+        });
     }
 
     /**
      * Was diese und alle weiteren JVMs schrieben. Eine weitere zählt zu den Abschnitten, die sie gestartet haben, und zu
      * dem, der lief, als sie schrieb: Er kann sie beauftragt haben.
      */
-    private static Map<String, List<Schreiben>> alleSchreiben() {
-        Map<String, List<Schreiben>> alle = new TreeMap<>();
+    private static TreeMap<String, List<Schreiben>> alleSchreiben() {
+        TreeMap<String, List<Schreiben>> alle = new TreeMap<>();
         GESCHRIEBEN.forEach((pfad, liste) -> alle.put(pfad, new ArrayList<>(liste)));
         Map<String, Set<Abschnitt>> jeKind = new TreeMap<>();
         List<Abschnitt> abschnitte = new ArrayList<>(List.of(EINMALIG, INIT));
@@ -1208,6 +1455,8 @@ public final class Sonde {
             synchronized (SPERRE) {
                 Files.deleteIfExists(ablage.resolve("fertig"));
                 geschriebenAlle = alleSchreiben();
+                JE_DATEI.clear();
+                geschriebenAlle.values().forEach(liste -> liste.forEach(s -> merken(JE_DATEI, s.datei(), s)));
                 List<String> dauer = new ArrayList<>();
                 for (Map.Entry<String, Klasse> eintrag : KLASSEN.entrySet()) {
                     Klasse klasse = eintrag.getValue();
@@ -1312,18 +1561,22 @@ public final class Sonde {
         String[] feld = angabe.split("\t", -1);
         String pfad = feld[1];
         String inhalt = feld[2];
-        boolean selbst = selbst(pfad, leser, zeit, feld[4]);
+        String ort = feld[5];
+        boolean selbst = selbst(ort, leser, zeit, feld[4], !FRAGEN.contains(feld[0]) || feld[0].equals(GROESSE));
         if (inhalt.startsWith(LISTE)) {
-            List<String> namen = Stream.of(inhalt.substring(LISTE.length()).split("/"))
-                .filter(n -> !n.isEmpty() && !selbst(pfad + "/" + n, leser, zeit, null)).toList();
-            selbst &= namen.isEmpty();
+            String[] teile = inhalt.substring(LISTE.length()).split("/", -1);
+            String ordner = teile[0].replace('\\', '/');
+            Set<String> da = new TreeSet<>(List.of(teile).subList(1, teile.length));
+            List<String> namen = da.stream().filter(n -> !n.isEmpty() && !selbst(ordner + "/" + n, leser, zeit, null, false))
+                .toList();
+            selbst &= namen.isEmpty() && !fehltDurchAndere(ordner, da, leser, zeit);
             inhalt = geheim("Datei " + einzeilig(pfad), String.join("\n", namen));
         }
         if (selbst) {
             return;
         }
         boolean bau = feld[0].equals("Bau");
-        if (bau && geschriebenAlle.getOrDefault(pfad, List.of()).stream().noneMatch(s -> s.zeit() < zeit)) {
+        if (bau && geschriebenAlle.getOrDefault(ort, List.of()).stream().noneMatch(s -> s.zeit() < zeit)) {
             zeilen.add("d\t" + pfad.substring(wurzel.length() + 1));
         } else {
             zeilen.add("o\t" + (bau ? "Datei" : feld[0]) + " " + einzeilig(pfad) + "\t" + inhalt);

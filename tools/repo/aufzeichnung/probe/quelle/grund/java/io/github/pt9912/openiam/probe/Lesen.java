@@ -50,6 +50,19 @@ final class Lesen {
                 schreiben(aussen);
                 geteilt(aussen);
             }
+            case "wege" -> {
+                Wege.vorbereiten(aussen.resolve("neu"));
+                if (Files.readString(aussen.resolve("merker")).strip().equals("eins")) {
+                    Wege.eingreifen(aussen.resolve("neu"));
+                }
+            }
+            case "wege-selbst" -> {
+                tun("wege");
+                tun("wege-nachsehen");
+            }
+            case "wege-nachsehen" -> Wege.nachsehen(aussen.resolve("neu"));
+            case "fragen" -> Wege.fragen(aussen.resolve("fragen"));
+            case "gehen", "suchen" -> Wege.gehen(aussen.resolve("fragen"), was.equals("suchen"));
             case "namen" -> {
                 // Ordner und Datei heißen nach dem gelesenen Inhalt.
                 Path ordner = Files.createDirectory(aussen.resolve("neu"));

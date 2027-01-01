@@ -288,7 +288,7 @@ aufzeichnung-probe: ## Proben der Aufzeichnung je Testklasse und ihrer Vorschau 
 
 .PHONY: aufzeichnung-werte-check
 
-aufzeichnung-werte-check: ## Listen wechselnder Werte der Aufzeichnung: Form, und kein Geheimnis unter der Regel wert — in gates
+aufzeichnung-werte-check: ## Listen wechselnder Werte der Aufzeichnung: Form, und kein Geheimnis unter wert oder verzeichnis — in gates
 	@bash tools/repo/aufzeichnung/werte-check.sh
 
 GATE_CHECKS += aufzeichnung-werte-check

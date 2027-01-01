@@ -22,6 +22,7 @@ import org.objectweb.asm.Handle;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.AdviceAdapter;
 
 /**
@@ -40,18 +41,17 @@ public final class Umbau implements ClassFileTransformer {
     private static final String INITIALISIERUNG = "initialisierung";
 
     /** Meldungen, denen nach gelungenem Aufruf {@code gelungen} folgt: Die Stelle kann einen Pfad schreiben oder anlegen. */
-    private static final Set<String> SCHREIBENDE = Set.of("wahlfrei", "kanal", "geschrieben", "angelegt", "umbenannt");
+    private static final Set<String> SCHREIBENDE = Set.of("wahlfrei", "kanal", "geschrieben", "angelegt", "umbenannt",
+        "geloescht", "verknuepft", "geaendert", "kanalBei", "geloeschtBei", "umbenanntBei", "geaendertBei");
 
-    /** Je Klasse und Methode (Name mit Beginn des Deskriptors) Meldung, Typ und Platz des Arguments, Platz der Schalter oder des Ziels. */
+    /**
+     * Je Klasse und Methode (Name mit Beginn des Deskriptors) Meldung, Typ und Platz des Arguments, Platz der Schalter oder
+     * des Ziels. Beginnt der Typ mit einer Klammer, ist er der Deskriptor der Meldung, und je Argument folgt sein Platz.
+     */
     private static final Map<String, Map<String, String[]>> STELLEN = new TreeMap<>(Map.of(
         "java/io/FileInputStream", Map.of("open(Ljava/lang/String;)", new String[] {"datei", "Object", "1"}),
         "java/io/RandomAccessFile", Map.of("open(Ljava/lang/String;I)", new String[] {"wahlfrei", "Object", "1", "2"}),
         "java/io/File", Map.of("normalizedList()", new String[] {"datei", "Object", "0"}),
-        "sun/nio/fs/UnixNativeDispatcher", Map.of(
-            "open(Lsun/nio/fs/UnixPath;I", new String[] {"kanal", "Object", "0", "1"},
-            "mkdir(Lsun/nio/fs/UnixPath;I)", new String[] {"angelegt", "Object", "0"},
-            "rename(Lsun/nio/fs/UnixPath;Lsun/nio/fs/UnixPath;)", new String[] {"umbenannt", "Object", "0", "1"},
-            "opendir(Lsun/nio/fs/UnixPath;)", new String[] {"datei", "Object", "0"}),
         "java/lang/ClassLoader", Map.of(
             "loadClass(Ljava/lang/String;)", new String[] {"name", "String", "1"},
             "getResource(Ljava/lang/String;)", new String[] {"ressource", "String", "1"},
@@ -72,10 +72,46 @@ public final class Umbau implements ClassFileTransformer {
     static {
         STELLEN.put("java/io/FileOutputStream", Map.of("open(Ljava/lang/String;Z)",
             new String[] {"geschrieben", "Object", "1", "2"}));
-        STELLEN.put("java/io/UnixFileSystem", Map.of(
-            "createFileExclusively(Ljava/lang/String;)", new String[] {"angelegt", "Object", "1"},
-            "createDirectory(Ljava/io/File;)", new String[] {"angelegt", "Object", "1"},
-            "rename(Ljava/io/File;Ljava/io/File;)", new String[] {"umbenannt", "Object", "1", "2"}));
+        // Alle Aufrufe des Betriebssystems von java.nio.file mit einem Pfad; ohne Stelle steht jeder andere mit Grund im Plan.
+        String pfad = "(Lsun/nio/fs/UnixPath;";
+        STELLEN.put("sun/nio/fs/UnixNativeDispatcher", Map.ofEntries(
+            Map.entry("open" + pfad + "I", new String[] {"kanal", "Object", "0", "1"}),
+            Map.entry("openat(I[BII)", new String[] {"kanalBei", "(ILjava/lang/Object;I)", "0", "1", "2"}),
+            Map.entry("opendir" + pfad, new String[] {"datei", "Object", "0"}),
+            Map.entry("mkdir" + pfad, new String[] {"angelegt", "Object", "0"}),
+            Map.entry("rename" + pfad, new String[] {"umbenannt", "Object", "0", "1"}),
+            Map.entry("renameat(I[BI[B)", new String[] {"umbenanntBei",
+                "(ILjava/lang/Object;ILjava/lang/Object;)", "0", "1", "2", "3"}),
+            Map.entry("link" + pfad, new String[] {"verknuepft", "Object", "1"}),
+            Map.entry("symlink([BLsun/nio/fs/UnixPath;)", new String[] {"verknuepft", "Object", "1"}),
+            Map.entry("unlink" + pfad, new String[] {"geloescht", "Object", "0"}),
+            Map.entry("rmdir" + pfad, new String[] {"geloescht", "Object", "0"}),
+            Map.entry("unlinkat(I[BI)", new String[] {"geloeschtBei", "(ILjava/lang/Object;)", "0", "1"}),
+            Map.entry("chmod" + pfad, new String[] {"geaendert", "Object", "0"}),
+            Map.entry("fchmod(II)", new String[] {"geaendertBei", "(I)", "0"}),
+            Map.entry("stat" + pfad, new String[] {"frage", "Object", "0"}),
+            Map.entry("stat2" + pfad, new String[] {"frage", "Object", "0"}),
+            Map.entry("lstat" + pfad, new String[] {"frage", "Object", "0"}),
+            Map.entry("fstatat(I[BI", new String[] {"frageBei", "(ILjava/lang/Object;)", "0", "1"}),
+            Map.entry("access" + pfad, new String[] {"frage", "Object", "0"}),
+            Map.entry("readlink" + pfad, new String[] {"verweis", "Object", "0"}),
+            Map.entry("realpath" + pfad, new String[] {"ort", "Object", "0"})));
+        String datei = "(Ljava/io/File;";
+        STELLEN.put("java/io/UnixFileSystem", Map.ofEntries(
+            Map.entry("createFileExclusively(Ljava/lang/String;)", new String[] {"angelegt", "Object", "1"}),
+            Map.entry("createDirectory" + datei, new String[] {"angelegt", "Object", "1"}),
+            Map.entry("rename" + datei, new String[] {"umbenannt", "Object", "1", "2"}),
+            Map.entry("delete" + datei, new String[] {"geloescht", "Object", "1"}),
+            Map.entry("setPermission" + datei, new String[] {"geaendert", "Object", "1"}),
+            Map.entry("setReadOnly" + datei, new String[] {"geaendert", "Object", "1"}),
+            Map.entry("hasBooleanAttributes" + datei, new String[] {"frage", "Object", "1"}),
+            Map.entry("checkAccess" + datei, new String[] {"frage", "Object", "1"}),
+            Map.entry("getLastModifiedTime" + datei, new String[] {"frage", "Object", "1"}),
+            Map.entry("getLength" + datei, new String[] {"groesse", "Object", "1"}),
+            Map.entry("canonicalize(Ljava/lang/String;)", new String[] {"ort", "Object", "1"})));
+        STELLEN.put("jdk/internal/loader/NativeLibraries", Map.of("loadLibrary(Ljava/lang/Class;Ljava/io/File;)",
+            new String[] {"datei", "Object", "2"}));
+        STELLEN.put("java/nio/file/Files", Map.of("find(", new String[] {"suche"}));
         // Ein schon offenes Archiv öffnet das JDK nicht noch einmal.
         STELLEN.put("java/util/zip/ZipFile", Map.of("<init>(Ljava/io/File;ILjava/nio/charset/Charset;)",
             new String[] {"datei", "Object", "1"}));
@@ -284,6 +320,14 @@ public final class Umbau implements ClassFileTransformer {
                     @Override
                     public void visitCode() {
                         super.visitCode();
+                        if (meldung.length > 1 && meldung[1].startsWith("(")) {
+                            Type[] typen = Type.getArgumentTypes(meldung[1] + "V");
+                            for (int i = 0; i < typen.length; i++) {
+                                super.visitVarInsn(typen[i].getOpcode(Opcodes.ILOAD), Integer.parseInt(meldung[i + 2]));
+                            }
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, SONDE, meldung[0], meldung[1] + "V", false);
+                            return;
+                        }
                         String deskriptor = meldung.length > 1 ? "Ljava/lang/" + meldung[1] + ";" : "";
                         if (meldung.length > 1) {
                             super.visitVarInsn(Opcodes.ALOAD, Integer.parseInt(meldung[2]));

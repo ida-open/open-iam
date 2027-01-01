@@ -463,6 +463,12 @@ final class Vorschau {
                 }
             });
         }
+        if (neu != null && angaben.isEmpty() && neu.inhalte.get(klasse) != null) {
+            // Ihr Code ist gleich: Nur ein anderer kann geändert haben, was sie findet.
+            neu.inhalte.get(klasse).aussen.keySet().stream()
+                .filter(n -> alt.inhalte.values().stream().noneMatch(i -> i.aussen.containsKey(n)))
+                .forEach(n -> angaben.add(new Angabe(Grund.RESSOURCE, n + " neu", "-")));
+        }
         angaben.addAll(fuerAlle);
         return angaben;
     }

@@ -39,7 +39,9 @@ Tabulator getrennt, Zeilen in fester Ordnung. Daneben liegt `.schluessel`, siehe
 | `jvm-<n>/laufzeit.tsv` | Millisekunden je Testklasse |
 
 Zeilen eines Eingangs: `m` Methode mit Abschnitt, `c` geladene Klasse, `n` gesuchter Name, `r` Ressource, `d` Datei des
-Arbeitsbaums, `o` Datei oder Programm mit der Prüfsumme jedes gelesenen Inhalts, `k` weitere JVM. Das Feld `suche`
+Arbeitsbaums, `o` Datei oder Programm mit der Prüfsumme jedes gelesenen Inhalts, `k` weitere JVM. Fragt der Test allein
+nach einem Pfad, auch im Arbeitsbaum, steht unter `o` die Antwort als Prüfsumme: `Abfrage` mit Art, Ausführbarkeit und
+Ziel eines Verweises, `Größe` dazu mit der Länge, `Ort` mit dem Pfad ohne Verweise. Das Feld `suche`
 kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test lud oder fand.
 
 Eine Testklasse benutzt die Klassen, die sie lädt oder sucht und die eine ihrer ausgeführten Methoden nennt, dazu die
@@ -116,10 +118,12 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
 
 - Die Generator-Einheiten fahren keinen Testprozess; für sie entsteht keine Ablage.
 - Ob ein `java`, das ein anderes Programm startet, etwa eine Shell, lief, sieht die Sonde nicht.
-- Was nativer Code oder ein anderes Programm liest, sieht sie nicht; vom Programm zählt die Datei selbst. Ebenso bleibt
-  offen, wer eine Datei über `SecureDirectoryStream` öffnet.
-- Fragt ein Test allein, ob es eine Datei des Arbeitsbaums gibt, zählt das nicht; dasselbe gilt für ihre Größe und ihr
-  Alter.
+- Was nativer Code oder ein anderes Programm liest, sieht sie nicht; vom Programm zählt die Datei selbst.
+- Fragt ein Test nach dem Alter, dem Eigentümer oder erweiterten Attributen einer Datei, zählt allein, ob es sie gibt
+  und wie groß sie ist: git und der Build übertragen das Übrige nicht. Auch freier Platz und Meldungen eines
+  `WatchService` zählen nicht.
+- Was ein Aufruf zum Anlegen, Löschen, Kopieren oder Umbenennen vorfindet, zählt nicht. Ein Test, dessen Ergebnis davon
+  abhängt, ob `createNewFile` oder `deleteIfExists` etwas vorfand, fragt vorher nach dem Pfad.
 - Behält ein statisches Objekt einen Wert, den die erste Testklasse außerhalb einer Initialisierung berechnet hat, zählt
   die Arbeit allein zu ihr. Eine solche Methode gehört nach `einmalig.tsv`, mit dem Abschnitt `initialisierung`, wenn
   allein die Benutzer ihrer Klasse zählen; von selbst fällt sie nicht auf.
