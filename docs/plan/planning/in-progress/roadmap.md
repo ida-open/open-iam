@@ -102,7 +102,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723, 724, 725, 729, 733, 734, 741, 778, 800 bis 803, 810"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 540, 656 bis 660, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723, 724, 725, 729, 733, 734, 741, 778, 800 bis 803, 810"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -127,13 +127,16 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die vierundfünfzig W16-Produktstarts;
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die zweiundfünfzig W16-Produktstarts;
 [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md),
 [slice-718](../open/slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) und
 [slice-719](../open/slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md) gehören zu W16 und warten nicht auf die
 Closure von W4; ihre Baufreigabe gibt allein der Nutzer, sie steht aus. Ebenso wartet
 [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) nicht auf sie; sein Bau ist
-freigegeben, und er liegt vor `slice-541`. Die Welle wird aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die
+freigegeben, und er liegt vor `slice-541`. Auch
+[slice-661](../open/slice-661-eigene-datensaetze-externer-module.md) und
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) warten nicht auf sie und
+sind für den Bau freigegeben. Die Welle wird aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die
 übrigen gestrichelten Kanten binden nur einen Teil von `wave-005-iam`, `wave-006-adapter` und
 `wave-014-nachtraege-am-kern`: die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter`
 allein `slice-554`, in `wave-014-nachtraege-am-kern` allein `slice-519`). Die Kante von W5 nach W6 bindet allein die
@@ -164,8 +167,9 @@ Zwischen den Slices entsteht daraus kein Ring.
 Bestandsaufnahme (W5), `slice-538`, `slice-540`, `slice-661`, `slice-718` und `slice-541` samt den folgenden Teilen
 `slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734`, `slice-716`, `slice-671`,
 `slice-666`, `slice-676`, `slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und `slice-522`
-(W14); die Bedingung steht in deren Start-Trigger. Eine eigene Kante braucht sie nicht: Außer `slice-718`, für den
-allein der Start-Trigger gilt, starten diese Slices ohnehin nach der Closure von `wave-004-kern`. Der wellenlose
+(W14); die Bedingung steht in deren Start-Trigger. Eine eigene Kante braucht sie nicht: Außer `slice-718`,
+`slice-661` und `slice-541`, für die allein der Start-Trigger gilt, starten diese Slices ohnehin nach der Closure von
+`wave-004-kern`. Der wellenlose
 [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) wartet auf keine Welle und liegt vor
 `slice-660`; ebenso der wellenlose
 [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), der nach `slice-680`
@@ -177,7 +181,8 @@ Parallele Sessions:
 
 - Ab M2 läuft `wave-006-adapter` neben `wave-003-persistenz` bis `wave-005-iam`.
 - Die vorgezogene Eröffnung von `wave-016-fachdomaenenunabhaengiges-blf` ermöglicht die genehmigte technische
-  Vorabfestlegung. `slice-824` läuft neben `wave-004-kern`. Die übrigen W16-Produktstränge und `wave-005-iam` laufen
+  Vorabfestlegung. `slice-824`, `slice-661` und `slice-541` laufen neben `wave-004-kern`. Die übrigen W16-Produktstränge
+  und `wave-005-iam` laufen
   nach `wave-004-kern` nebeneinander; die Slices von `wave-005-iam`, die `open-iam-provisioning` ändern, starten erst
   mit [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) in `done/`, weil er die
   Zustandsmaschine aus `open-iam-provisioning` in `blf-provisioning` zieht.
@@ -613,3 +618,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-31 | `wave-004-kern` erhält [slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) (Attributrechte bei jeder Policy fragen, Leserecht vor dem Ändern) nach `slice-567` und `slice-798`. Er geht den Teilen B von `slice-776`, `slice-568` und `slice-642` voraus. | [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) und [ADR-0244](../../adr/0244-leserecht-vor-dem-aendern.md) sind angenommen; die Teile B ändern dieselben Dateien. |
 | 2027-01-01 | `wave-019-pruefregeln-und-pruefwerkzeuge` erhält [slice-823](../open/slice-823-regel-kennungen-im-befund-von-architecture-check.md) (Regel-Kennungen im Befund von `architecture-check`) nach `slice-776`, `slice-568` und `slice-642`. | [ADR-0245](../../adr/0245-regel-kennungen-aus-a-check.md) ist angenommen und verlangt die Umsetzung in einem Slice. |
 | 2027-01-01 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) (Port-Modul `blf-provisioning-api` mit `TargetConnector` und Connector-Vertrag) vor [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er startet vor der Closure von `wave-004-kern`; `slice-541` im Übrigen, `slice-661` und die folgenden Teile warten weiter auf sie. | Entscheidung des Nutzers: Was von beiden Modulen ohne die offenen Lieferungen von `wave-004-kern` gebaut werden kann, beginnt parallel. Der Schnitt braucht weder `blf-engine` noch den Arbeitsbereich. |
+| 2027-01-01 | [slice-661](../open/slice-661-eigene-datensaetze-externer-module.md) und [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) starten ohne die Closure von `wave-004-kern`, sobald ihre übrigen Startbedingungen erfüllt sind; die folgenden Teile ab `slice-681` warten weiter auf sie. | Entscheidung des Nutzers: Was andere Repositorys zum Weiterarbeiten brauchen, kommt zuerst. Beide setzen nichts aus den offenen Slices der Welle voraus. |

@@ -571,7 +571,10 @@ liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- Die Welle ist eröffnet, und [wave-004-kern](../wave-004-kern.md) liegt in `done/`.
+- Die Welle ist eröffnet. Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung (Entscheidung des
+  Nutzers vom 2027-01-01); der Slice setzt nichts aus ihren offenen Lieferungen voraus. Die folgenden Teile ab 681
+  warten
+  weiter auf sie.
 - [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
   [slice-661](slice-661-eigene-datensaetze-externer-module.md),
   [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
@@ -587,9 +590,11 @@ liegt nach der Vorlage unter `docs/reviews/`.
   [ADR-0207](../../../reviews/2026-12-23-adr-0207-zielbindung-mit-rest-stilllegen-review.md)).
   [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ergänzt `ProvisioningOrder.adoption`, die
   beiden anderen ändern keinen Typ dieses Slice.
-- Das Lastenheft 0.136.0 ist freigegeben und steht auf `main`; `SPEC-301` Nr. 6 a) (1) bis (3) und Nr. 1 f), `SPEC-210`
+- Erfüllt: Das Lastenheft 0.136.0 ist freigegeben und steht auf `main`; `SPEC-301` Nr. 6 a) (1) bis (3) und Nr. 1 f),
+  `SPEC-210`
   und `SEC-31` nennen dort die Sperre des Mandanten während eines laufenden Versuchs (ZL-13).
-- Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
+- Die Frage zur Übergabe der Nachweise (§6) ist beantwortet, und die Antwort steht gegengelesen in der Spezifikation.
+- Erfüllt: Der Nutzer hat den Bau dieses Slice am 2027-01-01 freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md) beginnt.

@@ -67,13 +67,17 @@ Die bereits freigegebene Vorabfestlegung des
 ist bei der Eröffnung tatsächlich abgeschlossen. Die Welle bündelt diese bereits erbrachte Vorarbeit.
 
 **Produktstart:** [wave-004-kern](wave-004-kern.md) muss mit vollständigen Closure-Belegen in `done/` liegen, bevor
-einer der Produkt-Slices 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723
+einer der Produkt-Slices 536 bis 540, 656 bis 660, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723
 bis 725, 729, 733, 734, 741, 778, 800 bis 803 und 810 in `in-progress/` wechselt. 717, 718 und 719 warten nicht auf
 diese Closure: Sie setzen nichts aus ihr voraus, und 717 schließt eine Lücke im heutigen Keycloak-Connector. Ihre
 Baufreigabe gibt allein der Nutzer; sie steht aus. Auch
 [slice-824](in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) wartet nicht auf diese Closure:
 Der
-Nutzer hat Schnitt und Bau am 2027-01-01 freigegeben. Zusätzlich gelten die individuellen Starttrigger und
+Nutzer hat Schnitt und Bau am 2027-01-01 freigegeben. Dasselbe gilt für
+[slice-661](open/slice-661-eigene-datensaetze-externer-module.md) und
+[slice-541](open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), die andere Repositorys zuerst
+brauchen; beide setzen nichts aus den offenen Lieferungen von W4 voraus. Zusätzlich gelten die individuellen
+Starttrigger und
 Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
 [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende Entscheidung
 zum Restore, und für 538, 540 und 541 liegt
@@ -199,7 +203,8 @@ Closure-Pflichten stehen in den jeweiligen Slice-Plänen §2 und §3.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
-- **Vorgezogene Eröffnung:** Die W4-Closure ist Voraussetzung der in §2 genannten W16-Produktstarts. Die dokumentarische
+- **Vorgezogene Eröffnung:** Die W4-Closure ist Voraussetzung der in §2 genannten W16-Produktstarts, nicht für 541, 661
+  und 824. Die dokumentarische
   Vorabfestlegung 559 und die anschließende technische Festlegung 573 sind erbracht, 573 in einem eigenen Zweig
   und eigenem Worktree. Die vorherigen Operatorfreigaben und vollständigen Spec-Closure-Pflichten gelten.
 - **536 → 537 → 538:** 536 benötigt die Freigabe der tatsächlich gemeinsam beanspruchten `Context.kt`- und
@@ -217,8 +222,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) und
   [slice-823](open/slice-823-regel-kennungen-im-befund-von-architecture-check.md), weil alle drei `.a-check.yml` ändern.
 - **559 → 573 → 541:** Die erste Festlegung und der anschließende eigenständig geprüfte Spec-Slice liefern die
-  vollständigen Norm- und Prüfzellen. 541 übernimmt erst nach W4-Closure sowie 559 und 573 in `done/` den
-  Produktbau. Die minimale `RestoreHold`-Bindung für `iam` in 660 wird in 535 zur vollständigen IAM-Bindung ausgebaut.
+  vollständigen Norm- und Prüfzellen. 541 übernimmt mit 559 und 573 in `done/` den Produktbau. Die minimale
+  `RestoreHold`-Bindung für `iam` in 660 wird in 535 zur vollständigen IAM-Bindung ausgebaut.
 - **541 → 681 → 673 → 675 → 674 → 678 → 733 → 741 → 734 → 716 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 →
   683 → 684 → 685 → 688 → 721 → 778 → 660 → 679 → 656 → 810 → 657 → 720 → 725 → 729 → 686 → 658 → 801 → 802 → 689 →
   803 → 690 → 692 → 693 → 659 → 697 → 698 → 694 → 687:** Die siebenundvierzig Slices laufen nacheinander; 720, 721,
@@ -271,8 +276,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Zurückhalten nach dem Löschprotokoll. Bis 672 in `done/` liegt, bindet keine Hauptquelle eine andere Fachdomäne als
   `iam` an die Bibliothek (G-5). 670 geht in W017 dem
   [slice-662](open/slice-662-eigene-typen-fuer-erweiterungen-freigeben.md) voraus.
-- **661 → 541:** 661 baut den Arbeitsbereich für eigene Datensätze externer Module, 541 den gemeinsamen Commit mit
-  Bedarf und Auftrag. Der Teil von `E2E-067` zum Anwenden der Ablage liegt bei
+- **661 → 541, 824 → zweiter Teil von 661:** 661 baut den Arbeitsbereich für eigene Datensätze externer Module, 541 den
+  gemeinsamen Commit mit Bedarf und Auftrag. 661 kann neben 824 beginnen; der Arbeitsbereich braucht `PrincipalRef` aus
+  824. Der Teil von `E2E-067` zum Anwenden der Ablage liegt bei
   [slice-534](open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) in W005;
   die Closure dieser Welle wartet nicht auf ihn und nennt ihn als offen.
 - **Automatische Erstübernahme von `iam` (`PRV-CT-59`):** Einstellung, Freigabe und Schreibpfad baut
