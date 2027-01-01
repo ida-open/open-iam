@@ -58,7 +58,7 @@ aktivieren. Danach sind alle berechneten Attribute, die das Paket noch führt, z
 - Keine Änderung an schon angelegten Aufgaben der Neuberechnung, die den alten Stand pinnen — für sie gelten Versuche,
   `QUARANTINED` und Verwerfen nach `SPEC-004` unverändert.
 - Keine Felder `attributeIds` und `revision` am Aktivierungsauftrag —
-  [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) führt sie ein und übernimmt dabei, dass
+  [slice-626](../open/slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) führt sie ein und übernimmt dabei, dass
   nach der Ablösung eines nicht ladenden Stands alle Attribute als geändert gelten.
 - Kein Berechtigungsmodell — seine Aktivierung hat eine eigene Prüfung (`SPEC-384`).
 
@@ -219,7 +219,7 @@ und erzeugt Soll, Matrix und Stempel neu. Die Änderung an
 `docs/user/auftraege-und-warteschlangen.md` setzt auf dem Text von 642 auf und folgt ihm deshalb; vor der Closure
 dieses Slice liegt 642 in `done/`.
 
-**Bindung nach außen:** [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) ändert dieselben
+**Bindung nach außen:** [slice-626](../open/slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) ändert dieselben
 Stellen des Katalogs und läuft nicht daneben.
 
 **Rückführungen:**
