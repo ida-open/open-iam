@@ -87,6 +87,13 @@ final class Lesen {
                 }
                 Files.readString(aussen.resolve("merker"));
             }
+            case "programm-ersetzt" -> {
+                Files.writeString(Gemeinsam.ziel(), "eigen");
+                new ProcessBuilder("sh", "-c", "cp merker ziel.neu && mv ziel.neu ziel").directory(aussen.toFile()).start()
+                    .waitFor();
+                Files.readString(Gemeinsam.ziel());
+                Files.readString(aussen.resolve("merker"));
+            }
             case "vorher-lesen" -> {
                 Files.readString(aussen.resolve("vorher"));
                 Files.writeString(aussen.resolve("vorher"), "neu");
