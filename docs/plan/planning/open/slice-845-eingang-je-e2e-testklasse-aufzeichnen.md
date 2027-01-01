@@ -138,7 +138,7 @@ Auswertung der 24 Slices wie in `slice-842` §3.
 - Kein Slice in `in-progress/` ändert `tools/repo/durchstich*.sh`, den Runner oder die Sonde.
 
 **Reihenfolge:** neben der Folge `slice-843`, `slice-841`, auf einem Platz von `wave-004-kern`, der dort frei ist;
-[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) geht ihm auf dem zweiten Platz vor.
+[slice-833](../next/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) geht ihm auf dem zweiten Platz vor.
 `slice-843` wartet nicht auf ihn.
 
 **Zu `slice-841`:** Beide ändern den Runner und laufen nicht zugleich. Begann dieser Slice zuerst, gilt der Freigabelauf

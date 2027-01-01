@@ -44,7 +44,7 @@ Rechteprüfung oder die Pseudonymisierung aus, wartet die Einheit, und ein Entzu
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Einordnung der Ausnahmen an den Ports, auch beim Laden des Modells —
-  [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) baut sie; dieser Slice setzt darauf
+  [slice-833](../next/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) baut sie; dieser Slice setzt darauf
   auf.
 - Die Einstufung eines SQL-Fehlers an der Lesung —
   [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
@@ -210,7 +210,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) liegt in `done/`. Er
+- [slice-833](../next/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) liegt in `done/`. Er
   ordnet die Ausnahmen an den Lesestellen ein, auf die AE-23 9) und AE-31 setzen, und mit ihm liegt auch
   [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
   dort. Erst damit ist ein Konflikt oder Verbindungsverlust schon an der Lesung als `TransactionFailed` zu erkennen;

@@ -134,7 +134,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ändern `blf-engine`, slice-280 erzeugt DDL-Stände. Auch
 [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) liegt in `done/`; er
 ändert die Speicher der Neuberechnung und legt den Ausgang fest, auf dem W18 aufsetzt. Danach liegt
-[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) in `done/`; er ändert
+[slice-833](../next/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) in `done/`; er ändert
 `RecalculationRunner.kt` und die Ausgänge der Durchläufe, deren Code `lastCode` nennt. Neben
 [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) kann dieser Slice laufen. Ihm
 folgt [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) in derselben Datei; er setzt nach der Prüfung des
