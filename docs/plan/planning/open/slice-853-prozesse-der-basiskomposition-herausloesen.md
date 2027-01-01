@@ -100,6 +100,12 @@ Baustein liefert den Auslöser für die Outbox und den Teilnehmer der Aktivierun
 Befehlen und Ereignissen nennt jeder Teil für sich; die Basiskomposition vereinigt sie zur heutigen
 Liste.
 
+**Muss vorher stehen:** Objektkomponente samt Auswertung und Ereignisschreiber, Regelkatalog,
+Befehlsbuch und, falls gewählt, der Zugriff mit seinen Befehlen. Regelkatalog, Ereignisschreiber und
+Broker-Rolle stehen früher und rufen den Prozesskern erst bei der Arbeit; er entsteht deshalb wie heute
+beim ersten Zugriff. `ProcessStepAudit` braucht allein den Audit-Schreiber und steht schon vor
+Provisionierung und Zugriff; die Zusammensetzung legt ihn an.
+
 **Argumente der heutigen Teile.** `DH` steht für das, was die Datenhaltung liefert: Arbeitstransaktion,
 Lesestand der Rechte, Mandanten, Audit-Kette, Audit-Schreiber, Zähler, Uhr, Bereitschaft. U1 geht die
 Tabelle Zeile für Zeile durch.
@@ -108,7 +114,7 @@ Tabelle Zeile für Zeile durch.
 |---|---|
 | `ProcessKernel` | `DH` samt Zustand der Bereitschaft, Speicher von `blf-process`, Katalog, Auswertung, Objekte samt Versionsherkunft, Befehlsbuch, Ereignisse, `eventCausesCleanupBatchSize`, `processTransactionAttempts`, Ereignistypen, Aufbewahrung der Ereignisse (Beitrag Messaging oder Vorgabe), `ProcessExecution`, `archiveObservability` |
 | Befehlshandler und `ProcessCommandModes` | Befehle der Objektkomponente; Beiträge Zugriff: Zuweisung und Ende, Identität: Vergleich der Personen |
-| `ProcessStepAudit` | Audit-Schreiber; Ausgang für Zugriff und Provisionierung |
+| `ProcessStepAudit` | Audit-Schreiber; Eingang, den auch Zugriff und Provisionierung nehmen |
 | `ProcessInstanceQueries` | `DH`, Speicher von `blf-process`, Autorisierung, Objektspeicher der Registry oder einer über den Typständen des Katalogs |
 | `EventProcessing` | `DH`, Outbox, Gruppengröße, `engineObservability`; Beitrag Messaging: Broker gebunden |
 | `ProcessWorker` | Prozesskern, Wartezeit, mit oder ohne Adapter, `eventCausesCleanupInterval`, `processWorkerThreads`, `WorkerBinding`; die Abschaltfolge erhält die Liste |

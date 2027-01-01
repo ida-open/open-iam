@@ -194,3 +194,70 @@ Reviewrunde ist nicht nötig, wenn sie sinngleich übernommen werden.
 
 **Übergabe:** Findings gehen an den Planner; die Finding-Klassen gehen zusätzlich in die Slice-Closure §7. Der Report
 ersetzt keine Verifikation.
+
+## Nachschau zum zusammengeführten Patch
+
+**Gegenstand:** `02-final.patch` gegen `a8c61db83`; nur die fünf neuen Punkte in `slice-850`, `slice-854`, `slice-856`
+und `slice-860`, gelesen gegen `Basiskomposition.kt`, `BlfModelComposition.kt`, `WorkerBinding.kt`,
+`ArchiveTransport.kt`, `IdentityArchiveStartup.kt`, `SPEC-362` Nr. 6 und `SPEC-428` Nr. 8. Kein Testlauf, kein Gradle,
+kein Lauf des Doku-Werkzeugs auf diesem Stand.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-15 | MEDIUM | Der Beziehungsspeicher entsteht laut Plan im Baustein Objekte, wird aber schon vor dem Regelkatalog gebraucht: Die Autorisierung bindet beim Bau die Principal-Sicht, diese liest das Verzeichnis, und das Verzeichnis bekommt die Beziehungen. Autorisierung und Regelkatalog sind zugleich Eingänge des Bausteins. In dieser Reihenfolge lässt sich die volle Anwendung nicht bauen. Der Tresorspeicher steht dazu einmal als Eingang und einmal unter „entstehen im Baustein“. | DoD A von `slice-850` | `slice-850` §3 · „übergebene Registry oder keine; sie entstehen im Baustein“; `Basiskomposition.kt` · `IdentityReadAuthorization(base, it.principals::resolveActor)` | ja — Übersetzung, Startfälle in `make test` | Eingang eines herausgelösten Bausteins fehlt im Plan |
+| F-16 | LOW | `BlfModelComposition` ruft `WorkerBinding.bind` mit dem Worker der Neuberechnung. Mit der neuen Form übersetzt sie nicht mehr; der Plan schließt sie aus und nennt die Datei nicht. Ungenannt ist auch der eigene Loggername der Provisionierung, den heute allein die Überladung setzt. | `slice-850` §3 | `slice-850` §1 · „`BlfModelComposition` bleibt“; `WorkerBinding.kt` · `bind(it.errors, "open-iam.provisioning")` | ja — Übersetzung; Loggername nur im Review | Betroffene Datei fehlt im Plan |
+| F-17 | LOW | Ohne Identität soll die Ablage „allein für Löschungen“ anwenden. Nach der Spezifikation bleiben Vermerke eines nicht gebundenen Moduls liegen, und die Initialisierung meldet sie. Der Plan lässt die Meldung aus und hat keine Zelle für den Ausschnitt ohne Identität. Betroffen ist allein der Ausschnitt. | `SPEC-362` Nr. 6 d), `SPEC-428` Nr. 8 | `slice-854` §3 · „Transport, Anwenden und Rückstand laufen dann allein für Löschungen“ | ja — Unit-Fall | Zusage ohne Zelle |
+
+### Ersatztexte
+
+**F-15**, `slice-850` §3, erste Zeile der Argumenttabelle:
+
+| `ObjectPersistence`, `PostgresRelationStore`, `PostgresStandCauseStore`, `PostgresOutboxStore`, `PostgresPseudonymVault` | übergebene Registry oder keine; eigene Klasse `Objektspeicher`, die die Zusammensetzung nach der Datenhaltung und vor Autorisierung und Regelkatalog anlegt; Eingang des Bausteins |
+
+„Baureihenfolge“, erster Satz:
+
+> Die Speicher stehen vor Autorisierung und Regelkatalog, weil die Autorisierung mit Identität die Beziehungen liest.
+> Der Baustein legt zuerst Regelstände und Ereignisschreiber an.
+
+Dateiliste: `K/Objektspeicher.kt`, create. Ausgang des Bausteins zusätzlich: Regelstände der Worker,
+Ereignisschreiber, Planung der Neuberechnung; `slice-852`, `slice-853` und `slice-855` nehmen sie entgegen.
+
+**F-16**, `slice-850` §1 statt „`BlfModelComposition` bleibt“:
+
+> `BlfModelComposition` bleibt bis auf den Aufruf von `WorkerBinding` unverändert
+
+Dazu `K/BlfModelComposition.kt` in die Dateiliste und im Absatz zu `WorkerBinding`:
+
+> Sie nimmt danach die Fehlerbehandlung eines Workers und den Namen seines Loggers entgegen; für die Provisionierung
+> bleibt er `open-iam.provisioning`, sonst `blf.worker`. `WorkerErrorCompositionTest` hält jede Worker-Fabrik.
+
+**F-17**, `slice-854` §3, letzter Satz zum Baustein Ablage:
+
+> Ohne Identität gibt es kein Vermerkbuch: Transport und Rückstand laufen dann allein für Löschungen. Vermerke in der
+> Ablage bleiben liegen, und die Initialisierung meldet jede gefundene Kategorie wie bei einem nicht gebundenen Modul.
+> Lieferung, Rückstand und Anwenden der Vermerke gibt das jeweilige Modul als fertigen Beitrag; der Baustein nennt
+> keinen Typ aus `iam.identity` oder `iam.provisioning`.
+
+Neue Zelle:
+
+| A5 Ohne Identität | Ausschnitt mit Ablage ohne Identität; in der Ablage liegen ein Löscheintrag und ein Vermerk | Löschung angewendet; Vermerk unverändert, seine Kategorie einmal gemeldet | Vermerke nicht abfragen | Unit |
+
+### Ohne Befund
+
+| Punkt | Ergebnis |
+|---|---|
+| Auswertung der Prozessschritte im Baustein Objekte (`slice-850`) | trägt: Die Klasse liegt in `blf.engine`, der Objektport braucht ihre Validierungen auch ohne Prozesse, und die Prozesse nehmen sie entgegen |
+| `WorkerBinding` ohne Typen der Worker | trägt, außer F-16; eine Instanz je Anwendung bleibt, damit auch die gemeinsame Sperre |
+| Betreiberbindung als eigene Klasse (`slice-856`) | trägt: Sie braucht allein Datenhaltung, den Speicher von `blf-security` und Betreiberangaben, und sie gehört auch ohne Provisionierung zum Restore-Schritt |
+| Nachweis der Ausstellerschlüssel (`slice-860`) | trägt: Er braucht nur Arbeitstransaktion, Audit-Kette und beide Bereitschaften; der vorhandene Fall in `KompositionsStartTest` prüft beide an der vollen Anwendung |
+| Zusammenlegung von 857 mit 858 und 862 mit 860 | Trigger und Klassen in den gelesenen Plänen stimmig |
+
+### Verdikt der Nachschau
+
+`slice-850` ist blockiert, bis F-15 eingearbeitet ist; mit dem Ersatztext ist er baufertig, eine weitere Runde ist
+nicht nötig. `slice-854`, `slice-856` und `slice-860` haben keinen blockierenden Befund. F-16 und F-17 im selben Zug
+einsetzen. Nachschau: 0 HIGH, 1 MEDIUM, 2 LOW.
+
+**Klasse zum dritten Mal:** „Eingang eines herausgelösten Bausteins fehlt im Plan“. Die neuen Argumenttabellen decken
+die Argumente ab, nicht den Zeitpunkt. Gefordert ist deshalb je Baustein-Plan zusätzlich die Angabe, welche Teile
+schon vor ihm stehen müssen. In den hier gelesenen Plänen habe ich nur den Fall aus F-15 gefunden.

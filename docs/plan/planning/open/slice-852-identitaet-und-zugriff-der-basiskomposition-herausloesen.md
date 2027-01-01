@@ -103,6 +103,13 @@ Handelnden vor die Autorisierung, den Wächter und den Teilnehmer an die Objekte
 bisher. Die Zuweisungsschranke nennt ihre Befehle; sie an den Prozesskern zu geben ist Sache der
 Zusammensetzung.
 
+**Muss vorher stehen:** für die Sichten der Identität (Verzeichnis, Principals, Ruhen, Revision)
+Datenhaltung, Speicher des Moduls, `Objektspeicher` und Suchschlüssel. Die Sichten selbst stehen vor
+Autorisierung und Regelkatalog; Ruhen liest den Katalog erst beim Aufruf. Wächter und Teilnehmer der
+Identität folgen auf den Regelkatalog. Der Zugriff folgt auf diese Sichten, den Regelkatalog,
+Regelstände und Ereignisschreiber aus dem Baustein Objekte und den Empfänger der Meldung; er steht vor
+der Objektkomponente und dem Prozesskern.
+
 **Argumente der heutigen Teile.** `DH` steht für das, was die Datenhaltung liefert: Arbeitstransaktion,
 Lesestand der Rechte, Mandanten, Audit-Kette, Audit-Schreiber, Zähler, Uhr, Bereitschaft. U1 geht die
 Tabelle Zeile für Zeile durch.

@@ -94,6 +94,12 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 `WorkerBinding`. Er liefert dem Zugriff den Empfänger der Meldungen und den Objekten seinen Teilnehmer.
 Die Prüfung der Ziele ohne Verbindung bleibt vor dem Vorrat.
 
+**Muss vorher stehen:** für die gebundenen Ziele Zielprüfung, Datenhaltung, Speicher von `blf-security`
+und Betreiberbindungen. Ziele und Zielrechte stehen vor der Planung im Baustein Objekte. Der Sollzustand
+braucht dazu `Objektspeicher`, Verzeichnis der Identität und `ProcessStepAudit` und steht vor dem
+Zugriff. Der Teilnehmer folgt auf den Regelkatalog und steht vor der Objektkomponente. Die nicht
+genehmigten Zuweisungen des Zugriffs braucht erst die Startfolge.
+
 **Argumente der heutigen Teile.** `DH` steht für das, was die Datenhaltung liefert: Arbeitstransaktion,
 Lesestand der Rechte, Mandanten, Audit-Kette, Audit-Schreiber, Zähler, Uhr, Bereitschaft. U1 geht die
 Tabelle Zeile für Zeile durch.

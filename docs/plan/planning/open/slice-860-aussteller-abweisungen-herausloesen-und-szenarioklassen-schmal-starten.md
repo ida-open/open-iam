@@ -118,6 +118,9 @@ Tabelle Zeile für Zeile durch. Baustein Aussteller-Abweisungen:
 | `IssuerRejectionWorker` | `IssuerRejections`, `WorkerBinding`; endet an der bisherigen Stelle |
 | `AuditIssuerKeyRecord` | Arbeitstransaktion, Audit-Kette, Versuche, Bereitschaft der Anwendung und des Aufrufers |
 
+**Muss vorher stehen:** Datenhaltung, Speicher von `blf-security` und `WorkerBinding`. Kein anderer
+Baustein braucht ihn beim Bau.
+
 **Testklassen dieses Slice** mit den Teilen, die sie danach starten:
 
 | Testklasse | Teile |

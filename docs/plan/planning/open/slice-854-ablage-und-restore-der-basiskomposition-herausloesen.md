@@ -84,8 +84,9 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `K/Ablage.kt` | create | A |
+| `K/Identitaet.kt` | update | A: Beitrag zu Lieferung, Rückstand und Anwenden der Vermerke |
 | `K/Basiskomposition.kt`, `K/IdentityArchiveStartup.kt`, `K/ArchiveTransport.kt` | update | A |
-| `T/komposition/AblageTest.kt` | create | A: Zugang im Ausschnitt, Zellen A1 bis A3 |
+| `T/komposition/AblageTest.kt` | create | A: Zugang im Ausschnitt, Zellen A1, A2 und A5 |
 | Die zehn Testklassen der Tabelle | update | B |
 | `tools/repo/process-proof/soll.tsv` | update | A |
 | `tools/repo/solid/ausnahmen.txt` | update | Zeilen der umgestellten Dateien zu `SOLID-E2E-01` entfallen, soweit es sie gibt |
@@ -96,8 +97,16 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 Typstände, beide Archive, Einstellungen, Restore-Angabe, Schlüssel der Audit-Prüfpunkte, Beobachtung und
 je gewähltem Teil dessen Mutations- und Startteilnehmer. Ausgang: Bericht, Rückstand, Prüfung der
 Ketten, Transport. Ohne Ablage trägt der Ausschnitt seine Module ein und gibt die Bereitschaft frei,
-ohne sie zu fragen. Ohne Identität gibt es kein Vermerkbuch: Transport, Anwenden und Rückstand laufen
-dann allein für Löschungen.
+ohne sie zu fragen. Ohne Identität gibt es kein Vermerkbuch: Transport und Rückstand laufen dann allein
+für Löschungen. Vermerke in der Ablage bleiben liegen, und die Initialisierung meldet jede gefundene
+Kategorie wie bei einem nicht gebundenen Modul. Lieferung, Rückstand und Anwenden der Vermerke gibt das
+jeweilige Modul als fertigen Beitrag; der Baustein nennt keinen Typ aus `iam.identity` oder
+`iam.provisioning`.
+
+**Muss vorher stehen:** Objektkomponente, alle Mutationsteilnehmer, das Modulverzeichnis mit ihnen, die
+Beiträge zu den Vermerken und, mit Restore-Angabe, die Betreiberbindungen und Startteilnehmer. Die
+Prüfung der Einstellungen steht vor der Datenhaltung. Der Prozesskern muss erst zum Wiederherstellen der
+Ausführungen nach dem Anwenden bereit sein; der Transport beginnt nach `READY`.
 
 **Argumente der heutigen Teile.** `DH` steht für das, was die Datenhaltung liefert: Arbeitstransaktion,
 Lesestand der Rechte, Mandanten, Audit-Kette, Audit-Schreiber, Zähler, Uhr, Bereitschaft. U1 geht die
@@ -108,9 +117,9 @@ Tabelle Zeile für Zeile durch.
 | `ArchiveSettings` | `archiveConfiguration`, `archivePolicy`, Kennung der Installation, Angabe je Archiv; die Prüfung bleibt vor der ersten Verbindung |
 | `ArchiveState` | `DH`, Speicher von `blf-engine`, Bindung der Kette an die Installation, Kennung der Installation, `archiveObservability` |
 | `ReplaySubjectBinding`, `ArchiveDeletionReplay`, `IdentityArchiveStartup` | `DH`, Archiv der Löschungen, Archiv der Vermerke, Modulverzeichnis, Objektspeicher, Objektkomponente, Mutationsteilnehmer der gewählten Teile, Typstände, `archiveObservability` |
-| `SourceMarkArchiveReplay` | `DH`, Archiv der Vermerke, Urheberstände, `archiveObservability`; Beitrag Identität: ihr Speicher |
-| `AccountExemptionArchiveReplay` | wie oben; Beiträge Provisionierung: ihr Speicher, Identität: Vermerkbuch |
-| `ArchiveTransport` mit beiden Zustellungen | `DH`, Objektspeicher, beide Archive, `archiveObservability`; Beitrag Identität: Vermerkbuch |
+| `SourceMarkArchiveReplay` | fertiger Beitrag der Identität aus `DH`, Archiv der Vermerke, ihrem Speicher, Urheberständen, `archiveObservability` |
+| `AccountExemptionArchiveReplay` | fertiger Beitrag der Provisionierung aus `DH`, Archiv der Vermerke, ihrem Speicher, Vermerkbuch der Identität, `archiveObservability` |
+| `ArchiveTransport` mit `DeletionArchiveDelivery` | `DH`, Objektspeicher, Archiv der Löschungen, `archiveObservability`; fertiger Beitrag der Identität: `MarkArchiveDelivery` aus `DH`, Vermerkbuch und Archiv der Vermerke |
 | `StoredAuditRecovery`, `StoredAuditVerifier`, `RestoreInitialization` | `DH` samt schreibfreiem Lesebild, `auditKeys`, Kennung der Installation, `archiveObservability`; allein mit Restore-Angabe |
 | `RestoreStep` | Restore-Angabe, Startteilnehmer der gewählten Teile, Betreiberbindungen |
 | Rückstand der Ablage | `DH`, offene Löschungen des Objektspeichers; Beitrag Identität: offene Vermerke |
@@ -168,6 +177,7 @@ Bau, dass ein Fall einen weiteren Teil braucht, steht der Teil mit der Zeile, di
 | A2 Ende | Ende der vollen Anwendung, laufende Lieferung | Annahme endet zuerst, Transport vor Modulverzeichnis und Vorrat | Transport nach dem Vorrat schließen | Unit |
 | A3 Vollständigkeit | volle Anwendung | alle Artefakte im Modulverzeichnis, alle Speicher in `recordStores` | je eines weglassen | E2E (W1) |
 | A4 Vorhandene Fälle | alle Fälle der zehn Klassen | unverändert grün | Tabelle oben; für die fünf übrigen Klassen: unbekannte Urheber beim Anwenden nicht setzen; Restore-Fall ohne neue Läufe | E2E |
+| A5 Ohne Identität | Ausschnitt mit Ablage ohne Identität; in der Ablage liegen ein Löscheintrag und ein Vermerk | Löschung angewendet; Vermerk unverändert, seine Kategorie einmal gemeldet | Vermerke nicht abfragen | Unit |
 | M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung wie in slice-848 §3 |
 
 **Satztabelle:**
@@ -177,7 +187,7 @@ Bau, dass ein Fall einen weiteren Teil braucht, steht der Teil mit der Zeile, di
 | DoD A; `SPEC-428` Nr. 3 und Nr. 7 | A1, A2 |
 | Übergaben an den Baustein; Ausschnitt ohne weitere Teile | U1, U2 |
 | `SPEC-125` g), `SPEC-222` Nr. 5, `SPEC-362`, `SPEC-411` | A4 |
-| `SPEC-428` Nr. 8 | A3, A4 |
+| `SPEC-428` Nr. 8, `SPEC-362` Nr. 6 d) | A3, A4, A5 |
 | DoD B | A3, A4, M1 |
 | Fitness Function der [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md) | `make umzugsbilanz` in `make gates` |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
@@ -198,7 +208,9 @@ Bau, dass ein Fall einen weiteren Teil braucht, steht der Teil mit der Zeile, di
 **Nebeneinander.** Er läuft neben [slice-855](slice-855-messaging-der-basiskomposition-herausloesen.md),
 [slice-856](slice-856-provisionierung-der-basiskomposition-herausloesen.md) und
 [slice-857](slice-857-prozess-und-zugriffsklassen-schmal-starten.md). Mit slice-855 und slice-856 teilt
-er `Basiskomposition.kt` an getrennten Stellen, mit slice-857 keine Datei.
+er `Basiskomposition.kt` an getrennten Stellen, mit slice-857 keine Datei. Den Beitrag der
+Provisionierung zu den Ausnehmungen baut bis dahin die Zusammensetzung; der spätere der Zweige 854 und
+856 zieht ihn in `K/Provisionierung.kt`.
 
 Ausnahmen, Matrix, Stempel und `soll.tsv` sind allen Slices der Welle gemeinsam. Der spätere Zweig
 erzeugt Matrix, Stempel und `soll.tsv` aus dem zusammengeführten Stand neu.

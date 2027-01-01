@@ -93,6 +93,11 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 übernimmt, und der Outbox, dass kein Auslöser im selben Commit läuft. Start und Ende liegen an den
 bisherigen Stellen der Folge.
 
+**Muss vorher stehen:** Datenhaltung, `Objektspeicher` und Planung der Neuberechnung. Ob ein Broker
+gebunden ist und wie lange Ereignisse aufbewahrt werden, steht schon vor dem Baustein Objekte fest;
+beides kommt aus `CalculationMessaging`, nicht aus dem fertigen Empfang. Den Prozesskern ruft die Rolle
+`process` erst bei einer Nachricht.
+
 **Argumente der heutigen Teile.** `DH` steht für das, was die Datenhaltung liefert: Arbeitstransaktion,
 Lesestand der Rechte, Mandanten, Audit-Kette, Audit-Schreiber, Zähler, Uhr, Bereitschaft. U1 geht die
 Tabelle Zeile für Zeile durch.

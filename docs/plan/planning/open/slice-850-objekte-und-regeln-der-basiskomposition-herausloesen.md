@@ -37,22 +37,20 @@ Provisionierung und Ablage.
 
 **Anlass.** Jede Objektänderung ruft heute alle gebundenen Teile, weil sie immer gebunden sind. Von
 diesem Baustein hängen alle folgenden ab, und mit
-[slice-860](slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md)
-befreit er 20 Klassen;
-deshalb steht er vorn.
+[slice-860](slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md) befreit
+er 20 Klassen; deshalb steht er vorn.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Teile, die sich anschließen: Sie folgen in eigenen Slices und werden hier nur als Beiträge
   entgegengenommen.
-- `BlfModelComposition` bleibt:
+- `BlfModelComposition` bleibt bis auf den Aufruf von `WorkerBinding` unverändert:
   [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
   verschiebt sie.
 - Acht Klassen mit Szenariokennung, darunter die vier mit Mandantenmodell: `SPEC-283` Nr. 2 verlangt für
   Szenarien heute die Basiskomposition. Sie stehen in
-  [slice-860](slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md);
-  nur dafür ist die
-  Regeländerung nötig.
+  [slice-860](slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md); nur
+  dafür ist die Regeländerung nötig.
 - Kein geänderter Parameter am Konstruktor der Basiskomposition.
 
 ## 2. Definition of Done
@@ -97,7 +95,9 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `K/Objekte.kt` | create | A |
+| `K/Objektspeicher.kt` | create | A: Speicher, die vor Autorisierung und Regelkatalog stehen |
 | `K/Basiskomposition.kt`, `K/WorkerBinding.kt` | update | A: setzt zusammen, reicht durch; Bindung ohne Typen der Worker |
+| `K/BlfModelComposition.kt` | update | A: Aufruf von `WorkerBinding` |
 | `T/komposition/Aufbau.kt`, `T/komposition/Ausschnitt.kt`, `T/komposition/AusschnittTest.kt` | create | B: Schnittstelle der Fixtures, Adapter für die volle Anwendung, Ausschnitt; ersetzen `KatalogAusschnitt` und seinen Test |
 | `T/komposition/GeschuetzteBerechnungTest.kt` | update | A: Zelle U2 |
 | `D/AusdruckFixture.kt`, `D/RecalculationPriorityFixture.kt`, `D/TenantIsolationFixture.kt`, `D/ReadRightsFixture.kt`, `D/CalculationGraphFixture.kt`, `D/MutationRightsFixture.kt`, `D/ProtectedValuesFixture.kt`, `D/ProzessRechteFixture.kt`, `D/ObjektFallbackFixture.kt`, `D/ProzessUrheberFixture.kt`, `D/ProzessPseudonymFixture.kt` | update | B: Aufbau als Parameter; `RecalculationPriorityFixture` baut danach schmal |
@@ -109,18 +109,26 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
 
 **Baustein Objekte.** Eingang: Datenhaltung, Regelkatalog, Autorisierung, Typen, Grenzen, Beobachtung,
-Korrelation, der Tresorspeicher für die Löschung und wahlweise der Schlüsselport. Der Tresor ist auch am
-Ausschnitt erreichbar. Formen, Gleichheit und Läufe der Pseudonyme bleiben ein Beitrag und kommen mit
-slice-851. Beiträge anderer Teile, jeder darf fehlen: Mutationsteilnehmer, Wächter, Modulanlagen,
-Rechteprüfung der Änderung, Formen pseudonymisierter Werte, Ruhenssicht, Auslöser für Prozesse,
-Broker-Planung, Zielrechte. Ausgang: `ObjectCommandPort`, `ObjectQueryPort`, `BusinessLogicRuntime`, die
-Arbeiten der Neuberechnung, Auswahl, Abhängigkeiten, dazu Speicher, Befehlsbuch und Auswertung für die
-folgenden Bausteine.
+Korrelation, `Objektspeicher` mit dem Tresor für die Löschung und wahlweise der Schlüsselport. Der
+Tresor ist auch am Ausschnitt erreichbar. Formen, Gleichheit und Läufe der Pseudonyme bleiben ein
+Beitrag und kommen mit slice-851. Beiträge anderer Teile, jeder darf fehlen: Mutationsteilnehmer,
+Wächter, Modulanlagen, Rechteprüfung der Änderung, Formen pseudonymisierter Werte, Ruhenssicht, Auslöser
+für Prozesse, Broker-Planung, Zielrechte. Ausgang: `ObjectCommandPort`, `ObjectQueryPort`,
+`BusinessLogicRuntime`, die Arbeiten der Neuberechnung, Auswahl, Abhängigkeiten, dazu Befehlsbuch,
+Auswertung, Regelstände der Worker, Ereignisschreiber und Planung der Neuberechnung; slice-852,
+slice-853 und slice-855 nehmen sie entgegen.
 
-**Baureihenfolge.** Der Baustein legt zuerst Speicher, Regelstände und Auslöser an. Beiträge, die sie
-brauchen, sind Funktionen darüber; er wertet sie aus, bevor er die Objektkomponente baut. Es bleibt bei
-den zwei heutigen Instanzen der Regelstände: eine über dem Katalog der Worker, eine für die Laufzeit.
-Kein Beitrag legt eine eigene an.
+**Baureihenfolge.** Die Speicher stehen vor Autorisierung und Regelkatalog, weil die Autorisierung mit
+Identität die Beziehungen liest. Der Baustein legt zuerst Regelstände und Ereignisschreiber an.
+Beiträge, die sie brauchen, sind Funktionen darüber; er wertet sie aus, bevor er die Objektkomponente
+baut. Es bleibt bei den zwei heutigen Instanzen der Regelstände: eine über dem Katalog der Worker, eine
+für die Laufzeit. Kein Beitrag legt eine eigene an.
+
+**Muss vorher stehen:** Datenhaltung, `Objektspeicher`, Auftragsspeicher, Autorisierung, Regelkatalog,
+`WorkerBinding`; dazu, soweit gewählt, Formen der Pseudonyme, Ruhenssicht, Zielrechte und die Angabe, ob
+ein Broker plant. Zugriff, Mutationsteilnehmer und Wächter stehen vor der Objektkomponente, aber erst
+nach Regelständen und Ereignisschreiber. Die Prozesse entstehen danach; der Ereignisschreiber ruft sie
+erst beim Schreiben.
 
 **Argumente der heutigen Teile.** `DH` steht für das, was die Datenhaltung liefert: Arbeitstransaktion,
 Lesestand der Rechte, Mandanten, Audit-Kette, Audit-Schreiber, Zähler, Uhr, Bereitschaft. U1 geht die
@@ -129,7 +137,7 @@ Zusammensetzung.
 
 | Heutiger Teil | Argumente und ihre Herkunft |
 |---|---|
-| `ObjectPersistence`, `PostgresRelationStore`, `PostgresStandCauseStore`, `PostgresOutboxStore`, `PostgresPseudonymVault` | übergebene Registry oder keine; sie entstehen im Baustein |
+| `ObjectPersistence`, `PostgresRelationStore`, `PostgresStandCauseStore`, `PostgresOutboxStore`, `PostgresPseudonymVault` | übergebene Registry oder keine; eigene Klasse `Objektspeicher`, die die Zusammensetzung nach der Datenhaltung und vor Autorisierung und Regelkatalog anlegt; Eingang des Bausteins |
 | `PostgresRecalculationStore` | kommt von außen: Der Regelkatalog nutzt denselben Auftragsspeicher |
 | `DefaultCommandLedger` | Uhr, `commandRetentionDays`; Ausgang für Pseudonyme und Prozesse |
 | `OutboxEventWriter` | Outbox; Beitrag Prozesse: Auslöser; mit Broker keiner |
@@ -145,8 +153,10 @@ Zusammensetzung.
 | `RecalculationWorker` | Arbeiten oben, `eventCausesCleanupInterval`, `WorkerBinding`; Beitrag Prozesse: Fortsetzung wartender Instanzen |
 | `WorkerBinding` | `engineObservability`, Uhr, `endJvm`; eine Instanz je Anwendung, von außen übergeben |
 
-**`WorkerBinding`** nennt heute die Worker aller Teile. Sie nimmt danach allein die Fehlerbehandlung eines
-Workers entgegen, und jeder Baustein bindet den seinen. Sonst lädt der Ausschnitt die Teile über sie mit.
+**`WorkerBinding`** nennt heute die Worker aller Teile. Sie nimmt danach die Fehlerbehandlung eines
+Workers und den Namen seines Loggers entgegen; für die Provisionierung bleibt er
+`open-iam.provisioning`, sonst `blf.worker`. `WorkerErrorCompositionTest` hält jede Worker-Fabrik. Jeder
+Baustein bindet den seinen. Sonst lädt der Ausschnitt die Teile über sie mit.
 
 **Mandantenmodell ohne IAM.** Ist ein Modell gewünscht, bindet der Ausschnitt `TenantModelPolicy` wie
 `BlfModelComposition`, ohne Identität und Rolle. Die Typen `role` in `TenantIsolationFixture` und

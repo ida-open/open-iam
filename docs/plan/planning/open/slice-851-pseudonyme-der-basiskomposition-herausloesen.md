@@ -96,6 +96,10 @@ Schlüsselanbieter und die Principal-Sicht der Identität. Ausgang: `Reidentific
 Abgleich samt Worker. An die Objekte liefert er Formen und Gleichheit; der Quellwächter der Identität
 hängt sich dort an, wenn es ihn gibt.
 
+**Muss vorher stehen:** für die Formen Schlüsselanbieter, Tresor, Speicher von `blf-security` und, falls
+gewählt, der Quellwächter. Die Formen selbst stehen vor Auswertung und Objektkomponente. Rückführung,
+Läufe und Abgleich folgen auf Autorisierung, Katalog, Objektspeicher und Befehlsbuch.
+
 **Argumente der heutigen Teile.** `DH` steht für das, was die Datenhaltung liefert: Arbeitstransaktion,
 Lesestand der Rechte, Mandanten, Audit-Kette, Audit-Schreiber, Zähler, Uhr, Bereitschaft. U1 geht die
 Tabelle Zeile für Zeile durch.
