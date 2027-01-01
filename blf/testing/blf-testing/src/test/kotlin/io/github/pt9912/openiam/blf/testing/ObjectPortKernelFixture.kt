@@ -1,7 +1,5 @@
 package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.api.StandCauses
-import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
@@ -19,20 +17,24 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
+import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.MutationVerdict
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
-import io.github.pt9912.openiam.blf.api.Pseudonymization
-import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.PseudonymVault
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
@@ -42,14 +44,15 @@ import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
-import io.github.pt9912.openiam.blf.api.ProcessDeclarations
-import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
 import io.github.pt9912.openiam.blf.engine.ObjectValidations
@@ -58,6 +61,7 @@ import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
@@ -65,6 +69,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
@@ -169,7 +174,33 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
         }
     }
 
-    fun subject(): ObjectPortsSubject = ObjectPortsSubject(component, component, this)
+    private val guarded = List(2) { mutableListOf<MutationChange>() }
+    private val equalityForms = with(pseudonyms) { PseudonymEqualityForms(keys, vault, recorded) }
+    private var compares = false
+
+    /** Die Vertragsfälle laufen an einer Komponente mit zwei Wächtern, die jede Änderung zulassen und festhalten. */
+    fun subject(): ObjectPortsSubject {
+        val observed = bindComponent(
+            guards = guarded.map { changes ->
+                object : MutationGuard {
+                    override fun stands(tenantId: TenantId, change: MutationChange) = emptyList<StandKey>()
+
+                    override fun check(tx: Transaction, context: WriteContext, change: MutationChange) =
+                        MutationVerdict.Allow.also { changes += change }
+                }
+            },
+            equality = { tx, attribute, _, mode, stored, proposed ->
+                if (compares) equalityForms.matches(tx, attribute, mode, stored, proposed) else null
+            },
+        )
+        return ObjectPortsSubject(observed, observed, this)
+    }
+
+    override fun guardedChanges(): List<List<MutationChange>> = guarded.map { it.toList() }
+
+    override fun comparePseudonyms(enabled: Boolean) {
+        compares = enabled
+    }
 
     override val schemaVersion = "sha256:object-ports"
 

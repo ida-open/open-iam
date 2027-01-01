@@ -144,15 +144,24 @@ class ObjectTokenWriteTest {
     }
 
     /**
-     * Der Tresor läuft aufsteigend nach `attributeId`, gesetzte und fortgeführte Werte gemeinsam; die Siegelzeile
-     * steht vor dem ersten Tresoraufruf und wird für zwei Token einmal gebunden.
+     * Der Tresor wird zuerst für die Formen der gesetzten Werte gelesen und danach beschrieben, gesetzte und
+     * fortgeführte Werte gemeinsam, beides aufsteigend nach `attributeId`. Die Siegelzeile steht vor dem ersten
+     * Tresoraufruf, und zwei Token brauchen so viele Abrufe des Siegelschlüssels wie eines.
      *
      * @spec SPEC-236 Nr. 7 a)
      * @spec SPEC-236 Nr. 2 · Reihenfolge der Attribute
      */
     @Test
     fun `die Siegelzeile steht einmal vor dem Tresor und die Attribute folgen aufsteigend`() {
-        fun vaultAttributes() = world.calls.filter { ' ' in it }.map { it.substringAfter(' ') }
+        val writing = setOf("insert", "addRef", "reseal")
+        fun assertAscending(read: List<String>, written: List<String>) {
+            val vault = world.calls.filter { ' ' in it }
+            val (writes, reads) = vault.partition { it.substringBefore(' ') in writing }
+            assertEquals(reads + writes, vault)
+            val attributes = listOf(reads, writes).map { calls -> calls.map { it.substringAfter(' ') } }
+            assertEquals(attributes.map { it.sorted() }, attributes)
+            assertEquals(listOf(read, written), attributes.map { it.distinct() })
+        }
         fun sealReads() = world.calls.count { it == "activeKeyId-VAULT" }
         world.create("phone" to "0")
         world.calls.clear()
@@ -161,16 +170,13 @@ class ObjectTokenWriteTest {
         world.calls.clear()
         val id = world.create("pin" to "1", "nick" to "zwei", "phone" to "2", "mail" to "eins")
         assertEquals(once, sealReads())
-        assertEquals(listOf("phone", "pin"), vaultAttributes().distinct())
-        assertEquals(vaultAttributes().sorted(), vaultAttributes())
+        assertAscending(read = listOf("phone", "pin"), written = listOf("phone", "pin"))
         assertTrue(world.calls.indexOfFirst { it == "activeKeyId-VAULT" } < world.calls.indexOfFirst { ' ' in it })
 
         world.calls.clear()
         world.update(id, "pin" to "3", "mail" to "neu")
-        assertEquals("addRef phone", world.calls.first { ' ' in it })
-        assertTrue(world.calls.indexOf("activeKeyId-VAULT") in 0..<world.calls.indexOf("addRef phone"))
-        assertEquals(vaultAttributes().sorted(), vaultAttributes())
-        assertEquals(listOf("phone", "pin"), vaultAttributes().distinct())
+        assertAscending(read = listOf("pin"), written = listOf("phone", "pin"))
+        assertTrue(world.calls.indexOf("activeKeyId-VAULT") in 0..<world.calls.indexOfFirst { ' ' in it })
     }
 
     /**

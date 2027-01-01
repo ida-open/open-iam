@@ -249,8 +249,8 @@ vergessen wird.
 | [slice-743](done/slice-743-freigabeschluessel-der-installation-uebernehmen.md)                                                      | Freigabeschlüssel der Installation übernehmen                                                     | SPEC-336, SPEC-446, SPEC-352, SPEC-354                                                                                                                                                                                                         |
 | [slice-745](done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)                                                     | Abweisungen am Aussteller erfassen und begrenzen                                                  | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)                                                                                                                    |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)                                    | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen                                | SPEC-236, SPEC-461, SPEC-460, SPEC-441                                                                                                                                                                                                         |
-| [slice-832](in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md) | Gespeicherte Form am Wächter des Objektports | SPEC-366, SPEC-440, SPEC-235 |
-| [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) | Ausnahmen an den Ports des Kerns vollständig einordnen | SPEC-004, SPEC-238, SPEC-388, SPEC-454, SPEC-486, SPEC-492 |
+| [slice-832](done/slice-832-gespeicherte-form-am-waechter-des-objektports.md) | Gespeicherte Form am Wächter des Objektports | SPEC-366, SPEC-440, SPEC-235 |
+| [slice-833](in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) | Ausnahmen an den Ports des Kerns vollständig einordnen | SPEC-004, SPEC-238, SPEC-388, SPEC-454, SPEC-486, SPEC-492 |
 | [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) | Freigabenachweis im Audit jedes Regelpakets führen | SPEC-041, SPEC-123, SPEC-442 |
 | [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) | Übernahmen, Arbeitsfäden und Start nach jeder Ausnahme geregelt beenden | SPEC-336, SPEC-357, SPEC-428, SPEC-441, SPEC-486 |
 | [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md)                                                                | Fremde Zeilen in der Policy verwerfen                                                             | SPEC-300, SPEC-388, SPEC-441, SPEC-385                                                                                                                                                                                                         |
@@ -807,7 +807,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Rechteprüfung wirkt wie eine nicht erreichbare Policy, und der `ObjectWriter` nimmt mehrere Handelnde an.
     [slice-825](done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) ist abgeschlossen:
     Ein Datenbankfehler beim Lesen der Rechteprüfung behält seine Art bis zum Anwendungsfall. Danach folgt
-    [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), der den Datenbankfehler
+    [slice-833](in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), der den
+    Datenbankfehler
     schon eingestuft braucht, dann slice-774. Darauf folgen slice-569 und
     [slice-837](open/slice-837-pruefung-nach-dem-letzten-versuch.md) (`wave-014-nachtraege-am-kern`); sie warten nicht
     aufeinander und laufen nicht nebeneinander, weil beide `blf-engine` ändern. Nach 833 folgt auch
@@ -821,9 +822,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     (`wave-014-nachtraege-am-kern`) und 712 (`wave-005-iam`).
     [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt auf
     568 und 642 (beide erfüllt), weil alle drei den Hauptquelltext von `blf-engine` ändern; er läuft nicht neben 569.
-    Mit [slice-832](in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
-    teilt er `ObjectComponent.kt`;
-    beide laufen nacheinander, die Folge ist frei. Beide gehen vor 569.
+    Er geht vor 569.
+    [slice-832](done/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
+    ist abgeschlossen: Ein Wächter am Objektport erhält für ein pseudonymisiertes Attribut die gespeicherte Form, nie
+    den Klartext. 822 und 569 setzen auf diesem Stand von `ObjectComponent.kt` auf.
     [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) folgt auf 822 und 569 und
     läuft neben keinem Slice, der `blf-engine` ändert. Er wartet auf eine Folge-ADR samt Spezifikation;
     der Bau ist freigegeben.

@@ -618,6 +618,9 @@ Die Pseudonymisierungsfälle `OCP-SC-17` bis `OCP-SC-26` lesen die Wirkung über
 Provider- oder Tresor-Aufrufen und doppelte Suchschlüssel. Bei einem konkurrierenden Eintrag liefert die Fixture
 dessen erwartete Tokenform. `vaultFindCalls` zählt alle Suchaufrufe und belegt, dass eine Abweisung an der
 Siegelzeile der Tresorsuche zuvorkommt. Der Bericht weist fehlende Fehlersteuerung oder Tresorbeobachtung aus.
+Die Fixture bindet am Port mindestens zwei `MutationGuard`, die jede Änderung zulassen. `guardedChanges` nennt je
+Wächter die Änderungen, die er erhielt, `comparePseudonyms` schaltet den Vergleich des Klartexts mit der gespeicherten
+Form ein und aus.
 Der Speicherbeleg prüft die Siegelzeile und das verbrauchte Providerbudget nach einem Abbruch. Persistierte
 Tresoreinträge in der Produkttransaktion, Audit, Ereignis und Log gehören zu `PSEUDO-E2E-011`.
 `ObjectPortKernelContractTest` fährt dieselben Fälle gegen den Kern mit gebundener Formbildung aus `blf-security`.

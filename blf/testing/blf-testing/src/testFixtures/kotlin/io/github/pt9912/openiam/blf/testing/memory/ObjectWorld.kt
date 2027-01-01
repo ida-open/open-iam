@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.blf.testing.memory
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -83,6 +85,9 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
     /** Schlüsselsatz, Siegelzähler und Pseudonymisierung (SPEC-235, SPEC-236, SPEC-246). */
     val pseudonyms = MemoryObjectPseudonyms(defect)
 
+    /** Die Wächter, die `create` und `update` nach der Formbildung rufen. */
+    val guards = MemoryObjectGuards(this)
+
     val declarations = HashMap<String, RelationDeclaration>()
     val objects = HashMap<TenantId, MutableMap<UUID, StoredObject>>()
     val relations = HashMap<TenantId, MutableMap<UUID, RelationInstance>>()
@@ -119,6 +124,16 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
 
     override fun conflictOnLookup(tenantId: TenantId, attempts: Int, winner: Boolean) =
         pseudonyms.vault.conflict(tenantId, attempts, winner)
+
+    override fun guardedChanges(): List<List<MutationChange>> = guards.changes()
+
+    override fun comparePseudonyms(enabled: Boolean) {
+        guards.compares = enabled
+    }
+
+    /** Der Stand von [stored] als eigenständiger Wert. */
+    fun instance(tenantId: TenantId, stored: StoredObject) =
+        ObjectInstance(tenantId, stored.id, stored.typeId, schemaVersion, stored.version, stored.properties)
 
     override fun declareRelation(declaration: RelationDeclaration) {
         declarations[declaration.relationTypeId] = declaration

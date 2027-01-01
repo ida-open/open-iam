@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RangeDefinition
 import io.github.pt9912.openiam.blf.api.Resource
@@ -401,7 +402,7 @@ class ObjectComponentTest {
         val guarded = ObjectComponent(
             unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, { snapshot },
             emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state), counters = SharedCounter, pseudonymKeys = keys,
-            standCauses = InMemoryStandCauses(state),
+            standCauses = InMemoryStandCauses(state), pseudonymForms = UnrecordedForms,
         )
         val values = mapOf("given_name" to TypedValue.Text("Ada"), "secret" to TypedValue.Text("geheim"))
         val create = ObjectCreation("protected", "identity", values)
@@ -702,5 +703,16 @@ class ObjectComponentTest {
         val error = assertThrows<BlfException> { create() }
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
         assertEquals(5, unitOfWork.attempts)
+    }
+}
+
+/** Nennt je gesetztem Wert eine Form, sodass der Befehl seinen Prüfwert erreicht, und scheitert beim Schreiben. */
+private object UnrecordedForms : PseudonymVersionForms {
+    override fun propose(tx: Transaction, version: PseudonymVersion) = object : ProposedVersionForms {
+        override val formed = version.set.mapValues {
+            FormedPseudonym(PseudonymizedValue("D1.current.${"A".repeat(43)}"), emptyList())
+        }
+
+        override fun record(tx: Transaction) = throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
     }
 }

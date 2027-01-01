@@ -46,9 +46,6 @@ internal class ObjectPortKernelPseudonyms(private val database: MemoryDatabase, 
     val recorded = RecordPseudonymKeyStore(rows)
     val writes = PseudonymWriteForms(keys, vault, recorded)
     val forms = object : PseudonymVersionForms {
-        override fun form(tx: Transaction, version: PseudonymVersion) =
-            formed(writes.formsForVersion(tx, version.tenantId, version.typeId, clear(version), version.carriedTokens))
-
         override fun propose(tx: Transaction, version: PseudonymVersion): ProposedVersionForms {
             val proposed = writes.propose(tx, version.tenantId, version.typeId, clear(version), version.carriedTokens)
             return object : ProposedVersionForms {

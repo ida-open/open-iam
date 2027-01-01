@@ -354,8 +354,10 @@ class ObjectComponent(
         }.distinct()
         writer.validate(handle)
         val plan = planRelations(removed)
+        // Die Formen stehen vor dem ersten Wächter fest, auch ohne gebundenen; geschrieben werden sie mit der Änderung.
+        writer.proposeVersion(handle)
         checkMutation(tx, write, rejection) {
-            val objectChange = writer.plan(handle)
+            val objectChange = writer.guardedPlan(handle)
             val after = checkNotNull(objectChange.after)
             val compared = writer.comparedPseudonyms(handle)
             val attributes = if (compared.isEmpty()) emptyMap()
@@ -364,7 +366,7 @@ class ObjectComponent(
         }
         if (prepared == null && plan.changes) checkActiveModel(tx, caller, rejection)
         val digest = content.fresh(protected, pseudonymKeys)
-        writer.formVersion(handle)
+        writer.requireUnique(handle)
         val planned = writer.plan(handle)
         if (planned.after != planned.before || plan.changes) {
             validation.check(tx, checkNotNull(planned.after), plan, rejection, planned.afterEqualityForms)

@@ -47,7 +47,7 @@ zwei Instanzen zugleich starten, beendet den Start erst nach den Wiederholungen.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Prüfung auf Vorteile, Vorschau, Vergleich und das Buchen je Auftrag, Schritt, Ereignis und Aufruf —
-  [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md).
+  [slice-833](../in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md).
 - `java.lang.Error` im Worker — `SPEC-486` Nr. 5 ist gebaut. Allein die Sperren der beiden Übernahmen gelten hier auch
   nach einem `Error`.
 - `java.lang.Error` beim Start und das Herunterfahren — der Prozess endet dann; `closeAll` beendet schon jeden Teil.
@@ -191,7 +191,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) liegt in `done/`.
+- [slice-833](../in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) liegt in `done/`.
 - Das unabhängige Planreview ist bestanden ([Nachschau](../../../reviews/2027-01-01-slice-833-834-835-nachschau.md),
   erfüllt). AE-33 kam danach aus slice-825 hinzu und ist gegen `SPEC-441` Nr. 2 e) und
   `SPEC-428` Nr. 8 a) gegengelesen (erfüllt).

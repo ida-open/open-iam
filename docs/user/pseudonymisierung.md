@@ -48,6 +48,15 @@ scheitert dann ganz; einen Rückfall auf Klartext gibt es nicht.
   Ereignis. Wiederholen Sie denselben Befehl mit derselben `commandId`, sobald die Schlüsselverwaltung bzw. die
   Datenbank wieder antwortet.
 
+**In einem eigenen Wächter (`MutationGuard`):**
+
+- Ihr Wächter erhält für jedes pseudonymisierte Attribut eine gespeicherte Form, nie den Klartext, am Objektport und bei
+  einem Prozessbefehl. Setzt der Aufruf denselben Klartext, ist es die bisherige Form, sonst die neue.
+- `comparedPseudonymAttributes` nennt die Attribute, deren Klartext mit der gespeicherten Form verglichen wurde. Fehlt
+  ein geändertes Attribut dort, schließen Sie aus einer anderen Form nicht auf einen anderen Klartext.
+- Lässt sich eine Form nicht bilden, endet der Befehl mit `PSEUDONYMIZATION_UNAVAILABLE`, bevor ein Wächter läuft. Weist
+  Ihr Wächter ab, bleiben weder Form noch Tresoreintrag zurück, und ein bereits vergebener Wert wird nicht gemeldet.
+
 **Beim Schreiben über einen Prozessbefehl:**
 
 - `CREATE_OBJECT` und `UPDATE_OBJECT` setzen neue Werte nach denselben Regeln. Die Prüfung auf eigene Vorteile sieht die
