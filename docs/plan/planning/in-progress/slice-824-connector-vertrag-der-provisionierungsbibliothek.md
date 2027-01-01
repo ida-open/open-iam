@@ -269,7 +269,7 @@ Verletzungstest.
 | C-19 Aktivsein nicht bestimmbar | C, `PTC-CT-38` (b) | Klasse mit `DISABLE`, das Konto darf den Zustand lesen, das Ziel nennt ihn nicht: `read` ist `UNREADABLE`; die Seite von `list` bleibt lesbar und nennt das Objekt mit leerem `active` | `FOUND` ohne `active` oder mit angenommenem Wert; Seite `UNREADABLE`; Objekt ausgelassen |
 | C-20 Ergebnis je Zeile | U am Testkit, `SPEC-682` Nr. 2 b) und e) | Zwei Klassen, an einer scheitert eine Zeile: `FAIL` allein an dieser Klasse, die übrigen Zeilen des Falls sind gelaufen, der Fall im Bericht ist `FAIL`. Eine nicht ausführbare Zeile: Der Fall ist `ERROR`, auch neben einer mit `FAIL`. Je eigener Lauf nach „Ausnahmen an den Aufrufstellen“ | Fall endet an der ersten gescheiterten Zeile; Zeile ohne Klasse; `FAIL` vor `ERROR`; je Zeile der Zuordnung der andere Ausgang |
 | C-21 Nicht anwendbar und entfallen | U am Testkit, `SPEC-682` Nr. 2 c) und e), `SPEC-299` Nr. 2 c) | `NOT_APPLICABLE` und `OMITTED` mit Grund, je einzeln: Fall `PASS`, `teil` nennt Zeile und Grund, auch bei einem Fall, der an anderer Stelle `FAIL` ist. Alle Zeilen so: Der Fall steht im Bericht, `teil` nennt den ganzen Fall. Grund fehlt oder ist leer: Zeile und Fall `FAIL` | Je Ergebnis: ohne Grund angenommen; `teil` fehlt; `OMITTED` als `PASS` geführt; ganzer Fall fehlt im Bericht |
-| C-22 Nachweis ohne Werte | C, Lauf mit Feldwert, Zugangsdaten und Fehlertext des Ziels als Suchwerten, je auch in einer gescheiterten Zeile | Keiner der drei steht in einem `detail`, in `toJson`, in `toJUnitXml` oder in der Meldung von `assertPassed`, auch nicht aus einer Ursache der Ausnahme oder aus einem Mittel des Aufrufers. `detail`, `toJUnitXml` und die Meldung von `assertPassed` nennen Operation des Ports oder Mittel, dazu je Ausnahme und Ursache den einfachen Klassennamen mit Klasse, Methode und Zeile. Gegenprobe: Bei einem anderen Port steht die Meldung weiter im Bericht | Text der Ausnahme in `detail` übernommen; allein in der Meldung des Berichts; Text der Ursache; `teil` mit Feldwert; Klassenname, Operation oder Zeile fehlt; Meldung auch beim anderen Port entfernt |
+| C-22 Nachweis ohne Werte | C, Lauf mit Feldwert, Zugangsdaten und Fehlertext des Ziels als Suchwerten, je auch in einer gescheiterten Zeile | Keiner der drei steht in einem `detail`, in `toJson`, in `toJUnitXml` oder in der Meldung von `assertPassed`, auch nicht aus einer Ursache der Ausnahme, aus einem `java.lang.Error`, aus der Fabrik, einem Mittel des Aufrufers, auch als `ContractViolation`, oder dem Schließen des Aufbaus. `detail`, `toJUnitXml` und die Meldung von `assertPassed` nennen Operation des Ports oder Mittel, dazu je Ausnahme und Ursache den einfachen Klassennamen mit Klasse, Methode und Zeile. Gegenprobe: Bei einem anderen Port steht die Meldung weiter im Bericht | Text der Ausnahme in `detail` übernommen; allein in der Meldung des Berichts; Text der Ursache; `teil` mit Feldwert; Klassenname, Operation oder Zeile fehlt; Meldung auch beim anderen Port entfernt |
 
 Ein Fall schreibt dem Connector keinen Weg vor, den `SPEC-678` offen lässt, etwa die Zahl seiner lesenden Aufrufe. Der
 Fake-Connector läuft deshalb in zwei Bauformen, mit bedingtem Schreiben und mit neuem Lesen; beide bestehen.
@@ -284,6 +284,7 @@ Ausgang gilt für jede gleich; die Fälle stehen in C-20, die Diagnose in C-22.
 | Jede `Exception`, die das Orakel nicht erwartet | „Jede andere `Exception` des Adapters …“ | `FAIL` |
 | `java.lang.Error` an einem Aufruf mit ausgelöstem Ausfall (Seite fällt aus, Antwort geht verloren) | „Ein `java.lang.Error` am Adapteraufruf …“ | `ERROR` |
 | Nicht erreichbare Infrastruktur: Ausnahme aus Fabrik oder Mittel des Aufrufers, Ende einer Frist, Probe der Testinstanz ohne Erfolg | „Nicht erreichbare Infrastruktur zeigen allein an …“ | `ERROR`; nach einem `FAIL` bleibt es `FAIL`, das Detail nennt die Testinstanz |
+| `java.lang.Error` an jedem anderen Aufruf | kein eigener Satz, wie bei allen Ports | `FAIL` |
 
 ### Regeln der Connector-Dokumentation
 
@@ -294,7 +295,7 @@ Ausgang gilt für jede gleich; die Fälle stehen in C-20, die Diagnose in C-22.
   Dass der Connector oder sein Client sie nicht erfüllen kann, ist kein Grund. Ob ein Grund zutrifft, prüft, wer den
   Nachweis führt.
 - **D-4:** Zu einer Ausnahme nennen Bericht und Nachweis Klassenname und Stelle, nicht ihren Text, weil er Werte des
-  Ziels tragen kann.
+  Ziels tragen kann. Auch ein Grund, den der Aufrufer angibt, nennt keinen Wert.
 
 ### Satztabelle
 

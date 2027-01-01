@@ -37,7 +37,8 @@ Lease nennt dem Betreiber die Instanz, die er beenden muss.
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit eigenen Läufen je Ziel war er für ein
 Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu.
-Die Typen legt slice-824 an. Der Operator hat Schnitte als Planung freigegeben, nicht den Bau.
+Die Typen des Connectors legt slice-824 an, `BindingTimeouts` slice-541. Der Operator hat Schnitte als Planung
+freigegeben, nicht den Bau.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

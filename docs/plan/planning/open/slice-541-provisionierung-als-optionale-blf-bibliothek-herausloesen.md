@@ -188,7 +188,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
       `blf-provisioning`, G-1 bis G-4 und die Übergangsfälle sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf, die Grenzen aus §1 und dass `RESUME`
       einen überholten Auftrag beendet. Die Regeln der Connector-Dokumentation zu leeren Feldern, eigenen Grenzen und
-      `notApplicable` liefert slice-824 (D-1 bis D-3).
+      `notApplicable` liefert slice-824 (D-1 bis D-4).
 
 ### Abnahme- und Closure-Pflichten
 

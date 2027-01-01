@@ -37144,10 +37144,11 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
      Grund. Trifft das auf alle zu, steht der Fall dennoch im Bericht, und `teil` nennt den ganzen Fall.
    - f) **Inhalt:** `detail` nennt außerdem, was ein Fall vom Nachweis verlangt, etwa den Weg eines Belegs, und bei
      `FAIL` und `ERROR` die Ursache. Zugangsdaten, Werte von Feldern und Texte des Ziels stehen in keinem Nachweis.
-     Dasselbe gilt für `teil` und die Meldung des Falls im Bericht, auch für eine unerwartete Ausnahme und eine aus
-     einem Mittel des Aufrufers: `detail` und Meldung nennen statt ihres Texts die **Stelle**. Das sind die Operation
-     des Ports oder das Mittel des Aufrufers, in dem sie auftrat, und für die Ausnahme und jede ihrer Ursachen der
-     einfache Klassenname mit dem obersten Eintrag ihres Stack-Trace (Klasse, Methode, Zeile), soweit es ihn gibt.
+     Dasselbe gilt für `teil` und die Meldung des Falls im Bericht, auch für eine unerwartete Ausnahme, einen
+     `java.lang.Error` und eine Ausnahme aus der Fabrik, einem Mittel des Aufrufers oder dem Schließen des Aufbaus:
+     `detail` und Meldung nennen statt ihres Texts die **Stelle**. Das sind die Operation des Ports oder das Mittel des
+     Aufrufers, in dem sie auftrat, und für die Ausnahme und jede ihrer Ursachen der einfache Klassenname mit dem
+     obersten Eintrag ihres Stack-Trace (Klasse, Methode, Zeile), soweit es ihn gibt.
 
    | Kennung | Fall | Orakel |
    |---|---|---|
@@ -38114,3 +38115,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | `architecture-check`: Jeder Befund nennt neben dem Regelnamen von a-check genau eine Kennung der Regel, dazu die Schicht der Datei und bei einer Kante die Zielschicht; die Beispiele vergleichen die Kennung mit; `rule_ids` ist als Schlüssel oberster Ebene zulässig; `ARCH-NEG-09` steht im Nachweis bei `HEX-01` statt `HEX-05` (SPEC-075, SPEC-076, SPEC-080, SPEC-081, SPEC-082, SPEC-279 Nr. 3 und Nr. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)). |
 | 2027-01-01 | Connector-Vertrag der Provisionierungsbibliothek: `ValueType` nennt in `blf-api` die fünf Datentypen, deren Wert ein `TypedValue` ist; neben dem Bericht steht ein Nachweis je Kontext mit einem Ergebnis je Zeile, auch für nicht anwendbare und entfallene Zeilen; eine nicht beschriebene Operation ist `REJECTED` mit `CAPABILITY_MISSING`; `PTC-CT-05` grenzt Felder mit `secret` ab; neuer Fall `PTC-CT-38` zu nicht genannten Feldern und nicht bestimmbarem Aktivsein; Modulzeilen nennen alle Stellen der Ports und Typen; `PRV-CT-225` ohne die Typen, die `ValueType` nicht kennt (SPEC-001, SPEC-107, SPEC-299 Nr. 2 c), SPEC-647, SPEC-674 Nr. 1, SPEC-675 Nr. 1, SPEC-678 Nr. 1, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Connector-Vertrag, nachgeschärft: Bericht und Nachweis der Fälle `PTC-CT-*` nennen zu einer Ausnahme Klassennamen und Stelle statt ihrer Meldung; die Zeile zum Leeren ist `PASS`, wenn das Ziel es abweist oder das Feld nicht änderbar ist; `PTC-CT-38` (b) gilt bei belegtem Leserecht, sonst `PTC-CT-36` (e) (SPEC-087, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
+| 2027-01-01 | Connector-Vertrag: Die Stelle statt des Texts einer Ausnahme gilt auch für einen `java.lang.Error`, die Fabrik und das Schließen des Aufbaus (SPEC-682 Nr. 2 f)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
