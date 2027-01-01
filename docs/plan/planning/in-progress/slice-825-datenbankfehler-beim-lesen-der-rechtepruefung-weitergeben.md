@@ -76,32 +76,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Wächter und Vorschau (V-1):** Ein Fehler der Datenhaltung beim Lesen verlässt `check` und `preview` als
+- [x] **Wächter und Vorschau (V-1):** Ein Fehler der Datenhaltung beim Lesen verlässt `check` und `preview` als
       `TransactionFailed` mit der Art nach `SPEC-441` Nr. 2 h) (5) (RF-1 bis RF-3).
-- [ ] **Entscheidung (V-2):** Dasselbe gilt für `authorize` beim Bilden der Sicht und in der Policy. In der Frist der
+- [x] **Entscheidung (V-2):** Dasselbe gilt für `authorize` beim Bilden der Sicht und in der Policy. In der Frist der
       Policy bleiben die übrigen Fehler der Datenhaltung `POLICY_UNAVAILABLE` (RF-4, RF-5).
-- [ ] **Wirkung am Anwendungsfall:** Nach einem Konflikt läuft die Transaktion neu und die Handlung gelingt einmal;
+- [x] **Wirkung am Anwendungsfall:** Nach einem Konflikt läuft die Transaktion neu und die Handlung gelingt einmal;
       nach der letzten Wiederholung und bei Verbindungsverlust endet sie mit `PERSISTENCE_UNAVAILABLE` ohne Wirkung
       (RF-6, RF-7). Neuberechnung und Prozessschritt folgen demselben Ausgang (RF-8). Objektbefehl und Vorschau enden
       ebenso, wenn die Auswertung den Pfad nicht liest (RF-9).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
-- [ ] §3 führt die Zuordnung je Aufrufstelle und Art der Ausnahme nach `implement-slice` Schritt 18.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
+- [x] §3 führt die Zuordnung je Aufrufstelle und Art der Ausnahme nach `implement-slice` Schritt 18.
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün.
+- [x] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -230,7 +230,7 @@ und Verdrahtung der Anwendung ändern sich nicht.
 | `SPEC-125` g) (7): Wiederholung des Eintrags | RF-10 |
 | `SPEC-125` g) (8), `SPEC-984` Nr. 1 a): `TransactionFailed` und nicht lesbares Verzeichnis, vor dem ersten Eintrag und in der Transaktion eines Eintrags | RF-10, RF-10 c) |
 | `SPEC-446` Nr. 5: Fehler der Datenhaltung bleibt `TransactionFailed`, an beiden Tabellen, auch an der Sperre | RF-10 a), b) |
-| `SPEC-446` Nr. 5: fehlende oder nicht vorgesehene Tabelle ist `ManifestUnreadable` | Bestand: `InstallationModulesIntegrationTest` |
+| `SPEC-446` Nr. 5: fehlende oder nicht vorgesehene Tabelle ist `ManifestUnreadable` | Bestand: `ModuleWriteIntegrationTest` |
 | `SPEC-301` Nr. 5 b): kein Löschlauf nach einem `TransactionFailed` der Lesung | RF-10 d) für die Freigabe; Ausnahme: der Lauf ist nicht gebaut (slice-510) |
 | `SPEC-461` Nr. 6: `TransactionFailed` beim Auflösen; Relation ohne Ende | RF-9 |
 | `SPEC-004` h), `SPEC-401` Nr. 3 e): gezählter Versuch | RF-8 |
@@ -306,12 +306,17 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Vorbereitet am 2027-01-01.** Es fehlen die Nachschau zu RF-10 a) bis d) und V-1 und die vollen Läufe auf dem Stand
-mit `main`; die Kästchen in §2 setzt die Closure nach bestätigter DoD.
+**2027-01-01** · Alle drei Liefer-Punkte sind gebaut und belegt.
 
 Die [Verifikation](../../../reviews/2027-01-01-slice-825-verifikation.md) nennt zwei MEDIUM und ein LOW. V-1 schließen
-die Fälle zu den Befehlen des Prozesses, V-3 die Korrektur zu RF-10, V-2 die Dateitabelle. Den Wortlaut von RF-9 c)
-bestätigt sie.
+die Fälle zu den Befehlen des Prozesses, V-3 die Korrektur zu RF-10, V-2 die Dateitabelle. Die
+[Nachschau](../../../reviews/2027-01-01-slice-825-verifikation-r2.md) am Stand `8c9ffe37b` ist bestanden; ihr LOW (N-1)
+ist in der Satztabelle berichtigt.
+
+**RF-9 c):** Der Planner bestätigt den Wortlaut. Er passt zu `SPEC-461` Nr. 6: Ein nicht gelesener Pfad bleibt ohne
+Wirkung, ein gelesener endet mit dem Code seines Fehlers. Er passt auch zu `SPEC-441` Nr. 1 b): Wiederholt wird erst,
+wenn die Auswertung den Pfad ohne Ende liest. `UnreadPathFailureTest` belegt es mit `EVALUATION_ERROR` und genau einem
+Aufruf des Prüfers.
 
 Das [Review](../../../reviews/2027-01-01-slice-825-review.md) nennt ein MEDIUM, zwei LOW und ein INFO; MEDIUM und LOW
 sind behoben, die [Nachschau](../../../reviews/2027-01-01-slice-825-review-r2.md) ist ohne Befund.
@@ -328,8 +333,12 @@ sind behoben, die [Nachschau](../../../reviews/2027-01-01-slice-825-review-r2.md
 
 ### Belege
 
-- **Volle Läufe:** stehen aus. `main` brachte mit slice-827 geänderte Build-Logik und Stempel in den Zweig; die früheren
-  Läufe gelten für den Stand davor.
+- **Gates:** `make gates` Exit 0 auf `13aabc0a5`, dem Stand mit `main` bis `6c10d2f2c` und slice-829. Danach ändern sich
+  allein Stempel, Matrix und Dokumentation.
+- **Verträge und Integration:** `make contract-test`, `make integration-test`, `make spec-abdeckung` und
+  `make stempel-check` je Exit 0 auf demselben Stand. In der Integration sind fünf Einheiten `PASS`, drei gefahren und
+  zwei übernommen. `make stempel-check` nennt keine Einheit ohne gültigen Stempel.
+- **Prozessnachweis:** `make process-proof-check` Exit 0 auf `13aabc0a5` ohne Befund; `soll.tsv` bleibt unverändert.
 - **Mutationen:** 38 auf `0cf775e67`, vier zu RF-10 auf `f44d03da0` und 15 auf `9704e67af` (zwölf zu RF-10 a) bis d),
   drei zu den Befehlen des Prozesses), alle rot.
 - **E2E:** nicht nötig; der Diff gegen `main` enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
@@ -355,8 +364,14 @@ sind behoben, die [Nachschau](../../../reviews/2027-01-01-slice-825-review-r2.md
 am Verzeichnis. Die Spezifikation trennt die Ausgänge jetzt, und RF-10 a) bis d) halten sie.
 
 **Folge-Slice:** `ModuleRegistry.register()` wiederholt bei `CONFLICT` nicht. Träger ist
-[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md); der Planner nimmt es
-dort auf.
+[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) mit AE-33. Den
+Ausgang des Löschlaufs nach `SPEC-301` Nr. 5 b) trägt
+[slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+
+**Paarungen:** Der Zielort trägt `seit slice-825`, beide Kennungen des Registers haben ihren Beleg, und die genannten
+Folge-Slices liegen in `open/`. Das Kästchen in §2 setzt die Closure der Welle.
+
+**Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -805,8 +805,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
     slice-434 darf neben slice-296 laufen. 568 ist abgeschlossen: Eine unbekannte Antwort der
     Rechteprüfung wirkt wie eine nicht erreichbare Policy, und der `ObjectWriter` nimmt mehrere Handelnde an.
-    [slice-825](in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) folgt auf
-    568, 642 und die Prüfung durch den Architect (alle erfüllt). Danach folgt
+    [slice-825](in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) ist abgeschlossen:
+    Ein Datenbankfehler beim Lesen der Rechteprüfung behält seine Art bis zum Anwendungsfall. Danach folgt
     [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), der den Datenbankfehler
     schon eingestuft braucht, dann slice-774. Darauf folgen slice-569 und
     [slice-837](open/slice-837-pruefung-nach-dem-letzten-versuch.md) (`wave-014-nachtraege-am-kern`); sie warten nicht
