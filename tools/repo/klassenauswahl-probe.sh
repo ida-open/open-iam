@@ -795,7 +795,7 @@ erster Erzeugt a
 lauf a
 erwarte "Erzeugt ohne Liste" 0 "$IMMER ZweiTest"
 grund "Erzeugt ohne Liste" ZweiTest UNGUELTIG "<lauf>/tmp/<junit>/schema.sql: Ort erst im Lauf bekannt"
-sed -i 's/^erzeugt.*/erzeugt\terzeugt.tsv/' "$satz"
+sed -i 's/^erzeugt.*/erzeugt\terzeugt.tsv/' "$arbeit/a/tools/repo/aufzeichnung/probe.regelsatz"
 erzeugt generator "$P.ZweiTest.erzeugen" "$P.Hilfe.zwei"
 lauf a
 laufort 7 a
@@ -838,7 +838,7 @@ compose "gen:1@sha256:$(printf '%064d' 2)"
 lauf a
 erwarte "Erzeugt Image" 0 "$ALLE"
 grund "Erzeugt Image" ZweiTest DIENST "generator Image"
-sed -i 's/^erzeugt.*/erzeugt\tkeine/' "$satz"
+sed -i 's/^erzeugt.*/erzeugt\tkeine/' "$arbeit/a/tools/repo/aufzeichnung/probe.regelsatz"
 cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
 cp "$arbeit/wechselnd-alt" "$arbeit/a/tools/repo/aufzeichnung/wechselnd.tsv"
 bauen a
@@ -1288,9 +1288,11 @@ neu
 lauf a
 erwarte "Nach anderen alle" 0 "$ALLE NachTest VorTest"
 # Ein Lauf mit Auswahl und gleichem Eingang ersetzt den Eintrag; er zaehlt weiter als der des Laufs mit allen.
-printf '%s\tDATEI\tProbe\tslice-001\n' "$P.NachTest" "$P.VorTest" >"$arbeit/a/tools/repo/aufzeichnung/ausnahmen.tsv"
+# UmgebungTest faehrt mit, weil sie eine Variable liest, die fuer jede Testklasse zaehlt.
+printf '%s\tDATEI\tProbe\tslice-001\n' "$P.NachTest" "$P.UmgebungTest" "$P.VorTest" >"$arbeit/a/tools/repo/aufzeichnung/ausnahmen.tsv"
 lauf a
-erwarte "Nach anderen ersetzt" 0 "$IMMER NachTest VorTest"
+erwarte "Nach anderen ersetzt" 0 "$IMMER NachTest UmgebungTest VorTest"
+[ "$(find "$ABLAGE/probe/$P.NachTest" -name 'pass-*.gz' | wc -l)" -eq 1 ] || fehlt "Nach anderen ersetzt" "zwei Eintraege"
 : >"$arbeit/a/tools/repo/aufzeichnung/ausnahmen.tsv"
 for wert in 31 32 33 34 35 36 37 38 39; do
 	sed -i "s/class NachTest {/class NachTest { int f$wert = $wert;/" "$q/NachTest.java"
