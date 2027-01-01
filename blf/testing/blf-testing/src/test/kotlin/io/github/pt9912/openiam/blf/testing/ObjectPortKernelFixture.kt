@@ -67,6 +67,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.TypedOnlyRecalculationStore
 import java.time.Instant
 import java.util.Collections
@@ -93,7 +94,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
     private val next = ArrayDeque<UUID>()
     private var sequence = 0L
     val unitOfWork = ObjectPortKernelUnitOfWork(database, state.writes)
-    val pseudonyms = ObjectPortKernelPseudonyms(database, MemoryUnitOfWork(database))
+    val pseudonyms = ObjectPortKernelPseudonyms(database, PeerUnitOfWork(MemoryUnitOfWork(database)))
     val audit = ObjectPortKernelAudit()
     val visits = Collections.synchronizedList(mutableListOf<Pair<Transaction, String>>())
     private val commandStorage = MemoryCommandStore(null)
@@ -286,12 +287,18 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
         authorizationQuestions += questions
         return questions.map { question ->
             val resource = question.resource
+            if (question.action == "attribute.read" && resource.attributeId in rights.hiddenAttributes) {
+                return@map PolicyDecision(PolicyDecision.Outcome.HIDE)
+            }
             val allowed = when (question.action) {
+                "attribute.read" -> resource.attributeId !in rights.deniedAttributes
+                "attribute.write" -> resource.attributeId !in rights.unwritableAttributes
                 "object.read" -> readable(caller.tenantId, resource, rights)
                 "object.create", "organisation.manage" -> resource.typeId in rights.create
                 "object.update" -> resource.typeId in rights.update
                 "object.delete" -> resource.typeId in rights.delete
-                "relation.create" -> resource.relationTypeId in rights.createRelation
+                "relation.create" -> resource.relationTypeId in rights.createRelation &&
+                    resource.relationTypeId in declarations
                 "relation.delete" -> resource.relationTypeId in rights.deleteRelation
                 else -> false
             }

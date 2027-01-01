@@ -50,6 +50,28 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`ForeignCommandRecordTest` prüft das Verwerfen fremder Kommandoaufzeichnungen vor Frist und Digest,
+den Ausfall bei einem anderen Schlüssel desselben Mandanten und die Wiedergabe mit wertgleicher Kopie.
+Prozess und Quellenlauf erhalten die Aufzeichnung für ihren jeweiligen Schlüssel ohne Inhaltsvergleich.
+`AuditIssuerKeyRecordTest` prüft den Schlüsselnachweis hinter gemischten und vollständig fremden Seiten,
+die Grenze vor der Filterung und den Abbruch bei wiederkehrender Position trotz eigenem Treffer.
+Der Nachweis scheitert an wiederholten eigenen Kennungen innerhalb einer Seite und über Seiten hinweg.
+Auch die Endkennung einer fremden Zeile schließt als verwendeter Cursor ein späteres eigenes Ereignis
+mit dieser Kennung aus. Eine fremde Kennung vor dem Seitenende lässt den eigenen Treffer gleicher
+Kennung auf derselben Seite oder auf der Folgeseite bestehen.
+Beide Klassen prüfen die Warnung ohne Daten und an jeder Abweisung Code, Text und Ursache.
+
+`CheckedProvenanceStoreTest` in `blf-model-tests` prüft die Hülle um die Versionsherkunft: Eine Version eines anderen
+Mandanten fehlt allein und neben eigenen, eine eigene zu anderem Objekt, anderem Typ, außerhalb des Bereichs oder außer
+der Folge ist ein Portausfall. `ProcessForeignRowsTest` in `blf-process` stellt je Lage dieselbe Instanz mit fremder und
+mit fehlender Zeile: am gesperrten Objekt, an jeder Version der Historie und am Endobjekt einer gespeicherten Eingabe.
+`ProcessEmitForeignObjectTest` vergleicht das Ereignis bei fremdem Objekt mit dem ohne bestehendes Objekt.
+`ReidentificationKernelContractTest` vergleicht Ergebnis, Fragen und Auflösung der Rückführung bei fremdem, fehlendem
+und eigenem Objekt, `RekeyEntriesTest` Zähler und Tresorzugriffe der Tresorumstellung mit und ohne fremde Version. Jede
+Klasse führt dazu eine eigene Zeile zu anderer Kennung. Grenze: `typeOf` und die Einträge einer Objektseite tragen
+keinen Mandanten.
+· seit slice-791
+
 `ModuleWriteUnitOfWorkTest` prüft in Installation und Mandant den Schutz der Arbeitstransaktion vor
 jedem Aufruf der Facharbeit (A1), die Abweisung einer geschlossenen Bindung auch nach Neubindung (A2)
 und den Ausschlussversuch für beide gebundenen Namen vor und nach Commit bzw. Rollback (A3).
@@ -272,6 +294,27 @@ Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die T
 Zeichenintervalle und Ordnung nach Unicode-Codepunkten, literale Suche und Ersetzung sowie
 die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
 
+## Attributfragen und Leserecht vor dem Ändern
+
+`ObjectReadRightsBeforeChangeTest` in `blf-engine` hält jeden Aufruf des Autorisierungsschritts fest. Der Fall zur Folge
+bricht an jedem Platz mit `HIDE`, `DENY` und `FAILED` ab: Objekt, Attribute nach Kennung, Ziele entfernter Relationen
+nach der Textform ihrer Kennung. Weitere Fälle vergleichen die Abweisungen ohne Leserecht an Objekt, Quelle, Attribut
+und Ziel mit veralteter Version, fehlender Kennung, vergebenem Wert und nicht deklarierter Relationsart, dazu die
+Wiederholung mit einer Aufzeichnung ohne Leserechtsfragen, ihre Fragen auf Typebene nach dem Löschen und die Sperren der
+lesenden Aufrufe. Weitere Fälle stellen zwischen zwei Lesungen desselben Aufrufs eine andere Lage her: Eine Relation
+entsteht, verschwindet oder zeigt auf ein anderes Ziel. Sie halten die Zahl der Versuche, die vor der ersten Frage
+gesperrten Objekte und die Antwort ohne Leserecht fest, auch beim Löschen eines Objekts.
+`ObjectProcessRelationCommandsTest` prüft dafür den Konflikt der Prozessbefehle, `ArchiveDeletionReplayTest` die
+Wiederholung eines Eintrags bei geändertem Typ und erfolglosem Löschen. `ObjectAttributeChecksTest` prüft `DENY` und
+`FAILED` als Entscheidung eines eigenen Autorisierungsschritts, die Abweisung am Leserecht ohne Modellstand und das
+Recht des Moduls bei der Wiederholung einer Anlage.
+`ObjectPseudonymFailureTest` prüft den Inhaltsvergleich der Wiederholung vor dem Leserecht, `RuntimeBoundaryTest` ein
+Verbot an einem ungeschützten Attribut bei `validate` und `evaluate`, `AttributeSelectionTest` dasselbe am Suchattribut;
+beide prüfen Lesetransaktion und Sperrfolge ihrer Aufrufe.
+`GrantPolicyTest` leitet die Antwort der festen Zuteilung aus dem Recht am Objekt ab. `PostgresUnitOfWorkTest` und
+`MemoryDoublesTest` prüfen, dass eine offene Transaktion im selben Faden jede Instanz derselben Komposition bzw.
+desselben Speichers ausschließt. · seit slice-820
+
 ## Testbindung der Policy-Fragen und numerischen Ausdrücke
 
 `blf-policy` prüft geschachtelte Bedingungen mit fehlenden Argumenten und ihre Auswertung im Änderungsvergleich.
@@ -285,7 +328,8 @@ und liefert für `1.231` den Fehlercode `EVALUATION_ERROR`.
 `blf-testing` prüft das Entfernen einer Relation über `deleteRelation` und `update` mit `removeRelations` am Objektport
 mit `DefaultAuthorizationStep` und `TenantModelPolicy`. Die Fälle beobachten die Typ-Leseberechtigung bei fehlender
 Relation und die Löschberechtigung bei vorhandener Relation. Der Policy-Vertrag prüft fremde und unbekannte Kennungen
-für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`). Alle registrierten Policy-Fälle laufen am Double und am
+für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`) und die Antwort ohne
+Festlegung zum Attribut (`POL-CT-26`). Alle registrierten Policy-Fälle laufen am Double und am
 Modell. Ein Katalogfall prüft die wiederholte Modelllöschung, die Mandantentrennung, den Schutz der höchsten Sequenz
 und die erneute Einreichung mit Erstellerunterschrift vor der Freigabe.
 · seit slice-375
@@ -714,6 +758,12 @@ Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen 
 bei Fund, Fehlen, Duplikat und begrenzter Tilgung. Die gebundene Lesung geht als eigener Auftrag weiter.
 Die Texte der Einrichtung und des Nachtrags setzen dieselbe Funktion ein und prüfen die Rollen gleich. · seit slice-317
 
+## Abgewiesene Löschung am Objektport
+
+`ObjectPortViolationTest` verlangt am Speicher-Double für eine lesbare Quelle, eine verborgene Quelle
+und beide gemeinsam jeweils `OBJECT_REFERENCED` als Code und als vollständige Meldung. Gibt das Double
+gezielt die lesbare, die verborgene oder beide Kennungen aus, schlägt jeweils genau `OCP-SC-07` fehl.
+
 ## Geschützte Werte am Objektport
 
 `ObjectPseudonymWriteTest`, `ObjectTokenWriteTest` und `ObjectPseudonymFailureTest` in `blf-testing` fahren den Kern mit
@@ -1137,8 +1187,9 @@ Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `Ope
 
 `StoreAnswersTest` in `blf-engine` führt Objektports und Prozessbefehle über Doubles, die vertragswidrig antworten:
 Seiten außer der Ordnung, mit doppelter Kennung oder fremder Art, Objekte anderer Kennung, jede Verletzung an jeder
-schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest` prüft dieselben
-Regeln an den Speichern selbst, mit den Lesungen je Seite, und die Wirkung eines gescheiterten Pfads allein beim Lesen.
+schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest`, auch in
+`blf-engine`, prüft dieselben Regeln an den Hüllen aus `blf-model`, mit den Lesungen je Seite, und die Wirkung eines
+gescheiterten Pfads allein beim Lesen.
 `RecalculationMissingEndTest` hält Neuberechnung und Anlage der Aufträge, `RuleGraphCalculationPreviewTest` und
 `MutationReadViewTest` die Lesesicht. In `blf-testing` belegt `ModelRightsGuardContractTest` die Abweisung am
 ausgelieferten Rechtevergleich und `RecalculationBlockJobsTest` ein verlorenes Compare-and-Set eines Vermerks.

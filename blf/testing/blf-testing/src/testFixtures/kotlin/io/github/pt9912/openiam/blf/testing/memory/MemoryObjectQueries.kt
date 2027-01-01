@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectPage
 import io.github.pt9912.openiam.blf.api.ObjectPageItem
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationPage
 import io.github.pt9912.openiam.blf.api.RelationQuery
@@ -50,7 +51,15 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
             throw BlfException(code)
         }
         val schemaVersion = if (d(QRY_GET_SCHEMA_VERSION_EMPTY)) "" else w.schemaVersion
-        return ObjectInstance(tenantId, stored.id, stored.typeId, schemaVersion, stored.version, stored.properties)
+        val properties = readable(grants, stored)
+        return ObjectInstance(tenantId, stored.id, stored.typeId, schemaVersion, stored.version, properties)
+    }
+
+    /** `attribute.read` je Attribut: `DENY` verweigert den Abruf, `HIDE` lässt es weg (SPEC-126, SPEC-440 Nr. 4 a)). */
+    private fun readable(grants: Grants, stored: StoredObject): Map<String, ObjectValue> {
+        if (d(QRY_GET_ATTRIBUTE_UNCHECKED)) return stored.properties
+        if (stored.properties.keys.any { grants.denies(it) || grants.hides(it) && d(QRY_GET_HIDE_DENIES) }) denied()
+        return stored.properties.filterKeys { !grants.hides(it) }
     }
 
     /**
@@ -161,18 +170,23 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
         w.requireIdentifier(relationTypeId)
         w.requireActive(tenantId, write = false)
         val grants = Grants(context)
-        val declaration = w.declarations[relationTypeId] ?: invalid()
+        val declaration = w.declarations[relationTypeId]
+            ?: if (grants.reads(relationTypeId) || d(QRY_RELATION_UNDECLARED_UNCHECKED)) invalid() else denied()
         if (!declaration.readableViaObjectPorts && !d(QRY_RELATION_HIDDEN_READABLE)) denied()
         val own = w.relationsOf(tenantId)[relationId]
             ?.takeIf { it.relationTypeId == relationTypeId || d(QRY_RELATION_TYPE_IGNORED) }
         val found = if (d(QRY_RELATION_IGNORES_TENANT)) own ?: anyTenant(relationId) else own
-        if (found == null) {
-            val open = grants.reads(declaration.sourceTypeId) && !d(QRY_RELATION_MISSING_DENIED)
-            val leaks = d(QRY_RELATION_MISSING_UNPRIVILEGED_NOT_FOUND)
-            throw BlfException(if (open || leaks) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED)
-        }
+        if (found == null) missing(grants, declaration.sourceTypeId, declaration.targetTypeId)
         if (!readable(tenantId, grants, found)) denied()
         return found
+    }
+
+    /** Allein mit dem Leserecht an beiden Typen `OBJECT_NOT_FOUND` (SPEC-383 Nr. 4 b)). */
+    private fun missing(grants: Grants, sourceType: String, targetType: String): Nothing {
+        val target = grants.reads(targetType) || d(QRY_RELATION_MISSING_ONLY_SOURCE_TYPE)
+        val open = grants.reads(sourceType) && target && !d(QRY_RELATION_MISSING_DENIED)
+        val leaks = d(QRY_RELATION_MISSING_UNPRIVILEGED_NOT_FOUND)
+        throw BlfException(if (open || leaks) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED)
     }
 
     private fun anyTenant(relationId: UUID): RelationInstance? =

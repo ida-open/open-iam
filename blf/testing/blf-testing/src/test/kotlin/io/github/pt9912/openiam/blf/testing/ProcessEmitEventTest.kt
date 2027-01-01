@@ -175,7 +175,7 @@ internal class ProcessEmitEventTest {
         var readFailure: ErrorCode? = null
         world.beforeEvaluation = { objectId ->
             assertEquals(subject, objectId)
-            world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            world.satz.peer.execute(TransactionScope.Tenant(tenant)) { tx ->
                 if (world.objects.find(tx, tenant, "identity", subject, false) == null) {
                     readFailure = ErrorCode.EVALUATION_ERROR
                     throw BlfException(ErrorCode.EVALUATION_ERROR)

@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.model
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -11,6 +11,8 @@ import io.github.pt9912.openiam.blf.api.ObjectStoreDeletions
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.StandCauses
@@ -22,21 +24,44 @@ import io.github.pt9912.openiam.blf.api.ValueMatch
 import java.util.UUID
 
 /**
- * Der Speicher, wie ihn die Objektpfade lesen und schreiben: Eine Zeile eines anderen Mandanten ist verworfen, eine
+ * Der Speicher, wie ihn die Anwendungsfälle lesen und schreiben: Eine Zeile eines anderen Mandanten ist verworfen, eine
  * vertragswidrige Antwort endet mit `PERSISTENCE_UNAVAILABLE` (SPEC-300 Nr. 5, SPEC-441 Nr. 1 a) und Nr. 4 c)).
  *
  * Grenze: `typeOf`, die Einträge von `page` und `pageByValue` und das Ergebnis einer schreibenden Operation tragen
  * keinen Mandanten; eine fremde Zeile dahinter ist nicht erkennbar. `RelationStore.between` liest hier niemand, es
  * geht ungeprüft durch.
  */
-internal fun ObjectStore.checked(): ObjectStore = this as? CheckedObjectStore ?: CheckedObjectStore(this)
+fun ObjectStore.checked(): ObjectStore = this as? CheckedObjectStore ?: CheckedObjectStore(this)
 
-internal fun ObjectStoreReads.checked(): ObjectStoreReads = when (this) {
+fun ObjectStoreReads.checked(): ObjectStoreReads = when (this) {
     is CheckedObjectStore, is CheckedObjectReads -> this
     else -> CheckedObjectReads(this)
 }
 
-internal fun RelationStore.checked(): RelationStore = this as? CheckedRelationStore ?: CheckedRelationStore(this)
+fun RelationStore.checked(): RelationStore = this as? CheckedRelationStore ?: CheckedRelationStore(this)
+
+/**
+ * Die Versionsherkunft, wie sie der Prozess liest: Eine Version eines anderen Mandanten ist verworfen und fehlt damit
+ * im Bereich. Eine Version eines anderen Objekts, außerhalb des angefragten Bereichs oder außer der aufsteigenden Folge
+ * endet mit `PERSISTENCE_UNAVAILABLE` (SPEC-300 Nr. 5, SPEC-441 Nr. 1 a) und Nr. 4 f) (1)).
+ */
+fun ObjectVersionProvenanceStore.checked(): ObjectVersionProvenanceStore =
+    this as? CheckedProvenanceStore ?: CheckedProvenanceStore(this)
+
+private class CheckedProvenanceStore(
+    private val store: ObjectVersionProvenanceStore,
+) : ObjectVersionProvenanceStore by store {
+    override fun read(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,
+    ): List<ObjectVersionWithProvenance> {
+        val rows = store.read(tx, tenantId, typeId, objectId, fromVersion, throughVersion)
+        val own = StoreAnswers.own(tenantId, rows) { it.instance.tenantId }
+        val instances = own.map { it.instance }
+        StoreAnswers.require(StoreAnswers.isHistory(typeId, objectId, instances) &&
+            instances.all { it.version in fromVersion..throughVersion })
+        return own
+    }
+}
 
 private class CheckedObjectStore(store: ObjectStore) : ObjectStore,
     ObjectStoreReads by CheckedObjectReads(store),
@@ -46,16 +71,12 @@ private class CheckedObjectStore(store: ObjectStore) : ObjectStore,
 private class CheckedObjectReads(private val store: ObjectStoreReads) : ObjectStoreReads by store {
     override fun find(
         tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
-    ): ObjectInstance? {
-        val found = store.find(tx, tenantId, typeId, objectId, forUpdate) ?: return null
-        return StoreAnswers.own(tenantId, listOf(found), ObjectInstance::tenantId)
-            .onEach { StoreAnswers.require(it.typeId == typeId && it.id == objectId) }.singleOrNull()
-    }
+    ): ObjectInstance? =
+        StoreAnswers.ownObject(tenantId, typeId, objectId, store.find(tx, tenantId, typeId, objectId, forUpdate))
 
     override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> {
         val own = StoreAnswers.own(tenantId, store.versions(tx, tenantId, typeId, objectId), ObjectInstance::tenantId)
-        StoreAnswers.require(own.all { it.typeId == typeId && it.id == objectId } &&
-            own.zipWithNext().all { (first, second) -> first.version < second.version })
+        StoreAnswers.require(StoreAnswers.isHistory(typeId, objectId, own))
         return own
     }
 
@@ -139,13 +160,13 @@ private class CheckedRelationStore(private val store: RelationStore) : RelationS
 }
 
 /** Prüfung gelieferter Antworten; Logeinträge nennen weder Werte noch Kennungen. */
-internal object StoreAnswers {
+object StoreAnswers {
     const val FOREIGN_ROW = "Die Datenhaltung lieferte Zeilen eines anderen Mandanten; sie sind verworfen"
     const val BROKEN = "Die Datenhaltung antwortete vertragswidrig"
     private val LOG: System.Logger = System.getLogger(StoreAnswers::class.java.name)
 
     /** Die Zeilen des Mandanten [tenantId]; für eine Antwort mit fremden entsteht ein Logeintrag. */
-    fun <T> own(tenantId: TenantId, rows: List<T>, tenantOf: (T) -> TenantId): List<T> {
+    fun <T> own(tenantId: TenantId, rows: List<T>, tenantOf: (T) -> TenantId?): List<T> {
         val own = rows.filter { tenantOf(it) == tenantId }
         if (own.size < rows.size) {
             LOG.log(System.Logger.Level.WARNING, FOREIGN_ROW)
@@ -156,6 +177,16 @@ internal object StoreAnswers {
     /** Die Zeile [row], wenn sie dem Mandanten [tenantId] gehört. */
     fun <T : Any> ownRow(tenantId: TenantId, row: T?, tenantOf: (T) -> TenantId): T? =
         own(tenantId, listOfNotNull(row), tenantOf).singleOrNull()
+
+    /** Das Objekt [row] zu [typeId] und [objectId]; eines anderer Kennung oder anderen Typs ist vertragswidrig. */
+    fun ownObject(tenantId: TenantId, typeId: String, objectId: UUID, row: ObjectInstance?): ObjectInstance? =
+        ownRow(tenantId, row, ObjectInstance::tenantId)
+            ?.also { require(it.typeId == typeId && it.id == objectId) }
+
+    /** [versions] gehören dem Objekt [objectId] des Typs [typeId] und steigen in ihrer Nummer. */
+    internal fun isHistory(typeId: String, objectId: UUID, versions: List<ObjectInstance>): Boolean =
+        versions.all { it.typeId == typeId && it.id == objectId } &&
+            versions.zipWithNext().all { (first, second) -> first.version < second.version }
 
     /**
      * Bis zu [limit] eigene Zeilen hinter [after]. Kürzer als [limit] ist die Seite allein am Ende des Speichers: Es
@@ -206,7 +237,7 @@ internal object StoreAnswers {
 }
 
 /** Ordnung der Kennungen als vorzeichenlose Folge ihrer 16 Bytes (SPEC-441 Nr. 4 e)). */
-internal fun UUID.follows(other: UUID): Boolean {
+fun UUID.follows(other: UUID): Boolean {
     val high = java.lang.Long.compareUnsigned(mostSignificantBits, other.mostSignificantBits)
     return high > 0 || high == 0 && java.lang.Long.compareUnsigned(leastSignificantBits, other.leastSignificantBits) > 0
 }

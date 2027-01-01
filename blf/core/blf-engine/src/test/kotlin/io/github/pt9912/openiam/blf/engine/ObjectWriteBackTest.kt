@@ -35,6 +35,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
+import io.github.pt9912.openiam.blf.model.checked
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals

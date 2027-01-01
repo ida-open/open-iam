@@ -41,6 +41,9 @@ internal object ObjectModel {
     /** Eine Typkennung nach der Form von SPEC-253 Nr. 2, die die Installation nicht deklariert. */
     const val GHOST = "ghost"
 
+    /** Eine Relationsart, die kein Typ deklariert. */
+    const val UNDECLARED_LINK = "ghost_link"
+
     val allTypes = setOf(ITEM, OTHER, NEEDY, GHOST)
     val allRelations = setOf(LINK, SINGLE, NEEDS, HIDDEN)
 }

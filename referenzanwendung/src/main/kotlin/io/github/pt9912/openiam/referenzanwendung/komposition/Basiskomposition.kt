@@ -370,9 +370,12 @@ class Basiskomposition(
     )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections))
+    private val database = PostgresUnitOfWork(connectionsForWork)
+    private val writes = ModuleWriteSession(database, PostgresModuleUseStore(connections))
     val unitOfWork: UnitOfWork = writes
-    private val rightsReads = if (modelPolicyBound) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
+
+    /** Ein Lesestand je lesendem Aufruf bei jeder Umsetzung der Policy (SPEC-382 Nr. 10). */
+    private val rightsReads = database.rightsSnapshot()
     val tenants: TenantRegistry = PostgresTenantRegistry()
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
     val auditChain: AuditChainStore = PostgresAuditChainStore(effectiveId)
@@ -721,7 +724,6 @@ class Basiskomposition(
         standCauses = standCauses,
         moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
         readUnitOfWork = rightsReads,
-        modelAttributeChecks = modelPolicyBound,
         rightsMutation = protectedMutations,
         tenants = tenants,
         validations = evaluation.validations(),
@@ -760,12 +762,12 @@ class Basiskomposition(
     /** Wertauswahl mit derselben Rechte- und Katalogsicht wie die Objektabfrage. */
     val selection = AttributeSelection(
         unitOfWork, objectStore, catalog, authorization, audit, counters, clock, initialized, rightsReads,
-        correlationIds, modelPolicyBound || customPolicy != null, queryForms,
+        correlationIds, queryForms,
     )
 
     private val logic = RuleRuntime(
         unitOfWork, catalog, runtimeStands, objectStore, relations, authorization, audit, counters, clock,
-        initialized, dependencies, selection, rightsReads, correlationIds, modelPolicyBound || customPolicy != null,
+        initialized, dependencies, selection, rightsReads, correlationIds,
         identity?.dormancy, policySources.evaluation, equalityForms?.let { QueryForms(it::ruleForms) },
     )
 
@@ -915,7 +917,7 @@ class Basiskomposition(
             unitOfWork, auditChain, tenants, audit, keys, effectiveId, clock, archiveObservability,
         )
         val verifier = StoredAuditVerifier(
-            PostgresUnitOfWork.readOnlySnapshot(connectionsForWork), auditChain, tenants, keys, effectiveId,
+            database.readOnlySnapshot(), auditChain, tenants, keys, effectiveId,
         ) { true }
         RestoreInitialization(unitOfWork, tenants, recovery, recovery::includesInstallation, verifier,
             archiveObservability, clock)

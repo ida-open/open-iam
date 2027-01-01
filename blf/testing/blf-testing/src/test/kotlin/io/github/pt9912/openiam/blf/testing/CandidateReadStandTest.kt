@@ -42,6 +42,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import java.time.Instant
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -449,7 +450,7 @@ internal class CandidateReadStandTest {
         in_ { tx -> world.standCauses.unite(tx, TENANT, stand, causes(actor)) }
 
     private fun <T> in_(work: (Transaction) -> T): T =
-        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT), work)
+        PeerUnitOfWork(world.memoryUnitOfWork).execute(TransactionScope.Tenant(TENANT), work)
 
     private companion object {
         const val PERSON = "person"

@@ -34,6 +34,7 @@ import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EvaluationBudgetExceeded
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import java.util.UUID
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -476,7 +477,7 @@ internal class ProcessStepReadCausesTest {
         in_ { tx -> world.standCauses.unite(tx, TENANT, stand, causes(actor)) }
 
     private fun <T> in_(work: (Transaction) -> T): T =
-        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT), work)
+        PeerUnitOfWork(world.memoryUnitOfWork).execute(TransactionScope.Tenant(TENANT), work)
 
     private companion object {
         const val PERSON = "person"

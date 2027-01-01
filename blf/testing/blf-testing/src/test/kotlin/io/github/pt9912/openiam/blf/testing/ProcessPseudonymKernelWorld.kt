@@ -72,6 +72,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import java.time.Duration
+import io.github.pt9912.openiam.blf.testing.memory.inPeer
 import java.time.Instant
 import java.util.Base64
 import java.util.UUID
@@ -116,7 +117,7 @@ internal class ProcessPseudonymKernelWorld(
     /** Der Wert jeder Vorbereitung des Objektbefehls, in ihrer Reihenfolge. */
     val prepared = mutableListOf<String>()
 
-    /** Läuft zwischen Vorbereitung und Anwenden des Objektbefehls. */
+    /** Läuft als gleichzeitiger Aufrufer zwischen Vorbereitung und Anwenden des Objektbefehls. */
     var beforeApply: () -> Unit = {}
 
     /** Läuft einmal nach der nächsten zurückgerollten Transaktion des Kerns. */
@@ -158,10 +159,10 @@ internal class ProcessPseudonymKernelWorld(
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
-            beforeApply()
+            inPeer(beforeApply)
             if (event == Event.TOKEN) {
                 world.pseudonyms.keys.random += token(tokens)
-                world.create("pin" to "vergibt-$tokens")
+                inPeer { world.create("pin" to "vergibt-$tokens") }
             }
             return updating.apply(tx, prepared).also {
                 if (event == Event.PLAIN) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)

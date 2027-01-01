@@ -11,12 +11,17 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import java.util.UUID
 
-/** Führt den Kennungsvergleich und die erneute Berechtigung vor jeder Wiederholung aus (SPEC-443 Nr. 4). */
+/**
+ * Führt den Kennungsvergleich und danach die erneute Berechtigung vor jeder Wiederholung aus (SPEC-443 Nr. 4). Die
+ * Leserechte und `attribute.write` folgen aus Befehl und Hauptfrage der Aufzeichnung, nicht aus den dort geführten
+ * Fragen dieser Art: Eine Aufzeichnung ohne sie erlaubt nichts.
+ */
 internal class ObjectCommandLedger(
     private val ledger: CommandLedger,
     private val objects: ObjectStore,
@@ -41,42 +46,84 @@ internal class ObjectCommandLedger(
             throw failure
         } ?: return
         val caller = callerAfterLock()
-        val questions = replay.questions.map { question ->
-            val resource = question.resource
-            val now = when (resource.kind) {
-                ResourceKind.NEW -> resource.copy(
-                    proposed = content.properties.filterValues { it != null }
-                        .mapValues { checkNotNull(it.value) } - protected,
-                    proposedProtected = protected.intersect(content.properties.keys),
-                    proposedRelations = content.proposedRelations.takeIf { it.isNotEmpty() },
-                )
-                ResourceKind.OBJECT -> {
-                    val typeId = checkNotNull(resource.typeId)
-                    val exists = objects.find(tx, caller.tenantId, typeId, checkNotNull(resource.objectId), false)
-                    if (exists == null) resource.copy(kind = ResourceKind.ALL_OF_TYPE, objectId = null) else resource
-                }
-                else -> resource
-            }
-            question.copy(resource = now)
+        val now = PresentResources(tx, caller, content, protected)
+        val main = replay.questions.firstOrNull { it.action !in READS } ?: throw BlfException(ErrorCode.ACCESS_DENIED)
+        if (main.resource.kind != ResourceKind.NEW) {
+            authorization.requireReads(tx, caller, reads(replay.questions, main, content).map(now::of))
         }
-        authorize(tx, caller, questions)
+        authorizeOthers(tx, caller, others(replay.questions, main, content).map { (question, added) ->
+            now.of(question) to added
+        })
         throw Replayed(replay.result)
     }
 
-    private fun authorize(tx: Transaction, caller: Caller, questions: List<Question>) {
-        if (questions.none { it.action == ObjectComponent.OBJECT_READ }) {
-            authorization.authorize(tx, caller, questions)
-            return
+    /** Die Leserechte in der Folge nach SPEC-383 Nr. 4 a); ohne eine nötige Angabe `ACCESS_DENIED`. */
+    private fun reads(recorded: List<Question>, main: Question, content: ObjectCommandContent): List<Question> {
+        val source = main.resource.copy(attributeId = null, relationTypeId = null, targetId = null)
+        val deletions = recorded.filter { it.action == RELATION_DELETE }
+        if (deletions.size != content.removedRelations.size) throw BlfException(ErrorCode.ACCESS_DENIED)
+        val targets = content.removedRelations.zip(deletions).sortedBy { (id, _) -> id.toString() }
+            .map { (_, deletion) ->
+                recorded.firstOrNull { it.isReadOf(deletion.resource.targetId) }
+                    ?: throw BlfException(ErrorCode.ACCESS_DENIED)
+            }
+        return readQuestions(source, content.properties.keys) + targets
+    }
+
+    /** Die übrigen Fragen in ihrer Folge; die zweite Angabe kennzeichnet das Ziel einer angelegten Relation. */
+    private fun others(
+        recorded: List<Question>, main: Question, content: ObjectCommandContent,
+    ): List<Pair<Question, Boolean>> = recorded.flatMapIndexed { index, question ->
+        val next = recorded.getOrNull(index + 1)
+        when {
+            question === main && main.action in ATTRIBUTE_COMMANDS -> (listOf(main) +
+                attributeQuestions(ATTRIBUTE_WRITE, main.resource, content.properties.keys)).map { it to false }
+            question.action == ATTRIBUTE_READ || question.action == ATTRIBUTE_WRITE -> emptyList()
+            question.action != ObjectComponent.OBJECT_READ -> listOf(question to false)
+            next?.action == RELATION_CREATE && question.isReadOf(next.resource.targetId) -> listOf(question to true)
+            else -> emptyList()
         }
-        for (question in questions) {
+    }
+
+    private fun authorizeOthers(tx: Transaction, caller: Caller, questions: List<Pair<Question, Boolean>>) {
+        for ((question, added) in questions) {
             try {
-                authorization.authorize(tx, caller, listOf(question))
+                authorization.requireAllowed(tx, caller, question)
             } catch (denied: BlfException) {
-                if (question.action == ObjectComponent.OBJECT_READ && denied.code == ErrorCode.ACCESS_DENIED) {
-                    throw BlfException(ErrorCode.RELATION_INVALID)
-                }
+                if (added && denied.code == ErrorCode.ACCESS_DENIED) throw BlfException(ErrorCode.RELATION_INVALID)
                 throw denied
             }
+        }
+    }
+
+    private fun Question.isReadOf(objectId: UUID?) =
+        action == ObjectComponent.OBJECT_READ && objectId != null && resource.objectId == objectId
+
+    /** Ressourcen im Stand der Wiederholung: Vorschlag aus dem Aufruf, ein fehlendes Objekt auf Typebene (SPEC-126). */
+    private inner class PresentResources(
+        private val tx: Transaction, private val caller: Caller, private val content: ObjectCommandContent,
+        private val protected: Set<String>,
+    ) {
+        private val present = mutableMapOf<Pair<String, UUID>, Boolean>()
+
+        fun of(question: Question): Question = question.copy(resource = of(question.resource))
+
+        private fun of(resource: Resource): Resource = when (resource.kind) {
+            ResourceKind.NEW -> resource.copy(
+                proposed = content.properties.filterValues { it != null }
+                    .mapValues { checkNotNull(it.value) } - protected,
+                proposedProtected = protected.intersect(content.properties.keys),
+                proposedRelations = content.proposedRelations.takeIf { it.isNotEmpty() },
+            )
+            ResourceKind.OBJECT -> {
+                val typeId = checkNotNull(resource.typeId)
+                val id = checkNotNull(resource.objectId)
+                val exists = present.getOrPut(typeId to id) {
+                    objects.find(tx, caller.tenantId, typeId, id, false) != null
+                }
+                if (exists) resource else resource.copy(kind = ResourceKind.ALL_OF_TYPE, objectId = null)
+            }
+            else -> resource
         }
     }
 
@@ -92,4 +139,13 @@ internal class ObjectCommandLedger(
 
     /** Die Wiederholung rollt ihre Transaktion zurück und gibt das gespeicherte Ergebnis an den Aufrufer. */
     class Replayed(val result: String) : RuntimeException()
+
+    private companion object {
+        val READS = setOf(ObjectComponent.OBJECT_READ, ATTRIBUTE_READ)
+        const val RELATION_CREATE = "relation.create"
+        const val RELATION_DELETE = "relation.delete"
+
+        /** Befehle, die Attribute setzen und deren `attribute.write` fragen. */
+        val ATTRIBUTE_COMMANDS = setOf(ObjectComponent.OBJECT_CREATE, ObjectComponent.OBJECT_UPDATE)
+    }
 }

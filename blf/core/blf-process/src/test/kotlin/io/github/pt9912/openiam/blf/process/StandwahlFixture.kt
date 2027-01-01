@@ -138,6 +138,10 @@ abstract class StandwahlFixture {
     /** Das auslösende Objekt besteht unter der Sperre nicht mehr. */
     protected var subjectMissing = false
 
+    /** Antwort der Sperre des auslösenden Objekts und jede gelesene Version, wie der Speicher sie liefert. */
+    protected var lockedRow: (ObjectInstance?) -> ObjectInstance? = { it }
+    protected var historyRow: (ObjectVersionWithProvenance) -> ObjectVersionWithProvenance? = { it }
+
     /** Das nächste `PROCESS_STEP_SELECTION` scheitert einmal mit `PERSISTENCE_UNAVAILABLE`. */
     protected var selectionFailure = false
 
@@ -464,7 +468,7 @@ abstract class StandwahlFixture {
                 io.github.pt9912.openiam.blf.api.TransactionFailed.Kind.CONFLICT,
             )
             return (if (objectId == subject) versions else related[objectId] ?: sortedMapOf())
-                .subMap(fromVersion, throughVersion + 1).values.toList()
+                .subMap(fromVersion, throughVersion + 1).values.mapNotNull(historyRow)
         }
 
         override fun record(
@@ -531,7 +535,7 @@ abstract class StandwahlFixture {
         standwahl = StandwahlPorts(
             { _, _, _, _ ->
                 lockOrder += "object"
-                latest().takeUnless { subjectMissing }
+                lockedRow(latest().takeUnless { subjectMissing })
             },
             provenanceStore,
             candidates,

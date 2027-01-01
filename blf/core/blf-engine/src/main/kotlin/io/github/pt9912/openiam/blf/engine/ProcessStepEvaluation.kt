@@ -48,6 +48,7 @@ import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.attributeNodes
+import io.github.pt9912.openiam.blf.model.checked
 import io.github.pt9912.openiam.blf.model.resultStepIds
 import java.util.UUID
 

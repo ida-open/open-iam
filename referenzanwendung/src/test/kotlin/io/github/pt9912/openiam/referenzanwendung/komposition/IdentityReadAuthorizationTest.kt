@@ -12,6 +12,9 @@ import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -194,6 +197,14 @@ class IdentityReadAuthorizationTest {
                 return stored.takeIf { it.tenantId == tenantId && it.typeId == typeId && it.id == objectId }
             }
         }
+        val counters = object : CounterStore by PostgresCounterStore() {
+            override fun lock(
+                tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+            ): Long {
+                order += "$counter $mode"
+                return 0
+            }
+        }
         val decisions = mutableListOf<PolicyCall>()
         val authorizationStep = object : AuthorizationStep by delegate {
             override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
@@ -212,7 +223,7 @@ class IdentityReadAuthorizationTest {
             emptyList(),
             clock,
             ledger = DefaultCommandLedger(PostgresCommandStore(), clock),
-            counters = PostgresCounterStore(),
+            counters = counters,
         )
         resolutions[tenant] = identity to actorRecord
 
@@ -220,10 +231,11 @@ class IdentityReadAuthorizationTest {
 
         val readTx = unitOfWork.transactions.single()
         assertEquals(stored, observed)
-        assertEquals(listOf("Kontext", "Identität", "Policy"), order)
+        assertEquals(listOf("Rights SHARED", "Kontext", "Identität", "Policy", "Policy"), order)
         assertEquals(listOf(Resolution(readTx, tenant, actor, identity.identityId, time)), requests)
         assertEquals(listOf(readTx), storedReads)
-        val policyCall = decisions.single()
+        assertEquals(listOf("object.read", "attribute.read"), decisions.map { it.question.action })
+        val policyCall = decisions.first()
         assertEquals(readTx, policyCall.transaction)
         assertEquals(Caller(tenant, principal, Call(time, setOf("object.read"), correlationId), identity), policyCall.caller)
         assertEquals("object.read", policyCall.question.action)

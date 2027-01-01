@@ -152,7 +152,7 @@ class ModelRecalculationPostgresTest {
         setup.initialize()
         val id = create(1)
         val context = setup.context()
-        val model = modelWithWritePermission(id)
+        val model = modelWithWritePermission(id, context.permissions.single())
         val stand = app.catalog.submit(context, model, keys.nachweis(tenant, model)).stand
         app.catalog.activate(context, stand.packageId, stand.version, stand.digest)
         val beforeRevision = revision()

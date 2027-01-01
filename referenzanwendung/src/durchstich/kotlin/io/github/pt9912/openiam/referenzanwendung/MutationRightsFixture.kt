@@ -215,7 +215,7 @@ internal class MutationRightsFixture(
 
     /** Sicherheitskontext des Principals [principalId] des Ausstellers im Mandanten. */
     fun contextOf(principalId: String) = SecurityContext(principalId, "USER", principal.issuer, tenant.value, null,
-        setOf("iam-admin"), now, UUID.randomUUID().toString())
+        setOf(MutationRightsModel.CHANGER), now, UUID.randomUUID().toString())
 
     fun submit(
         version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false,

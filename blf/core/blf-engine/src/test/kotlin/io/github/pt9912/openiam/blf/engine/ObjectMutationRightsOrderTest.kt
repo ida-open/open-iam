@@ -137,7 +137,7 @@ class ObjectMutationRightsOrderTest {
     )
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
-        identityId = null, permissions = setOf("object.create", "object.update"), authenticatedAt = Instant.EPOCH,
+        identityId = null, permissions = setOf("object.create", "object.read", "object.update"), authenticatedAt = Instant.EPOCH,
         correlationId = UUID.randomUUID().toString(),
     )
 

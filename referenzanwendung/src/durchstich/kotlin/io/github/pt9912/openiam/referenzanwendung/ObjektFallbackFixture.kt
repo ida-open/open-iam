@@ -152,12 +152,12 @@ internal class ObjektFallbackFixture(
     fun createSubject(label: String): UUID = app.commands.create(otherContext,
         ObjectCreation("subjekt-$label", SUBJECT_TYPE, mapOf("x_label" to text(label)))).objectId
 
-    /** Setzt [NAME] von [identity] auf [value]; [context] ist der Aufrufer. */
+    /** Setzt [NAME] von [identity] auf [value]; [context] ist der Aufrufer, hier mit [RENAME]. */
     fun rename(context: SecurityContext, identity: UUID, value: String) {
         val version = app.unitOfWork.execute(scope) { tx ->
             checkNotNull(objects.find(tx, tenant, TYPE, identity, forUpdate = false)).version
         }
-        app.commands.update(context,
+        app.commands.update(context.copy(permissions = context.permissions + RENAME),
             ObjectUpdate("name-$value", TYPE, identity, version, mapOf(NAME to text(value))))
     }
 
@@ -312,6 +312,9 @@ internal class ObjektFallbackFixture(
         const val SHARE = "standwahl_freigabe"
         const val DEFINITION = "objekt_fallback"
         const val OPEN = "offen"
+
+        /** Angabe in `call.permissions`, mit der ein Aufrufer Identitäten zum Umbenennen liest. */
+        const val RENAME = "umbenennen"
         const val CLOSED = "zu"
         const val CLEAR = "geheim"
         const val CLEAR_OWN = "eigen"
@@ -366,6 +369,11 @@ internal class ObjektFallbackFixture(
             val rules = listOf(
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
                 rule("identity_write", listOf("object.create", "object.update", "attribute.write"), identity),
+                rule("umbenennen", listOf("object.read"), identity) + ("condition" to mapOf(
+                    "op" to "containsItem", "args" to listOf(
+                        mapOf("op" to "attr", "source" to "call", "name" to "permissions"),
+                        mapOf("op" to "literal", "type" to "TEXT", "value" to RENAME),
+                    ))),
                 rule("write", listOf("object.create", "object.update", "attribute.write", "object.read"),
                     subjectType),
                 rule("freigabe", listOf("object.delete"), subjectType) + mapOf(

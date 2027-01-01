@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.model.checked
 
 /** Calculation-Rolle des verifizierten Nachrichteneingangs. Die Quittung folgt dem Commit der Auftragsanlage. */
 class CalculationBrokerRole(

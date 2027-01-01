@@ -31,10 +31,19 @@ import java.sql.Wrapper
 class PostgresUnitOfWork private constructor(
     private val connections: () -> Connection,
     private val mode: IsolationMode,
+    private val active: ThreadLocal<JdbcTransaction?> = ThreadLocal(),
 ) : UnitOfWork {
     constructor(connections: () -> Connection) : this(connections, IsolationMode.COMMITTED)
 
-    private val active = ThreadLocal<JdbcTransaction?>()
+    /**
+     * [Companion.rightsSnapshot] über dieselbe Quelle und denselben Vermerk der offenen Transaktion je Faden: Ein
+     * Aufruf in einer Transaktion dieser oder einer anderen so gebildeten Instanz endet sofort mit einer
+     * `IllegalStateException`, ohne Verbindung und ohne Sperre (SPEC-441 Nr. 2 b)).
+     */
+    fun rightsSnapshot(): UnitOfWork = PostgresUnitOfWork(connections, IsolationMode.RIGHTS, active)
+
+    /** [Companion.readOnlySnapshot] über dieselbe Quelle und denselben Vermerk wie [rightsSnapshot]. */
+    fun readOnlySnapshot(): UnitOfWork = PostgresUnitOfWork(connections, IsolationMode.READ_ONLY, active)
 
     override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T =
         messmarke(PostgresMarke.TX) { ausfuehren(scope, work) }
@@ -107,11 +116,14 @@ class PostgresUnitOfWork private constructor(
     }
 
     companion object {
-        /** Ein Mandantenleser erwirbt die Rechtesperre vor dem Snapshot auf derselben Verbindung. */
+        /**
+         * Ein Mandantenleser erwirbt die Rechtesperre vor dem Snapshot auf derselben Verbindung. Der Vermerk der
+         * offenen Transaktion gilt allein für diese Instanz; eine Komposition bildet sie aus ihrer schreibenden.
+         */
         fun rightsSnapshot(connections: () -> Connection): UnitOfWork =
             PostgresUnitOfWork(connections, IsolationMode.RIGHTS)
 
-        /** Das Lesebild steht bis zum Transaktionsende fest. PostgreSQL weist Schreibversuche ab. */
+        /** Das Lesebild steht bis zum Transaktionsende fest, PostgreSQL weist Schreibversuche ab; eigener Vermerk. */
         fun readOnlySnapshot(connections: () -> Connection): UnitOfWork =
             PostgresUnitOfWork(connections, IsolationMode.READ_ONLY)
 

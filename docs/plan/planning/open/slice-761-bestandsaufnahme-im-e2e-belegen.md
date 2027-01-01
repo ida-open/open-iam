@@ -129,8 +129,8 @@ Vor `next` zerlegt der Planner jede Zeile in ihre Teilfälle (§4).
 | S9 | `BES-E2E-005`: gemeinsame Bestätigung mit geändertem Konto oder Digest | ganze Anfrage abgewiesen | E2E, `make keycloak-e2e-embedded` | übrige Konten zugeordnet |
 | S10 | `BES-E2E-006`: eigene Identität und fehlende Rechte | abgewiesen und auditiert, `objectRef` nach `SPEC-366` Nr. 3 c) | E2E, `make e2e-embedded` | Dienstidentität nicht der Person zugerechnet |
 | S11 | `BES-E2E-008`: Ziel eines anderen Mandanten | wie nicht vorhanden | E2E, `make e2e-embedded` | Ziel ohne Mandant gesucht |
-| S12 | `BES-E2E-011`: vorhandenes privilegiertes Konto mit und ohne `autoAdopt` | ohne Einstellung unverändert und `SCOPE_VIOLATION` | E2E, `make keycloak-e2e-embedded` | Treffer genügt zur Übernahme |
-| S13 | `BES-E2E-013`: berechnetes Abgleichsmerkmal, eigene Eingabe, unbestimmt | Eingabe geschützt; unbestimmt `AMBIGUOUS` | E2E, `make e2e-embedded` | allein das Merkmal selbst geschützt |
+| S12 | `BES-E2E-011`: vorhandenes privilegiertes Konto mit und ohne `autoAdopt`; Änderungen je mit Leserecht an Objekt und Attribut | ohne Einstellung unverändert und `SCOPE_VIOLATION` | E2E, `make keycloak-e2e-embedded` | Treffer genügt zur Übernahme |
+| S13 | `BES-E2E-013`: berechnetes Abgleichsmerkmal, eigene Eingabe mit Leserecht an Objekt und Attribut, unbestimmt | Eingabe geschützt; unbestimmt `AMBIGUOUS` | E2E, `make e2e-embedded` | allein das Merkmal selbst geschützt |
 
 **Satztabelle:**
 

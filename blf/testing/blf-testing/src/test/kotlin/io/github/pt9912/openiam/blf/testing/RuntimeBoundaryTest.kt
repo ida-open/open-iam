@@ -163,4 +163,59 @@ internal class RuntimeBoundaryTest : RuleRuntimeFixture() {
 
     private fun calculated(expression: String) =
         """{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"derived","value":$expression}"""
+
+    /**
+     * Ein Verbot an einem Attribut ohne Kennzeichnung sperrt jede Auswertung, die es liest, bei jedem gespeicherten Wert
+     * mit derselben Meldung und ohne Kennung einer Regel. Das Recht zum Schreiben entscheidet nicht mit.
+     *
+     * @spec SEC-79
+     * @spec SPEC-456 Nr. 6 a)
+     * @spec SPEC-382 Nr. 9 a) und c)
+     */
+    @Test
+    fun `ein Verbot an einem gewöhnlichen Attribut verrät keinen gespeicherten Wert`() {
+        val high = seed("article", 3, "score" to TypedValue.Integer(9))
+        val low = seed("article", 4, "score" to TypedValue.Integer(1))
+        val limit = call("gt", attr("score"), integer(5))
+        install(rule("grenze", deny, limit), rule("entscheidung", decide, limit))
+        val change = ProposedChange(mapOf("code" to clear), emptyList(), emptyList())
+        val calls = listOf(high, low).flatMap { stored ->
+            listOf(
+                { runtime.validate(allowed, input.copy(objectId = stored.id)) },
+                { runtime.validate(allowed, input.copy(objectId = stored.id, properties = change.properties)) },
+                { runtime.evaluate(allowed, query.copy(objectId = stored.id)) },
+                { runtime.evaluate(allowed, query.copy(objectId = stored.id, simulate = true, change = change)) },
+            )
+        }
+        for (outcome in listOf(PolicyDecision.Outcome.HIDE, PolicyDecision.Outcome.DENY)) {
+            failure = { q -> PolicyDecision(outcome).takeIf {
+                q.action == "attribute.read" && q.resource.attributeId == "score"
+            } }
+            val messages = calls.map { failed(ErrorCode.ACCESS_DENIED, work = { it() }).message }
+            assertEquals(1, messages.toSet().size, "$messages")
+            assertTrue(messages.none { text -> listOf("grenze", "entscheidung").any { it in text.orEmpty() } })
+        }
+        failure = { q -> PolicyDecision(PolicyDecision.Outcome.DENY).takeIf { q.action == "attribute.write" } }
+        assertEquals(listOf(denied("pack", "grenze")), runtime.validate(allowed, input.copy(objectId = high.id)).rejections)
+        assertEquals(emptyList<Any>(), runtime.validate(allowed, input.copy(objectId = low.id)).rejections)
+        assertEquals(listOf("entscheidung"),
+            runtime.evaluate(allowed, query.copy(objectId = high.id)).trace.matchedRuleIds)
+    }
+
+    /**
+     * `validate` und `evaluate` öffnen die Transaktion des Lesewegs, sperren den Rechtezähler geteilt, dann den
+     * Mandantensatz und keine Objektzeile.
+     *
+     * @spec SPEC-382 Nr. 10 b)
+     * @spec SPEC-456 Nr. 1
+     */
+    @Test
+    fun `die Laufzeit sperrt Rechtezaehler und Mandant in der Transaktion des Lesewegs`() {
+        install(rule("grenze", decide, call("gt", attr("score"), integer(5))))
+        for (call in listOf({ runtime.validate(allowed, input) }, { runtime.evaluate(allowed, query) })) {
+            locks.clear()
+            call()
+            assertEquals(listOf("Lesestand", "Rights SHARED", "Mandant SHARED"), locks)
+        }
+    }
 }

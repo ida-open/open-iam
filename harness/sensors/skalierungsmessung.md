@@ -48,6 +48,17 @@ Schemadefinition zum technischen Abbruch während der Einrichtung.
 Profil B nutzt seine eigenen Compose-Clients. Das Protokoll nennt die tatsächliche Zuteilung. Der Lauf reserviert
 seine Berichtdateien einschließlich des Markenverzeichnisses bis nach dem Export beim Abbau.
 
+## Leistungsziele und Attributfragen
+
+Im Messfenster der Neuberechnung stellt das Framework keine Frage `attribute.read` oder `attribute.write`; diese
+Messung zeigt ihren Aufwand nicht. Den Aufwand misst die Leistungsmessung nach `SPEC-203` Nr. 1 mit
+`PERF_LOAD_PROFILE`. Sie gehört zu dieser Beschreibung, und ihr Bau steht aus
+([slice-513](../../docs/plan/planning/open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md)). Ihr Bericht
+nennt je Operationsart die Zahl der Attributfragen und die Dauer der Entscheidungen der Policy. Verfehlt eine
+Operation ihretwegen den Zielwert, ist
+[ADR-0243](../../docs/plan/adr/0243-attributfragen-an-jede-policy.md) neu zu bewerten.
+· seit slice-820
+
 ## Isolierte Gegenproben
 
 ```bash

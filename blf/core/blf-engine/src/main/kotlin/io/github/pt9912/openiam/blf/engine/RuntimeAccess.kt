@@ -5,7 +5,6 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.ProposedRelation
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.Question
@@ -20,7 +19,7 @@ import java.util.UUID
 /** Rechte an den gelesenen Positionen eines Aufrufs, vor den Ausdrücken und ohne Angaben zur Regel. */
 internal class RuntimeAccess(
     private val tx: Transaction, private val caller: Caller, private val authorization: AuthorizationStep,
-    private val attributeChecks: Boolean, private val queries: MutableSet<String>,
+    private val queries: MutableSet<String>,
 ) {
     fun admit(request: ValidationRequest, stored: ObjectInstance?, snapshot: SchemaSnapshot?) {
         val type = request.typeId
@@ -54,7 +53,7 @@ internal class RuntimeAccess(
     fun read(type: String, id: UUID) = ask("object.read", Resource(ResourceKind.OBJECT, type, id))
 
     fun attribute(resource: ObjectInstance, name: String) {
-        if (attributeChecks && name != Expr.Attr.ID) {
+        if (name != Expr.Attr.ID) {
             ask("attribute.read", Resource(ResourceKind.OBJECT, resource.typeId, resource.id, attributeId = name))
         }
     }
@@ -67,12 +66,6 @@ internal class RuntimeAccess(
         false
     }
 
-    private fun ask(action: String, resource: Resource) {
-        val decision = authorization.authorize(tx, caller, listOf(Question(action, resource))).single()
-        when (decision.outcome) {
-            PolicyDecision.Outcome.ALLOW -> Unit
-            PolicyDecision.Outcome.FAILED -> throw BlfException(decision.code ?: ErrorCode.POLICY_UNAVAILABLE)
-            else -> throw BlfException(ErrorCode.ACCESS_DENIED)
-        }
-    }
+    private fun ask(action: String, resource: Resource) =
+        authorization.requireAllowed(tx, caller, Question(action, resource))
 }

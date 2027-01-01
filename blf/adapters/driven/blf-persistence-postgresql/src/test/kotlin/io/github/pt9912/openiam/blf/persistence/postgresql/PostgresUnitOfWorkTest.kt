@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.SQLException
+import java.sql.Statement
 import java.time.Duration
 
 class PostgresUnitOfWorkTest {
@@ -68,9 +69,15 @@ class PostgresUnitOfWorkTest {
                 null
             }
             "close", "setAutoCommit", "setTransactionIsolation" -> null
+            "createStatement" -> statement()
             else -> error("nicht erwartet: ${method.name}")
         }
     } as Connection
+
+    /** Anweisung, die den Modus der Transaktion setzt. */
+    private fun statement(): Statement = Proxy.newProxyInstance(
+        Statement::class.java.classLoader, arrayOf(Statement::class.java),
+    ) { _, method, _ -> if (method.name == "execute") false else null } as Statement
 
     /** @spec SPEC-441 Nr. 2 a) und h) (2) */
     @Test
@@ -100,6 +107,37 @@ class PostgresUnitOfWorkTest {
 
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
         assertTrue(!ran)
+    }
+
+    /**
+     * Schreibende Instanz und beide aus ihr gebildeten Lesewege teilen den Vermerk der offenen Transaktion: In jedem
+     * Paar endet der verschachtelte Aufruf mit einer `IllegalStateException`, bevor er eine Verbindung holt und bevor
+     * `work` läuft. Nach der äußeren Transaktion und in einem anderen Faden läuft er.
+     *
+     * @spec SPEC-441 Nr. 2 b)
+     */
+    @Test
+    fun `eine offene Transaktion schliesst jede Instanz derselben Komposition aus`() {
+        var asked = 0
+        val writing = PostgresUnitOfWork({ asked++; connection(mutableListOf()) })
+        val instances = listOf(writing, writing.rightsSnapshot(), writing.readOnlySnapshot())
+        for (outer in listOf(writing, writing.readOnlySnapshot())) for (inner in instances) {
+            asked = 0
+            var ran = false
+            outer.execute(TransactionScope.Installation) {
+                assertThrows(IllegalStateException::class.java) {
+                    inner.execute(TransactionScope.Installation) { ran = true }
+                }
+                assertEquals(1, asked)
+                assertTrue(!ran)
+                val peer = Thread { writing.execute(TransactionScope.Installation) { ran = true } }
+                peer.start()
+                peer.join()
+                assertTrue(ran)
+            }
+            assertEquals(2, asked)
+            assertEquals(3, writing.execute(TransactionScope.Installation) { 3 })
+        }
     }
 
     /** @spec SPEC-441 Nr. 2 h) (1) */

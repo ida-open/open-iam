@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryModuleUseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.DynamicTest.dynamicTest
@@ -118,7 +119,7 @@ class ModuleWriteUnitOfWorkTest {
     private class World {
         private val database = MemoryDatabase()
         val writer = MemoryUnitOfWork(database)
-        private val tool = MemoryUnitOfWork(database)
+        private val tool = PeerUnitOfWork(MemoryUnitOfWork(database))
         val store = MemoryModuleUseStore(database) { _, _ -> error("Keine Leerheitsprüfung") }
         val names = setOf("modul-a", "modul-b")
 

@@ -429,25 +429,40 @@ internal class ProcessLeaseTest {
         assertEquals("FAILED", status(a))
     }
 
-    /** Hält jeden der genannten Aufrufe nach der Übernahme und vor der Ausführung ohne Transaktionssperren an. */
+    /**
+     * Hält je Instanz aus [refs] den Faden, dessen Transaktion ihre Lease geschrieben hat, einmal an: nach dem Commit,
+     * vor der Ausführung und ohne Transaktionssperren. Andere Fäden laufen weiter, auch wenn sie die Lease schon sehen.
+     */
     private fun afterClaim(
         entered: CountDownLatch, release: CountDownLatch, vararg refs: ProcessExecutionRef,
         size: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE,
     ) {
-        val waiting = ConcurrentHashMap(refs.associateBy { TransactionScope.Tenant(it.tenantId) })
+        val waiting = ConcurrentHashMap.newKeySet<UUID>().apply { addAll(refs.map { it.instanceId }) }
+        val leased = ConcurrentHashMap<Transaction, UUID>()
+        val records = object : RecordStore by world.satz.records {
+            override fun update(
+                tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record,
+                changes: Record,
+            ): Boolean {
+                val written = world.satz.records.update(tx, tenantId, table, key, expected, changes)
+                if (written && table == ProcessKernel.TABLE && changes.fields["lease_until"] != null) {
+                    val id = (key.single() as RecordValue.Uuid).value
+                    if (id in waiting) leased[tx] = id
+                }
+                return written
+            }
+        }
         kernel = world.kernel(object : UnitOfWork {
             override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
-                val result = world.satz.unit.execute(scope, work)
-                if (scope !is TransactionScope.Tenant) return result
-                val ref = waiting[scope] ?: return result
-                val until = row(ref).fields["lease_until"] as? RecordValue.DateTime
-                if (until != null && until.value > world.clock.now() && waiting.remove(scope, ref)) {
+                var own: UUID? = null
+                val result = world.satz.unit.execute(scope) { tx -> work(tx).also { own = leased.remove(tx) } }
+                if (own != null && waiting.remove(own)) {
                     entered.countDown()
                     release.await()
                 }
                 return result
             }
-        }, claimSize = size, state = active::get)
+        }, records, claimSize = size, state = active::get)
     }
 
     /** @spec SPEC-486 Nr. 5 e) Bei belegtem Platz zählt die abgelaufene Lease weder zur Gruppe noch zum Rest. */

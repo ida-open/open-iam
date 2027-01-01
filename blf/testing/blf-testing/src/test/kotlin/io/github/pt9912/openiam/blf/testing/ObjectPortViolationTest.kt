@@ -1,8 +1,14 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ObjectModel.ITEM
 import io.github.pt9912.openiam.blf.testing.memory.ObjectPortDefect
 import io.github.pt9912.openiam.blf.testing.memory.memoryObjectPorts
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
@@ -53,6 +59,31 @@ class ObjectPortViolationTest {
         qry(ObjectPortDefect.QRY_RELATIONS_PAGE_BEFORE_PERMISSION, 6),
         qry(ObjectPortDefect.QRY_RELATIONS_OTHER_END_UNREADABLE_COUNTS, 6),
         qry(ObjectPortDefect.QRY_RELATIONS_CURSOR_FOR_UNREADABLE, 6),
+        cmd(ObjectPortDefect.CMD_UNDECLARED_REMOVAL_READ_UNCHECKED, 5, 9),
+        cmd(ObjectPortDefect.CMD_UNDECLARED_REMOVAL_AFTER_VERSION, 5),
+        cmd(ObjectPortDefect.CMD_UNDECLARED_RELATION_CREATE_ALLOWED, 12),
+        cmd(ObjectPortDefect.CMD_UPDATE_READ_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_DELETE_READ_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_CREATE_RELATION_READ_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_DELETE_RELATION_READ_UNCHECKED, 9),
+        cmd(ObjectPortDefect.CMD_CREATE_ASKS_READ, 11),
+        cmd(ObjectPortDefect.CMD_CREATE_ASKS_ATTRIBUTE_READ, 11),
+        cmd(ObjectPortDefect.CMD_UPDATE_ATTRIBUTE_READ_UNCHECKED, 11, 14),
+        cmd(ObjectPortDefect.CMD_UPDATE_HIDE_ACCEPTED, 11, 14),
+        cmd(ObjectPortDefect.CMD_UPDATE_REMOVED_ATTRIBUTE_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_UPDATE_ATTRIBUTE_WRITE_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_CREATE_ATTRIBUTE_WRITE_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_CID_REPLAY_READ_UNCHECKED, 14),
+        cmd(ObjectPortDefect.CMD_CID_REPLAY_RIGHT_UNCHECKED, 14),
+        cmd(ObjectPortDefect.CMD_CID_REPLAY_ATTRIBUTE_WRITE_UNCHECKED, 14),
+        cmd(ObjectPortDefect.CMD_CID_REPLAY_TARGET_UNCHECKED, 14),
+        cmd(ObjectPortDefect.CMD_REMOVE_HIDDEN_TARGET_INVALID, 5, 9),
+        cmd(ObjectPortDefect.CMD_REMOVE_TARGET_AFTER_ADDITION, 5),
+        cmd(ObjectPortDefect.CMD_MISSING_RELATION_ONLY_SOURCE_TYPE, 9),
+        qry(ObjectPortDefect.QRY_GET_ATTRIBUTE_UNCHECKED, 1),
+        qry(ObjectPortDefect.QRY_GET_HIDE_DENIES, 1),
+        qry(ObjectPortDefect.QRY_RELATION_MISSING_ONLY_SOURCE_TYPE, 5),
+        qry(ObjectPortDefect.QRY_RELATION_UNDECLARED_UNCHECKED, 5),
         cmd(ObjectPortDefect.CMD_CID_UNCHECKED, 13),
         cmd(ObjectPortDefect.CMD_CID_LENGTH_127, 13),
         cmd(ObjectPortDefect.CMD_CID_LENGTH_129, 13),
@@ -89,7 +120,7 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_CREATE_RELATIONS_BUMP_VERSION, 2, 6, 10),
         cmd(ObjectPortDefect.CMD_UPDATE_NO_VERSION_BUMP, 3, 4, 5, 6, 12, 14, 16, 17, 21, 23, 26),
         cmd(ObjectPortDefect.CMD_UPDATE_BUMPS_BY_TWO, 3, 4, 5, 6, 12, 14, 16, 17, 21, 23, 26),
-        cmd(ObjectPortDefect.CMD_UPDATE_NOOP_BUMPS, 3, 5, 10),
+        cmd(ObjectPortDefect.CMD_UPDATE_NOOP_BUMPS, 3, 5, 10, 11),
         cmd(ObjectPortDefect.CMD_UPDATE_NULL_ABSENT_BUMPS, 3),
         cmd(ObjectPortDefect.CMD_UPDATE_NULL_KEEPS_VALUE, 3, 17),
         cmd(ObjectPortDefect.CMD_UPDATE_DROPS_UNNAMED, 3, 4, 5, 17, 21, 23),
@@ -107,13 +138,15 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_CARDINALITY_MAX_PLUS_ONE, 8, 10),
         cmd(ObjectPortDefect.CMD_DELETE_VERSION_UNCHECKED, 6, 7, 14, 16),
         cmd(ObjectPortDefect.CMD_DELETE_VERSION_UNCHANGED, 6, 7, 14),
-        cmd(ObjectPortDefect.CMD_DELETE_KEEPS_OBJECT, 6, 16),
+        cmd(ObjectPortDefect.CMD_DELETE_KEEPS_OBJECT, 6, 14, 16),
         cmd(ObjectPortDefect.CMD_DELETE_KEEPS_OUTGOING, 7),
         cmd(ObjectPortDefect.CMD_DELETE_SELF_REFERENCE_BLOCKS, 7),
         cmd(ObjectPortDefect.CMD_DELETE_IGNORES_REFERENCES, 7),
         cmd(ObjectPortDefect.CMD_DELETE_CASCADES_INCOMING, 7),
         cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_BEFORE_VERSION, 6, 7, 14, 16),
         cmd(ObjectPortDefect.CMD_DELETE_REMOVES_OUTGOING_BEFORE_CHECK, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_READABLE, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_HIDDEN, 7),
         cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_ALL, 7),
         cmd(ObjectPortDefect.CMD_RELATION_STARTS_AT_ZERO, 2, 5, 7, 8, 9, 10, 14),
         cmd(ObjectPortDefect.CMD_RELATION_EXISTING_DUPLICATES, 5, 8),
@@ -122,7 +155,7 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_RELATION_TARGET_UNREADABLE_ACCEPTED, 8),
         cmd(ObjectPortDefect.CMD_RELATION_TARGET_UNREADABLE_DISTINGUISHABLE, 8),
         cmd(ObjectPortDefect.CMD_RELATION_TARGET_OTHER_TENANT_ACCEPTED, 2),
-        cmd(ObjectPortDefect.CMD_RELATION_BUMPS_OBJECT_VERSION, 7, 8, 9, 11, 13, 15),
+        cmd(ObjectPortDefect.CMD_RELATION_BUMPS_OBJECT_VERSION, 7, 8, 9, 11, 13, 14, 15),
         cmd(ObjectPortDefect.CMD_RELATION_DELETE_VERSION_UNCHECKED, 9),
         cmd(ObjectPortDefect.CMD_RELATION_DELETE_VERSION_UNCHANGED, 9),
         cmd(ObjectPortDefect.CMD_RELATION_DELETE_KEEPS_RELATION, 7, 9, 14),
@@ -165,7 +198,7 @@ class ObjectPortViolationTest {
         qry(ObjectPortDefect.QRY_RELATIONS_END_IGNORED, 6),
         qry(ObjectPortDefect.QRY_RELATIONS_END_UNREADABLE_ACCEPTED, 6),
         cmd(ObjectPortDefect.CMD_CREATE_DUPLICATE_TARGETS, 2),
-        cmd(ObjectPortDefect.CMD_UNKNOWN_RELATION_TYPE_DENIED, 12),
+        cmd(ObjectPortDefect.CMD_UNKNOWN_RELATION_TYPE_DENIED, 5, 9),
         cmd(ObjectPortDefect.CMD_DELETE_ASKS_RELATION_RIGHT, 7),
         cmd(ObjectPortDefect.CMD_RELATION_MAX_BEFORE_EXISTING, 8),
         qry(ObjectPortDefect.QRY_GET_IGNORES_TYPE, 1),
@@ -224,6 +257,36 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_DESTROYED_COUNTS, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_ONLY_STABLE, 19),
     )
+
+    /**
+     * Das Speicher-Double meldet bei einer lesbaren, einer verborgenen oder beiden Quellen den Fehlercode als Text.
+     * @spec SPEC-126 Die Abweisung enthält keine Angaben zu den Quellen, unabhängig vom Leserecht.
+     */
+    @Test
+    fun `das Double weist die Loeschung bei lesbaren und verborgenen Quellen mit dem Standardtext ab`() {
+        assertReferenced(readable = true, hidden = false)
+        assertReferenced(readable = false, hidden = true)
+        assertReferenced(readable = true, hidden = true)
+    }
+
+    private fun assertReferenced(readable: Boolean, hidden: Boolean) = with(memoryObjectPorts(null)) {
+        declareObjectModel()
+        val setup = admin()
+        val target = create(setup, "target")
+        val visible = mutableSetOf(target.objectId)
+        if (readable) {
+            val source = create(setup, "readable").objectId
+            link(setup, source, target.objectId)
+            visible.add(source)
+        }
+        if (hidden) link(setup, create(setup, "hidden").objectId, target.objectId)
+        val deleter = fixture.principal(A, "deleter", ObjectRights(readObjects = visible, delete = setOf(ITEM)))
+        val failure = assertThrows(BlfException::class.java) {
+            commands.delete(deleter, ObjectDeletion(commandId(), ITEM, target.objectId, target.version))
+        }
+        assertEquals(ErrorCode.OBJECT_REFERENCED, failure.code)
+        assertEquals(ErrorCode.OBJECT_REFERENCED.name, failure.message)
+    }
 
     /** @spec SPEC-299 Nr. 2 c) */
     @Test

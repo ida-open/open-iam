@@ -3,7 +3,6 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
-import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -81,6 +80,7 @@ import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
 import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.model.checked
 import io.github.pt9912.openiam.blf.model.loadRejection
 import java.util.UUID
 
@@ -108,6 +108,9 @@ import java.util.UUID
  * melden ihr Ergebnis nach der Prüfung auf eigene Vorteile, in die die Urheber der gelesenen Stände eingehen (SPEC-401
  * Nr. 4 d), SPEC-402 Nr. 7 f)); am Objektport zählt dort allein der aufrufende Principal.
  * Die generische Löschung weist Typen mit Pflichtteilnehmer ab und räumt gebundene Speicher nach SPEC-125 d) auf.
+ * Ändern, Löschen und die Relationsbefehle stellen alle Leserechte zuerst, einzeln und in der Folge Objekt bzw. Quelle,
+ * genannte Attribute, Ziele entfernter Relationen, auch bei einer Wiederholung (SPEC-383 Nr. 4). Jeder Lesezugriff
+ * sperrt den Rechtezähler geteilt vor dem Mandantensatz und keine Objektzeile (SPEC-382 Nr. 10 b)).
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */
 class ObjectComponent(
@@ -126,7 +129,6 @@ class ObjectComponent(
     counters: CounterStore? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
     private val isManagedType: (String) -> Boolean = { false },
-    private val modelAttributeChecks: Boolean = false,
     relations: RelationStore? = null,
     relationAccess: (String, String) -> RelationPortAccess? = { _, _ -> null },
     private val initialized: () -> Boolean = { true },
@@ -237,6 +239,7 @@ class ObjectComponent(
             }
             val relationAuth = command.relations.map { relationWriter.addition(tx, caller, resource, it, step) }
             if (managedPermission == null) checkManaged(snapshot?.typeId, relationAuth, rejection)
+            checkDeclared(relationAuth, rejection)
             val recorded = (questions + relationAuth.flatMap { it.questions }).map {
                 it.copy(resource = it.resource.copy(
                     proposed = null, proposedProtected = null, proposedRelations = null,
@@ -266,7 +269,7 @@ class ObjectComponent(
                 mapOf("relationTypeId" to it.relationTypeId, "relationId" to it.relationId.toString(),
                     "expectedVersion" to it.expectedVersion)
             },
-        ), properties)
+        ), properties, removedRelations = command.removeRelations.map { it.relationId })
         val relationTypes = (command.addRelations.map { it.relationTypeId } +
             command.removeRelations.map { it.relationTypeId }).toSet()
         return plannedMutation(tenantId, context.correlationId, ObjectCommandResultJson::read, { tx ->
@@ -282,8 +285,13 @@ class ObjectComponent(
             val handle = writer.open(tx, write, changes)
             val question = Question(OBJECT_UPDATE, resourceOf(command.typeId, handle.before))
             val questions = writeQuestions(question, properties.keys)
+            val reads = readQuestions(question.resource, properties.keys) +
+                removals.sortedBy { (removal, _) -> removal.relationId.toString() }.flatMap { (removal, found) ->
+                    relationWriter.removalReads(removal.relationTypeId, found)
+                }
             val evaluated = EvaluatedStands()
             val step = evaluated.recording(authorization)
+            step.requireReads(tx, caller, reads)
             step.authorize(tx, caller, questions)
             val relationAuth = command.addRelations.map {
                 relationWriter.addition(tx, caller, question.resource, it, step)
@@ -294,7 +302,8 @@ class ObjectComponent(
             val rejection = ObjectRejectionTarget(caller, clock, effectIds, AUDIT_UPDATE, command.typeId,
                 command.objectId, evaluated = evaluated)
             checkManaged(snapshot?.typeId, relationAuth, rejection)
-            val recorded = questions + relationAuth.flatMap { it.questions }
+            checkDeclared(relationAuth, rejection)
+            val recorded = reads + questions + relationAuth.flatMap { it.questions }
             applyWrite(tx, handle, rejection, key, recorded, caller, content, protected, removals, write,
                 prepared = prepared, handleRights = handleRights) { removed ->
                 embeddedPlan(tx, caller, snapshot, command.objectId, command.addRelations, removed, relationAuth)
@@ -316,8 +325,7 @@ class ObjectComponent(
     ): RelationPlan {
         val type = checkNotNull(snapshot)
         for (access in authorizations) {
-            val declaration = access.declaration
-                ?: throw AuditableObjectWriteRejection(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            val declaration = checkNotNull(access.declaration)
             if (declaration.sourceTypeId != type.typeId) throw BlfException(ErrorCode.RELATION_INVALID)
         }
         val touched = (additions.map { it.relationTypeId } + removed.map { it.relationTypeId }).toSet()
@@ -336,12 +344,11 @@ class ObjectComponent(
         planRelations: (List<RelationInstance>) -> RelationPlan,
     ): ObjectWriteResult = try {
         writer.validateVersion(handle)
-        val removed = removals.filter { (command, _) -> catalog.relation(command.relationTypeId) != null }
-            .map { (command, found) ->
-                val relation = found ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
-                checkVersion(relation.version, command.expectedVersion)
-                relation
-            }.distinct()
+        val removed = removals.map { (command, found) ->
+            val relation = found ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
+            checkVersion(relation.version, command.expectedVersion)
+            relation
+        }.distinct()
         writer.validate(handle)
         val plan = planRelations(removed)
         checkMutation(tx, write, rejection) {
@@ -465,28 +472,12 @@ class ObjectComponent(
         listing(context, typeId) { tx, caller ->
             val snapshot = catalog.snapshot(typeId)
             val stored = snapshot?.let {
-                objects.find(tx, caller.tenantId, typeId, objectId, forUpdate = modelAttributeChecks)
+                objects.find(tx, caller.tenantId, typeId, objectId, forUpdate = false)
             }
-            authorization.authorize(tx, caller, listOf(Question(OBJECT_READ, resourceOf(typeId, stored))))
+            authorization.requireAllowed(tx, caller, Question(OBJECT_READ, resourceOf(typeId, stored)))
             if (snapshot == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekannter Typ")
-            readable(tx, caller, stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND))
+            authorization.readable(tx, caller, stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND))
         }
-
-    private fun writeQuestions(objectQuestion: Question, properties: Set<String>): List<Question> =
-        listOf(objectQuestion) + if (modelAttributeChecks) properties.sorted().map {
-            Question("attribute.write", objectQuestion.resource.copy(attributeId = it))
-        } else emptyList()
-
-    private fun readable(tx: Transaction, caller: Caller, stored: ObjectInstance): ObjectInstance {
-        if (!modelAttributeChecks) return stored
-        val ids = stored.properties.keys.sorted()
-        val decisions = authorization.authorize(tx, caller, ids.map {
-            Question("attribute.read", resourceOf(stored.typeId, stored).copy(attributeId = it))
-        })
-        val hidden = ids.zip(decisions).filter { (_, decision) -> decision.outcome == PolicyDecision.Outcome.HIDE }
-            .map { (id, _) -> id }
-        return stored.copy(properties = stored.properties - hidden.toSet())
-    }
 
     override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, emptySet())
@@ -502,9 +493,13 @@ class ObjectComponent(
                 MutationTargets(command.typeId, deletesObject = true), prepared = prepared)
             val snapshot = catalog.snapshot(command.typeId)
             val removal = relationWriter.prepareObjectRemoval(tx, tenantId, command.objectId, snapshot)
-            val questions = listOf(Question("object.delete", resourceOf(command.typeId, removal.stored)))
+            val resource = resourceOf(command.typeId, removal.stored)
+            val reads = readQuestions(resource)
+            val questions = listOf(Question("object.delete", resource))
             val evaluated = EvaluatedStands()
-            evaluated.recording(authorization).authorize(tx, caller, questions)
+            val step = evaluated.recording(authorization)
+            step.requireReads(tx, caller, reads)
+            step.authorize(tx, caller, questions)
             val rejection = ObjectRejectionTarget(caller, clock, effectIds, "OBJECT_DELETE", command.typeId,
                 command.objectId, evaluated = evaluated)
             checkManaged(snapshot?.typeId, emptyList(), rejection)
@@ -534,7 +529,7 @@ class ObjectComponent(
             val events = (removed.events(tx, write, writer.effects) + deletionEvent).withRights(checked)
             mutations.applied(tx, tenantId, planned, write.causes, write.correlationId)
             val result = objectWriteResult(before).copy(version = before.version + 1)
-            commands.record(tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
+            commands.record(tx, key, content.fresh(emptySet(), pseudonymKeys), reads + questions,
                 ObjectCommandResultJson.write(result), emptyList())
             audit.append(tx, TransactionScope.Tenant(tenantId), events)
             result
@@ -569,15 +564,18 @@ class ObjectComponent(
             val source = foundType?.let { RelationEnd(it, command.sourceId) }
             val locked = relationWriter.lockCommandObjects(tx, tenantId, source, listOf(requested), emptyList())
             val stored = source?.let(locked::get)
+            val resource = resourceOf(typeId, stored)
+            val reads = readQuestions(resource)
             val evaluated = EvaluatedStands()
-            val authorized = relationWriter.addition(tx, caller, resourceOf(typeId, stored), requested,
-                evaluated.recording(authorization))
+            val step = evaluated.recording(authorization)
+            step.requireReads(tx, caller, reads)
+            val authorized = relationWriter.addition(tx, caller, resource, requested, step)
             val rejection = ObjectRejectionTarget(caller, clock, effectIds, "RELATION_CREATE",
                 command.relationTypeId, null, evaluated = evaluated)
             checkManaged(declaration?.sourceTypeId, listOf(authorized), rejection)
-            if (declaration == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            checkDeclared(listOf(authorized), rejection)
             if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
-            if (stored.typeId != declaration.sourceTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+            if (stored.typeId != checkNotNull(declaration).sourceTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
             val plan = relationWriter.plan(tx, tenantId, stored.id, listOf(declaration.definition), listOf(requested),
                 emptyList())
             checkMutation(tx, commandWrite, rejection) { plan.mutation(stored.id) }
@@ -589,7 +587,7 @@ class ObjectComponent(
             mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes, write.correlationId)
             val relation = applied.relations.requested.single()
             val result = RelationWriteResult(relation.relationId, relation.version)
-            finishRelation(tx, key, content, authorized.questions, result,
+            finishRelation(tx, key, content, reads + authorized.questions, result,
                 applied.events(tx, write, writer.effects).withRights(checked))
         }
     }
@@ -602,7 +600,7 @@ class ObjectComponent(
             val content = ObjectCommandContent(tenantId, command.relationTypeId, mapOf(
                 "relationTypeId" to command.relationTypeId, "relationId" to command.relationId.toString(),
                 "expectedVersion" to command.expectedVersion,
-            ), emptyMap())
+            ), emptyMap(), removedRelations = listOf(command.relationId))
             val (caller, key, commandWrite, handleRights) = commandAccess(
                 tx, context, tenantId, "ObjectCommandPort.deleteRelation", command.commandId,
                 content, MutationTargets(null, setOf(command.relationTypeId)), prepared = prepared,
@@ -618,18 +616,21 @@ class ObjectComponent(
                 relationWriter.reread(tx, tenantId, command.relationTypeId, command.relationId, observed)
             }
             val resource = resourceOf(typeId, source?.let(locked::get))
+            val reads = (if (stored == null) emptyList() else readQuestions(resource)) +
+                relationWriter.removalReads(command.relationTypeId, stored)
             val evaluated = EvaluatedStands()
-            val authorized = relationWriter.removal(tx, caller, command.relationTypeId, resource, stored,
-                evaluated.recording(authorization))
+            val step = evaluated.recording(authorization)
+            step.requireReads(tx, caller, reads)
+            val authorized = relationWriter.removal(tx, caller, command.relationTypeId, resource, stored, step)
             val rejection = ObjectRejectionTarget(caller, clock, effectIds, "RELATION_DELETE",
                 command.relationTypeId, command.relationId, evaluated = evaluated)
             checkManaged(declaration?.sourceTypeId, listOf(authorized), rejection)
-            if (declaration == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            checkDeclared(listOf(authorized), rejection)
             val relation = stored ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             val end = source?.let(locked::get) ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             checkVersion(relation.version, command.expectedVersion)
-            val plan = relationWriter.plan(tx, tenantId, relation.sourceId, listOf(declaration.definition),
-                emptyList(), listOf(relation))
+            val plan = relationWriter.plan(tx, tenantId, relation.sourceId,
+                listOf(checkNotNull(declaration).definition), emptyList(), listOf(relation))
             checkMutation(tx, commandWrite, rejection) { plan.mutation(relation.sourceId) }
             validation.check(tx, end, plan, rejection)
             val checked = checkRights(tx, prepared, handleRights, caller, commandWrite, emptyList(), plan,
@@ -638,7 +639,7 @@ class ObjectComponent(
             val applied = applyRelations(tx, write, relation.sourceId, plan)
             mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes, write.correlationId)
             val result = RelationWriteResult(relation.relationId, relation.version + 1)
-            finishRelation(tx, key, content, authorized.questions, result,
+            finishRelation(tx, key, content, reads + authorized.questions, result,
                 applied.events(tx, write, writer.effects).withRights(checked))
         }
     }
@@ -716,7 +717,7 @@ class ObjectComponent(
 
     private fun <T> readTransaction(context: SecurityContext, tenantId: TenantId, read: (Transaction, Caller) -> T): T =
         transactions.execute(tenantId, context.correlationId, readUnitOfWork) { tx ->
-            if (modelAttributeChecks) counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             read(tx, authorization.resolve(tx, context, LockMode.SHARED))
         }
 
@@ -787,7 +788,7 @@ private fun List<AuditEventDraft>.withRights(checked: ObjectMutationRights.Check
 }
 
 /** Ein vorhandenes Objekt wird im Stand vor dem Command gefragt, ein fehlendes auf Typebene (SPEC-126). */
-private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
+internal fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
     if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId)
     else Resource(ResourceKind.OBJECT, typeId, stored.id)
 

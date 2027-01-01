@@ -4,9 +4,14 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ClearValue
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.PseudonymizationRunStatus
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.StoreAnswers
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -164,6 +169,91 @@ class RekeyEntriesTest {
             assertEquals(1L, attempts())
             assertNull(current().unreadable)
             assertNull(current().total)
+        }
+    }
+
+    private val first = UUID(0, 1)
+
+    private fun List<ObjectInstance>.of(id: UUID, rows: (List<ObjectInstance>) -> List<ObjectInstance>) =
+        if (all { it.id == id }) rows(this) else this
+
+    /** Die nächste Version bei einem anderen Mandanten, mit der Form [form] oder der eigenen. */
+    private fun ObjectInstance.strange(form: String? = null) = copy(
+        tenantId = TenantId("foreign"), version = version + 1,
+        properties = form?.let { mapOf("phone" to PseudonymizedValue(it)) } ?: properties,
+    )
+
+    /** Zähler und Fortschritt des Laufs, geöffnete Schlüssel, angefragte und umgestellte Einträge zweier Objekte. */
+    private fun rekeyed(answer: (List<ObjectInstance>) -> List<ObjectInstance>): List<Any?> = with(RekeyWorld()) {
+        val tokens = listOf(put(1), put(2)).map { checkNotNull(it) }
+        rotate()
+        history = { rows -> rows.of(first, answer) }
+        val bound = mutableListOf<Int>()
+        beforeBind = { bound += tokens.indexOf(it) }
+        group()
+        val run = current()
+        listOf(run.status, run.processed, run.total, run.unreadable, attempts(), migrations(), opened.toList(),
+            bound.toList(), tokens.map { entry(it).sealKeyId })
+    }
+
+    /**
+     * S4: Zum ersten Objekt liefert der Speicher allein eine Version eines anderen Mandanten bzw. eine neben der
+     * eigenen. Der Lauf öffnet und zählt wie ohne sie; die eigene Version bleibt umgestellt.
+     *
+     * @spec SPEC-300 Nr. 5 Bestand und Zählung
+     * @spec SPEC-241 Nr. 2 b)
+     */
+    @Test
+    fun `eine fremde Version führt zu keinem Tresoreintrag und keiner Zählung`() {
+        val none = rekeyed { emptyList() }
+        assertEquals(listOf(PseudonymizationRunStatus.COMPLETED, 2L, 2L, 0L, 0L, listOf(1L), listOf("v0"), listOf(1),
+            listOf("v0", "v2")), none)
+        val own = rekeyed { it }
+        assertEquals(listOf(PseudonymizationRunStatus.COMPLETED, 2L, 2L, 0L, 0L, listOf(2L), listOf("v0", "v0"),
+            listOf(0, 1), listOf("v2", "v2")), own)
+        val unknown = "T1." + "A".repeat(43)
+        val cases = listOf<Pair<List<Any?>, (List<ObjectInstance>) -> List<ObjectInstance>>>(
+            none to { rows -> rows.map { it.strange() } }, none to { rows -> rows.map { it.strange(unknown) } },
+            none to { rows -> rows.map { it.strange("ohne Form") } },
+            own to { rows -> rows + rows.last().strange() }, own to { rows -> rows + rows.last().strange(unknown) },
+            own to { rows -> listOf(rows.first().strange(unknown)) + rows },
+        )
+        cases.forEachIndexed { index, (expected, answer) ->
+            assertEquals(listOf(StoreAnswers.FOREIGN_ROW), storeMessages {
+                assertEquals(expected, rekeyed(answer), "$index")
+            }, "$index")
+        }
+    }
+
+    /**
+     * S4a: Eine Seite mit doppelter Kennung und eine Version eines anderen Objekts beenden die Gruppe als Ausfall ohne
+     * Zugriff auf den Tresor.
+     *
+     * @spec SPEC-441 Nr. 1 a) Seite und Versionen
+     */
+    @Test
+    fun `eine vertragswidrige Antwort beendet die Gruppe vor dem Tresor`() {
+        val faults = listOf<RekeyWorld.() -> Unit>(
+            { listed = { it.take(1) + it } },
+            { history = { rows -> rows.of(first) { own -> own.map { it.copy(id = UUID(0, 9)) } } } },
+            { history = { rows -> rows.of(first) { it + it } } },
+        )
+        faults.forEachIndexed { index, fault ->
+            with(RekeyWorld()) {
+                val tokens = listOf(put(1), put(2)).map { checkNotNull(it) }
+                rotate()
+                fault()
+                var calls = 0
+                beforeCall = { calls++ }
+                assertEquals(listOf(StoreAnswers.BROKEN), storeMessages { group() }, "$index")
+                assertBareRejection(ErrorCode.PERSISTENCE_UNAVAILABLE, unit.failures.single(), "$index")
+                assertEquals(0, calls, "$index")
+                assertEquals(listOf(PseudonymizationRunStatus.PENDING, 0L, null, null, 1L),
+                    listOf(current().status, current().processed, current().total, current().unreadable, attempts()),
+                    "$index")
+                assertEquals(emptyList<Long>(), migrations(), "$index")
+                assertEquals(listOf("v0", "v0"), tokens.map { entry(it).sealKeyId }, "$index")
+            }
         }
     }
 }

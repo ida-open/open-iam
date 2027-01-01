@@ -52,7 +52,7 @@ internal class ModuleWritePostgresTest {
                         if (!lost && kind == "commit") {
                             session.disconnect()
                             lost = true
-                        } else if (lost && kind == "prepare") audit += sql
+                        } else if (lost && kind == "prepare" && sql != READ_RELEASE) audit += sql
                     }) {
                         fails(ErrorCode.PERSISTENCE_UNAVAILABLE) { runtime.validate(caller, proposed) }
                         assertNotReady(runtime)
@@ -146,6 +146,8 @@ internal class ModuleWritePostgresTest {
     }
 
     private companion object {
+        /** Freigabe des geteilten Rechtezählers nach dem Commit des Lesestands, vor der Transaktion des Audits. */
+        const val READ_RELEASE = "SELECT pg_advisory_unlock_shared(?)"
         const val PROTECTION = "SELECT pg_try_advisory_xact_lock_shared(?)"
     }
 }

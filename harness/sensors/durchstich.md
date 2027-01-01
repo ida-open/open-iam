@@ -73,6 +73,14 @@ Profil und gemeinsam reserviertem RAM mit zwei Testprozessen. Der direkte Aufruf
 die Abdeckungsmessung verwenden einen Prozess. Der Lauf vor dem Review und die Abschlussläufe von Slice und Welle
 starten über den Runner ([Aufruf](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)).
 Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+Die Freigabe bindet Rechner, Systemstart, Grenzen, Befehl des Targets, Startskripte, Compose-Dateien, Abgleich der
+Fälle und die Dateien des Quellsatzes `durchstich`, die einen Dienst starten oder die Gruppe einrichten. Die übrigen
+Tests gehören nicht dazu. Sie erlischt bei einem Verstoß gegen Trennung, Grenzen, Speicher oder Abbau. Nach einem
+anderen Fehler mit zwei Gruppen ist der nächste Aufruf am selben Stand eine serielle Kontrolle, und nur ihr Bestehen
+löscht die Freigabe ([Weg](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)). Einen Container,
+der weder den Projektnamen noch die Kennzeichnung des Laufs trägt, sieht der Runner nicht. · seit slice-821
+Der Gradle-Aufruf für das Schema übersetzt auch alle Klassen des Testaufrufs und endet vor dem Start der
+Testprozesse. Beide Aufrufe laufen unter der Speichergrenze des Gradle-Scopes.
 Vor dem Gruppenstart vergleicht das Skript die Buchung mit Prozesskennung, Prozessstart, Systemstart
 und den vom Runner übergebenen Gesamtlimits. Der Freigabepfad gehört zum Arbeitsbaum und ist einmal einlösbar.
 Die Testplattform bestimmt vor der Aufteilung Klassen und Methoden des gesamten Quellsatzes mit denselben
@@ -773,3 +781,46 @@ Warnungen, Rückstand und Restore mit und ohne Angabe. Er belegt die Löschung e
 der Vermerke aus `E2E-029`. Den Löschlauf eines Mandanten deckt er nicht ab. Zu `SEC-70` prüft er das Abschalten,
 den Ausfall im Betrieb, die Datenhaltung als Ablage und das Zurücksetzen ohne Angabe. Der Zugriff vor oder während
 der Initialisierung gehört nicht zu diesem Fall.
+
+## Mandantenkontext, Mandantengrenze und Leserechte am Objektport
+
+Zwei Mandanten der Basiskomposition haben je ein aktives Berechtigungsmodell. `StatementRecording` zeichnet an
+der Verbindungsquelle der Komposition die Anweisungen des aufrufenden Fadens mit ihren Werten auf. Anweisungen aus
+anderen Fäden, etwa der Hintergrundarbeit, enthält der Mitschnitt nicht.
+
+`TenantContextPostgresTest` ruft die Objektports ohne `tenantId`, im Verwaltungskontext, mit unbekanntem und mit
+gesperrtem Mandanten auf und gibt dem Nachrichteneingang ein Ereignis ohne `tenantId`. Ohne Mandanten läuft im
+aufrufenden Faden keine Anweisung. Bei unbekanntem und gesperrtem Mandanten lesen die Aufrufe den Mandantensatz,
+lesende dazu höchstens den Rechtezähler. Nach der Aufhebung nennt der Mitschnitt Modell und Objekttabelle.
+`TenantBoundaryPostgresTest` vergleicht jede Abweisung einer Kennung aus dem anderen Mandanten in Code und Text mit
+der einer nicht vorhandenen, dazu Bestand und Audit des anderen Mandanten, den eindeutigen Wert je Mandant und die
+Audit-Ketten.
+`ObjectReadRightsPostgresTest` fährt die Rollenmatrix aus `SEC-29` (a) bis (e) und sucht den Canary in Antworten,
+Abweisungen, Ereignissen, Audit und Ausgaben. Ausgenommen ist allein der Wert im gelieferten Objekt an einen Principal,
+der ihn lesen darf. Ohne Festlegung sperrt allein ein Verbot das Attribut; ein Modell ohne dieses Verbot zeigt, dass es
+sonst dem Objekt folgt. Ein zweites geschütztes Attribut darf (5) allein an Objekten einer Abteilung lesen. An einem
+Objekt der anderen fehlt ihm dieses Attribut, und eine fehlende Kennung bleibt für ihn `OBJECT_NOT_FOUND`.
+(3) liest nichts und ändert deshalb nichts; (4) ändert allein das Attribut, das er lesen darf. `validate` und
+`evaluate`, mit und ohne Vorschlag, enden für (4) an einem Verbot zum ungeschützten Attribut bei zwei gespeicherten
+Werten gleich (`SEC-79`), für (1) nennen sie den Unterschied.
+· seit slice-798
+
+## Attributfragen, Leserecht vor dem Ändern und Lesestand
+
+`ReadRightsFixture` baut die Basiskomposition in zwei Formen: mit `RecordingPolicy`, einer eigenen Umsetzung des
+Policy-Ports ohne geschütztes Attribut, und mit einem Mandantenmodell derselben Wirkung. Die Rechte eines Aufrufers
+stehen in seinem Sicherheitskontext; derselbe Principal verliert ein Recht durch einen Aufruf ohne diese Angabe.
+
+`AttributeQuestionsPostgresTest` fährt die Läufe (a) bis (e) aus `SEC-130` allein mit der eigenen Umsetzung. Er
+vergleicht je Aufruf die Fragen zu Attribut A und sucht den Canary in Antworten, Ausgaben und Audit.
+`ReadBeforeChangePostgresTest` fährt `SEC-131` mit beiden Formen und vergleicht nach jeder Abweisung alle Tabellen
+außerhalb des Audits. Die Aufzeichnung ohne Leserechtsfrage entsteht, indem der Fall die Frage aus der gespeicherten
+Zeile nimmt. U, der `object.read` für jede Typkennung hat, gibt es allein mit der eigenen Umsetzung.
+Grenze: Die Folge der Fragen am Mandantenmodell zeichnet kein Fall auf; sie prüft `make test` am Kern.
+
+`ReadStandPostgresTest` hält für `SEC-132` einen lesenden Aufruf an, während eine zweite Transaktion Status und Wert
+ändert: die eigene Umsetzung an der letzten Frage, das Modell an der ersten Anweisung, die das geänderte Objekt unter
+dem Rechtezähler liest. Bei der eigenen Umsetzung wird die Änderung während des Halts bestätigt, beim Modell wartet sie
+laut `pg_blocking_pids` am Rechtezähler. Weitere Fälle prüfen `update` gegen eine Änderung des Status, die Wiederholung
+nach dieser Änderung und Aufrufe im Faden einer offenen Transaktion, die keine zweite Verbindung leihen.
+· seit slice-820

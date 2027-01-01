@@ -15,7 +15,12 @@ import java.util.concurrent.atomic.AtomicInteger
  * Berechtigungen eines Principals an den Objekt-Ports (SPEC-383). [readTypes] sind `object.read` für jedes Objekt des
  * Typs (`ALL_OF_TYPE`), [readObjects] `object.read` allein für diese Objekte. [create], [update] und [delete] nennen
  * Typen, [createRelation] und [deleteRelation] Relationsarten; ein Recht gilt für jedes Objekt des Typs bzw. jede
- * Relation der Art.
+ * Relation der Art. `relation.create` für eine Relationsart ohne Deklaration ist auch dann verweigert, wenn
+ * [createRelation] sie nennt (SPEC-382 Nr. 1 h)).
+ *
+ * Attribute folgen dem Recht am Objekt (SPEC-382 Nr. 9 d)): `attribute.read` dem Leserecht, `attribute.write` dem Recht
+ * zum Ändern bzw. Anlegen. Ausgenommen sind je Kennung [hiddenAttributes] (`attribute.read` ist `HIDE`),
+ * [deniedAttributes] (`attribute.read` ist `DENY`) und [unwritableAttributes] (`attribute.write` ist `DENY`).
  */
 data class ObjectRights(
     val readTypes: Set<String> = emptySet(),
@@ -25,6 +30,9 @@ data class ObjectRights(
     val delete: Set<String> = emptySet(),
     val createRelation: Set<String> = emptySet(),
     val deleteRelation: Set<String> = emptySet(),
+    val hiddenAttributes: Set<String> = emptySet(),
+    val deniedAttributes: Set<String> = emptySet(),
+    val unwritableAttributes: Set<String> = emptySet(),
 )
 
 /** Eine Relationsart der Installation (SPEC-253 Nr. 2): Quell- und Zieltyp, Kardinalität und Lesbarkeit. */

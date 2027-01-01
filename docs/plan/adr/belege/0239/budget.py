@@ -6,7 +6,7 @@ from pathlib import Path
 
 GIB = 1024 ** 3
 # Scope, PostgreSQL, Archiv der Anwendung und drei eigenständige Archiv-Fixtures.
-EMBEDDED = [(300, 3 * GIB), (200, GIB)] + [(100, GIB // 2)] * 4
+EMBEDDED = [(300, 3 * GIB), (200, GIB)] + [(100, GIB // 4)] * 4
 # Keycloak nutzt zwei Archivplätze und einen eigenen Dienst.
 KEYCLOAK = EMBEDDED[:4] + [(200, 3 * GIB // 2)]
 

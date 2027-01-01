@@ -250,6 +250,12 @@ enum class PolicyDefect {
     /** `decide` einer Frage mit `HIDE` liefert `DENY`. */
     POLICY_HIDE_AS_DENY,
 
+    /** `attribute.read` ohne Festlegung und ohne `explicit` liefert `DENY`. */
+    POLICY_ATTRIBUTE_DEFAULT_DENY,
+
+    /** Die Erlaubnis `object.read` genügt auch für `attribute.read` mit `explicit`. */
+    POLICY_EXPLICIT_FROM_OBJECT,
+
     /** `deleteTenant` entfernt die Festlegungen aller Mandanten. */
     POLICY_DELETE_ALL_TENANTS,
 
