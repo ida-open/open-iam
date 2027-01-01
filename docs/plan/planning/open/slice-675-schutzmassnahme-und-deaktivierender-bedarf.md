@@ -208,6 +208,9 @@ Bericht liegt nach der Vorlage unter `docs/reviews/`. M-14 bis M-17 sind noch un
 **Start** (`next` → `in-progress`): [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
+
 **Bindung nach außen:** in `done/`, bevor
 [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) beginnt; kein Release der Bibliothek vor
 slice-687.

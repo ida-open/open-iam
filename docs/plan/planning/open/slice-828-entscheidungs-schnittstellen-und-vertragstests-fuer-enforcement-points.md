@@ -186,7 +186,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Der Nutzer hat Planung und Bau am 2027-01-01 freigegeben. Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine
 Bedingung; der Slice setzt nichts aus ihren offenen Lieferungen voraus.
 
-**Bindung nach außen:** in `done/`, bevor 539 und 540 beginnen; beide bleiben hinter der Closure von wave-004-kern.
+**Bindung nach außen:** in `done/`, bevor 539 und 540 beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

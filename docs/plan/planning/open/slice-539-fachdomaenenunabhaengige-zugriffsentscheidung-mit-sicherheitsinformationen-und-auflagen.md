@@ -232,11 +232,12 @@ Simulation × Ergebnis (nie ausführbar).
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
-liegt flach unter `docs/plan/planning/` auf `main`), [wave-004-kern](../wave-004-kern.md) liegt in `done/`
-(mit vollständigen Closure-Belegen),
+liegt flach unter `docs/plan/planning/` auf `main`),
 [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) liegt in `done/`, und
 kein Slice in `in-progress/` nennt in seiner §3 ein Modul unter
 `blf/core/blf-policy/` (`grep -l 'blf-policy' docs/plan/planning/in-progress/*.md` ohne Treffer).
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
 
 Der eigenständige Harness-Träger
 [slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)

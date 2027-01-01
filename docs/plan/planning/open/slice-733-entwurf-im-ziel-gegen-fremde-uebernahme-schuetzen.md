@@ -224,6 +224,9 @@ gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) ist am 2026-12-24 angenommen. Kein
 Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses Slice eigens freigegeben.
 
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
+
 **Bindung nach außen:** in `done/`, bevor [slice-741](slice-741-sperre-am-ziel-endet-von-selbst.md)
 beginnt; kein Release der Bibliothek vor slice-687.
 

@@ -208,6 +208,9 @@ nach der Vorlage unter `docs/reviews/`.
 liegt in `done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 9 oder `SPEC-678` Nr. 1 oder Nr. 2 ändert, ist
 entschieden. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
+
 **Bindung nach außen:** in `done/`, bevor [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md)
 beginnt; kein Release der Bibliothek vor slice-687.
 

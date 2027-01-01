@@ -245,6 +245,9 @@ der Vorlage unter `docs/reviews/`.
 [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
+
 **Bindung nach außen:** in `done/`, bevor
 [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md) beginnt; kein Release der Bibliothek vor
 slice-687.

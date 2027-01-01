@@ -9,8 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md). Der Slice trägt einen Teil von slice-833, und Neuberechnung und
-Prozessschritt gehören zum gemeinsamen Stand des Kerns, mit dem die Welle schließt.
+**Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant). Der Slice liegt vor dem
+ersten Release in `done/`; `wave-004-kern` schließt ohne ihn, und er wartet nicht auf deren Closure.
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
@@ -222,8 +222,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   erfüllt).
 - Kein anderer laufender Slice ändert eine der genannten Hauptdateien.
 
-**Bindung nach außen:** Die Folge ist 825, 833, 774, dieser Slice, dann
-[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). Auf ihn wartet auch
+**Bindung nach außen:** Die Folge ist 825, 833, 774, dann dieser Slice. Auf ihn wartet
 [slice-836](slice-836-nicht-lesbare-zeile-einer-faelligen-einheit.md). Er liegt vor dem ersten Release in `done/`
 ([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
 

@@ -187,6 +187,9 @@ Reihenfolge der Welle also auch slice-733. Über jede vorgelegte ADR, die `SPEC-
 ändert, ist entschieden. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses
 Slice eigens freigegeben.
 
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
+
 **Bindung nach außen:** in `done/`, bevor [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md) beginnt; kein
 Release der Bibliothek vor slice-687.
 

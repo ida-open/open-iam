@@ -212,6 +212,9 @@ nach der Vorlage unter `docs/reviews/`. K-13 in der geänderten Form und K-16 bi
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
+
 **Bindung nach außen:** in `done/`, bevor [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) (Teile
 und Leserecht) und vorher schon [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md)
 beginnt; kein Release der Bibliothek vor slice-687.

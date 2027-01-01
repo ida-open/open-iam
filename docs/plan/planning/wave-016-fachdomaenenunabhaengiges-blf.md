@@ -67,8 +67,11 @@ Die bereits freigegebene Vorabfestlegung des
 ist bei der Eröffnung tatsächlich abgeschlossen. Die Welle bündelt diese bereits erbrachte Vorarbeit.
 
 **Produktstart:** [wave-004-kern](wave-004-kern.md) muss mit vollständigen Closure-Belegen in `done/` liegen, bevor
-einer der Produkt-Slices 536 bis 540, 656 bis 660, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723
-bis 725, 729, 733, 734, 741, 778, 800 bis 803, 810 und 838 in `in-progress/` wechselt. 717, 718 und 719 warten nicht auf
+einer der Produkt-Slices 536 bis 538, 656 bis 660, 663, 666, 667, 669 bis 672, 676, 677, 679, 682 bis 695, 697, 698,
+720, 721, 723 bis 725, 729, 778, 800 bis 803, 810 und 838 in `in-progress/` wechselt. 681, 673, 675, 674, 678, 733, 741,
+734 und 716 sowie 539 und 540 warten nicht auf diese Closure, weil andere Repositorys sie brauchen und sie nichts aus
+den offenen Lieferungen von W4 voraussetzen. Keiner von ihnen läuft neben einem Slice, der dieselbe Hauptcode-Datei
+ändert; ihre übrigen Startbedingungen und die Baufreigabe je Slice gelten weiter. Auch 717, 718 und 719 warten nicht auf
 diese Closure: Sie setzen nichts aus ihr voraus, und 717 schließt eine Lücke im heutigen Keycloak-Connector. Ihre
 Baufreigabe gibt allein der Nutzer; sie steht aus. Auch
 [slice-824](in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) wartet nicht auf diese Closure:
@@ -210,7 +213,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - **Vorgezogene Eröffnung:** Die W4-Closure ist Voraussetzung der in §2 genannten W16-Produktstarts, nicht für 541, 661,
-  824, 827 und 828. Die dokumentarische Vorabfestlegung 559 und die anschließende technische Festlegung 573 sind
+  824, 827 und 828, für 681, 673, 675, 674, 678, 733, 741, 734 und 716 sowie für 539 und 540. Die
+  dokumentarische Vorabfestlegung 559 und die anschließende technische Festlegung 573 sind
   erbracht, 573 in einem eigenen Zweig
   und eigenem Worktree. Die vorherigen Operatorfreigaben und vollständigen Spec-Closure-Pflichten gelten.
 - **536 → 537 → 538:** 536 benötigt die Freigabe der tatsächlich gemeinsam beanspruchten `Context.kt`- und
@@ -218,8 +222,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [ADR-0118](../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md); 538 benötigt 537
   und die angenommene [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md).
 - **824 → 828 → 539 → 540:** 828 legt die Ports und Typen für Enforcement Points in `blf-api` und ihre
-  Vertragsfälle in `blf-testing` an. Er startet nach 824 und vor der W4-Closure, 539 und 540 danach; auf 661 wartet er
-  nicht. Er läuft nicht gleichzeitig mit
+  Vertragsfälle in `blf-testing` an. Er startet nach 824, 539 und 540 folgen ihm; keiner der drei wartet auf die
+  W4-Closure, und 828 wartet nicht auf 661. Er läuft nicht gleichzeitig mit
   824, 541, 781 und 823, weil alle `.a-check.yml` ändern.
 - **539 → 540:** 539 benötigt den freien gemeinsamen `blf-policy`-Pfad; 540 benötigt die tatsächliche 539-Lieferung
   und [ADR-0119](../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) sowie
@@ -301,7 +305,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - **Automatische Erstübernahme von `iam` (`PRV-CT-59`):** Einstellung, Freigabe und Schreibpfad baut
   [slice-507](open/slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) in W005 nach 660. Der Beleg
   liegt dort; die Closure dieser Welle wartet nicht auf ihn und nennt ihn als offen.
-- W005 und die Produktstränge von W016 können nach W4-Closure nebeneinander laufen. Die Slices von W005, die
+- W005 und die Produktstränge von W016 können nach W4-Closure nebeneinander laufen; was nach §2 nicht auf sie wartet,
+  beginnt früher. Die Slices von W005, die
   `open-iam-provisioning` ändern, beginnen mit 660 in `done/`; insbesondere gilt 541 → 681 → 673 → 675 → 674 → 678 →
   733 → 741 → 734 → 716 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 → 683 → 684 → 685 → 688 → 721 → 778 → 660
   → 535.
@@ -340,7 +345,7 @@ Closure und gesondertem Start. Er verändert die zugeordneten W16-Liefergegenst�
 fachlichen Fehler- und Schutzverträge und die tatsächlichen Gate-/Abnahmeschwellen nicht.
 
 Die noch ausstehende W4-Closure hält ihren vorgeschriebenen Lese-Schritt, die Zuordnung der Ausgänge und etwa
-weitere erforderliche Folge-Slices vor allen W16-Produktstarts. Sie erfasst insbesondere
+weitere erforderliche Folge-Slices vor den W16-Produktstarts, die nach §2 auf sie warten. Sie erfasst insbesondere
 `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`,
 `BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand`,
 `BEO-ALL/dod-messung-auf-anderem-weg-erhoben` und `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt`.

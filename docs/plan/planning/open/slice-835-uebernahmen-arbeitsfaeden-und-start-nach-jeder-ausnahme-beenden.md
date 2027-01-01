@@ -182,9 +182,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Reihenfolge:** Die Folge ist
 [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
 slice-833, danach dieser Slice und daneben [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md)
-und [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md), dann
-[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). 774 und 837 teilen mit ihm
-keine Hauptdatei. slice-833 ist fachlich keine Voraussetzung und teilt keine Hauptdatei; gemeinsam sind
+und [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md).
+[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) folgt auf diesen Slice und
+auf 774. 774 und 837 teilen mit ihm keine Hauptdatei. slice-833 ist fachlich keine Voraussetzung
+und teilt keine Hauptdatei; gemeinsam sind
 `soll.tsv`, Matrix und Stempel. Wer als Zweiter nach `main` geht, leitet sie neu ab; die Reihenfolge erspart das.
 
 **Bindung nach außen:** Dieser Slice liegt vor dem ersten Release in `done/`

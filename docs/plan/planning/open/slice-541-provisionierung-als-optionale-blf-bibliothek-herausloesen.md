@@ -572,9 +572,8 @@ liegt nach der Vorlage unter `docs/reviews/`.
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - Die Welle ist eröffnet. Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung (Entscheidung des
-  Nutzers vom 2027-01-01); der Slice setzt nichts aus ihren offenen Lieferungen voraus. Die folgenden Teile ab 681
-  warten
-  weiter auf sie.
+  Nutzers vom 2027-01-01); der Slice setzt nichts aus ihren offenen Lieferungen voraus. Dasselbe gilt für
+  die Teile von 681 bis 716; die Teile ab 671 warten auf sie.
 - [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
   [slice-661](slice-661-eigene-datensaetze-externer-module.md),
   [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und

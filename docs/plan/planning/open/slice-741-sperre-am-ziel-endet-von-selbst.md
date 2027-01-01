@@ -186,6 +186,9 @@ der Vorlage unter `docs/reviews/`.
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses Slice eigens
 freigegeben.
 
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
+
 **Bindung nach außen:** in `done/`, bevor [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md)
 beginnt; kein Release der Bibliothek vor slice-687.
 

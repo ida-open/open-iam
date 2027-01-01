@@ -9,7 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md).
+**Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant). Der Slice liegt vor dem
+ersten Release in `done/`; `wave-004-kern` schließt ohne ihn, und er wartet nicht auf deren Closure.
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
@@ -223,7 +224,7 @@ Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessVersionHisto
 eingearbeitet, und der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-297 und
 slice-641. [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) ist kein Vorgänger.
 
-**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, und bevor
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor das erste Release erscheint, und bevor
 [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
