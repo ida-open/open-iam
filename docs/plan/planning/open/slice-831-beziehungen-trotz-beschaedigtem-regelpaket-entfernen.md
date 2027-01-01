@@ -150,9 +150,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Der Nutzer hat die ADR angenommen; zuvor hat ein Review ADR und Spezifikation gemeinsam gelesen. Beide liegen auf
   `main`.
 - Der Nutzer hat den Bau freigegeben.
-- [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) und
-  [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) liegen in `done/`; 705 ändert dieselben Stellen für
-  Entzüge ohne Validierung.
+- [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) (erfüllt)
+  und [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) liegen in `done/`; 705 ändert dieselben Stellen
+  für Entzüge ohne Validierung.
 - §3 trägt Zellen und Satztabelle nach den angenommenen Texten.
 - Kein anderer laufender Slice ändert den Hauptquelltext von `blf-engine`.
 

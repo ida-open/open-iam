@@ -814,10 +814,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md), der neben 774
     und 837 laufen kann und ebenfalls vor 569 liegt. 825 teilt `RelationExpressionReads.kt` mit 569
     und die Speicher der Neuberechnung mit 774; 833, 774 und 837 teilen `RecalculationRunner.kt`.
-    [slice-829](in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) ändert `blf-catalog`
-    und wartet auf keinen Slice; 642, nach dem er schließt, ist abgeschlossen.
-    Ihm folgt [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md), der dieselbe Datei
-    ändert. Er geht vor 709, 626 und 748 (`wave-014-nachtraege-am-kern`) und 712 (`wave-005-iam`).
+    [slice-829](in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md)
+    ist abgeschlossen: Ein nicht ladender Stand eines Regelpakets ist durch einen neuen ersetzbar. Ihm folgt
+    [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md), der
+    `RulePackageCatalog.kt` ebenfalls ändert. Er geht vor 709, 626 und 748
+    (`wave-014-nachtraege-am-kern`) und 712 (`wave-005-iam`).
     [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt auf
     568 und 642 (beide erfüllt), weil alle drei den Hauptquelltext von `blf-engine` ändern; er läuft nicht neben 569.
     Mit [slice-832](in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
