@@ -133,6 +133,17 @@ Aussagen-Berührung steht hier gar nicht.
 4. Hält der Auftrag eines früheren Stands die Aktivierungsarbeit auf, obwohl der aktive Stand lädt, hilft keine neue
    Version: den früheren Stand wiederherstellen.
 
+**Vorbereiteter Text** für `docs/user/auftraege-und-warteschlangen.md`, Absatz „Der Stand einer Instanz lädt nicht“,
+Punkt „Beheben“. Er baut auf dem Text von
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) auf und wird
+eingetragen, wenn jener auf `main` ist:
+
+> Binden Sie die fehlende Deklaration bzw. den Befehl wieder, oder stellen Sie den Paketstand her. Oder legen Sie den
+> Abbruch der Definition mit `processAborts` in einer neuen `version` fest. Das gelingt ohne den alten Stand, wenn ein
+> anderer früherer Stand des Pakets lesbar ist und die Definition führte. Führte allein der alte Stand sie, gehen Sie in
+> zwei Schritten vor: Aktivieren Sie eine `version`, die die Definition führt, ohne sie abzubrechen, und brechen Sie sie
+> mit der nächsten ab. Fehlt die Entgegennahme des alten Stands, stellen Sie sie zuerst wieder her.
+
 **Ausnahmen je Aufrufstelle**, gelesen an `c97c531f7`. Geduldet wird nach der Herkunft der Abweisung, nie nach ihrem
 Code: allein die vermerkte Abweisung des eigenen Ladevertrags (`LoadRejections`), die Abweisung des Inhalts durch
 `PackageLoad` und die der Typprüfung von P1. „Weiter“ heißt: P1 bleibt aktiv, nichts ist geschrieben.
