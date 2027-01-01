@@ -145,7 +145,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-004-kern` und
 [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`; dessen
-gemeinsame Prüfung in `blf-model` wird hier erweitert. Das Planreview zu
+gemeinsame Prüfung in `blf-model` wird hier erweitert.
+[slice-834](slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) liegt in `done/`; beide ändern
+`RulePackageCatalog.kt`. Das Planreview zu
 diesem Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 
 **Bindung nach außen:** [slice-063](slice-063-log-der-ablehnungen.md) beginnt danach; beide ändern

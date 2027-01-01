@@ -20,7 +20,7 @@ internal class OpenRead(val position: String) : RuntimeException(), OpenConditio
         received = causes
     }
 
-    fun binding(definition: ProcessDefinition, step: Step.EvaluateRule) =
+    fun binding(definition: ProcessDefinition, step: Step) =
         ReadBinding(definition, step, received ?: causesMissing(step.stepId))
 }
 
@@ -55,12 +55,12 @@ internal class OpenRoutes(
     private val subject: CandidateSubject,
     private val positions: Set<String>,
     private val conditions: Map<String, Expr>,
+    private val recorded: RecordedCauses,
     private val evaluate: (Step, Map<String, Boolean>) -> BoundCandidateEvaluation,
 ) {
-    private val revocations = OpenRevocations(definition, current, subject, executed)
+    private val revocations = OpenRevocations(definition, current, subject, executed, recorded)
     val commands = mutableMapOf<String, Fields>()
     val contributions = mutableListOf<CauseSet>()
-    private val recorded = RecordedCauses(current.originalState.orEmpty())
     private val evaluated = linkedMapOf<String, ProcessInstance.StepResult>()
 
     /** Ergebnisse auf Wegen zum fälligen Befehl für die Aufzeichnung in originalState. */
@@ -122,9 +122,8 @@ internal class OpenRoutes(
         val call = try {
             evaluate(step, before.mapValues { it.value.matched })
         } catch (read: OpenRead) {
-            val direct = conditions[step.ruleId]?.attributeNodes().orEmpty().map { it.attr }
-                .filter { it.path.isEmpty() && it.name != Expr.Attr.ID }.map { it.name }.toSet() + read.position
-            contributions += current.originalState.orEmpty().filter { it.attributeId in direct }.map { it.causes }
+            val direct = listOfNotNull(conditions[step.ruleId]).direct() + read.position
+            contributions += recorded.of(direct)
             val actual = read.binding(definition, step).contributions(before.values.toList())
             contributions += actual
             revocations.open(step.stepId, direct, actual)
@@ -133,7 +132,7 @@ internal class OpenRoutes(
         revocations.evaluated(step.stepId, call)
         val inputs = call.evaluated.inputs
         val reads = inputs.ruleDependencies
-        contributions += recorded.of(listOfNotNull(reads))
+        contributions += recorded.of(listOfNotNull(reads).attributes())
         val causes = call.reads.resultCauses(before.values.toList())
         contributions.add(causes.causes)
         evaluated[step.stepId] = ProcessInstance.StepResult(
@@ -147,18 +146,23 @@ internal class OpenRoutes(
         val call = try {
             evaluate(step, before.mapValues { it.value.matched })
         } catch (read: OpenRead) {
-            contributions += current.originalState.orEmpty().filter { it.attributeId == read.position }.map { it.causes }
+            contributions += recorded.of(step.fields.values.direct() + read.position)
+            contributions += read.binding(definition, step).contributions(before.values.toList())
             return fixedFields(step)
         }
         revocations.evaluated(step.stepId, call)
         contributions += call.reads.contributions(before.values.toList())
         val inputs = call.evaluated.inputs
-        contributions += recorded.of(inputs.fieldDependencies.values)
+        contributions += recorded.of(inputs.fieldDependencies.values.attributes())
         val uncertain = inputs.fieldDependencies.filterValues { reads ->
             reads.resultSteps.any { revocations.uncertain(step.stepId, it) }
         }.keys
         return Fields(inputs.result.values, uncertain, call.fieldInputs())
     }
+
+    /** Direkt gelesene Attribute des auslösenden Objekts nach den Ausdrücken. */
+    private fun Collection<Expr>.direct(): Set<String> = flatMap { it.attributeNodes() }.map { it.attr }
+        .filter { it.path.isEmpty() && it.name != Expr.Attr.ID }.mapTo(mutableSetOf()) { it.name }
 
     /** Auch bei offenem Feld bleiben die Literale und die direkten bekannten Positionen entscheidbar. */
     private fun fixedFields(step: Step.ApplyCommand): Fields {

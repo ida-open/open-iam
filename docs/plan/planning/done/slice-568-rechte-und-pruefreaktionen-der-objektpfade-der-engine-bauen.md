@@ -285,7 +285,7 @@ kein Ausgang ändert sich. Scheitert einer der beiden, entfallen Ereignisse, Auf
 |---|---|
 | `SPEC-388` Nr. 1 a) unbekannte Antwort und gemeldete Auswertungen | RC-1 und RC-2a bis RC-2c |
 | `SPEC-386` Nr. 9 a) (2) und (3) Wirkung am Wert und am Vermerk | RC-2a, RC-2b, RC-2d |
-| `SPEC-382` Nr. 7 und `SPEC-004` d) und h) Wiederholung ohne Versuch und ohne Wirkung | RC-2c. Zähler und Log der Verschiebung gehören zu W7 von [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). |
+| `SPEC-382` Nr. 7 und `SPEC-004` d) und h) Wiederholung ohne Versuch und ohne Wirkung | RC-2c. Zähler und Log der Verschiebung gehören zu W7 von [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). |
 | `SPEC-386` Nr. 9 a) (2): Urheber eines anderen Vermerks | VU-1; Beiträge und Urheber des endenden: Ausnahme, [slice-627](../open/slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) und [slice-628](../open/slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
 | `SPEC-386` Nr. 4 f) und Nr. 5: Eingabe ohne Prüfung | BE-1, BE-2; Lauf einer führenden Quelle und `SPEC-361` Nr. 2: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1, SV-3, SV-4; mehrere Änderungen: Grenze des Baustands, [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md); Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: Grenze des Baustands, [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) |
@@ -341,7 +341,7 @@ Insbesondere bleiben die in B genannten Dateien der Prozessbefehle und Objektkom
 
 **Übergabe für B.** 562, 699, 572, 799, 567, 791 und 776 liegen auf `main` in `done/`. Kein anderer
 Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine`. Einzige Ausnahme ist
-[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) mit
+[slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) mit
 `ActiveCalculationInputs.kt`, `ProcessStepEvaluation.kt`, `RecalculationRunner.kt` und der neuen Klasse
 für dessen Signale. 642 beansprucht und ändert bis 568 in `done/` keinen Kotlin-Pfad, den 568 B ändert.
 Wer als Zweiter nach `main` geht, übernimmt den Stand des Ersten und testet neu.
@@ -470,8 +470,9 @@ Mutationen der Verifikation ist rot.
 Form im Nachher am Objektport (MG-1): Folge-Slice. Von den Nachfolgern kann
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) beginnen, sobald
 kein Slice in `in-progress/` den Hauptquelltext von `blf-engine` ändert; das tut noch
-[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
-[slice-825](../open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) wartet noch auf slice-642
+[slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+wartet noch auf slice-642
 und die Prüfung durch den Architect.
 
 **Läufe:**

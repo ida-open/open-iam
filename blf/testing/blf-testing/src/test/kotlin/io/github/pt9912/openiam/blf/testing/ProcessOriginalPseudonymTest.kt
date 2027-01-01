@@ -4,9 +4,11 @@ import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.ProcessPseudonymKernelWorld.State
@@ -416,7 +418,9 @@ internal class ProcessOriginalPseudonymTest {
     }
 }
 
+/** [onEvent] sind Werte der Ereignisversion, sobald `beforeProtection` gilt; [limits] gelten für jede Auswertung. */
 internal class OriginalPseudonymProcess(
     val mode: Pseudonymization, val peer: String, val initial: String?, val content: String,
     val addedIdentity: Boolean = true, val dormant: Boolean = false,
+    val limits: EngineLimits = EngineLimits(), val onEvent: Map<String, ObjectValue> = emptyMap(),
 )

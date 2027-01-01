@@ -177,6 +177,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Zellen A) und
 [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md): Ohne slice-628 werden die Werte in
 `POL-E2E-047` nach dem Neuschreiben nicht wieder bestimmt.
+[slice-831](slice-831-beziehungen-trotz-beschaedigtem-regelpaket-entfernen.md) liegt in `done/`:
+Der Entzug gelingt auch, wenn ein aktives Regelpaket nicht lädt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -36,6 +36,8 @@ internal data class ResolvedRelationPath(
 /**
  * Liest die Schritte eines typgeprüften Pfads im Mandanten der Auswertung; eine Beziehung aus [excluded] fehlt.
  * [objects] und [relations] liefern allein Zeilen dieses Mandanten in der Ordnung ihres Vertrags ([checked]).
+ * Mit [complete] liest sie jede Kante und jedes Ziel, ohne Aufwandsgrenze und ohne Prüfung der Kantenzahl, für einen
+ * Schritt, der allein die Urheber seiner Eingänge nennt (SPEC-401 Nr. 4 a) (5)).
  */
 internal class RelationExpressionReads(
     private val tx: Transaction,
@@ -44,6 +46,7 @@ internal class RelationExpressionReads(
     private val relations: RelationStore?,
     private val excluded: Set<RelationRef> = emptySet(),
     private val authorizing: RuntimeInputs? = null,
+    private val complete: Boolean = false,
 ) {
     private val touched = linkedSetOf<ReadObject>()
     private val followed = linkedSetOf<RelationRef>()
@@ -56,7 +59,7 @@ internal class RelationExpressionReads(
      */
     fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
         if (paths.isEmpty()) return emptyMap()
-        val prefetch = stands.limits.budget()
+        val prefetch = if (complete) ExpressionBudget.unlimited() else stands.limits.budget()
         if (authorizing == null) prefetch.input(start, stands.uuidAttributes(start.typeId))
         return paths.associateWith { path ->
             val used = prefetch.used()
@@ -133,7 +136,7 @@ internal class RelationExpressionReads(
         do {
             val page = store.bySource(tx, source.tenantId, definition.relationId, source.id, after, pageSize)
             count += page.size
-            if (definition.max?.let { count > it } == true) invalidPath()
+            if (!complete && definition.max?.let { count > it } == true) invalidPath()
             yieldAll(page)
             after = page.lastOrNull()?.relationId
         } while (page.size == pageSize)

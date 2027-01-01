@@ -594,6 +594,8 @@ liegt nach der Vorlage unter `docs/reviews/`.
 - Erfüllt: Das Lastenheft 0.136.0 ist freigegeben und steht auf `main`; `SPEC-301` Nr. 6 a) (1) bis (3) und Nr. 1 f),
   `SPEC-210`
   und `SEC-31` nennen dort die Sperre des Mandanten während eines laufenden Versuchs (ZL-13).
+- Der Ausgang einer nicht lesbaren Zeile eines fälligen Auftrags steht gegengelesen in der Spezifikation
+  ([slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md)).
 - Die Frage zur Übergabe der Nachweise (§6) ist beantwortet, und die Antwort steht gegengelesen in der Spezifikation.
 - Erfüllt: Der Nutzer hat den Bau dieses Slice am 2027-01-01 freigegeben.
 

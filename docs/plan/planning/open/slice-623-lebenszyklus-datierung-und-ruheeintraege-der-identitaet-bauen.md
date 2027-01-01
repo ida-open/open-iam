@@ -253,7 +253,9 @@ folgt der Festlegung.
 [slice-579](slice-579-textform-des-suchschluessels-der-principals-angleichen.md) liegt in `done/` (Ruheeinträge zu
 Stellungen tragen `principalKey`), ebenso
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (A-15 ändert die
-Provisionierung). Der Spec-Commit zu `SPEC-386` Nr. 4 a) und `SPEC-341` Nr. 1 f) mit dem Wortlaut aus §3 liegt reviewt
+Provisionierung). [slice-831](slice-831-beziehungen-trotz-beschaedigtem-regelpaket-entfernen.md) liegt in `done/`:
+Der Entzug gelingt auch, wenn ein aktives Regelpaket nicht lädt.
+Der Spec-Commit zu `SPEC-386` Nr. 4 a) und `SPEC-341` Nr. 1 f) mit dem Wortlaut aus §3 liegt reviewt
 auf `main`; weicht er ab, folgen E-1 bis E-4 ihm. Kein Slice in `in-progress/` nennt in §3 `DormantRelationWriter.kt`,
 `IdentityMutationParticipant.kt`, `MutationModelComparison.kt` oder `ObjectMutationRights.kt`.
 

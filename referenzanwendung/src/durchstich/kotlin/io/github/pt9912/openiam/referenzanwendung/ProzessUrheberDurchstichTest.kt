@@ -21,6 +21,7 @@ import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -351,6 +352,33 @@ class ProzessUrheberDurchstichTest {
                 assertEquals(listOf(test.person), test.assigned(), name)
             }
         })
+    }
+
+    /**
+     * Schritt 1 schreibt `marke` mit demselben Wert aus dem Namen der Einheit, den U gesetzt hat. Der Rollenbefehl
+     * liest allein `bereich`, das über `zwischen` aus `marke` berechnet ist; eine Neuberechnung läuft bis dahin nicht.
+     * Hat X die Einheit benannt, entsteht die Rolle.
+     *
+     * @spec SPEC-401 Nr. 4 a) (3) Urheber eines Eintrags über zwei Stufen berechneter Attribute
+     * @spec SPEC-457 Nr. 6 i) Eingänge nach den aktiven Ständen
+     */
+    @Test
+    fun `der Rollenbefehl zählt den Urheber der Eigenschreibung auch über ein zweistufig berechnetes Attribut`() {
+        for (own in listOf(true, false)) fixture("stufen-$own", ZWEISTUFIG).use { test ->
+            val unit = test.unit(test.x, "haus")
+            test.write(if (own) test.u else test.x, UNIT, unit, "name", "berichte")
+            val member = test.member(test.x, test.person, unit, mapOf("marke" to "berichte", "anstoss" to "aus"))
+            test.calculate()
+            test.drain()
+            assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["bereich"])
+            test.write(test.v, MEMBER, member, "anstoss", "an")
+            test.drain()
+            assertEquals(own, "u" in actors(test.causes(StandKey.Position(MEMBER, member, "marke"))))
+            assertFalse("u" in actors(test.causes(StandKey.Position(MEMBER, member, "bereich"))))
+            assertEquals(if (own) emptyList() else listOf(test.person), test.assigned())
+            assertEquals(listOf(if (own) "REJECTED" to "OWN_ADVANTAGE_REJECTED" else "EXECUTED" to null),
+                test.audits(ASSIGNMENT))
+        }
     }
 
     /**
@@ -688,6 +716,24 @@ class ProzessUrheberDurchstichTest {
               "attributeId":"bereich","value":$value}}""",
             decide("trifft", equal(own("bereich"), "berichte")),
         ), listOf(roleProcess(ROLLE, "trifft", "ASSIGN_ROLE")))
+
+        /** Ab `anstoss` = `an` schreibt Schritt 1 `marke` aus dem Pfad, der Rollenbefehl liest `bereich`. */
+        val ZWEISTUFIG = paket(listOf(
+            """{"ruleId":"zwischen","typeId":"$MEMBER","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+              "attributeId":"zwischen","value":${own("marke")}}}""",
+            """{"ruleId":"bereich","typeId":"$MEMBER","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+              "attributeId":"bereich","value":${own("zwischen")}}}""",
+            decide("trifft", equal(own("anstoss"), "an")),
+        ), listOf("""{"id":"$ROLLE","trigger":$UPDATED,
+            "steps":[{"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"trifft"},
+              {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"kopieren","otherwise":"END"},
+              {"stepId":"kopieren","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                "typeId":${literal(MEMBER)},"objectId":${own("\$id")},
+                "properties":{"marke":${path("name", UNIT_LINK)}}}},
+              {"stepId":"wirken","type":"APPLY_COMMAND","commandType":"$ASSIGN","fields":{
+                "identityId":${path("\$id", PERSON_LINK)},"roleId":{"op":"if","args":[
+                  ${equal(own("bereich"), "berichte")},${literal(ROLE.toString(), "UUID")},
+                  ${literal(ROLE.toString(), "UUID")}]}}}]}"""))
 
         private fun zweig(chosen: String, otherwise: String) =
             bereich("""{"op":"if","args":[${equal(own("anstoss"), "an")},$chosen,$otherwise]}""")

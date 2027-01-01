@@ -502,7 +502,7 @@ Jede Zeile umfasst alle Sätze des genannten Absatzes, soweit sie nichts anderes
 | Datei | Andere offene Slices | Regel |
 |---|---|---|
 | `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), [slice-823](../open/slice-823-regel-kennungen-im-befund-von-architecture-check.md), slice-541 | Nicht gleichzeitig: 781 und 823 starten nicht, solange slice-824 in Arbeit ist, und umgekehrt (§4). Schließt 823 vorher, bringt dieser Slice die Regel-Kennungen für seine Einträge mit |
-| `tools/repo/ports/signaturstand.txt` | [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), slice-297, 767, 774 | Eigener Abschnitt des neuen Moduls. Wer später integriert, übernimmt `main` und erzeugt die Datei mit `make port-signaturen-schreiben` neu, statt sie zu mischen |
+| `tools/repo/ports/signaturstand.txt` | [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), slice-297, 767, 774 | Eigener Abschnitt des neuen Moduls. Wer später integriert, übernimmt `main` und erzeugt die Datei mit `make port-signaturen-schreiben` neu, statt sie zu mischen |
 | `harness/README.md`, `harness/sensors/test.md` | slice-568, 642, 776 (in Arbeit), 767, 774, 780, 781, 790 | Jeder ändert seine Angabe; der spätere löst den Konflikt auf und behält beide |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | alle | Nach dem Merge von `main` neu erzeugen; Stempel schreibt allein der Lauf |
 | `Errors.kt`, `decision/PrincipalRef.kt`, `Schema.kt` in `blf-api` | slice-541, 661, 539 (nach `wave-004-kern`) | Sie finden die Typen vor |

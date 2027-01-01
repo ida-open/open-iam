@@ -14,13 +14,16 @@ Wächter, Vorschau und Autorisierungsschritt entstanden dort. Die Welle ist offe
 Stand des Kerns, zu dem diese Korrektur gehört.
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler)
 
 **Berührte Spec-Stellen:** `SPEC-388` Nr. 1 a) und Nr. 7 e) · `SPEC-441` Nr. 2 a), d), e) und h) (5) ·
-`SPEC-382` Nr. 1 b). Der Slice baut die Texte und ändert sie nicht.
+`SPEC-382` Nr. 1 b) · `SPEC-004` h) · `SPEC-401` Nr. 3 e) · `SPEC-461` Nr. 6 (geändert: `TransactionFailed` beim
+Auflösen eines Pfads). Die übrigen Texte baut der Slice und ändert sie nicht.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-825`.
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -55,7 +58,7 @@ Wiederholung ausgeführt hätte.
 
 **Ausdrücklich NICHT in diesem Slice:**
 
-- Die Spezifikation — sie legt beide Ausgänge fest.
+- Die Spezifikation außer `SPEC-461` Nr. 6 — sie legt beide Ausgänge fest.
 - Ausnahmen, die kein Fehler der Datenhaltung sind — `SPEC-388` Nr. 1 a) gibt ihnen einen anderen Ausgang.
 - Ein Fehler der Datenhaltung in `withinPolicyBudget`, der weder Verbindung noch Transaktion betrifft, und der Ablauf
   der Frist (`57014`) — nach `SPEC-388` Nr. 7 e) richtig `POLICY_UNAVAILABLE`; RF-5 hält das fest.
@@ -75,7 +78,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Policy bleiben die übrigen Fehler der Datenhaltung `POLICY_UNAVAILABLE` (RF-4, RF-5).
 - [ ] **Wirkung am Anwendungsfall:** Nach einem Konflikt läuft die Transaktion neu und die Handlung gelingt einmal;
       nach der letzten Wiederholung und bei Verbindungsverlust endet sie mit `PERSISTENCE_UNAVAILABLE` ohne Wirkung
-      (RF-6, RF-7).
+      (RF-6, RF-7). Neuberechnung und Prozessschritt folgen demselben Ausgang (RF-8). Objektbefehl und Vorschau enden
+      ebenso, wenn die Auswertung den Pfad nicht liest (RF-9).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -103,18 +107,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-**Vorschlag zum Ort, den der Architect vor dem Bau prüft:** Der Adapter stuft den SQL-Fehler an der Lesung ein, wie es
-`PostgresPseudonymVault` schon tut. Der Kern kann ihn nicht erkennen: `.a-check.yml` lässt `java.sql` allein in den
-JDBC-Adaptern zu. `TransactionFailed` reichen alle drei Fangstellen schon weiter. Zu beachten ist
-`PostgresPolicyBudget`: Es entscheidet am SQL-Zustand, ob `POLICY_UNAVAILABLE` gilt, und braucht ihn weiter.
+**Ort, vom Architect geprüft am 2027-01-01:** Der Adapter stuft an der lesenden Operation ein. Innerhalb von
+`withinPolicyBudget` bleibt roh, was `PostgresPolicyBudget` als `POLICY_UNAVAILABLE` meldet; jeder andere Fehler wird
+dort ebenso sofort `TransactionFailed`, auch beim Setzen des Sicherungspunkts und beim Zurücksetzen der Frist. Umfasst
+sind die Lesungen, die Wächter, Vorschau und Entscheidung erreichen: Objekte und ihre Gleichheitsformen, Beziehungen,
+Datensätze (`get`, `find`, `count`), Sperren der Zähler, offene Aufträge, Aktivierungen, Ursachen und Vermerke der
+Neuberechnung. Schreibende Operationen bleiben unverändert. Die Fangstellen des Kerns bleiben;
+`RelationExpressionReads` hält ein `TransactionFailed` des Speichers nicht mehr am Pfad fest, den `CONFLICT` einer
+Relation ohne Ende weiterhin.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork.kt` mit `JdbcTransaction`, `PostgresPolicyBudget.kt`, `PostgresPolicyDataSource.kt`; je nach gewähltem Ort die lesenden Operationen der Speicher für Objekte, Beziehungen, Datensätze und Neuberechnung) | update | Einstufung an der Lesung; die Frist der Policy behält ihre Ausgänge |
-| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`), `blf/core/blf-engine/src/main/` (`RuleGraphCalculationPreview.kt`), `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | read, update nur nach Entscheidung des Architects | Fangstellen |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork.kt` mit `JdbcTransaction`, `PostgresPolicyBudget.kt`, `PostgresPolicyDataSource.kt`; die lesenden Operationen der Speicher für Objekte, Beziehungen, Datensätze, Zähler und Neuberechnung) | update | Einstufung an der Lesung; die Frist der Policy behält ihre Ausgänge |
+| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`), `blf/core/blf-engine/src/main/` (`RuleGraphCalculationPreview.kt`), `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | read | Fangstellen |
+| `blf/core/blf-engine/src/main/` (`RelationExpressionReads.kt`) | update | `TransactionFailed` des Speichers verlässt `resolve` sofort (`SPEC-461` Nr. 6) |
+| `blf/core/blf-security/src/main/` (`PseudonymWriteForms.kt`) | update | Kommentar zum SQL-Fehler am `RecordStore` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `src/test/` (`PostgresPolicyBudgetTest`, `PostgresPolicyDataSourceTest`) | update | RF-1 bis RF-5 am Adapter |
 | `blf/core/blf-policy/src/test/`, `blf/core/blf-security/src/test/` (`SecurityTest`), `blf/testing/blf-testing/src/test/` (`PendingValueRightsTest`) | update | RF-1 bis RF-4 am Kern |
-| `blf/core/blf-engine/src/test/` | update | RF-6 und RF-7 |
+| `blf/core/blf-engine/src/test/` | update | RF-6 bis RF-9 |
+| `blf/core/blf-process/src/test/` | update | RF-8 am Prozessschritt |
+| `spec/specification.md` | update | `SPEC-461` Nr. 6, Historie; mit diesem Planstand eingetragen, der Bau ändert sie nicht |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
 
@@ -124,13 +136,15 @@ Hälften: Integration belegt, womit die Lesung des Adapters endet, Unit, dass de
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
-| RF-1 | Wächter, Lesung der Rollen; `40P01`, `08006`, `42883` | `TransactionFailed` mit `CONFLICT`, `UNAVAILABLE`, `UNAVAILABLE`; kein `Reject` | Einstufung an der Lesung der Datensätze entfällt; `check` fängt `TransactionFailed` | Integration, Unit |
-| RF-2 | Wächter, Lesung von Objekt und Beziehung über die Sicht; dieselben Arten | wie RF-1 | Einstufung an der Objekt- bzw. Beziehungslesung entfällt | Integration, Unit |
+| RF-1 | Wächter, Lesung der Rollen und Sperre der Zähler; `40P01`, `08006`, `42883` | `TransactionFailed` mit `CONFLICT`, `UNAVAILABLE`, `UNAVAILABLE`; kein `Reject` | je Lesung: Einstufung an den Datensätzen bzw. an der Sperre der Zähler entfällt; `check` fängt `TransactionFailed` | Integration, Unit |
+| RF-2 | Wächter, Lesung von Objekt, Gleichheitsformen und Beziehung über die Sicht; dieselben Arten | wie RF-1 | je Lesung: Einstufung an Objekt, Gleichheitsformen bzw. Beziehung entfällt | Integration, Unit |
 | RF-3 | Vorschau, Fehler vor und nach der ersten Rechnung; dieselben Arten | wie RF-1, auch durch `check` hindurch; kein `PreviewUnavailable` | Die Vorschau meldet `TransactionFailed` nach der ersten Rechnung als `PreviewUnavailable` | Integration für die Lesungen der Neuberechnung, Unit |
 | RF-4 | `authorize`, Fehler beim Bilden der Sicht und in der Policy; `40P01`, `08006` | wie RF-1; keine `BlfException` | Einstufung in der Frist der Policy entfällt; `policyAttempt` fängt `TransactionFailed` | Integration, Unit |
 | RF-5 | Lesung in `withinPolicyBudget`; `57014` und `42883` | `POLICY_UNAVAILABLE`; die Transaktion liest danach weiter | Jeder Fehler der Datenhaltung in der Frist wird `TransactionFailed` | Integration |
 | RF-6 | Objektbefehl; Konflikt an der Lesung des Wächters, der Vorschau und der Entscheidung, je einmal und bei jedem Versuch | einmal: zweiter Lauf gelingt, eine Version, ein Audit-Ereignis; immer: `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS` Läufen, nichts geschrieben | Konflikt als Abweisung; keine Wiederholung | Unit |
 | RF-7 | Objektbefehl; Verbindungsverlust an denselben drei Stellen | `PERSISTENCE_UNAVAILABLE` nach einem Lauf, nichts geschrieben | Verbindungsverlust als `POLICY_UNAVAILABLE`; Wiederholung wie beim Konflikt | Unit |
+| RF-8 | Neuberechnung und Prozessschritt; Lesung des Wächters endet mit Konflikt (einmal, immer) oder Verbindungsverlust | Konflikt einmal: Wirkung genau einmal, kein Versuch über die Übernahme hinaus; Konflikt immer und Verbindungsverlust: ein gezählter Versuch mit Backoff, keine Wirkung | Ausgang `POLICY_UNAVAILABLE` ohne Versuch; erster Konflikt zählt einen Versuch | Unit |
+| RF-9 | Ausdruck mit zwei Pfaden, der zweite wird nicht gelesen; seine Lesung endet mit `CONFLICT` bzw. `UNAVAILABLE`; a) Objektbefehl; b) Vorschau eines Objekts mit offenem Auftrag der Neuberechnung; c) Relation ohne Ende am nicht gelesenen Pfad im Objektbefehl | a) `PERSISTENCE_UNAVAILABLE`, bei `CONFLICT` nach `TRANSACTION_MAX_ATTEMPTS` Läufen, nichts geschrieben; b) `TransactionFailed` mit der Art; c) der Befehl gelingt | Fehler am Pfad festgehalten (a, b); Relation ohne Ende endet sofort (c) | Unit |
 
 **Satztabelle:**
 
@@ -143,6 +157,8 @@ Hälften: Integration belegt, womit die Lesung des Adapters endet, Unit, dass de
 | `SPEC-382` Nr. 1 b): `TransactionFailed` auch während des Lesens | RF-4 |
 | `SPEC-441` Nr. 2 d), h) (5): Einstufung | RF-1 bis RF-4 |
 | `SPEC-441` Nr. 2 e): Wiederholung und Ende | RF-6, RF-7 |
+| `SPEC-461` Nr. 6: `TransactionFailed` beim Auflösen; Relation ohne Ende | RF-9 |
+| `SPEC-004` h), `SPEC-401` Nr. 3 e): gezählter Versuch | RF-8 |
 | `SPEC-441` Nr. 2 a): abgebrochene Transaktion | Bestand: `PostgresAbortedTransactionTest`; Fortsetzung nach der Frist: RF-5 |
 
 ## 4. Trigger
@@ -155,10 +171,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (erfüllt) und
-  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) liegen in `done/`. Beide bauen in
-  `blf-engine`.
-- Der Architect hat den Ort der Einstufung geprüft; sein Ergebnis steht in §3.
+  [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt)
+  liegen in `done/`. Beide bauen in `blf-engine`.
+- Der Architect hat den Ort der Einstufung geprüft; sein Ergebnis steht in §3 (erfüllt).
+- Der Satz zu `SPEC-461` Nr. 6 ist gegengelesen und liegt auf `main` (erfüllt).
 - Kein Slice in `in-progress/` nennt in §3 eine der hier geänderten Dateien.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) beginnt; danach folgt
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+
+**Bindung nach außen:** Auf diesen Slice folgt
+[slice-833](../open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), danach
+[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dann
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
 
 **Rückführungen:**
 
@@ -185,8 +212,8 @@ dasteht.
 
 - Die Einstufung an der Lesung verdeckt `PostgresPolicyBudget` den SQL-Zustand; Fehler, die `POLICY_UNAVAILABLE`
   bleiben, brächen dann die Transaktion ab. RF-5 prüft es. — **Ausgang:** bei der Closure.
-- Ein Speicher übersetzt einen SQL-Zustand in eine eigene Verletzung und liest ihn dafür roh. Eine frühere Einstufung
-  nähme ihm diesen Weg. — **Ausgang:** bei der Closure.
+- Ein Ausfall der Datenhaltung am Wächter zählt jetzt Versuche und kann einen Auftrag nach `QUARANTINED` bringen, wie
+  jeder andere Ausfall der Datenhaltung (`SPEC-004` h)). — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
@@ -219,8 +246,8 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
-[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice ändert Adapter
-und Tests darin.
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice ändert den
+Adapter der Persistenz, `blf-engine`, einen Kommentar in `blf-security` und Tests darin.
 
 **Vorgelagert — offene Beobachtungen sichten:** Der Anlass ist
 `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`

@@ -15,6 +15,8 @@ val consumers = mapOf("blf-testing" to blf, "open-iam-testing" to iam)
 val repositoryDirectory = layout.buildDirectory.dir("vertragsrepository")
 val plan = providers.gradleProperty("openiam.stempel.lauf").orNull?.let { File(it, "plan") }
 val sourceRoot = rootDir
+// Neben der Publikation der lokalen Vorabversion (openiam.vorabversion) legt kein Modul die Publikation vertrag an.
+val vorabversion = providers.gradleProperty("openiam.vorabversion").isPresent
 val jdkPaths = providers.systemProperty("org.gradle.java.installations.paths")
 val kotlinVersion = the<VersionCatalogsExtension>().named("libs").findVersion("kotlin").get().requiredVersion
 val jvmTargets = Properties().apply { sourceRoot.resolve("gradle/jvm-targets.properties").inputStream().use(::load) }
@@ -36,7 +38,7 @@ val cleanRepository = tasks.register("vertragsrepositoryVorbereiten") {
 }
 
 subprojects {
-    if (name !in iam) return@subprojects
+    if (vorabversion || name !in iam) return@subprojects
     val producer = this
     pluginManager.withPlugin("java") {
         pluginManager.apply("maven-publish")

@@ -65,37 +65,37 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Bereitstellen:** `make vorabversion` legt alle Module nach `SPEC-1015` Nr. 2 mit BOM aus einem sauberen Commit
+- [x] **Bereitstellen:** `make vorabversion` legt alle Module nach `SPEC-1015` Nr. 2 mit BOM aus einem sauberen Commit
       als unveränderliche Version ab; die Zellen V-1 bis V-9 und V-14 bis V-19 sind
       grün, ihre Mutationen rot
       ([LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)).
-- [ ] **Unabhängiger Verbraucher:** `make vorabversion-probe` übersetzt und startet je einen Verbraucher mit Gradle und
+- [x] **Unabhängiger Verbraucher:** `make vorabversion-probe` übersetzt und startet je einen Verbraucher mit Gradle und
       Maven außerhalb dieses Checkouts allein aus der Ablage; die Zellen V-10 bis V-13 sind grün, ihre Mutationen rot
       ([LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)).
-- [ ] **Anleitung:** `docs/developer/bauen-und-testen.md` nennt Ablegen, Einbinden mit Gradle und Maven, Wechsel und
+- [x] **Anleitung:** `docs/developer/bauen-und-testen.md` nennt Ablegen, Einbinden mit Gradle und Maven, Wechsel und
       Entfernen einer Version, das JDK-Ziel der Module, die Kotlin-Version, mit der sie übersetzt sind, und die Grenze
       zum Release. Beide Versionen nennt sie über ihre Quelle im Build.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Plan- und Spec-Review: Ein Reviewer hat diesen Plan und `SPEC-1015` gegen Lastenheft, `SPEC-060`, `SPEC-062` und
+- [x] Plan- und Spec-Review: Ein Reviewer hat diesen Plan und `SPEC-1015` gegen Lastenheft, `SPEC-060`, `SPEC-062` und
       `SPEC-201` gelesen; der Bericht liegt unter `docs/reviews/`.
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit der Zelle, die rot wird.
-- [ ] Bestand: Ohne die Eigenschaft der Vorabversion entsteht dieselbe Publikation `vertrag` wie bisher, und die
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit der Zelle, die rot wird.
+- [x] Bestand: Ohne die Eigenschaft der Vorabversion entsteht dieselbe Publikation `vertrag` wie bisher, und die
       Verbraucher des Testkits in `make test` bleiben grün.
-- [ ] `harness/README.md` §Sensors führt beide Targets im selben Commit wie `repo.mk`.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `harness/README.md` §Sensors führt beide Targets im selben Commit wie `repo.mk`.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt jedes E2E-Target einmal
+- [x] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt jedes E2E-Target einmal
       nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -104,24 +104,43 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `build-logic/src/main/kotlin/openiam.vorabversion.gradle.kts` <!-- d-check:ignore (geplante Datei) --> | neu | Publikation je Modul, Auswahl nach `SPEC-1015` Nr. 2, POM und JAR nach Nr. 4, Einträge des BOM; wirkt allein mit gesetzter Gradle-Eigenschaft |
+| `build-logic/src/main/kotlin/openiam.vorabversion.gradle.kts` | neu | Publikation je Modul, Auswahl nach `SPEC-1015` Nr. 2, POM und JAR nach Nr. 4, Einträge des BOM; wirkt allein mit gesetzter Gradle-Eigenschaft |
 | `build-logic/src/main/kotlin/openiam.vertragsverbraucher.gradle.kts` | update | keine Publikation `vertrag`, wenn die Eigenschaft gesetzt ist. Gradle 9.9.3 bricht bei zwei Publikationen mit verschiedenen Koordinaten an einem Modul ab, sobald es eine Projektkante in eine Koordinate umsetzt |
 | `build.gradle.kts` | update | Plugin anwenden |
-| `tools/repo/vorabversion.sh` <!-- d-check:ignore (geplante Datei) --> | neu | Stand prüfen, Version bilden, in ein Zwischenverzeichnis bauen, in einem Schritt umbenennen |
-| `tools/repo/vorabversion-probe.sh` <!-- d-check:ignore (geplante Datei) --> und `tools/repo/vorabversion/` | neu | Verbraucher mit Gradle und Maven, Gegenproben |
+| `tools/repo/vorabversion.sh` | neu | Stand prüfen, Version bilden, Matrix lesen, in ein Zwischenverzeichnis der Ablage bauen, in einem Schritt umbenennen |
+| `tools/repo/vorabversion-probe.sh` | neu | Zellen am Klon des Commits, Verbraucher mit Gradle und Maven, Gegenproben |
+| `tools/repo/vorabversion/Ablagepruefer.java` | neu | hält den Inhalt der Ablage gegen Verzeichnisse und Build-Dateien des Checkouts, unabhängig von Gradle |
+| `tools/repo/vorabversion/verbraucher/` | neu | ein Satz Quellen für beide Verbraucher: `anwendung`, `alle`, `testkit` |
 | `tools/repo/gradle.sh` | update | Aufruf für die Publikation ohne Netz |
-| `repo.mk`, `harness/README.md` | update | `make vorabversion` und `make vorabversion-probe`, beide kein Gate |
+| `tools/repo/environment-inventory.txt` | update | `sha1sum` neu; `mv` und `realpath` nennen den Aufrufer |
+| `repo.mk`, `harness/README.md`, `harness/sensors/vorabversion.md` | update, neu | `make vorabversion` und `make vorabversion-probe`, beide kein Gate |
 | `docs/developer/bauen-und-testen.md` | update | Anleitung |
 
+**Gemessen vor dem Bau:** Ein Build aus zwei Modulen mit einer Projektkante und je zwei Publikationen verschiedener
+Version endet in Gradle 9.9.3 mit „Publishing is not able to resolve a dependency on a project with multiple
+publications that have different coordinates“. Die Änderung an `openiam.vertragsverbraucher` bleibt deshalb nötig.
+
+**Regel der Modulmenge:** `vorabversion.sh` liest die erste Spalte der Matrix `SPEC-107`; der Build legt daraus jedes
+Projekt mit Hauptquellen ab. Ausgelassen und genannt ist jedes andere Modul der Matrix, auch eines ohne Gradle-Projekt.
+Ein internes Testprojekt steht nicht in der Matrix und braucht keine Ausnahme. Ein Projekt unter `blf/` mit Hauptquellen
+außerhalb der Matrix bricht den Lauf ab, statt still zu fehlen.
+
+**Kriterien der Anforderungen:** Die Boundary- und Negative-Kriterien der beiden im Kopf zuerst genannten Anforderungen
+sprechen über das Release und sein Gate; die Vorabversion ist keines (`SPEC-1015` Nr. 1). Ihr Träger ist
+`wave-008-release`.
+
+**Gelesen wurden:** `SPEC-059`, `SPEC-065`, `SPEC-542` Anm. 10 Nr. 6 und Nr. 7.
+
 **Bau-Zellen:** Lauf ist, wo nicht anders genannt, `make vorabversion-probe`.
+Die Mutationen zu V-10 bis V-13 ändern die Ablage, nicht den Code; die Probe fährt sie in jedem Lauf als Gegenprobe.
 
 | Zelle | Träger, Fall | Erwartung | Rote Mutation |
 |---|---|---|---|
-| V-1 | Modulliste, Nr. 2 | abgelegt ist jedes Projekt unter `blf/` mit Hauptquellen, ohne `blf-model-tests`; ein gestelltes neues Projekt mit Quelle kommt ohne Änderung einer Liste hinzu | feste Liste; `blf-model-tests` abgelegt |
+| V-1 | Modulliste, Nr. 2 | abgelegt ist jedes Modul der Matrix mit Hauptquellen, ohne `blf-model-tests`; ein gestelltes neues Projekt mit Quelle kommt mit seiner Zeile der Matrix hinzu, ohne sie endet der Lauf mit Exit 1, nichts abgelegt | feste Liste; `blf-model-tests` abgelegt; Prüfung gegen die Matrix entfernt |
 | V-2 | Modul ohne Hauptquellen, Nr. 2 | weder abgelegt noch im BOM | leeres JAR abgelegt |
 | V-3 | BOM, Nr. 2 | genau ein Eintrag je abgelegtem JAR, alle mit derselben Version | Eintrag für ein fehlendes Modul; fehlender Eintrag |
 | V-4 | Version, Nr. 3 | `0.0.0-dev.<Commitzahl>.g<zwölf Hex-Zeichen>`; die eines Nachfolgers ordnen Gradle und Maven höher ein, beide unter `0.1.0` | Kennung ohne Commitzahl; `-SNAPSHOT` |
-| V-5 | geänderte, neue oder gelöschte Datei im Arbeitsbaum, unvollständige Historie, Nr. 3 | Exit 2, nichts abgelegt | Prüfung auf Änderungen entfernt; neue Dateien übersehen |
+| V-5 | geänderte, neue oder gelöschte Datei im Arbeitsbaum, auch eine, die allein `core.excludesFile` oder `.git/info/exclude` nennt; unvollständige Historie, Nr. 3 | Exit 2, nichts abgelegt | Prüfung auf Änderungen entfernt; neue Dateien übersehen; persönliche Ignore-Quellen beachtet |
 | V-6 | dieselbe Version erneut, Nr. 5 | Meldung, Exit 0, jede Datei byteweise und im Zeitstempel unverändert | erneut geschrieben |
 | V-7 | Abbruch beim Bauen, Nr. 5 | kein Verzeichnis der Version; der nächste Lauf gelingt | unmittelbar in die Ablage geschrieben |
 | V-8 | POM, Nr. 4 | Abhängigkeiten eines Moduls mit Version, MIT-Lizenz nach `SPEC-062`, kein Verweis auf eine andere Version oder auf `0-vertrag` | transitive Projektkante fehlt; Lizenz fehlt |
@@ -176,18 +195,117 @@ Verifikation und Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Ein Verbraucher bleibt auf einer alten Vorabversion stehen und merkt eine Änderung spät. Die Anleitung nennt den
-  Wechsel; eine Zusage zur Kompatibilität gibt es nicht. — **Ausgang:** bei der Closure.
+  Wechsel; eine Zusage zur Kompatibilität gibt es nicht. — **Ausgang:** entfallen. Die feste Version ist gewollt: Der
+  Verbraucher nennt nach `SPEC-1015` Nr. 6 genau eine und wechselt sie selbst; §1 schließt eine Zusage zwischen zwei
+  Vorabversionen aus. Die Anleitung beschreibt Wechsel und Grenze.
 - Jede Änderung an `build-logic/` und `repo.mk` entwertet alle Stempel; die Läufe der Closure dauern entsprechend. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** eingetreten und im Slice erledigt. Tests und Integrationseinheiten liefen neu, ihre Stempel sind
+  committet. Die E2E-Läufe in §7 sind dieselbe Folge. Ein Folge-Slice ist nicht nötig.
 - Eine Vorabversion gerät in einen ausgelieferten Stand. Ihre Version liegt unter jedem Release, und `SPEC-1015` Nr. 6
-  schließt sie als Kandidaten aus. — **Ausgang:** bei der Closure.
+  schließt sie als Kandidaten aus. — **Ausgang:** entfallen. `make vorabversion` schreibt allein in ein lokales
+  Verzeichnis, und ohne seine Gradle-Eigenschaft entsteht keine solche Publikation (Verifikation, „Bestand“). V-4 hält
+  die Ordnung unter `0.1.0`, und die Anleitung schließt die Auslieferung aus.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**2027-01-01** · Die drei Liefer-Punkte sind gebaut. Das [Review](../../../reviews/2027-01-01-slice-827-review.md) nennt
+ein MEDIUM, drei LOW und ein INFO; seine Nachschau gibt den Stand frei. Die
+[Verifikation](../../../reviews/2027-01-01-slice-827-verifikation.md) ist bestanden.
+
+### Geliefert
+
+- `make vorabversion` legt elf BLF-Module und `blf-bom` eines sauberen Commits als unveränderliche Version ab. Die
+  Modulmenge folgt der Matrix `SPEC-107`; spätere Module kommen ohne Änderung hinzu.
+- `make vorabversion-probe` prüft den Inhalt der Ablage und baut und startet je einen Verbraucher mit Gradle und Maven
+  außerhalb des Checkouts.
+- Die Anleitung nennt Ablegen, Einbinden, Wechseln, Entfernen und die Grenze zum Release.
+
+### E2E-Läufe an der Closure
+
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `build-logic/`, `build.gradle.kts` und `repo.mk`. Beide Targets liefen
+nacheinander auf `47824c6b4`; der Stand enthält `main` bis `1f709dbfe` mit slice-642.
+
+| Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `47824c6b4` | 2027-01-01, 12:59 bis 13:49 | 0 | 517 | 0,002 s | 3020 s |
+| `make keycloak-e2e-embedded` | `47824c6b4` | 2027-01-01, 13:49 bis 13:55 | 0 | 15 | nicht erfasst | 304 s |
+
+- **Betriebsart:** `make e2e-embedded` lief über den Runner in einer Gruppe mit 98 Klassen und 508 Methoden. Grund nach
+  seiner Ausgabe: „keine Freigabe: kein Freigabelauf“.
+- **Limits:** Build höchstens 300 % CPU und 3 GiB, PostgreSQL 200 % und 1 GiB, sechs weitere Grenzen mit je 100 % und
+  256 oder 384 MiB. Die Limits von `make keycloak-e2e-embedded` sind nicht erfasst.
+- **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 20,8 GiB verfügbar.
+- **Zeitgleich:** zeitweise Gates, Tests, Vertrags- und Integrationstests anderer Slices in eigenen Arbeitsbäumen und
+  Läufe eines anderen Projekts. Ihre genauen Zeiten sind nicht erfasst.
+
+Danach kam `main` bis `921b67e1e` hinzu. Seit `47824c6b4` ändern sich allein Markdown-Dateien unter `docs/` und `spec/`.
+Sie fallen unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6 und lösen keinen neuen Lauf aus.
+
+### Weitere Belege
+
+- **Gates:** `make gates` Exit 0 auf dem Inhalt von `a0a2811bc`, der slice-642 enthält. Bis `47824c6b4` ändern sich
+  danach allein drei Integrationsstempel und Markdown-Dateien unter `docs/`.
+- **Integration:** `make integration-test` mit fünf Einheiten `PASS`, drei gefahren und zwei übernommen; Stempel in
+  `495d62af7`. `make spec-abdeckung` ohne Befund und `make stempel-check` liefen danach auf diesem Stand,
+  `make contract-test` mit 639 Fällen davor auf `a0a2811bc`.
+- **Probe:** `make vorabversion-probe` ohne Mutation auf `917dbc8bc`, jede Zelle `PASS` (Verifikation).
+- **Mutationen (N-1 der Verifikation):** Jede Mutation aus §3 war rot, aber nicht jede lief am Endstand. Der
+  Code dieses Slice ist seit `d1349f786` unverändert.
+
+  | Stand | Mutationen |
+  |---|---|
+  | `a046200bf` | V-2, V-4 und V-14 bis V-18; V-1 mit abgelegtem `blf-model-tests`; V-3 mit überzähligem Eintrag; V-5 mit gekürzter Historie; V-8 ohne Projektkante und ohne Lizenz |
+  | `8e240391b` | V-1 mit fester Liste und ohne Prüfung gegen die Matrix; V-5 zu geänderten und neuen Dateien und zu persönlichen Ignore-Quellen; V-19 |
+  | `917dbc8bc` | V-1 ohne Prüfung gegen die Matrix, V-3 mit fehlendem Eintrag, V-5 zu Ignore-Quellen, V-6 bis V-9 (Verifikation); V-10 bis V-13 als Gegenproben der Probe |
+
+  Seit `a046200bf` ist das Plugin unverändert. In `vorabversion.sh` änderte sich die Prüfung des Stands, in der Probe
+  V-5 und der Nachfolger mit gestelltem Modul; die früheren Belege tragen deshalb.
+- **Plan gegen Diff:** Jede Zeile aus §3 hat ihre Änderung, keine weitere Quelldatei ist berührt (Verifikation).
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Die Regel statt einer Liste trägt auch die Probe: Ein erfundenes Modul kam allein durch
+  seine Zeile der Matrix in die Ablage.
+- **Was ging anders als geplant:**
+  - Eine Datei, die allein die persönliche Ignore-Datei des Benutzers nennt, lag unter der Version des Commits im JAR
+    (F-1). Die Probe sah es nicht, weil sie die Konfiguration des Benutzers abschaltete. Jetzt stellt sie beide
+    persönlichen Quellen selbst.
+  - Die Probe setzte voraus, dass es `blf-decision-types` noch nicht gibt, und wäre mit dessen Bau gescheitert (F-2).
+  - Je ein Lauf von Nachschau und Verifikation scheiterte am vollen Datenträger. Beide zählen nicht; die Verifikation
+    hat die Probe danach vollständig wiederholt.
+- **Lerneintrag, neuer Sensor:** `make vorabversion-probe` hält Inhalt und Nutzbarkeit der Ablage. Der Ablageprüfer
+  liest die Verzeichnisse und Build-Dateien des Checkouts und nicht, was Gradle als Modulliste meldet;
+  liegt in: `harness/sensors/vorabversion.md` `§Vertrag` · seit slice-827
+- **Gelernt:**
+  - Schaltet eine Probe die Umgebung des Benutzers ab, prüft sie nicht, was diese Umgebung bewirkt. Hängt die Zusage
+    daran, stellt die Probe die Einstellung selbst.
+  - Ein gestelltes Modul trägt einen Namen, den kein Plan vergibt.
+
+**Grenzen:** Die Plugins des Maven-Verbrauchers tragen keine Prüfsumme (F-4), und eine nicht versionierte `.gitignore`,
+die sich selbst nennt, blendet Dateien neben sich aus (Hinweis der Nachschau). Beide stehen in
+[vorabversion.md](../../../../harness/sensors/vorabversion.md) unter „Grenze“.
+
+**Beobachtungs-Register:** neu sind `BEO-ALL/probe-setzt-fehlen-eines-geplanten-teils-voraus` (F-2) und
+`BEO-ALL/lauf-scheitert-an-vollem-datentraeger`. Wieder aufgetreten, je mit Beleg:
+
+- `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (F-1)
+- `BEO-ALL/tragende-stelle-ohne-fall` (F-3)
+- `BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle` (F-1 des Plan- und Spec-Reviews)
+
+Die ersten beiden sind verkörpert. Der dritte ist offen und über der Schwelle; den Lese-Schritt macht die nächste
+Closure einer Welle.
+
+**Folge-Slices:** keiner. Kein wartender Plan nennt diesen Slice als Startbedingung.
+[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) übernimmt `main` mit der
+Änderung an `openiam.vertragsverbraucher.gradle.kts`.
+
+**Paarungen:** Der Zielort trägt `seit slice-827`, und jede Kennung des Registers hat ihren Beleg. Das Kästchen in §2
+setzt die Closure der Welle.
+
+**Übernahme:** als Merge, ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

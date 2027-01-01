@@ -276,7 +276,7 @@ internal class ProcessStandwahl(
         val definition = bound.definition
         val subject = checkNotNull(versions.overlay)
         val paths = OpenRoutes(definition, current, ground.gelaufen.path, subject, versions.open,
-            bound.conditions) { node, results ->
+            bound.conditions, recorded(tx, current, subject)) { node, results ->
             ground.evaluations.read(node) {
                 evaluateCandidateWithCauses(evaluation, tx, definition, current, node, subject, results)
             }
@@ -489,13 +489,18 @@ internal class ProcessStandwahl(
         until: (List<String>, String) -> Boolean = { _, id -> id == current.currentStep },
     ): CheckedProcessCandidate {
         val versions = ground.versions
-        val o = possible ?: candidate(
-            tx, current, bound.definition, ProcessDecisionBasis.Candidate.O,
-            original(tx, current, bound, ground.history, versions), versions.locked.version,
-            RecordedCauses(current.originalState.orEmpty()), evaluatedSteps = ground.evaluations, until = until,
-        )
+        val o = possible ?: original(tx, current, bound, ground.history, versions).let { subject ->
+            candidate(tx, current, bound.definition, ProcessDecisionBasis.Candidate.O, subject, versions.locked.version,
+                recorded(tx, current, subject), evaluatedSteps = ground.evaluations, until = until)
+        }
         return CheckedProcessCandidate.original(tx, current, possible?.path?.last() ?: current.currentStep, o, versions)
     }
+
+    /** Urheber der Einträge für O; die Eingänge nennt [evaluation] (SPEC-457 Nr. 6 i)). */
+    private fun recorded(tx: Transaction, current: ProcessInstance, subject: CandidateSubject) =
+        RecordedCauses(current.originalState.orEmpty(), current.causes) { reads ->
+            calculationInputs { evaluation.calculationInputs(tx, current.tenantId, subject.instance.typeId, reads) }
+        }
 
     private fun recording(
         current: ProcessInstance, step: Step.ApplyCommand, o: CheckedProcessCandidate?, n: CheckedProcessCandidate?,
@@ -552,7 +557,7 @@ internal class ProcessStandwahl(
         kind: ProcessDecisionBasis.Candidate,
         subject: CandidateSubject,
         lockedVersion: Long,
-        recorded: RecordedCauses = RecordedCauses.NONE,
+        recorded: RecordedCauses = RecordedCauses.none(current.causes),
         reads: MutableSet<String> = mutableSetOf(),
         visited: MutableList<Step>? = null,
         evaluatedSteps: RouteEvaluations = RouteEvaluations(),
@@ -587,7 +592,7 @@ internal class ProcessStandwahl(
             val result = ProcessInstance.StepResult(
                 rule.stepId, matchedNow, inputs.result.decisionId
                     ?: throw ProvenanceMissing("fehlende Entscheidung für ${rule.stepId}", lockedVersion),
-                causes = bound.reads.resultCauses(decided, recorded.of(listOfNotNull(dependencies))),
+                causes = bound.reads.resultCauses(decided, recorded.of(listOfNotNull(dependencies).attributes())),
             )
             decided += result
             result to ruleReads
@@ -603,7 +608,7 @@ internal class ProcessStandwahl(
             observations.include(evaluated)
             val inputs = evaluated.inputs
             fields = inputs.fieldDependencies
-            stands += recorded.of(fields.values)
+            stands += recorded.of(fields.values.attributes())
             fieldInputs = bound.fieldInputs()
             fields.values.flatMap { it.reads }.forEach { reads += it.attributeId }
             inputs.result.values

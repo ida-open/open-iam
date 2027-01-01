@@ -193,7 +193,12 @@ stehen auf `main`.
 **Start** (`next` → `in-progress`):
 [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
 [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
-[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung, R3) liegen in `done/`. Das
+[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung, R3) liegen in `done/`.
+[slice-831](slice-831-beziehungen-trotz-beschaedigtem-regelpaket-entfernen.md) liegt in `done/`:
+Der Entzug gelingt auch, wenn ein aktives Regelpaket nicht lädt. Auch
+[slice-832](../in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
+liegt in `done/`; erst danach trägt ein
+weiterer Wächter am Objektport nie Klartext. Das
 Planreview liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 
 **Bindung nach außen:** [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) beginnt
