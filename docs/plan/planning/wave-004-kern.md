@@ -251,6 +251,7 @@ vergessen wird.
 | [slice-743](done/slice-743-freigabeschluessel-der-installation-uebernehmen.md)                                                      | Freigabeschlüssel der Installation übernehmen                                                     | SPEC-336, SPEC-446, SPEC-352, SPEC-354                                                                                                                                                                                                         |
 | [slice-745](done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)                                                     | Abweisungen am Aussteller erfassen und begrenzen                                                  | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)                                                                                                                    |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)                                    | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen                                | SPEC-236, SPEC-461, SPEC-460, SPEC-441                                                                                                                                                                                                         |
+| [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) | Leserecht des Moduls an ausgeschlossenen Relationsarten | SPEC-253, SPEC-383, SPEC-440, SPEC-456, [ADR-0246](../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md) und eine Folge-ADR |
 | [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md)                                                                | Fremde Zeilen in der Policy verwerfen                                                             | SPEC-300, SPEC-388, SPEC-441, SPEC-385                                                                                                                                                                                                         |
 | [slice-783](done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md)                                                         | Fremde Zeilen in der Neuberechnung verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
 | [slice-791](done/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)                                                 | Fremde Zeilen außerhalb der Engine verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
@@ -799,7 +800,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben);
     slice-561 auch nach slice-434 und nach slice-280; dieser erzeugt dieselben DDL-Stände.
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 → slice-822 →
-    Teil B von slice-642 → slice-569;
+    Teil B von slice-642 → slice-569 → slice-826;
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
     slice-434 darf neben slice-296 laufen. Nach 789 darf 568 in A gemäß §4 allein den Unit-Fall
     zur unbekannten Abweisung am gespeicherten Neuberechnungsauftrag ergänzen. 568 B beansprucht
@@ -808,6 +809,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     abgeschlossen. 569 wartet auf den vollständigen Abschluss von 568.
     [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt
     allein auf 568, weil beide den Hauptquelltext von `blf-engine` ändern.
+    [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) folgt auf 822 und läuft
+    neben keinem dieser Slices. Er wartet auf eine Folge-ADR samt Spezifikation und auf die Freigabe zum Bau.
     [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
     ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. Die Teile B von
     568 und 642 übernehmen diesen Stand.

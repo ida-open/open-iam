@@ -1,6 +1,6 @@
 # ADR-0246: Prüfung einer Änderung allein am lesbaren Bestand
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2027-01-01
 
@@ -128,6 +128,7 @@ beantworten kann (dann Nr. 4, 5 und 9).
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2027-01-01 | Proposed | Der Auftraggeber hat die Richtung (Option A) entschieden; diese ADR und die Texte der Spezifikation sind nicht angenommen |
+| 2027-01-01 | Accepted | Entscheidung des Auftraggebers samt den zugehörigen Spezifikationstexten; Reviews `2027-01-01-slice-822-review` und `2027-01-01-slice-822-review-r2`, deren Befunde vor der Annahme eingearbeitet sind |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

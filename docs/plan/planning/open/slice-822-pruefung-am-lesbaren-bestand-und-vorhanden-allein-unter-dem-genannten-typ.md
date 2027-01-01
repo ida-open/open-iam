@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) ·
 [ADR-0244](../../adr/0244-leserecht-vor-dem-aendern.md) ·
-[ADR-0246](../../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md) (`Proposed`)
+[ADR-0246](../../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md)
 
 **Berührte Spec-Stellen:** `SPEC-126` (Existenzaussagen) · `SPEC-235` Nr. 4 · `SPEC-383` Nr. 4 b) und f) · `SPEC-440`
 Nr. 2 b) und Nr. 4 c) · `SPEC-456` Nr. 1, Nr. 2 a), Nr. 3 und Nr. 6 a) und d) bis g) · `SPEC-010` · `SPEC-025` ·
@@ -63,7 +63,10 @@ bleiben allein die Ausnahmen, die `THR-048` und `SPEC-456` Nr. 6 d) nennen.
 
 - Keine Änderung daran, dass ein ändernder Aufruf am verborgenen Bestand scheitert:
   [ADR-0246](../../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md) Nr. 8 akzeptiert diese Restauskunft.
-  Ein Audit dafür gibt es nicht, solange der Nutzer nicht anders entscheidet (§3 „Offene Entscheidungen“).
+  Ein Audit dafür gibt es nicht; so hat der Nutzer entschieden (§3 „Entscheidungen des Nutzers“).
+- Keine Frage an das Leserecht des Moduls bei Relationsarten mit ausgeschlossenem Lesen: Sie braucht einen neuen Vertrag
+  und eine eigene Entscheidung und liegt in
+  [slice-826](slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md).
 - Kein Umbau des Prozessbefehls `CREATE_RELATION`: Kein Aufrufer erhält seine Antwort, und die Prozesssicht trägt keinen
   Fehlercode. `RELATION_INVALID` bleibt dort (`SPEC-440` Nr. 2 b)).
 - Keine Berechtigungsabfragen: Sie sind im Kern nicht gebaut. Der Satz in `SPEC-126` bindet sie beim Bau in
@@ -246,15 +249,17 @@ Audit-Ereignisse gibt es nicht.
 `identity_manager`, `identity_responsible`, `role_assignment`. Alle fünf sind auch verwaltet; kein Aufruf der
 Objektports ändert sie. B15 nimmt deshalb keine Prüfung, der ein erlaubter Schreibbefehl entspräche.
 
-### Offene Entscheidungen des Nutzers
+### Entscheidungen des Nutzers
+
+Entschieden am 2027-01-01, in allen drei Fällen die erste Fassung. Die Tabellen halten die Abwägung fest.
 
 **1. Audit der Abweisung beim Ändern.** Ein `update`, das an einem verborgenen Verstoß scheitert, steht nicht im Audit
-und bis slice-063 auch nicht im Log (`SPEC-123` e)). Der Text trägt die erste Fassung; die zweite wäre eine eigene
+und bis slice-063 auch nicht im Log (`SPEC-123` e)). Entschieden ist die erste Fassung; die zweite wäre eine eigene
 Änderung von `SPEC-123` e) und der Operationen in `SPEC-440`.
 
 | Fassung | Für | Gegen |
 |---|---|---|
-| kein neues Audit (Empfehlung) | keine zusätzliche Last; gleiche Behandlung wie jede andere ungültige Eingabe | wiederholtes Probieren fällt im Audit nicht auf |
+| kein neues Audit (**entschieden**) | keine zusätzliche Last; gleiche Behandlung wie jede andere ungültige Eingabe | wiederholtes Probieren fällt im Audit nicht auf |
 | Audit je Abweisung wegen eines Werts oder der Kardinalität | Probieren wird sichtbar | je Abweisung eine weitere Transaktion und ein Eintrag, der am Kettenkopf wartet (`SPEC-442`); auch jeder Tippfehler steht dauerhaft im Audit; scheitert der Eintrag, lautet die Antwort `PERSISTENCE_UNAVAILABLE` |
 
 Ein Eintrag nur bei verborgenem Verstoß scheidet aus: Seine zusätzliche Laufzeit und sein Bestehen zeigten ihn an.
@@ -264,32 +269,33 @@ Den Logeintrag schreibt [slice-063](slice-063-log-der-ablehnungen.md) und nicht 
 keinen Aufrufer und zeigt also nicht, wer probiert, und slice-063 baut ihn an derselben Stelle für alle Abweisungen.
 
 **2. Regeln über eine Relationsart mit ausgeschlossenem Lesen.** Wer beide Identitäten lesen darf, aber kein
-`organisation.read` hat, kann aus dem Ergebnis einer Regel über die Vorgesetzte auf diese schließen. Der Text trägt die
-erste Fassung (`SPEC-456` Nr. 6 d) (3)).
+`organisation.read` hat, kann aus dem Ergebnis einer Regel über die Vorgesetzte auf diese schließen. Entschieden ist die
+erste Fassung (`SPEC-456` Nr. 6 d) (3)), bis
+[slice-826](slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md)
+die dritte baut.
 
 | Fassung | Für | Gegen |
 |---|---|---|
-| als Auskunft benannt (Empfehlung) | Prüfung und Simulation bleiben für Identitäten mit solchen Regeln nutzbar | der Schluss bleibt möglich, soweit eine von zwei Principals unterschriebene Regel ihn hergibt; enthält sie einen Vergleich, lässt sich mit eigenen Werten in `change` gezielt probieren |
+| als Auskunft benannt (**entschieden**) | Prüfung und Simulation bleiben für Identitäten mit solchen Regeln nutzbar | der Schluss bleibt möglich, soweit eine von zwei Principals unterschriebene Regel ihn hergibt; enthält sie einen Vergleich, lässt sich mit eigenen Werten in `change` gezielt probieren |
 | `ACCESS_DENIED`, sobald eine solche Regel ausgewertet wird | kein Schluss | niemand, auch kein voll Berechtigter, kann Objekte mit einer solchen Regel prüfen oder simulieren |
 | das Modul beantwortet dem Kern sein Leserecht | kein Schluss, und Berechtigte prüfen weiter | neuer Vertrag zwischen Kern und Modulen mit eigener Entscheidung und eigenem Slice |
 
 **3. Betroffene Objekte hinter einer ausgeschlossenen Relationsart.** Hängt ein Objekt über Vorgesetzte,
 Verantwortliche, Einheiten oder Rollenzuweisungen vom geprüften ab, fehlt es in der Simulation, auch für Aufrufer mit
-dem Leserecht des Moduls; auch eine geänderte Vorgesetzte lässt sich nicht mehr simulieren. Der Text trägt die erste
+dem Leserecht des Moduls; auch eine geänderte Vorgesetzte lässt sich nicht mehr simulieren. Entschieden ist die erste
 Fassung.
 
 | Fassung | Für | Gegen |
 |---|---|---|
-| weglassen, Hinweis immer wahr; danach die dritte Fassung als eigener Slice (Empfehlung) | schließt die Lücke sofort | bis dahin sehen auch voll Berechtigte diese Objekte nicht |
-| weglassen auf Dauer | kein weiterer Bau | widerspricht dem Happy Path von [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik); braucht die Ergänzung unten |
+| weglassen, Hinweis immer wahr; danach die dritte Fassung als eigener Slice (**entschieden**) | schließt die Lücke sofort | bis dahin sehen auch voll Berechtigte diese Objekte nicht |
+| weglassen auf Dauer | kein weiterer Bau | widerspricht dem Happy Path von [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik); bräuchte eine Änderung des Lastenhefts |
 | das Modul nennt dem Kern je Relationsart die verlangte Aktion, der Kern fragt sie über den Autorisierungsschritt | voll Berechtigte sehen alles, andere erfahren nichts Neues; löst auch Entscheidung 2 | neuer Vertrag in `blf-api`, Folge-ADR, eigene Zellen je Relationsart |
 | nennen wie heute | nichts fehlt | zeigt ohne `organisation.read`, wer wessen Vorgesetzte ist; gegen [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) |
 
 Der Happy Path sagt einem berechtigten Anwender die betroffenen Objekte zu. Die Lesart, er meine allein die über die
 Objektports erreichbaren, trägt auf Dauer nicht: Wer das Leserecht des Moduls hat, ist berechtigt. Als Zwischenstand mit
-festem Folge-Slice braucht die erste Fassung keine Änderung des Lastenhefts. Für die zweite lautet der Vorschlag, als
-Satz nach dem Happy Path: „Objekte, deren Abhängigkeit über eine Beziehung führt, die allein ein Port ihres Moduls
-lesen lässt, nennt die Simulation nicht; die Antwort weist darauf hin, dass sie unvollständig sein kann.“
+festem Folge-Slice braucht die erste Fassung keine Änderung des Lastenhefts. Der Folge-Slice ist
+[slice-826](slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md).
 
 **Umfang der dritten Fassung:** Vertrag für die Angabe des Moduls, Bindung in Identity und Access, Fragen an vier
 Stellen der Laufzeit (genannte Relation, Kardinalität, Regelpfad, betroffene Objekte) und für den Hinweis. Offen ist die
@@ -303,7 +309,7 @@ erhält bei einer Regel über eine solche Relationsart dann `ACCESS_DENIED` stat
 
 ### Historie-Zeile der Spezifikation
 
-Sie kommt mit der Annahme, mit deren Datum:
+Sie steht seit der Annahme am 2027-01-01 in der Spezifikation:
 
 > Genannter Typ und Befunde am lesbaren Bestand: Ein Objekt gilt allein unter dem genannten oder von der Relationsart
 > verlangten Typ als vorhanden, und bei einer nicht deklarierten Relationsart entscheidet immer die Typebene (SPEC-126,
@@ -326,8 +332,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 
-- Der Nutzer hat die vorgeschlagene ADR (Kopf) und die Texte der Spezifikation angenommen; zuvor hat ein Review beide
-  gemeinsam gelesen.
+- Erfüllt am 2027-01-01: Der Nutzer hat die ADR (Kopf) und die Texte der Spezifikation angenommen; zuvor hat ein Review
+  beide gemeinsam gelesen.
 - [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in
   `done/`, und der Zweig enthält diesen Stand samt slice-776.
 - Die Koordination hat `ObjectComponent.kt` und die Doubles der Objektbefehle übergeben.
