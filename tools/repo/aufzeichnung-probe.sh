@@ -83,9 +83,11 @@ chmod +x "$arbeit/werkzeuge/"*
 echo up >"$arbeit/werkzeuge/einrichtung"
 echo 1 >"$arbeit/werkzeuge/port"
 mkdir "$arbeit/fremd"
-"$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/Leser.java" || die "javac scheitert an Leser"
+"$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/Leser.java" \
+	"$quelle/fremd/kotlin/gestellt/Lader.java" || die "javac scheitert an Leser"
 printf '%s\n' "$P.Benannt	<init>	einmalig	Probe" "$P.Benannt	aufbau	komposition	Probe" \
-	"$P.Einrichtung	starten	einmalig	Probe" >"$arbeit/einmalig.tsv"
+	"$P.Einrichtung	starten	einmalig	Probe" "$P.Eintrag	<clinit>	einmalig	Probe" \
+	"$P.Starter	starten	einmalig	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	Probe" >"$arbeit/einmalig.tsv"
 
 # uebersetzen <baum>: <baum>/projekt/src/test/{java,kotlin} nach <baum>/projekt/build/classes/{java,kotlin}/test und
 # src/test/resources nach build/resources/test; legt den Klassenpfad des Baums unter <baum>.pfad ab.
@@ -96,7 +98,8 @@ uebersetzen() {
 	mapfile -t java < <(find "$p/src/test/java" -name '*.java' | LC_ALL=C sort)
 	mapfile -t kt < <(find "$p/src/test/kotlin" -name '*.kt' | LC_ALL=C sort)
 	"$java_home/bin/java" -cp "$kotlin_archive" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
-		-nowarn -jvm-target 21 -cp "$kotlin_lib:$kotlin_reflect" -d "$p/build/classes/kotlin/test" "${kt[@]}" ||
+		-nowarn -jvm-target 21 -cp "$kotlin_lib:$kotlin_reflect" -d "$p/build/classes/kotlin/test" "${kt[@]}" \
+		"$p/src/test/java/$V/"{JeK,JeH}.java ||
 		die "kotlinc scheitert"
 	"$java_home/bin/javac" -encoding UTF-8 -parameters -cp "$p/build/classes/kotlin/test:$junit_archive:$kotlin_lib:$1/.cache-gradle/fremd-1.0.jar" \
 		-d "$p/build/classes/java/test" "${java[@]}" || die "javac scheitert an den Probeklassen"
@@ -273,6 +276,14 @@ ersetzen "$j/SucheFeld.java" 'int wert;' 'int wert; static int neu;'
 ersetzen "$j/SucheOber.java" 'int geerbt;' 'int geerbt; static int neu;'
 ersetzen "$j/SucheMerkmal.java" 'Merkmal {' 'Merkmal extends java.io.Serializable {'
 for name in SucheLiteral SucheName SucheFremd SucheAussen SucheUmgebend; do ersetzen "$j/$name.java" 'int a;' 'int a; int b;'; done
+ersetzen "$j/NeueMethodeTest.java" '^}' '    @Test void neu() { } }'
+ersetzen "$j/JeH.java" 'return 3;' 'return 4;'
+ersetzen "$j/JeImpl.java" 'return 1;' 'return 2;'
+ersetzen "$j/Eintrag.java" 'wert = 5' 'wert = 6'
+ersetzen "$j/Starter.java" 'return 5;' 'return 6;'
+ersetzen projekt/src/test/kotlin/JeB.kt 'Bau.hashCode()' 'Bau.hashCode() + 1'
+ersetzen "$j/NameZiel.java" 'a = 1;' 'a = 2;'
+ersetzen "$j/DienstAnbieter.java" 'return 1;' 'return 2;'
 ersetzen "$j/NeueInnereTest.java" '^}' '    @Nested class Neu { @Test void neu() { } } }'
 printf 'package %s;\n\nclass Spaeter {\n}\n' "$P" >"$anders/$j/Spaeter.java"
 echo anders >"$anders/$r/probe/eins.txt"
@@ -321,31 +332,118 @@ ist "A9 umgekehrt" "$(betroffen "$arbeit/v-spiegel")" "SpiegelLiteral SpiegelNam
 # Eine Klasse, die schon die Suche nach Testklassen lud, zaehlt bei jeder Testklasse, die sie benutzt, auch ohne eine
 # ihrer Methoden auszufuehren: statisches Feld, geerbtes Feld, Schnittstelle, Literal, Name, innere Klasse.
 lauf "$basis" "$arbeit/suche" SucheLaderTest SucheFeldTest SucheErbeTest SucheMerkmalTest SucheLiteralTest SucheNameTest \
-	SucheInnereTest SucheAeussereTest NeueInnereTest TrennungEinsTest
-ist "A9 Suche" "$rc" 0
+	SucheInnereTest SucheAeussereTest NeueInnereTest NeueMethodeTest \
+	TrennungEinsTest
+ist "A19" "$rc" 0
 for name in Feld Ober Erbe Merkmal Literal 'Aussen$Innen' Umgebend; do
-	hat "A9 Suche" "$arbeit/suche/jvm-1/einmalig.tsv" "c	$V/Suche$name	suche"
+	hat "A19" "$arbeit/suche/jvm-1/einmalig.tsv" "c	$V/Suche$name	suche"
 done
-ist "A9 Suche" "$(grep -c "$V/Suche[^	]*()V" "$arbeit/suche/jvm-1/"*.tsv | grep -v ':0$' | grep -vc 'klasse-')" 0
+ist "A19" "$(grep -c "$V/Suche[^	]*()V" "$arbeit/suche/jvm-1/"*.tsv | grep -v ':0$' | grep -vc 'klasse-')" 0
 abschliessen "$basis" "$arbeit/suche"
 v="$arbeit/v-suche"
 vorschau "$v" "$arbeit/suche" "$basis.stand" "$anders.stand"
-for name in Feld Erbe Merkmal Literal Name Innere Aeussere; do ist "A9 Suche $name" "$(gruende "$v" "Suche${name}Test")" AUFBAU; done
-hat "A9 Suche Erbe" "$v/vorschau.tsv" "$P.SucheErbeTest	AUFBAU	$P.SucheOber: mit Feld neu I 8	-"
-ist "A9 neue innere Klasse" "$(gruende "$v" NeueInnereTest)" AUFBAU
-ist "A9 Suche unbenutzt" "$(gruende "$v" TrennungEinsTest)" -
+for name in Feld Erbe Merkmal Literal Name Innere Aeussere; do ist "A19 $name" "$(gruende "$v" "Suche${name}Test")" AUFBAU; done
+hat "A19 Erbe" "$v/vorschau.tsv" "$P.SucheErbeTest	AUFBAU	$P.SucheOber: mit Feld neu I 8	-"
+ist "A19 neue innere Klasse" "$(gruende "$v" NeueInnereTest)" AUFBAU
+ist "A19 neue Testmethode" "$(gruende "$v" NeueMethodeTest)" AUFBAU
+ist "A19 unbenutzt" "$(gruende "$v" TrennungEinsTest)" -
 # Sucht im Lauf eine fremde Bibliothek die Klasse, oder findet die Suche einen Namen nicht, zaehlt es fuer jede.
 lauf "$basis" "$arbeit/suche-fremd" SucheLaderFremdTest SucheFremdTest TrennungEinsTest
 abschliessen "$basis" "$arbeit/suche-fremd"
 vorschau "$arbeit/v-suche-fremd" "$arbeit/suche-fremd" "$basis.stand" "$anders.stand"
-ist "A9 Suche Bibliothek" "$(betroffen "$arbeit/v-suche-fremd")" "SucheFremd SucheLaderFremd TrennungEins"
+ist "A19 Bibliothek" "$(betroffen "$arbeit/v-suche-fremd")" "SucheFremd SucheLaderFremd TrennungEins"
 ARGUMENTE=("-Dprobe.vorab=$P.Spaeter")
 lauf "$basis" "$arbeit/vorab" TrennungEinsTest
 ARGUMENTE=()
 abschliessen "$basis" "$arbeit/vorab"
 vorschau "$arbeit/v-vorab" "$arbeit/vorab" "$basis.stand" "$anders.stand"
-hat "A9 Suche vergeblich" "$arbeit/v-vorab/vorschau.tsv" "$P.TrennungEinsTest	AUFBAU	$P.Spaeter angelegt	-"
+hat "A19 vergeblich" "$arbeit/v-vorab/vorschau.tsv" "$P.TrennungEinsTest	AUFBAU	$P.Spaeter angelegt	-"
 v="$arbeit/v-anders"
+
+# --- A20 bis A22: Initialisierung je Klasse ---------------------------------------------------------------------------
+# Wer JeK oder JeL benutzt, braucht JeH.rechnen() aus der Initialisierung, gleich welche Testklasse sie ausloeste.
+je=(JeMethodeTest JeFeldTest JeStufeTest JeErbeTest JeErbeFeldTest JeInnenTest JeSchnittstelleTest JeLazyTest JeKeineTest)
+lauf "$basis" "$arbeit/je-hin" "${je[@]}"
+lauf "$basis" "$arbeit/je-her" JeKeineTest JeLazyTest JeSchnittstelleTest JeInnenTest JeErbeFeldTest JeErbeTest JeStufeTest JeFeldTest JeMethodeTest
+awk -F '\t' -v OFS='\t' '$1 == "m" { $4 = "neu" } { print }' "$basis.stand" >"$arbeit/alle-neu.stand"
+for lauf in hin her; do
+	abschliessen "$basis" "$arbeit/je-$lauf"
+	vorschau "$arbeit/v-je-$lauf" "$arbeit/je-$lauf" "$basis.stand" "$anders.stand"
+	for name in "${je[@]}"; do
+		soll="METHODE	$P.JeH.rechnen()I geändert"
+		[ "$name" != JeKeineTest ] || soll="-	wäre übernommen"
+		[ "$name" != JeSchnittstelleTest ] || soll="METHODE	$P.JeImpl.rechnen()I geändert"
+		ist "A20 ${name%Test} $lauf" "$(awk -F '\t' -v OFS='\t' -v k="$P.$name" '$1 == k { print $2, $3 }' "$arbeit/v-je-$lauf/vorschau.tsv")" "$soll"
+	done
+	vorschau "$arbeit/v-alle-$lauf" "$arbeit/je-$lauf" "$basis.stand" "$arbeit/alle-neu.stand"
+done
+for name in "${je[@]}"; do
+	lauf "$basis" "$arbeit/allein-$name" "$name"
+	a="$arbeit/allein-$name/jvm-1"
+	cat "$a/init.tsv" "$a/einmalig.tsv" "$(k "$a" "$name")" |
+		awk -F '\t' '$1 == "m" { gsub("/", ".", $2); print $2 "." $3 " geändert" }' | LC_ALL=C sort -u >"$arbeit/allein-$name.methoden"
+	[ -s "$arbeit/allein-$name.methoden" ] || fehlt "A22 ${name%Test}" "Methoden"
+	for lauf in hin her; do
+		ist "A22 ${name%Test} $lauf" "$(awk -F '\t' -v k="$P.$name" '$1 == k && $2 == "METHODE" { print $3 }' "$arbeit/v-alle-$lauf/vorschau.tsv" |
+			LC_ALL=C sort -u | LC_ALL=C comm -13 - "$arbeit/allein-$name.methoden" | paste -sd' ')" ""
+	done
+done
+# init_alle <zelle> <klasse> <grund> <gegenstand>: was <klasse> in ihrer Initialisierung sucht, trifft auch eine unbeteiligte.
+init_alle() {
+	lauf "$basis" "$arbeit/i-$2" "$2" TrennungEinsTest
+	abschliessen "$basis" "$arbeit/i-$2"
+	vorschau "$arbeit/v-i-$2" "$arbeit/i-$2" "$basis.stand" "$anders.stand"
+	for name in "$2" TrennungEinsTest; do
+		ist "$1 $name" "$(awk -F '\t' -v k="$P.$name" '$1 == k { print $2, $3 }' "$arbeit/v-i-$2/vorschau.tsv")" "$3 $4 geändert"
+	done
+}
+init_alle A21 NameInitTest METHODE "$P.NameZiel.<init>()V"
+init_alle "A21 Dienst" DienstInitTest METHODE "$P.DienstAnbieter.wert()I"
+init_alle "A21 Ressource" RessourceInitTest RESSOURCE probe/eins.txt
+init_alle "A21 Kotlin" KotlinInitTest METHODE "$P.NameZiel.<init>()V"
+lauf "$basis" "$arbeit/i-kind" KindInitTest TrennungEinsTest
+ist "A21 Kind" "$rc" 0
+hat "A21 Kind" "$arbeit/i-kind/jvm-1/einmalig.tsv" "$(m Kind 'regulaer()V')"
+for name in LadenInit UrlLadenInit; do
+	lauf "$basis" "$arbeit/laden-$name" "${name}Test"
+	rc=0
+	AUS="$(haupt abschliessen "$arbeit/laden-$name" "$basis" - "$arbeit/einmalig.tsv" probe 0 sauber PASS 2>&1)" || rc=$?
+	ist "A21 loadClass $name" "$rc $(grep -cF "$P.$name.<clinit>()V ruft ClassLoader.loadClass in init" <<<"$AUS")" "2 1"
+done
+# Ein Name, den die JVM in einer Initialisierung vergeblich sucht, zaehlt fuer jede.
+weg="$arbeit/weg"
+kopie "$basis" "$weg"
+rm "$weg/projekt/build/classes/java/test/$V/WegZiel.class"
+lauf "$weg" "$arbeit/i-weg" WegInitTest TrennungEinsTest
+ist "A21 vergeblich" "$rc" 0
+abschliessen "$weg" "$arbeit/i-weg"
+stand "$weg"
+vorschau "$arbeit/v-i-weg" "$arbeit/i-weg" "$weg.stand" "$basis.stand"
+hat "A21 vergeblich" "$arbeit/v-i-weg/vorschau.tsv" "$P.TrennungEinsTest	AUFBAU	$P.WegZiel angelegt	-"
+
+# --- A23, A24: die Liste einmaliger Arbeit an und in einer Initialisierung ----------------------------------------------
+# liste <zelle> <gegenstand> <klasse>...: der geaenderte Rumpf trifft jede der Klassen, in beiden Reihenfolgen.
+liste() {
+	local zelle="$1" gegenstand="$2" name lauf
+	shift 2
+	for lauf in "$1 $2" "$2 $1"; do
+		rm -rf "$arbeit/liste" "$arbeit/v-liste"
+		# shellcheck disable=SC2086 # zwei Klassennamen
+		lauf "$basis" "$arbeit/liste" $lauf
+		abschliessen "$basis" "$arbeit/liste"
+		vorschau "$arbeit/v-liste" "$arbeit/liste" "$basis.stand" "$anders.stand"
+		for name in "$@"; do hat "$zelle" "$arbeit/v-liste/vorschau.tsv" "$P.$name	METHODE	$gegenstand geändert	-"; done
+	done
+}
+liste A23 "$P.Eintrag.<clinit>()V" EintragAusloeserTest EintragLeserTest
+liste A24 "$P.Starter.starten()I" StartInitTest TrennungEinsTest
+liste "A24 lazy" "$P.GelistetB.wert_delegate\$lambda\$0()I" LazyGelistetTest TrennungEinsTest
+printf '%s\n' "$P.Eintrag	<clinit>	komposition	Probe" >"$arbeit/einmalig-name.tsv"
+cp "$arbeit/einmalig.tsv" "$arbeit/einmalig.merk"
+cp "$arbeit/einmalig-name.tsv" "$arbeit/einmalig.tsv"
+lauf "$basis" "$arbeit/liste-name" EintragAusloeserTest
+cp "$arbeit/einmalig.merk" "$arbeit/einmalig.tsv"
+ist "A24 Name" "$(grep -c "Eintrag	.*<clinit> ist eine Initialisierung und trägt keinen Namen" "$arbeit/liste-name/jvm-1/gemeinsam.tsv")" 1
 
 # Leerzeilen und kotlin.Metadata: je ein eigener Stand.
 leer="$arbeit/leer"

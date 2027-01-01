@@ -35,6 +35,9 @@ public final class Sonde {
     /** Rahmen zwischen der Anfrage und dem, der fragt. */
     private static final String[] VERMITTLER = {"openiam.aufzeichnung.sonde.", "java.lang.", "java.io.", "java.nio.",
         "java.net.URL", "java.security.", "java.util.ServiceLoader", "sun.nio.", "jdk.internal.", "kotlin."};
+    /** Zwischen der Stelle, an der die JVM eine Klasse auflöst, und der Meldung stehen allein Klassenlader. */
+    private static final String[] LADENDE = {"openiam.aufzeichnung.sonde.", "java.lang.ClassLoader",
+        "java.security.SecureClassLoader", "java.net.URLClassLoader", "jdk.internal.loader."};
     private static final String[] LADER = {"jdk.internal.loader.", "java.net.URLClassLoader"};
     /** Umgebung, die das JDK, die C-Bibliothek oder Docker ohne {@code System.getenv} liest. */
     private static final Pattern UMGEBUNG = Pattern.compile(
@@ -56,8 +59,10 @@ public final class Sonde {
     private static final List<Lebend> LEBEND = new ArrayList<>();
     private static final Map<String, Klasse> KLASSEN = new TreeMap<>();
     private static final Set<String> GELADEN = ConcurrentHashMap.newKeySet();
-    /** Klassen und Namen, die allein die Suche nach Testklassen vor dem ersten Test geladen oder gesucht hat. */
+    /** Klassen, die vor dem ersten Test geladen wurden. */
     private static final Set<String> SUCHE = ConcurrentHashMap.newKeySet();
+    /** Klassen, die Projektcode oder nach der Suche eine Bibliothek für jede Testklasse über den Namen sucht. */
+    private static final Set<String> BENANNT = ConcurrentHashMap.newKeySet();
     private static final Set<String> FEHLER = ConcurrentHashMap.newKeySet();
     private static final Set<String> BIBLIOTHEKEN = ConcurrentHashMap.newKeySet();
     private static final Set<String> GELESENE_UMGEBUNG = ConcurrentHashMap.newKeySet();
@@ -158,10 +163,10 @@ public final class Sonde {
             return;
         }
         Faden faden = FADEN.get();
-        if (faden.init > 0) {
-            merken(INIT, nummer);
-        } else if (faden.einmalig > 0) {
+        if (faden.einmalig > 0) {
             merken(EINMALIG, nummer);
+        } else if (faden.init > 0) {
+            merken(INIT, nummer);
         } else {
             Abschnitt abschnitt = aktuell;
             merken(abschnitt.teil(faden.benannt.peek()), nummer);
@@ -324,13 +329,13 @@ public final class Sonde {
         }
     }
 
-    /** Die Abschnitte, zu denen zählt, was der Faden jetzt tut. */
+    /** Die Abschnitte, zu denen zählt, was der Faden jetzt tut; einmalige Arbeit geht einer Initialisierung vor. */
     private static Abschnitt[] ziele(Faden faden) {
-        if (faden.init > 0) {
-            return new Abschnitt[] {INIT};
-        }
         if (faden.einmalig > 0) {
             return new Abschnitt[] {EINMALIG};
+        }
+        if (faden.init > 0) {
+            return new Abschnitt[] {INIT};
         }
         Set<Abschnitt> ziele = new LinkedHashSet<>(List.of(faden.herkunft));
         ziele.add(aktuell);
@@ -338,13 +343,13 @@ public final class Sonde {
     }
 
     /**
-     * Die Abschnitte einer Suche nach einer Ressource oder Klasse. Fragt eine Bibliothek oder das JDK für sich selbst,
-     * behält es das Ergebnis womöglich für die ganze JVM; die Suche zählt dann für jede Testklasse.
+     * Ob der erste Rahmen hinter den genannten Projektcode ist. Fragt eine Bibliothek oder das JDK für sich selbst nach
+     * einer Ressource oder Klasse, behält es das Ergebnis womöglich für die ganze JVM; die Suche zählt dann für jede
+     * Testklasse.
      */
-    private static Abschnitt[] zieleDerSuche(Faden faden) {
-        boolean projekt = StackWalker.getInstance().walk(rahmen -> rahmen.map(StackWalker.StackFrame::getClassName)
-            .filter(name -> !beginnt(name, VERMITTLER)).findFirst()).map(name -> name.startsWith(PROJEKT)).orElse(false);
-        return projekt ? ziele(faden) : new Abschnitt[] {EINMALIG};
+    private static boolean erster(String[] hinter) {
+        return StackWalker.getInstance().walk(rahmen -> rahmen.map(StackWalker.StackFrame::getClassName)
+            .filter(name -> !beginnt(name, hinter)).findFirst()).map(name -> name.startsWith(PROJEKT)).orElse(false);
     }
 
     private static boolean beginnt(String name, String[] anfaenge) {
@@ -395,28 +400,42 @@ public final class Sonde {
         }
     }
 
+    /** {@code ClassLoader.loadClass}, auch von der JVM gerufen, wenn sie für Projektcode eine Klasse auflöst. */
     public static void name(String gesucht) {
         if (bereit && gesucht != null && gesucht.startsWith(PROJEKT)) {
-            suchen(gesucht.replace('.', '/'), true);
+            suchen(gesucht.replace('.', '/'), true, !erster(LADENDE));
+        }
+    }
+
+    /** {@code Class.forName}. */
+    public static void gesucht(String gesucht) {
+        if (bereit && gesucht != null && gesucht.startsWith(PROJEKT)) {
+            suchen(gesucht.replace('.', '/'), true, true);
         }
     }
 
     public static void ressource(String gesucht) {
         if (bereit && gesucht != null) {
-            suchen(gesucht.startsWith("/") ? gesucht.substring(1) : gesucht, false);
+            suchen(gesucht.startsWith("/") ? gesucht.substring(1) : gesucht, false, false);
         }
     }
 
-    private static void suchen(String gesucht, boolean klasse) {
+    /**
+     * {@code ausdruecklich} ist eine Klasse gesucht, die kein Rumpf des Projekts nennen muss; aus einer Initialisierung
+     * zählt sie für jede Testklasse.
+     */
+    private static void suchen(String gesucht, boolean klasse, boolean ausdruecklich) {
         Faden faden = FADEN.get();
         if (faden.arbeitet) {
             return;
         }
         faden.arbeitet = true;
         try {
-            for (Abschnitt ziel : zieleDerSuche(faden)) {
-                if (klasse && faedenZaehlen && ziel == EINMALIG) {
-                    SUCHE.remove(gesucht);
+            boolean projekt = erster(VERMITTLER);
+            for (Abschnitt ort : projekt ? ziele(faden) : new Abschnitt[] {EINMALIG}) {
+                Abschnitt ziel = ausdruecklich && ort == INIT ? EINMALIG : ort;
+                if (klasse && ziel == EINMALIG && (faedenZaehlen || ausdruecklich && projekt)) {
+                    BENANNT.add(gesucht);
                 }
                 eintragen(klasse ? ziel.namen : ziel.ressourcen, klasse ? "n" : "r", gesucht);
             }
@@ -541,7 +560,7 @@ public final class Sonde {
             : Path.of(konfiguration.getProperty("kind")).getFileName().toString().replace(".treffer", "") + "-";
         Path datei = ablage.resolve(vorsatz + nummer + ".treffer");
         for (Abschnitt ziel : ziele(faden)) {
-            eintragen(ziel.kinder, "k", datei.toString());
+            eintragen((ziel == INIT ? EINMALIG : ziel).kinder, "k", datei.toString());
         }
         Properties eigene = new Properties();
         eigene.putAll(konfiguration);
@@ -603,7 +622,7 @@ public final class Sonde {
         for (Map.Entry<String, Abschnitt> teil : abschnitt.teile.entrySet()) {
             methoden(zeilen, teil.getValue(), teil.getKey());
         }
-        // Kopplung: Aufzeichnung.inhalt lässt gekennzeichnete Funde der Suche bei den gemeinsamen Eingängen aus.
+        // Kopplung: Für Aufzeichnung.inhalt zählt ein gekennzeichneter Fund der Suche für sich nicht.
         abschnitt.geladen.forEach(k -> zeilen.add("c\t" + k + suche(abschnitt, k)));
         abschnitt.namen.forEach(n -> zeilen.add("n\t" + n + "\t" + (GELADEN.contains(n) ? "gefunden" : "fehlt")
             + suche(abschnitt, n)));
@@ -621,7 +640,7 @@ public final class Sonde {
     }
 
     private static String suche(Abschnitt abschnitt, String klasse) {
-        return abschnitt == EINMALIG && SUCHE.contains(klasse) ? "\tsuche" : "";
+        return abschnitt == EINMALIG && SUCHE.contains(klasse) && !BENANNT.contains(klasse) ? "\tsuche" : "";
     }
 
     private static void methoden(Set<String> zeilen, Abschnitt abschnitt, String name) {

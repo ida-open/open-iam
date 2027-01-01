@@ -370,7 +370,7 @@ final class Vorschau {
                 }
             });
         });
-        Set<String> typen = alt.typen(klasse);
+        Set<String> typen = inhalt.benutzt;
         aufbau.forEach((k, angabe) -> {
             if (typen.contains(k)) {
                 angaben.add(angabe);

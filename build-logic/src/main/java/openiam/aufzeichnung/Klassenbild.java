@@ -27,6 +27,8 @@ import org.objectweb.asm.TypePath;
  * steht getrennt.
  */
 final class Klassenbild {
+    /** Steht unter den Nennungen eines Rumpfs, der {@code ClassLoader.loadClass} nennt. */
+    static final String LADEN = "ClassLoader.loadClass";
     private static final String METADATEN = "Lkotlin/Metadata;";
     private static final Set<String> MIT_ZEILEN = Set.of("Lkotlin/jvm/internal/SourceDebugExtension;",
         "Lkotlin/coroutines/jvm/internal/DebugMetadata;");
@@ -62,6 +64,12 @@ final class Klassenbild {
                 ende++;
             }
             ziel.add(text.substring(i, ende));
+        }
+    }
+
+    private static void laden(Set<String> ziel, String methode, String deskriptor) {
+        if (methode.equals("loadClass") && deskriptor.endsWith(")Ljava/lang/Class;")) {
+            ziel.add(LADEN);
         }
     }
 
@@ -298,6 +306,7 @@ final class Klassenbild {
 
             @Override
             public void visitMethodInsn(int op, String klasse, String m, String d, boolean schnittstelle) {
+                laden(ziele, m, d);
                 nennen(ziele, klasse);
                 nennen(ziele, d);
                 anweisung(op, klasse, m, d, schnittstelle);
@@ -393,6 +402,7 @@ final class Klassenbild {
             if (ziele != null) {
                 nennen(ziele, handle.getOwner());
                 nennen(ziele, handle.getDesc());
+                laden(ziele, handle.getName(), handle.getDesc());
             }
             return "Handle " + handle.getTag() + " " + handle.getOwner() + "." + handle.getName() + handle.getDesc();
         }

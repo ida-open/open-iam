@@ -115,7 +115,7 @@ und kennen die Sonde nicht.
 | Abschnitt | Inhalt | Zählt für |
 |---|---|---|
 | `klasse` | Methoden aller Fäden zwischen Beginn und Ende der Testklasse | diese Testklasse |
-| `init` | Methoden in einer statischen Initialisierung oder im Initialisierer eines `by lazy` an einem `object`, einem `companion object` oder auf Dateiebene, auch mittelbar | jede Testklasse der JVM |
+| `init` | Methoden in einer statischen Initialisierung oder im Initialisierer eines `by lazy` an einem `object`, einem `companion object` oder auf Dateiebene, auch mittelbar | jede Testklasse, die die Klasse der Methode benutzt |
 | `einmalig` | Arbeit der Methoden aus `einmalig.tsv` und alles außerhalb der Testklassen | jede Testklasse der JVM |
 
 **Kindprozess.** Startet Projektcode ein `java`, bekommt es denselben Agenten und schreibt seine Treffer in eine
@@ -142,20 +142,45 @@ die ganze JVM liest.
 **Angabe im Bericht.** Der Bericht einer Einheit unter `build/reports/integration-test/` nennt `Aufzeichnung an` oder
 `Aufzeichnung aus`. Ein Lauf mit Schalter ist ein Probelauf und kein Nachweis.
 
-**Eingang je Testklasse:** Rumpf jeder ausgeführten Methode ohne Zeilennummern; Aufbau jeder Klasse, die in ihrem
-Abschnitt geladen wurde oder die der Rumpf einer von ihr ausgeführten Methode nennt, dazu deren Oberklassen,
-Schnittstellen, innere und äußere Klassen und die in Feldern, Signaturen und Annotationen genannten Projektklassen, über
-die ganze Kette dieser Typen, bis keine Projektklasse hinzukommt; gelesene und vergeblich gesuchte Ressourcen.
-Diensteinträge der Projekte zählen gemeinsam. Aufbau sind Oberklasse, Schnittstellen, innere Klassen, Felder,
-Signaturen, Zugriff und Annotationen; `kotlin.Metadata` zählt nur, wenn die JVM eine Klasse der Kotlin-Reflexion geladen
-hat. Genannt ist eine Klasse auch als Klassenliteral und in `invokedynamic`. Klassen, die in `init` oder `einmalig`
-geladen oder genannt sind, zählen für jede Testklasse der JVM. Ausgenommen sind Klassen, die allein die Suche nach
-Testklassen vor dem ersten Test lädt: JUnit und der Prüfer der JVM laden dabei jede Testklasse und Klassen aus ihren
-Rümpfen. Ihr Aufbau zählt bei jeder Testklasse, die sie ist, lädt, sucht oder in einem ausgeführten Rumpf nennt, samt
-der Kette der Typen. Ein dabei vergeblich gesuchter Name zählt für jede, ebenso eine Klasse, die nach der Suche eine
-Bibliothek oder das JDK für sich selbst über den Namen holt. Ohne diese Ausnahme sind A8, B3 und B5 nicht erfüllbar,
-denn jede neue Testmethode träfe alle Testklassen. Einen Zugriff über den Namen hält die Sonde am Aufruf fest.
-Konstanten und `inline`-Funktionen stehen im Rumpf des Aufrufers.
+**Eingang je Testklasse:** Rumpf jeder gezählten Methode ohne Zeilennummern, Aufbau jeder benutzten Klasse, gelesene und
+vergeblich gesuchte Ressourcen. Diensteinträge der Projekte zählen gemeinsam. Aufbau sind Oberklasse, Schnittstellen,
+innere Klassen, Felder, Signaturen, Zugriff und Annotationen; `kotlin.Metadata` zählt nur, wenn die JVM eine Klasse der
+Kotlin-Reflexion geladen hat. Konstanten und `inline`-Funktionen stehen im Rumpf des Aufrufers.
+
+**Benutzte Klassen.** Eine JVM lädt und initialisiert eine Klasse nur einmal; wer das auslöste, sagt nicht, wer sie
+braucht. Eine Testklasse benutzt eine Projektklasse, wenn sie
+
+1. sie selbst ist,
+2. sie in ihrem Abschnitt lädt oder über ihren Namen sucht,
+3. eine ihrer Methoden ausführt,
+4. sie in einer ausgeführten Methode nennt: Aufruf, Feldzugriff, auch auf ein statisches Feld, Erzeugen, Prüfen und
+   Umwandeln eines Typs, Klassenliteral, `catch`, Deskriptor, Lambda.
+
+Dazu kommen zu jeder benutzten Klasse Oberklasse, Schnittstellen, innere und umgebende Klassen und die in Feldern,
+Signaturen und Annotationen genannten Projektklassen. Methoden aus `init` zählen für die Testklasse, wenn sie deren
+Klasse benutzt; was eine so gezählte Methode nennt, benutzt die Testklasse nach Nr. 4 ebenfalls. Beides wird wiederholt,
+bis nichts hinzukommt.
+
+Für jede Testklasse der JVM zählen:
+
+- `einmalig` mit allem, was seine Methoden nennen, auch wenn eine dieser Methoden innerhalb einer Initialisierung lief,
+  ohne Klassen, die allein die Suche nach Testklassen vor dem ersten Test lud. Lief bei dieser Suche eine Methode einer
+  Projektklasse, zählt sie;
+- jede Projektklasse, die in `init` über `Class.forName` oder `ServiceLoader` gesucht oder von einer Bibliothek über
+  einen Klassenlader geladen wird, als benutzte Klasse, ebenso eine, die nach der Suche eine Bibliothek für sich selbst
+  über den Namen holt;
+- jeder vergeblich gesuchte Name aus `init` und `einmalig`;
+- Ressourcen, Dateien und Kindprozesse aus `init`: Die Sonde hält die lesende Klasse nicht fest.
+
+**Wirkung nach außen.** Ändert eine Initialisierung einen Zustand außerhalb ihrer Klasse, den eine andere Testklasse
+lesen kann (gemeinsames Verzeichnis, Systemeigenschaft, Datenbank), steht sie mit Grund in `einmalig.tsv`; die Liste
+geht `init` vor. Ein Name statt `einmalig` ist an einer Initialisierung ein Fehler.
+
+Dass die Suche oder `init` eine Klasse lud, zählt für sich nicht. Der Prüfer der JVM lädt auch Klassen aus Rümpfen, die
+nie laufen; ihre Änderung wirkt erst, wenn ein Rumpf läuft, der sie nennt, oder eine Klasse, die von ihnen erbt. Alle
+Klassen eines Stands kommen aus einer Übersetzung, ein Widerspruch zwischen ihnen entsteht nicht. Ein Aufruf von
+`ClassLoader.loadClass` aus Projektcode in `init` ist vom Laden durch die JVM nicht zu unterscheiden; nennt ein Rumpf
+aus `init` ihn, endet der Abschluss mit Exit 2 und nennt die Methode.
 
 **Gemeinsamer Eingang**, so eng wie bestimmbar:
 
@@ -221,7 +246,7 @@ Beseitigung.
 | A6 Fäden | Ein Faden der Klasse zählt zu ihr. Lebt er über ihr Ende hinaus, zählt sein Code für sie und für jede Klasse, in der er noch läuft | Sonde allein für den Testfaden; Zuordnung allein zur laufenden Klasse | Probe |
 | A7 `@BeforeAll`, `@Nested` | Zählen zur Klasse oberster Ebene | Abschnitt erst mit dem ersten Fall begonnen | Probe |
 | A8 Rumpf | Geänderter Rumpf: andere Prüfsumme allein dieser Methode. Leerzeile: alle gleich. Geänderte Konstante und `inline`-Funktion: andere Prüfsumme beim Aufrufer | Zeilennummern eingerechnet; Konstante allein an ihrer Klasse gezählt | Probe |
-| A9 Aufbau | Neues Feld, andere Oberklasse, Signatur oder Annotation, neuer Überschreiber: anderer Aufbau. Reflexion über einen Namen und Aufzählung der Methoden: Änderung am Ziel trifft die Klasse. Zwei Testklassen einer JVM lesen denselben Typ allein über Reflexion, einmal als Klassenliteral, einmal über den Namen: Ein neues Feld oder eine andere Annotation trifft beide, in beiden Reihenfolgen. Eine Klasse, die schon die Suche nach Testklassen lud, benutzt je eine Testklasse, ohne eine ihrer Methoden auszuführen: statisches Feld, geerbtes Feld, Schnittstelle, Klassenliteral, Name, innere Klasse, äußere Klasse, fremde Bibliothek. Ihre Änderung trifft diese Testklasse, eine unbeteiligte allein bei der Bibliothek. Neue `@Nested`-Klasse in einer Testklasse: trifft sie | Je Angabe weggelassen; Aufbau allein bei der ladenden Testklasse gezählt; Klassen aus der Suche bei keiner oder bei jeder gezählt | Probe |
+| A9 Aufbau | Neues Feld, andere Oberklasse, Signatur oder Annotation, neuer Überschreiber: anderer Aufbau. Reflexion über einen Namen und Aufzählung der Methoden: Änderung am Ziel trifft die Klasse. Zwei Testklassen einer JVM lesen denselben Typ allein über Reflexion, einmal als Klassenliteral, einmal über den Namen: Ein neues Feld oder eine andere Annotation trifft beide, in beiden Reihenfolgen. | Je Angabe weggelassen; Aufbau allein bei der ladenden Testklasse gezählt | Probe |
 | A10 Kindprozess | Kleine Kind-JVM im Testlauf der Proben, einmal regulär und einmal hart beendet: ihre Methoden stehen bei der Testklasse. Ohne lesbare Trefferdatei: `KIND-UNVOLLSTAENDIG`. `docker` und `keytool`: kein Grund und kein Agent | Kind-JVM nicht erkannt; Treffer erst am Ende geschrieben; jeder Prozess als Kind-JVM gezählt | Probe |
 | A11 Ablage | Abbruch: keine gültige Aufzeichnung. Datei des Arbeitsbaums im Lauf geändert: ebenso, Datei genannt. Roter Lauf: gültig, rote Klasse `NICHT-BESTANDEN` | Direkt in den Zielpfad geschrieben; Stand nur am Anfang geprüft | Probe |
 | A12 Gleicher Stand | Andere Ports und Pfade: gemeinsamer Eingang und Klassen byte-gleich | Pfad nicht ersetzt | Probe |
@@ -231,6 +256,12 @@ Beseitigung.
 | A16 Kette der Typen | Testklasse benutzt K1, ein Feld von K1 hat den Typ K2, eines von K2 den Typ K3: Ein neues Feld in K3 trifft sie. `kotlin.Metadata` allein geändert: keine Klasse; mit geladener Kotlin-Reflexion trifft es | Kette endet nach einer Stufe; Metadaten immer oder nie gezählt | Probe |
 | A17 Zwei Testprozesse | Zwei Prozesse zugleich: getrennte Ablage, jede Testklasse genau einmal, `init` und `einmalig` je Prozess | Beide schreiben in dieselbe Ablage | Probe |
 | A18 Benannter Abschnitt | Methode läuft einmal in und einmal außerhalb der benannten Methode: allein die erste trägt den Namen, beide zählen zur Testklasse | Name fehlt; Methode zählt nicht mehr zur Testklasse | Probe |
+| A19 Suche | Neue Testmethode oder neue `@Nested`-Klasse in einer Testklasse: allein sie. Eine bei der Suche geladene Klasse ändert ihren Aufbau: betroffen ist, wer nur ihr statisches Feld liest, von ihr erbt, ihr Literal nennt, ihren Namen sucht oder sie als innere oder umgebende Klasse findet; eine unbeteiligte Testklasse nicht. Holt sie im Lauf eine Bibliothek über den Namen: jede | Nennung zählt nicht; Obertypen, innere oder umgebende Klassen zählen nicht; Suche zählt für alle | Probe |
+| A20 Initialisierung je Klasse | `K.<clinit>` ruft `H.rechnen()`, `L.<clinit>` liest `K.wert`, `U` erbt von `K`. Testklasse 1 führt eine Methode von K aus, 2 liest allein `K.wert`, 3 allein `L.wert`, 4 erzeugt ein `U`, 5 liest allein ein eigenes statisches Feld von `U`, 6 führt allein eine Methode von `K$Innen` aus, 7 liest allein einen Wert, den `M.<clinit>` über eine Schnittstelle aus `Impl.rechnen()` bildet, 8 benutzt `object B` mit `by lazy`, dessen Initialisierer erst `K` auslöst, 9 nennt nichts davon. Anderer Rumpf von `H.rechnen()`: 1 bis 6 und 8 mit `METHODE`, von `Impl.rechnen()`: 7; 9 nie; in beiden Reihenfolgen | Allein Klassen mit ausgeführter Methode zählen; Ende nach einer Stufe; Obertypen zählen nicht: 5 wird übernommen, denn in 4 läuft der Konstruktor von K; umgebende Klassen zählen nicht; was eine gezählte Methode nennt, zählt nicht; `init` zählt für alle | Probe |
+| A21 Name in der Initialisierung | `N.<clinit>` sucht `Z` über einen zusammengesetzten Namen und erzeugt es, ebenso über `ServiceLoader` und über eine gestellte Bibliothek im Paket `kotlin.`, die `loadClass` ruft. Anderer Rumpf dort: jede Testklasse der JVM. In `init` gelesene Ressource, Kindprozess und von der JVM vergeblich gesuchte Klasse: ebenso. `ClassLoader.loadClass` und `URLClassLoader.loadClass` aus einem Projektrumpf in `init`: Exit 2 mit der Methode | Name aus `init` weggelassen; Bibliothek als Laden durch die JVM gewertet; Ressource, Kindprozess oder vergeblicher Name weggelassen; Prüfung auf `loadClass` weggelassen | Probe |
+| A22 Allein gefahren | Jede Testklasse aus A20 läuft einmal allein in einer JVM. Ihre Methoden samt `init` und `einmalig` stehen alle in ihrem Eingang aus dem gemeinsamen Lauf | wie A20, die ersten drei: fehlende Methoden, mit Namen | Probe |
+| A23 Wirkung nach außen | `P.<clinit>` trägt einen Wert in `Verzeichnis` ein und steht in der Liste. Testklasse 1 löst `P` aus, 2 liest allein `Verzeichnis`. Anderer Rumpf von `P.<clinit>`: beide, in beiden Reihenfolgen | Zeile fehlt | Probe |
+| A24 Liste in der Initialisierung | `Q.<clinit>` ruft die gelistete Methode `E.starten()`. Anderer Rumpf von `E.starten()`: jede Testklasse, auch eine, die weder `Q` noch `E` nennt; ebenso ein gelisteter Initialisierer von `by lazy`. Benannte Zeile an einer Initialisierung: ungültige Aufzeichnung mit der Klasse | `init` geht vor; Liste an Initialisierungen übergangen; Name angenommen | Probe |
 | B1 Schema | Falscher Spaltentyp im eingecheckten DDL der Persistenz: Vorschau nennt `SCHEMA` mit Tabelle und Datei, und die Klasse, die diese Spalte prüft, ist darunter und im Lauf rot | DDL nicht aufgenommen | Integration |
 | B2 Übrige gemeinsame Eingänge | Anderer Digest, andere Datei, auf die die Compose-Datei zeigt, anderes JVM-Argument, andere Systemeigenschaft, anderes Archiv, anderer Aufruf der Einrichtung, andere Umgebung: je der eigene Grund mit Wert und Datei. Änderung an `gradle.sh` ohne Wirkung auf den Testprozess: keine Klasse. Archiv ohne geladene Klasse geändert: keine Klasse | Je Art weggelassen; Datei statt Wirkung gezählt; Datei nicht genannt | Probe |
 | B3 Ressourcen | Geänderte Ressource: `RESSOURCE` allein bei den Klassen, die sie lasen. Eine vergeblich gesuchte Ressource wird angelegt: ebenso. Neuer Diensteintrag eines Projekts: `RESSOURCE` bei allen Klassen, Datei genannt | Ressourcen gemeinsam gezählt; Diensteintrag nicht oder allein bei der lesenden Klasse gezählt; vergebliche Suche nicht verzeichnet | Probe |
@@ -245,7 +276,7 @@ Beseitigung.
 
 | Satz | Ausgang |
 |---|---|
-| DoD A, erster Satz | A1 bis A12, A16 bis A18, B8; „was vor den Testprozessen … entsteht“: B1, B2 |
+| DoD A, erster Satz | A1 bis A12, A16 bis A24, B8; „was vor den Testprozessen … entsteht“: B1, B2 |
 | DoD A, zweiter Satz | A14 |
 | DoD A, dritter und vierter Satz | A13 |
 | DoD B, erster und zweiter Satz | B1 bis B4, B6 bis B9 |

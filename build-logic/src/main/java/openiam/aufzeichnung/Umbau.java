@@ -50,8 +50,8 @@ public final class Umbau implements ClassFileTransformer {
             "getResources(Ljava/lang/String;)", new String[] {"ressource", "String", "1"},
             "getResourceAsStream(Ljava/lang/String;)", new String[] {"ressource", "String", "1"}),
         "java/lang/Class", Map.of(
-            "forName(Ljava/lang/String;)", new String[] {"name", "String", "0"},
-            "forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)", new String[] {"name", "String", "0"}),
+            "forName(Ljava/lang/String;)", new String[] {"gesucht", "String", "0"},
+            "forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)", new String[] {"gesucht", "String", "0"}),
         "java/lang/Thread", Map.of("start()", new String[] {"fadenStart", "Thread", "0"},
             "start(Ljdk/internal/vm/ThreadContainer;)", new String[] {"fadenStart", "Thread", "0"}),
         "java/lang/VirtualThread", Map.of(
@@ -156,9 +156,15 @@ public final class Umbau implements ClassFileTransformer {
                 }
                 boolean init = m.equals("<clinit>") || lazyMethoden.contains(name + "." + m + d)
                     || lazyKlassen.contains(name) && m.equals("invoke");
-                Rahmen rahmen = init ? Rahmen.INIT : eigene.getOrDefault(m + d, eigene.get(m));
+                Rahmen rahmen = eigene.getOrDefault(m + d, eigene.get(m));
+                if (init && rahmen != null && rahmen != Rahmen.EINMAL) {
+                    throw new IllegalStateException(m + " ist eine Initialisierung und trägt keinen Namen");
+                }
+                if (init && rahmen == null) {
+                    rahmen = Rahmen.INIT;
+                }
                 return rahmen == null ? new Anfang(v, nummer, "treffer")
-                    : new Umschlag(v, zugriff, m, d, rahmen, nummer);
+                    : new Umschlag(v, zugriff, m, d, rahmen, nummer, !init);
             }
         }, ClassReader.EXPAND_FRAMES);
         return aus.toByteArray();
@@ -238,7 +244,7 @@ public final class Umbau implements ClassFileTransformer {
                 gefunden.add(name + "." + treffer);
                 String[] meldung = methoden.get(treffer);
                 if (meldung[0].equals("prozessBeginnt")) {
-                    return new Umschlag(v, zugriff, m, d, new Rahmen(meldung[0], "prozessEndet", null), -1);
+                    return new Umschlag(v, zugriff, m, d, new Rahmen(meldung[0], "prozessEndet", null), -1, false);
                 }
                 return new MethodVisitor(Opcodes.ASM9, v) {
                     @Override
@@ -277,24 +283,27 @@ public final class Umbau implements ClassFileTransformer {
 
     /**
      * Öffnet den Abschnitt vor dem Rumpf, bei einem Konstruktor nach dem Aufruf des übergeordneten, und schließt ihn bei
-     * jedem Ende, auch durch eine Ausnahme. Die Methode selbst zählt vor und nach dem Öffnen.
+     * jedem Ende, auch durch eine Ausnahme. Mit {@code davor} zählt die Methode selbst auch im Abschnitt davor.
      */
     private static final class Umschlag extends AdviceAdapter {
         private final Rahmen rahmen;
         private final int nummer;
+        private final boolean davor;
         private final Label anfang = new Label();
         private final Label ende = new Label();
 
-        Umschlag(MethodVisitor v, int zugriff, String name, String deskriptor, Rahmen rahmen, int nummer) {
+        Umschlag(MethodVisitor v, int zugriff, String name, String deskriptor, Rahmen rahmen, int nummer,
+            boolean davor) {
             super(Opcodes.ASM9, v, zugriff, name, deskriptor);
             this.rahmen = rahmen;
             this.nummer = nummer;
+            this.davor = davor;
         }
 
         @Override
         public void visitCode() {
             super.visitCode();
-            if (rahmen != Rahmen.INIT) {
+            if (davor) {
                 melden();
             }
         }

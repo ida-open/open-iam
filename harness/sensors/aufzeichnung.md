@@ -31,14 +31,23 @@ Tabulator getrennt, Zeilen in fester Ordnung.
 | `kopf` | Format, Kennung, Commit, Arbeitsbaum, Ergebnis, je Testklasse ihr Testprozess, je Datei ihre Prüfsumme |
 | `stand.tsv` | der übersetzte Stand: Aufbau, Verweise und Rümpfe je Klasse, Ressourcen, Tabellen, Archive, Dienste, Dateien des Build-Rahmens |
 | `jvm-<n>/klasse-<Testklasse>.tsv` | Ergebnis und Eingang einer Testklasse |
-| `jvm-<n>/init.tsv`, `einmalig.tsv` | was für jede Testklasse dieses Testprozesses zählt |
+| `jvm-<n>/init.tsv` | statische Initialisierungen; eine Methode zählt für jede Testklasse, die deren Klasse benutzt |
+| `jvm-<n>/einmalig.tsv` | was für jede Testklasse dieses Testprozesses zählt |
 | `jvm-<n>/gemeinsam.tsv` | Argumente, Systemeigenschaften, Umgebung, Einrichtung, geladene Archive, Fehler des Agenten |
 | `jvm-<n>/laufzeit.tsv` | Millisekunden je Testklasse |
 
 Zeilen eines Eingangs: `m` Methode mit Abschnitt, `c` geladene Klasse, `n` gesuchter Name, `r` Ressource, `d` Datei des
 Arbeitsbaums, `k` weitere JVM. Das Feld `suche` kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test
-lud oder fand. Eine so gekennzeichnete Klasse zählt nur bei Testklassen, die sie sind, laden, suchen oder in einem
-ausgeführten Rumpf nennen, samt der Kette der Typen; ein vergeblich gesuchter Name zählt bei jeder.
+lud oder fand.
+
+Eine Testklasse benutzt die Klassen, die sie lädt oder sucht und die eine ihrer ausgeführten Methoden nennt, dazu die
+Kette ihrer Typen. Aus `init.tsv` kommen die Methoden dieser Klassen hinzu und was sie nennen, bis nichts mehr
+hinzukommt. Dass die Suche oder eine Initialisierung eine Klasse lud, zählt für sich nicht; ein vergeblich gesuchter
+Name zählt für jede Testklasse, ebenso eine Klasse, die eine Initialisierung über `Class.forName` oder eine Bibliothek
+sucht.
+
+Wirkt eine Initialisierung nach außen, trägt sie sich etwa in einem gemeinsamen Verzeichnis ein oder setzt sie eine
+Systemeigenschaft, gehört sie nach `einmalig.tsv`: Die Liste geht der Zuordnung über die Klasse vor.
 
 ## Vorschau
 
@@ -66,6 +75,8 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
   `OPENIAM_DURCHSTICH_ABDECKUNG`.
 - Keine gültige Aufzeichnung entsteht, wenn der Testprozess abbricht oder sich im Lauf eine Datei des Arbeitsbaums
   ändert; die Meldung nennt sie, die vorige Aufzeichnung bleibt. Ein roter Fall lässt die Aufzeichnung gültig.
+- Ruft Projektcode in einer statischen Initialisierung `ClassLoader.loadClass`, endet der Abschluss mit Exit 2 und nennt
+  die Methode: Das ist vom Laden durch die JVM nicht zu unterscheiden. `Class.forName` ist zulässig.
 - Die Vorschau endet mit Exit 2 bei einer unbekannten Angabe, mit der Testklasse, und bei einer fehlerhaften Zeile der
   Ausnahmen, mit ihrer Nummer.
 

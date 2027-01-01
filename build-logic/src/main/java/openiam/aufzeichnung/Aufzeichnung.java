@@ -27,7 +27,8 @@ final class Aufzeichnung {
         /** Klasse, dann Methode mit Deskriptor. */
         final Map<String, Set<String>> methoden = new TreeMap<>();
         final Set<String> geladen = new TreeSet<>();
-        final Set<String> namen = new TreeSet<>();
+        /** Die benutzten Klassen; aus der Datei zuerst die geladenen und gesuchten, nach {@link #benutzen} alle. */
+        final Set<String> benutzt = new TreeSet<>();
         final Set<String> ressourcen = new TreeSet<>();
         final Set<String> dateien = new TreeSet<>();
         boolean kindFehlt;
@@ -36,7 +37,7 @@ final class Aufzeichnung {
         void vereinigen(Inhalt anderer) {
             anderer.methoden.forEach((k, m) -> methoden.computeIfAbsent(k, n -> new TreeSet<>()).addAll(m));
             geladen.addAll(anderer.geladen);
-            namen.addAll(anderer.namen);
+            benutzt.addAll(anderer.benutzt);
             ressourcen.addAll(anderer.ressourcen);
             dateien.addAll(anderer.dateien);
             kindFehlt |= anderer.kindFehlt;
@@ -116,8 +117,12 @@ final class Aufzeichnung {
                 }
             }
             Inhalt alle = new Inhalt();
+            Map<String, Set<String>> init = new TreeMap<>();
             if (grund == null) {
-                alle.vereinigen(inhalt(ort.resolve(jvm).resolve("init.tsv"), "init"));
+                Inhalt initialisierung = inhalt(ort.resolve(jvm).resolve("init.tsv"), "init");
+                init.putAll(initialisierung.methoden);
+                initialisierung.methoden.clear();
+                alle.vereinigen(initialisierung);
                 alle.vereinigen(inhalt(ort.resolve(jvm).resolve("einmalig.tsv"), "einmalig"));
                 for (String zeile : Files.readAllLines(ort.resolve(jvm).resolve("gemeinsam.tsv"))) {
                     String[] feld = zeile.split("\t", -1);
@@ -143,6 +148,8 @@ final class Aufzeichnung {
                 }
                 Inhalt inhalt = inhalt(ort.resolve(datei), klasse);
                 inhalt.vereinigen(alle);
+                inhalt.benutzt.add(klasse.replace('.', '/'));
+                benutzen(inhalt, init);
                 inhalte.put(klasse, inhalt);
             }
         }
@@ -151,6 +158,7 @@ final class Aufzeichnung {
     /** Liest einen Abschnitt; eine unbekannte Angabe beendet die Auswertung und nennt die Testklasse. */
     static Inhalt inhalt(Path datei, String klasse) throws IOException {
         Inhalt inhalt = new Inhalt();
+        boolean init = datei.getFileName().toString().equals("init.tsv");
         for (String zeile : Files.readAllLines(datei)) {
             String[] feld = zeile.split("\t", -1);
             switch (feld[0]) {
@@ -161,15 +169,16 @@ final class Aufzeichnung {
                     inhalt.ergebnis = feld[1];
                 }
                 case "m" -> inhalt.methoden.computeIfAbsent(feld[1], k -> new TreeSet<>()).add(feld[2]);
-                // Was allein die Suche nach Testklassen fand, zählt nur bei Testklassen, die es benutzen: typen().
+                // Dass init oder die Suche nach Testklassen eine Klasse lud oder fand, zählt für sich nicht.
                 case "c" -> {
-                    if (feld.length < 3) {
-                        inhalt.geladen.add(feld[1]);
+                    inhalt.geladen.add(feld[1]);
+                    if (!init && feld.length < 3) {
+                        inhalt.benutzt.add(feld[1]);
                     }
                 }
                 case "n" -> {
-                    if (feld.length < 4 || feld[2].equals("fehlt")) {
-                        inhalt.namen.add(feld[1]);
+                    if (feld[2].equals("fehlt") || !init && feld.length < 4) {
+                        inhalt.benutzt.add(feld[1]);
                     }
                 }
                 case "r" -> inhalt.ressourcen.add(feld[1]);
@@ -182,33 +191,44 @@ final class Aufzeichnung {
     }
 
     /**
-     * Die Projektklassen, deren Aufbau für die Testklasse zählt: geladene, gesuchte, von einem ausgeführten Rumpf
-     * genannte, und über Oberklassen, Schnittstellen, innere Klassen, Felder, Signaturen und Annotationen alle
-     * weiteren.
+     * Ergänzt die benutzten Klassen und die Methoden aus {@code init}, bis nichts hinzukommt. Benutzt ist auch, was eine
+     * gezählte Methode nennt, und zu jeder benutzten Klasse Oberklasse, Schnittstellen, innere und äußere Klassen und
+     * die in Feldern, Signaturen und Annotationen genannten. Eine Methode aus {@code init} zählt mit ihrer Klasse.
      */
-    Set<String> typen(String klasse) {
-        Inhalt inhalt = inhalte.get(klasse);
-        Set<String> typen = new HashSet<>();
-        ArrayDeque<String> offen = new ArrayDeque<>(inhalt.geladen);
-        offen.addAll(inhalt.namen);
-        offen.add(klasse.replace('.', '/'));
-        inhalt.methoden.forEach((k, methoden) -> {
-            offen.add(k);
-            Map<String, Stand.Methode> alle = stand.methoden.getOrDefault(k, Map.of());
-            for (String methode : methoden) {
-                Stand.Methode rumpf = alle.get(methode);
-                if (rumpf != null) {
-                    offen.addAll(rumpf.verweise());
-                }
-            }
+    private void benutzen(Inhalt inhalt, Map<String, Set<String>> init) {
+        ArrayDeque<String> offen = new ArrayDeque<>(inhalt.benutzt);
+        inhalt.benutzt.clear();
+        inhalt.methoden.forEach((klasse, methoden) -> {
+            offen.add(klasse);
+            methoden.forEach(m -> offen.addAll(genannt(klasse, m)));
         });
         while (!offen.isEmpty()) {
-            String typ = offen.pop();
-            if (typen.add(typ)) {
-                offen.addAll(stand.verweise.getOrDefault(typ, Set.of()));
+            String klasse = offen.pop();
+            if (!inhalt.benutzt.add(klasse)) {
+                continue;
+            }
+            offen.addAll(stand.verweise.getOrDefault(klasse, Set.of()));
+            for (String methode : init.getOrDefault(klasse, Set.of())) {
+                inhalt.methoden.computeIfAbsent(klasse, k -> new TreeSet<>()).add(methode);
+                offen.addAll(genannt(klasse, methode));
             }
         }
-        return typen;
+    }
+
+    private Set<String> genannt(String klasse, String methode) {
+        Stand.Methode rumpf = stand.methoden.getOrDefault(klasse, Map.of()).get(methode);
+        return rumpf == null ? Set.of() : rumpf.verweise();
+    }
+
+    /** Vom Laden durch die JVM ist ein solcher Aufruf in {@code init} nicht zu unterscheiden. */
+    private static void ladenPruefen(Inhalt init, Stand stand) {
+        init.methoden.forEach((klasse, methoden) -> methoden.forEach(m -> {
+            Stand.Methode rumpf = stand.methoden.getOrDefault(klasse, Map.of()).get(m);
+            if (rumpf != null && rumpf.verweise().contains(Klassenbild.LADEN)) {
+                throw new Befund(klasse.replace('/', '.') + "." + m + " ruft ClassLoader.loadClass in init;"
+                    + " bestimmbar ist allein Class.forName");
+            }
+        }));
     }
 
     /** Eine Klasse, die der Stand nicht kennt, gehört zu einer anderen Einheit. */
@@ -262,7 +282,11 @@ final class Aufzeichnung {
                         }
                     }
                     if (name.startsWith("klasse-") || name.equals("init.tsv") || name.equals("einmalig.tsv")) {
-                        fremd.addAll(inhalt(datei, name).geladen);
+                        Inhalt inhalt = inhalt(datei, name);
+                        fremd.addAll(inhalt.geladen);
+                        if (name.equals("init.tsv")) {
+                            ladenPruefen(inhalt, stand);
+                        }
                     }
                 }
             }
