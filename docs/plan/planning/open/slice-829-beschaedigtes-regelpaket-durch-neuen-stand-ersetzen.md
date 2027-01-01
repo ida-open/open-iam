@@ -1,0 +1,249 @@
+# Slice slice-829: Ein beschädigtes Regelpaket durch einen neuen Stand ersetzen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md). Ihr Ziel in §1 nennt den Regelkatalog als Teil des Kerns; die
+Aktivierung entstand dort.
+
+**Bezug:** [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+
+**Berührte Spec-Stellen:** `SPEC-041` f) (4), (5) und i) ·
+[LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 · `SPEC-005` Nr. 4 ·
+`SPEC-461` Nr. 2 a) · `SPEC-463` Nr. 5 · `SPEC-044` · `SPEC-466` (`REG-E2E-021`). Die Texte sind mit diesem Plan
+festgelegt; der Bau ändert sie nicht.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Architect). **Datum:** 2027-01-01.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Lädt der aktive Stand eines Regelpakets nicht, lässt sich ein späterer, freigegebener Stand desselben Pakets
+aktivieren. Danach sind alle berechneten Attribute, die das Paket noch führt, zur Neuberechnung vorgesehen.
+
+**Ist** (gelesen an `c97c531f7`; die mit P gekennzeichneten Punkte mit Proben belegt an `37b4ee904`, seitdem ist
+`blf-catalog`, `blf-model` und `blf-rules` unverändert):
+
+- P: `affectedTypes` in `RulePackageCatalog.kt` lädt den abgelösten Stand, um geänderte Regeln zu finden. Ist sein
+  Inhalt verändert oder fehlt seine Entgegennahme, endet die Aktivierung mit `RULE_PACKAGE_INTEGRITY_FAILED`. Nur ein
+  Stand ohne Regeln berechneter Attribute ist aktivierbar.
+- P: Ein anderes Paket, dessen aktiver Stand nicht lädt, weist die Aktivierung ab, mit Ereignis zu seinem Stand.
+- Ein nicht typprüfbarer Stand eines anderen Pakets endet heute mit `RULE_PACKAGE_REJECTED`, weil `RuleChecker.check`
+  ihn wie einen Kandidaten prüft.
+- `abortWitnesses` endet am ersten früheren Stand, der nicht lädt, auch wenn ein anderer die Definition belegt.
+- Ein offener Aktivierungsauftrag eines nicht ladenden Stands hält die jüngeren des Mandanten auf: `RuleActivationWork`
+  nimmt den mit der kleinsten `version` und `sequence` und scheitert an ihm jedes Mal. Ohne den Abschluss nach
+  `SPEC-041` f) (4) bliebe die Neuberechnung des neuen Stands aus.
+
+**Ausdrücklich NICHT in diesem Slice:**
+
+- Kein Weg, der mehrere zugleich nicht ladende Pakete ablöst — `SPEC-041` f) (5) nennt die Grenze und die Abhilfe.
+- Keine Änderung an schon angelegten Aufgaben der Neuberechnung, die den alten Stand pinnen — für sie gelten Versuche,
+  `QUARANTINED` und Verwerfen nach `SPEC-004` unverändert.
+- Keine Felder `attributeIds` und `revision` am Aktivierungsauftrag —
+  [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) führt sie ein und übernimmt dabei, dass
+  nach der Ablösung eines nicht ladenden Stands alle Attribute als geändert gelten.
+- Kein Berechtigungsmodell — seine Aktivierung hat eine eigene Prüfung (`SPEC-384`).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Ablösen:** Ein späterer Stand desselben Pakets wird aktiviert, obwohl der aktive nicht lädt; jeder Typ mit
+      einer Regel eines berechneten Attributs erhält einen Auftrag, offene frühere Aufträge des Pakets sind
+      abgeschlossen (RP-1 bis RP-7).
+- [ ] **Nachweis:** Das Ereignis zum nicht ladenden Stand entsteht je Stand einmal, mit der Aktivierung oder mit ihrer
+      Abweisung (RP-1, RP-8, RP-9).
+- [ ] **Anderes Paket und Abbruchangaben:** Der nicht ladende Stand eines anderen Pakets und ein unbelegter Abbruch
+      weisen mit dem festgelegten Code ab; ein belegter Abbruch gelingt (RP-10 bis RP-14).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
+- [ ] Der Diff ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+      dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
+- [ ] Anwenderdoku nach §3 angepasst.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt` | update | `affectedTypes`, `checkActivation`, `publishRegular`, `abortWitnesses`; mehrere Ereignisse je Abweisung |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`Basiskomposition.kt`, `BlfModelComposition.kt`), `blf/testing/blf-testing/src/test/` (`KatalogWelt.kt`) | update | Zugang des Katalogs zu `openActivations` und `updateActivation` neben `insertActivation` |
+| `blf/core/blf-catalog/src/test/` (`RulePackageCatalogTest.kt`, `CatalogFixture.kt` oder eigene Testklasse) | update | RP-1 bis RP-6, RP-8 bis RP-14 |
+| `blf/testing/blf-testing/src/test/` (`RuleActivationWorkTest.kt` oder eigene Testklasse) | update | RP-7 |
+| `referenzanwendung/src/durchstich/` | update | RP-15 (`REG-E2E-021`) |
+| `tools/repo/process-proof/soll.tsv`, bei geänderten Kanten `AuthorityRules.java` | update | Aufrufe des Katalogs stehen im Soll; neu abgeleitet, nicht von Hand |
+| `docs/user/regelpakete.md`, `docs/user/autorisierung-einrichten.md` | update | neuer Abschnitt zum Ersetzen eines nicht ladenden Pakets, auch bei mehreren; Abhilfe zu `RULE_PACKAGE_INTEGRITY_FAILED` |
+| `docs/user/auftraege-und-warteschlangen.md` | update | „er braucht den alten Stand nicht“ gilt nur, wenn ein anderer Stand die Definition belegt; Weg in zwei Schritten (`SPEC-005` Nr. 4); spätere Version als weitere Abhilfe |
+| `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
+
+**Zustandsraum:** Paket des nicht ladenden Stands (dasselbe aktiv, dasselbe früher, ein anderes) mal Art, auf die er
+nicht lädt: Inhalt geändert, Entgegennahme fehlt, fremder Geltungsraum im Nachweis, `digest` nachgewiesen und Inhalt
+nicht ladbar, nicht typprüfbar. P1 ist der aktive, P2 der spätere Stand des Pakets P, Q ein anderes Paket.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| RP-1 | P1 mit zwei Regeln berechneter Attribute an T1 und T2, Inhalt geändert; P2 ändert allein die an T1 | P2 aktiv, P1 `RETIRED`; Aufträge für T1 und T2; Ereignisse in dieser Folge: `LOADED`/`REJECTED` mit P1, Akteur `system`/`catalog`, Korrelation des Aufrufs; `ACTIVATED` | Abweisung wie heute; allein T1 erhält einen Auftrag; Ereignis zu P1 fehlt; Folge vertauscht | Unit |
+| RP-2 | wie RP-1, je: Entgegennahme von P1 fehlt; Nachweis mit anderer `installationId` | wie RP-1, `reasonCode` `RULE_PACKAGE_INTEGRITY_FAILED` bzw. `RULE_PACKAGE_SCOPE_MISMATCH` | Duldung allein für den Code der Integrität | Unit |
+| RP-3 | P1 mit nachgewiesenem `digest`, je: Ereignistyp nicht mehr deklariert; gegen die Typen nicht mehr typprüfbar | P2 aktiv, Aufträge für T1 und T2, kein Ereignis zu P1 | Duldung allein für Ladeabweisungen mit Stand; Typen des alten Stands ungeprüft | Unit |
+| RP-4 | Gegenprobe: P1 heil; ebenso P1 heil mit Prozess ohne gebundenen Teilnehmer, P2 ohne Prozess | Auftrag allein für T1, ein Ereignis, offene Aufträge von P1 unverändert | Alle Regeln gelten immer als geändert; Abschluss auch bei heilem P1; der Vergleich verlangt den Teilnehmer für P1 | Unit |
+| RP-5 | P1 nicht ladend; beim Lesen von P1 `TransactionFailed`, je Konflikt und Verbindungsverlust | Wiederholung bzw. `PERSISTENCE_UNAVAILABLE`; P1 bleibt aktiv | Jede Ausnahme wird geduldet | Unit |
+| RP-6 | P1 nicht ladend; P2 selbst mit geändertem Inhalt, mit Zyklus, mit fehlender Unterschrift | Abweisung mit dem Code zu P2, P1 bleibt aktiv | Duldung umfasst P2 | Unit |
+| RP-7 | P1 nicht ladend, sein Auftrag für T1 und der eines früheren Stands offen, daneben ein offener von Q; P2 einmal mit Regel an T1, einmal ohne Regel eines berechneten Attributs; danach `RULE_ACTIVATION` bis ohne Rest | Aufträge von P1 und früher `completed` ohne neue Aufgaben, der von Q unberührt; für P2 je Objekt von T1 eine Aufgabe mit der `sequence` von P2 | Kein Abschluss: der Lauf scheitert an P1; Abschluss auch bei Q; P1 wird ohne Regel in P2 nicht geladen | Unit |
+| RP-8 | wie RP-1, P1 auch früherer Stand für `processAborts`, das ein heiler P0 belegt | P2 aktiv, zu P1 genau ein Ereignis | Ereignis je Lesung | Unit |
+| RP-9 | P1 nicht ladend, danach scheitert die Aktivierung am Teilnehmer; und: erster Versuch endet mit Konflikt | Abweisung mit ihrem Code, Ereignisse zu P1 und zur Abweisung, P1 aktiv; beim Konflikt je Ereignis genau eines | Ereignis geht mit der Transaktion verloren; Ereignis je Versuch | Unit |
+| RP-10 | Aktiver Stand von Q nicht ladend, Inhalt geändert; P2 aktivieren | `RULE_PACKAGE_INTEGRITY_FAILED`, ein Ereignis, das Q nennt; kein Stand geändert | Q wird übergangen, P2 aktiv | Unit |
+| RP-11 | Q nicht ladbar bzw. nicht typprüfbar bei nachgewiesenem `digest` | `RULE_SNAPSHOT_UNAVAILABLE`, ein Ereignis nach h) zu P2; kein Stand geändert | Code `RULE_PACKAGE_REJECTED` wie heute | Unit |
+| RP-12 | Q nicht ladend; Q2 aktivieren, danach P2; und: P1 und Q nicht ladend, P2 und Q2 aktivieren | Q2 gelingt, P2 gelingt; beide abgewiesen, jede nennt das andere Paket | Q2 wird wegen Q abgewiesen; zwei nicht ladende lassen eines durch | Unit |
+| RP-13 | `processAborts` in P2 nennt eine Definition, die P1 (nicht ladend) und ein heiler P0 führten, in beiden Lesefolgen | P2 aktiv, Abbruch festgehalten | Lesen endet am ersten nicht ladenden Stand | Unit |
+| RP-14 | wie RP-13, je: allein P1 führte sie; keiner führte sie, alle laden; P2 führt sie ohne Angabe, P3 nennt sie | Code von P1, ein Ereignis zu P1; `PROCESS_DEFINITION_INVALID`; P3 aktiv, Abbruch festgehalten | Unbelegte Angabe wird angenommen; Code stets `PROCESS_DEFINITION_INVALID` | Unit |
+| RP-15 | `REG-E2E-021` | wie dort | je eine zu RP-1 und RP-10 | E2E |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-041` f) (4): wann ein Stand nicht lädt | RP-1 bis RP-3; Datenhaltung: RP-5 |
+| f) (4): hält die Aktivierung nicht auf; der spätere wird vollständig geprüft | RP-1, RP-6 |
+| f) (4) und [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4: alle Regeln gelten als geändert | RP-1, RP-4 |
+| f) (4) und Nr. 4: offene Aufträge schließen ab; wann geladen wird | RP-7, RP-4 |
+| f) (5): Abweisung, Code, Ereignis, Grenze | RP-10 bis RP-12 |
+| i): Ereignis in der Transaktion, je Stand einmal, Folge; bei späterer Abweisung | RP-1, RP-8, RP-9 |
+| `SPEC-005` Nr. 4: nicht ladende Stände belegen nichts; Code; zwei Schritte | RP-13, RP-14 |
+| `SPEC-461` Nr. 2 a), `SPEC-463` Nr. 5, `SPEC-044`: Verweise | RP-3, RP-10, RP-11 |
+| `SPEC-466`, `REG-E2E-021` | RP-15 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Freigabe:** Der Nutzer hat Planung und Bau am 2027-01-01 erlaubt.
+
+**Start** (`next` → `in-progress`), alle Bedingungen:
+
+- Spezifikation und Plan sind unabhängig gelesen; offene Befunde sind eingearbeitet.
+- Kein Slice in `in-progress/` nennt in §3 `RulePackageCatalog.kt`. Erfüllt am 2027-01-01.
+
+**Neben [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)** kann der Bau beginnen.
+642 ändert `blf-engine`, `blf-process` und `ProcessReadCauses.kt`, dieser Slice keine davon. Gemeinsam sind
+`soll.tsv`, `docs/developer/spec-abdeckung.md`, `harness/README.md`, `harness/sensors/`, `spec/specification.md` und
+`stempel/`: Wer später integriert, übernimmt `main` und erzeugt Soll, Matrix und Stempel neu. Die Änderung an
+`docs/user/auftraege-und-warteschlangen.md` setzt auf dem Text von 642 auf und folgt ihm deshalb; vor der Closure
+dieses Slice liegt 642 in `done/`.
+
+**Bindung nach außen:** [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) ändert dieselben
+Stellen des Katalogs und läuft nicht daneben.
+
+**Rückführungen:**
+
+- `in-progress` → `next`: Der Abschluss offener Aufträge verlangt eine neue Operation an einem Port.
+- `in-progress` → `open`: Zwei der genannten Spec-Stellen verlangen für denselben Fall Verschiedenes; der Architect
+  entscheidet.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist grün, Review und Verifikation liegen vor, und die Closure-Notiz nennt
+den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Wer den ersetzenden Stand aktiviert oder unterschreibt, ist danach Urheber auch der Werte, deren Regel gleich blieb;
+  bei vielen Objekten entsteht je Objekt eine Aufgabe. Das ist die strengere Seite und gewollt: Ob eine Regel gleich
+  blieb, ist nicht feststellbar. — **Ausgang:** bei der Closure.
+- Der Nachweis der Prozessübergänge (`make process-proof-check`) lässt den Abschluss der Aufträge im Katalog nicht zu,
+  weil `RegularPublication` allein neue Aufträge führt. — **Ausgang:** bei der Closure.
+- Ein offener Auftrag eines schon früher abgelösten Stands, der nicht lädt, bleibt offen, solange der aktive Stand des
+  Pakets lädt. Er hielte jüngere Aufträge auf. Abhilfe ist die Wiederherstellung des Inhalts; ein solcher Bestand ist
+  nicht beobachtet. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice ändert
+`blf-catalog`, die Kompositionen und Tests darin.
+
+**Vorgelagert — offene Beobachtungen sichten:** Der Übergang nach `next/` sichtet das
+[Register](../observations/README.md).
+
+Alle berührten Sub-Areas GF.
