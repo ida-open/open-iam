@@ -26,6 +26,8 @@ In Arbeit sind [slice-842](slice-842-eingang-je-testklasse-aufzeichnen.md),
 [slice-661](slice-661-eigene-datensaetze-externer-module.md) und
 [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) gehören zu
 wave-016-fachdomaenenunabhaengiges-blf.
+[slice-848](slice-848-datenhaltung-und-regelkatalog-der-basiskomposition-herausloesen.md) gehört zur Basiskomposition
+in Bausteinen ([Nächste Wellen](#nächste-wellen)).
 
 
 
