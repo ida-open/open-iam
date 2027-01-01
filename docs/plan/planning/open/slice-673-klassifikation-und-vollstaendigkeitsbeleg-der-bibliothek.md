@@ -37,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek ordnet jede Ressource vor dem Schreiben genau einer von sechs Situationen zu, erzwingt deren
 Mindestaktion und entfernt nur, was nach vollständig ermitteltem Bedarf niemand mehr verlangt.
 
-**Herkunft:** einer von neununddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für einen Lauf und ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md),
 F-6).
@@ -55,7 +55,7 @@ F-6).
   slice-541 und „Unbekannter Ausgang“ aus slice-839.
 - `RESTORE` einer Abweichung und Bestandslauf (`PRV-CT-47`) —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md). Bis dahin gilt die Zelle „Ohne Vorlage“ aus
-  slice-839.
+  slice-840.
 - Löschen mit Freigabe (`PRV-CT-50`, `PRV-CT-51`, Z-19, Z-24, L-22, L-23) —
   [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Bis dahin gelten die Übergangsfälle
   „Löschfreigabe“ aus slice-541 und „Kein Löschen im Ziel“ und „Gelöschtes Quellobjekt“ aus slice-839.
@@ -87,10 +87,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 839 und 681 bleiben grün, auch G-1 bis G-4; ihre Beispiel-Fachdomäne beginnt mit
-      einem Aufbau nach `SPEC-676` Nr. 1 a). Die Übergangsfälle „Übernahme bis slice-673“ aus slice-541, „Klassifikation
-      bis slice-673“ und „Aktivsein bis slice-673“ aus slice-839 ersetzen die Zellen unten; „Fall → Ziel“ nennt sie
-      (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840 und 681 bleiben grün, auch G-1 bis G-4; ihre Beispiel-Fachdomäne
+      beginnt mit einem Aufbau nach `SPEC-676` Nr. 1 a). Die Übergangsfälle „Übernahme bis slice-673“ aus slice-541,
+      „Klassifikation bis slice-673“ und „Aktivsein bis slice-673“ aus slice-839 ersetzen die Zellen unten; „Fall →
+      Ziel“ nennt sie (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

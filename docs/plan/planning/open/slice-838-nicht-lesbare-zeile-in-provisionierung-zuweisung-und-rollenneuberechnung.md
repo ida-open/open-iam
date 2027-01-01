@@ -43,8 +43,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Lässt sich die gespeicherte Zeile eines fälligen Provisionierungsauftrags, einer fälligen Zuweisung oder eines
 Auftrags der Rollenneuberechnung nicht lesen, hält sie die übrigen fälligen Einheiten ihres Mandanten nicht auf, und der
-Betreiber erfährt, welche Zeile es ist. Der Slice liefert dafür die Vertragsfälle, bevor diese Arbeiten gebaut
-werden.
+Betreiber erfährt, welche Zeile es ist. Den Vertragsfall `BGW-SC-10` und das Signal für die Aufträge anderer Fachdomänen
+baut slice-839 mit seinem Worker; dieser Slice liefert die Vertragsfälle für die Arbeiten der IAM-Module, bevor sie
+gebaut werden.
 
 **Ausgangslage:** `SPEC-486` Nr. 1 d) legt das für Neuberechnung, Prozessschritt und Abbruch fest;
 [slice-836](slice-836-nicht-lesbare-zeile-einer-faelligen-einheit.md) baut es. Für Provisionierungsaufträge und die
@@ -52,7 +53,8 @@ Arbeiten der IAM-Module, die ein Recht entziehen können, gilt es seit der Festl
 
 **Träger des Baus:** Den Speicher der Aufträge baut
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), ihren Worker
-[slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md), den Umzug von `iam`
+[slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md), die Folge mehrerer Aufträge
+[slice-840](slice-840-reihenfolge-abweichung-und-entscheidung-der-bibliothek.md), den Umzug von `iam`
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), die fälligen Zuweisungen
 [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md). Die Rollenneuberechnung baut
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md), Löschen und Leeren der Aufträge
@@ -70,6 +72,8 @@ slice-507.
 - `TENANT_ERASURE`, `PRINCIPAL_LINK_EXPIRY`, `SOURCE_*`, `INVENTORY_RUN`, `DRIFT_CHECK`, `EXEMPTION_EXPIRY` und die
   übrigen Arbeiten des Kerns — für sie bleibt das Scheitern des Mandanten mit Signal. Für `LIFECYCLE_DUE`,
   `GOVERNANCE_DUE`, `REQUEST_EXECUTION` und `TARGET_DERIVATION` gilt die Regel; `BGW-SC-10` steht für sie bereit.
+- `BGW-SC-10` in `blf-testing` samt der Schnittstelle, die eine Zeile unlesbar macht, und `blf.work.row.unreadable` für
+  `DOMAIN_PROVISIONING_ORDER` — slice-839, weil sein Worker sie zuerst braucht.
 - Die Umsetzung in den Arbeiten — sie liegt bei ihren Trägern; der heutige Worker der IAM-Provisionierung entfällt
   mit slice-660.
 - Das Reparieren der Zeile — dafür ist der Betreiber zuständig.
@@ -83,9 +87,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Vertragsfälle:** Das Testkit führt `BGW-SC-10` für jede Arbeit und die Fälle zum fälligen Ende und zur Ableitung
-      des Sollzustands; eine gestellte Umsetzung besteht sie, jede gezielte Verletzung wird rot (NP-1 bis NP-4, NP-6 und
-      NP-16).
+- [ ] **Vertragsfälle:** `open-iam-testing` führt `BGW-SC-10` für die Arbeiten der IAM-Module und die Fälle zum fälligen
+      Ende und zur Ableitung des Sollzustands; eine gestellte Umsetzung besteht sie, jede gezielte Verletzung wird rot
+      (NP-1 bis NP-4, NP-6 und NP-16).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -117,9 +121,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main/` (`BackgroundWorkScenarios.kt`) | update | `BGW-SC-10` samt optionaler Schnittstelle der Fixture |
+| `blf/testing/blf-testing/src/main/` (`BackgroundWorkScenarios.kt`) | read | `BGW-SC-10` samt optionaler Schnittstelle der Fixture liefert slice-839 |
 | `iam/testing/open-iam-testing/src/main/` (`RoleRecalculationScenarios.kt`, `AccessDueScenarios.kt`, `GovernanceDue.kt`, `MemoryAccessWork.kt`) | update | NP-1 bis NP-4, NP-6 mit gezielter Verletzung |
-| `iam/testing/open-iam-testing/src/main/` (`ProvisioningOrderContract.kt`) | read | den Auftrag deckt `PRV-CT-229`, Träger slice-839 und slice-660 |
+| `iam/testing/open-iam-testing/src/main/` (`ProvisioningOrderContract.kt`) | read | den Auftrag deckt `PRV-CT-229`, Träger slice-839, slice-840 und slice-660 |
 | `harness/README.md`, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Zeilen der geänderten Targets, Matrix und Stempel aus den Läufen |
 
 ### Festlegung
@@ -206,14 +210,14 @@ Port baut slice-541; der Connector-Vertrag aus slice-824 enthält ihn nicht.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Träger, Stufe |
 |---|---|---|---|---|
-| NP-1 | `BGW-SC-10` je Arbeit: drei fällige Einheiten, Zeile der ersten nicht lesbar (bei `ASSIGNMENT_DUE` ein Beginn), eine übrige ist ein Entzug | `WorkResult(2, false)`, der Entzug wirkt genau einmal, die Zeile ist unverändert | a) Lesefehler beendet die Gruppe; b) Zeile zählt in `more` | 838 Vertrag; 839, 507, 508 an ihrer Umsetzung |
+| NP-1 | `BGW-SC-10` je Arbeit: drei fällige Einheiten, Zeile der ersten nicht lesbar (bei `ASSIGNMENT_DUE` ein Beginn), eine übrige ist ein Entzug | `WorkResult(2, false)`, der Entzug wirkt genau einmal, die Zeile ist unverändert | a) Lesefehler beendet die Gruppe; b) Zeile zählt in `more` | 839 Fall, Schnittstelle und Umsetzung seiner Arbeit; 838 Vertrag der IAM-Arbeiten; 507, 508 an ihrer Umsetzung |
 | NP-2 | NP-1 dreimal in 300 s, einmal danach | Zähler steigt je Aufruf um 1; zwei Warnungen mit `order_id` bzw. `table` und `record_id`, ohne Inhalt und Ausnahmetext | a) still übergangen; b) Warnung je Aufruf | wie NP-1, Unit |
 | NP-3 | NP-1, danach Zeile lesbar | nach gespeichertem Stand bearbeitet, genau einmal | Übergehen ändert Zustand, Versuche oder Lease | wie NP-1 |
 | NP-4 | `TransactionFailed` beim Lesen | Mandant gescheitert, `…row.unreadable` unverändert | Ausfall gilt als nicht lesbare Zeile | wie NP-1, Unit |
 | NP-5 | `claim`, `byResource`, `held` mit einer nicht lesbaren Zeile vor lesbaren, `limit` 1; `PRV-CT-229` (8): `TransactionFailed` beim Lesen | `claim` liefert sie ohne `order`, ohne Lease, und übernimmt die nächste lesbare; (8) Mandant gescheitert | a) Zeile fehlt; b) Zeile zählt in `limit`; c) Lease gesetzt; d) Ausfall gilt als nicht lesbare Zeile | 541, Vertrag und PostgreSQL; (8) an der Arbeit 839; `held` 674 |
 | NP-6 | fälliges Ende von Zuweisung und Zugriff, a) Urheber nicht lesbar, b) `validTo` lesbar, `version` nicht | a) beendet, Relation entfernt, genau ein `CAUSES_UNKNOWN`, gemeldet; b) bleibt, gemeldet | a) Ende wartet; b) Ende ohne Compare-and-Set | 838 Vertrag; 508 |
-| NP-7 | `PRV-CT-229` (1), (4), (5): alter Auftrag nicht lesbar, jüngerer entzieht R; danach alter lesbar | jüngerer `VERIFIED`, bei laufender Lease erst nach ihrem Ablauf; alter mit dessen Beginn `DISCARDED`, auch nach der Heilung ohne Schreibaufruf; R fehlt | a) jüngerer wartet auf die Heilung; b) Lease nicht beachtet; c) alter schreibt nach der Heilung; d) `endedAt` bleibt leer | 839, Unit; `HELD` und (5) 674; 660 für `iam` |
-| NP-8 | `PRV-CT-229` (2), (3): gleiche `desiredVersion`; Übernahme | Erweiterung wartet, Entzug läuft; bei der Übernahme sendet keiner | a) Erweiterung überholt den Entzug; b) Entzug wartet auf die Erweiterung; c) Teil der Übernahme gesendet | 839; (3) 695 |
+| NP-7 | `PRV-CT-229` (1), (4), (5): alter Auftrag nicht lesbar, jüngerer entzieht R; danach alter lesbar | jüngerer `VERIFIED`, bei laufender Lease erst nach ihrem Ablauf; alter mit dessen Beginn `DISCARDED`, auch nach der Heilung ohne Schreibaufruf; R fehlt | a) jüngerer wartet auf die Heilung; b) Lease nicht beachtet; c) alter schreibt nach der Heilung; d) `endedAt` bleibt leer | (1) 839; (4) 840, Unit; `HELD` und (5) 674; 660 für `iam` |
+| NP-8 | `PRV-CT-229` (2), (3): gleiche `desiredVersion`; Übernahme | Erweiterung wartet, Entzug läuft; bei der Übernahme sendet keiner | a) Erweiterung überholt den Entzug; b) Entzug wartet auf die Erweiterung; c) Teil der Übernahme gesendet | 840; (3) 695 |
 | NP-9 | `PRV-CT-229` (6): Löschauftrag nicht lesbar, Reaktivierung | Konto wird aktiviert; die Heilung danach löscht nichts; Heilung davor: Löschauftrag läuft zuerst | alter bleibt beim Beginn des jüngeren offen | 660 |
 | NP-10 | `PRV-CT-229` (7), (14): Löschen des Quellobjekts mit offener und mit `VERIFIED` Zeile; Stilllegen mit Zeile in `IN_PROGRESS` | offene `DISCARDED`, `VERIFIED` bleibt, kein synthetischer Wert in der Tabelle; Stilllegen erst nach Ablauf der Lease möglich | a) Löschen scheitert an der Zeile; b) Wert bleibt in der abgeschlossenen; c) `VERIFIED` wird `DISCARDED`; d) `IN_PROGRESS` sperrt auf Dauer | 666, PostgreSQL; `iam` 660; (14) 697 |
 | NP-11 | `PRV-CT-229` (9): weiterer Bedarf bleibt, ältere Zeilen in `VERIFIED`, `HELD`, `IN_PROGRESS` | kein Wert mehr in den alten Zeilen, der jüngere entzieht | alte Zeile bleibt beim Entstehen des jüngeren unverändert | 666, PostgreSQL |
@@ -272,6 +276,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Erfüllt: Das unabhängige Planreview liegt samt Nachschau vor
   ([Bericht](../../../reviews/2027-01-01-slice-838-plan-review.md)); sein letzter Satz steht in der Spezifikation.
 - `wave-004-kern` liegt in `done/`.
+- slice-839 liegt in `done/`: Er liefert `BGW-SC-10` und die Schnittstelle der Fixture.
 - Kein anderer laufender Slice ändert eine der genannten Dateien.
 
 **Bindung nach außen:** Die Festlegung steht in der Spezifikation, bevor
@@ -304,9 +309,9 @@ dasteht.
 - Eine übergangene Zeile trägt selbst einen Entzug, der dann ausbleibt.
   Festgelegt: Er bleibt bis zur Heilung oder bis zum nächsten jüngeren Auftrag aus, und die Zeile ist gemeldet (NP-2). —
   **Ausgang:** bei der Closure.
-- [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) baut den Worker, bevor die
-  Vertragsfälle vorliegen. Die Festlegung steht deshalb vor slice-541; die Fälle fährt, wer als Zweiter nach
-  `main` geht. — **Ausgang:** bei der Closure.
+- [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) baut den Worker vor diesem Slice. —
+  **Ausgang:** entfallen: Die Festlegung steht vor slice-541, und slice-839 baut `BGW-SC-10` und das Signal für seine
+  Arbeit selbst.
 
 ## 7. Closure-Notiz
 
@@ -340,7 +345,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice ändert
-die Testkits `blf-testing` und `open-iam-testing`.
+das Testkit `open-iam-testing`.
 
 **Vorgelagert — offene Beobachtungen sichten:** Einschlägig ist
 `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`. Die übrigen Einträge sichtet

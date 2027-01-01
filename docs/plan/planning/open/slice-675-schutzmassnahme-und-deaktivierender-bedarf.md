@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne entzieht mit einer Schutzmaßnahme genau das, was sie nennt, auch gegen widersprechende
 Bedarfe, und verlangt mit einem Bedarf, dass eine Ressource deaktiviert ist.
 
-**Herkunft:** einer von neununddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 aus
 [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) abgetrennt: Mit den Formen aus
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) trüge er Klassifikation, Beleg und Schutzmaßnahme
@@ -47,7 +47,7 @@ zugleich.
   „Restore“ aus slice-541 und „Maßnahme unter der Schreibsperre“ aus §3.
 - Vorlage, `RESTORE` und Bestandsaufnahme (V-3, V-4, V-11, V-20) —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md). Bis dahin gilt die Zelle „Ohne Vorlage“ aus
-  slice-839.
+  slice-840.
 - Jeder Teilfall mit einer Löschfreigabe: L-17, L-19, L-20 und L-22 in
   [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md), neben einer allein lebenden
   Maßnahme [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md). Bis dahin
@@ -82,7 +82,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 839, 681 und 673 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681 und 673 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
       „Schutzmaßnahme und Deaktivieren bis slice-675“ ersetzen M-1 bis M-4 und Z-29; „Fall → Ziel“ nennt ihn (`make
       umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.

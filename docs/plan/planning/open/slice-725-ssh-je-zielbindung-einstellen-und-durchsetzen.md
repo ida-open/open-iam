@@ -83,9 +83,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aller vorigen Teile der Bibliothek und aus slice-720 und slice-724 bleiben grün, auch
-      G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Der Fake-Connector führt dafür `PTC-CT-29` und `PTC-CT-30`
-      als bestanden (`SPEC-682`, Einleitung).
+- [ ] Bestand: Die Fälle aller vorigen Teile der Bibliothek und aus slice-720 und slice-724 bleiben grün, auch G-1 bis
+      G-3 und G-4 mit der Ausnahme aus slice-667. Der Fake-Connector führt dafür `PTC-CT-29` und `PTC-CT-30` als
+      bestanden (`SPEC-682`, Einleitung). Aus „Übrige Nachweise bis zu ihrem Slice“ (slice-839) entfällt der Teil zu
+      `PTC-CT-30`.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

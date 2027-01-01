@@ -70,7 +70,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von neununddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -228,7 +228,7 @@ gegen den Bestand gelesen.
 
 Träger I ist der IAM-Anschluss in `make test`, B die Bibliothek mit Beispiel-Fachdomäne, V eine Prüfung am Quelltext
 oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), slice-839,
-slice-673, slice-675 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
+slice-840, slice-673, slice-675 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
 
 Der Adapter gibt einen Wert als Menge mit einem Eintrag weiter und ein Entfernen als leere Menge; die Commands der
 Ziele bleiben unverändert. Beleg sind die bestehenden Fälle
@@ -484,8 +484,8 @@ in seine Matrix.
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein bestehender Vertrags- oder E2E-Fall der Provisionierung
   bleibt nur mit einer Änderung der Bibliothek grün, die den Vertrag aus
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) oder slice-839 ändert; dann trägt
-  ein eigener Slice diese Änderung.
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), slice-839 oder slice-840 ändert;
+  dann trägt ein eigener Slice diese Änderung.
 - `in-progress` → `open` (blockiert): Die Migration der API nach
   [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt
   eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach

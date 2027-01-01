@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 bestätigen zwei berechtigte Personen sein Fehlen. Danach zählt das nächste Lesen; taucht das Objekt wieder auf, gilt die
 Bestätigung nicht mehr.
 
-**Herkunft:** einer von neununddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) angelegt. Er liegt nach slice-656 und slice-657,
 weil er die Lesesicht erweitert und den Wechsel des Zugangs braucht; Umbenennungsbefund und Versionswechsel kommen aus
@@ -71,8 +71,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682, 691,
-      695, 667, 663, 683, 684, 685, 688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682,
+      691, 695, 667, 663, 683, 684, 685, 688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall
       „Abwesenheit bestätigen bis slice-686“ aus slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn
       (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -194,7 +194,7 @@ Ziel.
 | `SPEC-675` Nr. 5 f): `absenceUnconfirmed`, `absenceStatedBy` | AB-1, AB-14, AB-27; übrige Sätze [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) |
 | `SPEC-677` Nr. 4 und Nr. 7 a): Regel zum Wechsel gilt nicht bei bestätigter Abwesenheit | AB-2; die Regel selbst [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) und [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md) |
 | `SPEC-677` Nr. 6 a): Form des Codes | AB-15; übrige Sätze [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) |
-| `SPEC-677` Nr. 7 c), e): Abweichung; fehlende Ressource | AB-16, AB-19; AB-4; übrige Sätze [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) und [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) |
+| `SPEC-677` Nr. 7 c), e): Abweichung; fehlende Ressource | AB-16, AB-19; AB-4; übrige Sätze [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md), [slice-840](slice-840-reihenfolge-abweichung-und-entscheidung-der-bibliothek.md) und [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) |
 | `SPEC-679` Nr. 2 und Nr. 3: drei Ereignisse; Zweifel, Bestätigung und Vermerk gespeichert | AB-7, AB-16, AB-20; AB-22 |
 | `SPEC-681`: Codes von `confirmAbsence` | AB-8 bis AB-13, AB-15 |
 | Fitness Function [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md): `PRV-CT-171` bis `PRV-CT-173` in `make contract-test`; Signatur | AB-1 bis AB-14, AB-16 bis AB-22, der Lauf liest den Bericht aus `make test`; `make port-signaturen-check` |
