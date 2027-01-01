@@ -352,6 +352,14 @@ class TargetConnectorProofTest {
                 override fun calls() = real.calls().let { it.copy(withCredential = it.withCredential - missing) }
             }
         },
+        Flaw(
+            "exposeCredential weist nichts ab", "Die Störung weist die Zielaufrufe nicht ab",
+            setOf(ConnectorCheck.CREDENTIAL_ERROR_APPLY),
+        ) { real ->
+            object : Changed(real) {
+                override fun exposeCredential(refused: IntRange) = real.exposeCredential(IntRange.EMPTY)
+            }
+        },
         Flaw("die verzögerte Anlage wirkt nie", delayed, setOf(ConnectorCheck.CREATE_LATE)) { real ->
             var hidden: String? = null
             object : Changed(real) {

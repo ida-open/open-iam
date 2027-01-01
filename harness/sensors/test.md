@@ -989,17 +989,17 @@ die zulässigen Ausgänge der Quellen-, Bestands- und Zielaktionen.
 In `blf-provisioning-api` prüfen die Fälle die Pflichtangaben und die Gleichheit der Typen: Die Werte eines Felds sind
 eine Menge typisierter Werte, und Textformen nennen weder Werte noch Mitglieder oder Schlüssel. · seit slice-824
 
-Die Fälle des Connector-Vertrags in `blf-testing` fahren den Fake-Connector mit bedingtem Schreiben und mit neuem
-Lesen nach einem Konflikt, je mit und ohne Sperre, über Entwurf und Übernahme oder unmittelbar, sowie ohne
-Versionsstand. `TargetConnectorWaysTest` hält fest, dass jeder dieser Wege besteht und welche Zeilen zu Sperre und
-Zugangsdaten dabei entfallen. `TargetConnectorViolationTest` spielt Verletzungen ein und vergleicht je Verletzung die
-gescheiterten Zeilen, Operationen und Fälle mit der Sollmenge; jede Prüfung des Vertrags scheitert an mindestens
-einer. Zu den Zugangsdaten weist das Ziel jeden Zielaufruf von `read`, `list` und jeder Operation einzeln und mit
-allen folgenden ab. `TargetConnectorContractTest` prüft den Nachweis, den Ausgang je Zeile und Fall bei Ausnahmen aus
-Port, Mitteln, Fabrik, Probe und Schließen sowie, dass Bericht und Nachweis weder Feldwerte noch Zugangsdaten oder
-Fehlertexte nennen. `TargetConnectorProofTest` prüft, dass eine Zeile ohne gelaufenen Vorgang `OMITTED` oder `ERROR`
-ist: Bestand und Einträge auf einer Seite, Klassen mit je einer oder keiner Operation, Mittel ohne Wirkung, träge
-gebildete Mengen in Antworten; dazu die Kennung in jedem `apply`. · seit slice-824
+Die Fälle des Connector-Vertrags in `blf-testing` fahren den Fake-Connector mit bedingtem Schreiben und mit neuem Lesen
+nach einem Konflikt, je mit und ohne Sperre, über Entwurf und Übernahme oder unmittelbar, sowie ohne Versionsstand.
+`TargetConnectorWaysTest` hält fest, dass jeder dieser Wege besteht, auch an einem gemeinsamen Ziel, das seine Objekte
+behält, und welche Zeilen zu Sperre und Zugangsdaten dabei entfallen. `TargetConnectorViolationTest` spielt Verletzungen
+ein und vergleicht je Verletzung die gescheiterten Zeilen, Operationen und Fälle mit der Sollmenge; jede Prüfung des
+Vertrags scheitert an mindestens einer. Zu den Zugangsdaten weist das Ziel jeden Zielaufruf von `read`, `list` und jeder
+Operation einzeln und mit allen folgenden ab. `TargetConnectorContractTest` prüft den Nachweis, den Ausgang je Zeile und
+Fall bei Ausnahmen aus Port, Mitteln, Fabrik, Probe und Schließen sowie, dass Bericht und Nachweis weder Feldwerte noch
+Zugangsdaten oder Fehlertexte nennen. `TargetConnectorProofTest` prüft, dass eine Zeile ohne gelaufenen Vorgang
+`OMITTED` oder `ERROR` ist: Bestand und Einträge auf einer Seite, Klassen mit je einer oder keiner Operation, Mittel
+ohne Wirkung, träge gebildete Mengen in Antworten; dazu die Kennung in jedem `apply`. · seit slice-824
 
 ## Testbindung der Java-Nutzbarkeit von `open-iam-api`
 

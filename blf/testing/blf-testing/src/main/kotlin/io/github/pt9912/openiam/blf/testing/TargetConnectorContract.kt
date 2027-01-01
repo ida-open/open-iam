@@ -8,7 +8,9 @@ class ConnectorContractRun(val report: ContractReport, val evidence: ConnectorEv
 /**
  * Vertragsfälle des Ports `TargetConnector` (SPEC-682 Nr. 2): `PTC-CT-01`, `02`, `04` bis `07`, `12`, `19`, `22` und
  * `38`. Jeder Fall läuft mit frischem Aufbau aus der Fabrik des Aufrufers, jede Prüfung an eigenen Objekten; eine
- * gescheiterte hält die übrigen nicht auf. Ein Ausgang trägt zu einer Ausnahme ihre Stelle, nicht ihren Text.
+ * gescheiterte hält die übrigen nicht auf. Die Aufbauten können dasselbe Ziel nutzen, das seine Objekte behält: Eine
+ * Folge von Abweisungen setzt ihre Objekte dann erneut, statt neue anzulegen. Die Fabrik selbst darf den Bestand der
+ * Klassen nicht mit jedem Aufbau vergrößern. Ein Ausgang trägt zu einer Ausnahme ihre Stelle, nicht ihren Text.
  */
 object TargetConnectorContract {
     const val PORT_ID = "target-connector"

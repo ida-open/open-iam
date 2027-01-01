@@ -115,7 +115,7 @@ private fun ConnectorCase.updated(described: ConnectorClass): RowOutcome {
     return if (cleared == null) RowOutcome(RowResult.PASS, WITHOUT_CLEARING) else RowOutcome.PASSED
 }
 
-/** Führt [plan] an [known], sonst an einem eigenen Objekt aus; `read`, Ziel und `list` zeigen danach denselben Stand. */
+/** Führt [plan] an [known] oder einem eigenen Objekt aus; `read`, Ziel und `list` zeigen danach denselben Stand. */
 private fun ConnectorCase.perform(described: ConnectorClass, plan: PlannedWrite, known: String? = null): String {
     val name = described.resourceClass
     val key = known ?: plan.before?.let { placed(name, it) } ?: newKey(name)

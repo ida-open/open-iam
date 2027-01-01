@@ -831,14 +831,19 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   - **Zugangsdaten:** Nach `exposeCredential(refused)` enthält jede Antwort Ihres Ziels an den Connector den Wert aus
     `credential`. Zählen Sie ab da jeden Zielaufruf, den auch `calls` zählt, beginnend bei 1, und weisen Sie jeden ab,
     dessen Nummer in `refused` liegt: Er ändert nichts, und sein Fehlertext enthält den Wert ebenso. Welche Art von
-    Aufruf es ist, müssen Sie nicht unterscheiden. Das Testkit weist so nacheinander jeden Aufruf von `read`, `list`
-    und jeder Operation ab, allein und mit allen folgenden, je in einem eigenen Aufbau aus Ihrer Fabrik. Ihre Fabrik
-    läuft deshalb oft; jeder Aufbau beginnt ohne offene Sitzung, Sperre oder Entwurf. Können Erfolgsantworten Ihres
-    Ziels keinen freien Text tragen, geben Sie die drei Zeilen zur Antwort als nicht anwendbar an.
+    Aufruf es ist, müssen Sie nicht unterscheiden. Das Testkit weist so nacheinander jeden Aufruf von `read`, `list` und
+    jeder Operation ab, allein und mit allen folgenden, je in einem eigenen Aufbau aus Ihrer Fabrik. Ihre Fabrik läuft
+    deshalb oft; jeder Aufbau beginnt ohne offene Sitzung, Sperre oder Entwurf. Alle Aufbauten dürfen dasselbe Ziel
+    nutzen, auch wenn es seine Objekte behält: Das Testkit setzt dann über `put` dieselben Objekte erneut. Ihre Fabrik
+    selbst legt nicht bei jedem Aufbau weitere Objekte der Klasse an. Endet die Folge nicht, während der Bestand wächst,
+    ist die Zeile `ERROR`. Ändert sich das Ziel, obwohl Ihr Mittel jeden Aufruf abweisen soll, ebenso. Können
+    Erfolgsantworten Ihres Ziels keinen freien Text tragen, geben Sie die drei Zeilen zur Antwort als nicht anwendbar
+    an.
   - **Nach einer Abweisung:** `read` liefert dann `Unreadable` oder denselben Inhalt wie sonst, nie weniger und nie
-    `Absent`. `list` nennt `complete` allein mit jedem Objekt und dessen ganzem Inhalt. `apply` liefert `Applied`
-    allein, wenn das Ziel den verlangten Stand führt. Auch Fehlertexte beim Verwerfen und Freigeben gehören weder ins
-    Ergebnis noch ins Log, und ebenso wenig der Wert eines Felds mit `secret`.
+    `Absent`. `list` nennt zu keinem Objekt weniger Einträge oder Mitglieder oder ein anderes Aktivsein, auch ohne
+    `complete`, und `complete` allein mit jedem Objekt und dessen ganzem Inhalt. `apply` liefert `Applied` allein, wenn
+    das Ziel den verlangten Stand führt. Auch Fehlertexte beim Verwerfen und Freigeben gehören weder ins Ergebnis noch
+    ins Log, und ebenso wenig der Wert eines Felds mit `secret`.
   - **Ihre Beispielwerte:** `first` und `second` eines Felds sind verschieden. Setzt Ihr Ziel in ein leeres Feld selbst
     einen Wert ein, nennen Sie ihn in `insertedForAll`, wenn er alles erlaubt, oder in `insertedForNone`, wenn er nichts
     erlaubt. `inventoryObjects` ist eine Zahl von Objekten, die `list` auf mindestens zwei Seiten nennt; kommt alles auf

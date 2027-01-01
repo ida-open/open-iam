@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.provisioning.api.InventoryPage
 import io.github.pt9912.openiam.blf.provisioning.api.Operation
 import io.github.pt9912.openiam.blf.provisioning.api.Persistence
 import io.github.pt9912.openiam.blf.provisioning.api.ReadResult
@@ -19,11 +21,13 @@ import io.github.pt9912.openiam.blf.testing.ConnectorCheck.CREDENTIAL_ERROR_READ
 import io.github.pt9912.openiam.blf.testing.ConnectorCheck.CREDENTIAL_LIST
 import io.github.pt9912.openiam.blf.testing.ConnectorCheck.CREDENTIAL_READ
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTimeout
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import java.time.Duration
 
 /**
  * Richtige Connectoren bestehen, gleich über welche Zielaufrufe sie schreiben, und die Zeilen zu Sperre und
@@ -72,6 +76,108 @@ class TargetConnectorWaysTest {
                 assertEquals(setOf(expected), change.map { it.detail }.toSet())
             }
         }
+
+    /**
+     * Alle Aufbauten nutzen dasselbe Ziel, das seine Objekte behält, und `list` ruft es je Objekt mehrfach auf.
+     *
+     * @spec SPEC-682 Nr. 2 g)
+     * @spec PTC-CT-05 Gemeinsame Testinstanz
+     */
+    @TestFactory
+    fun `ein richtiger Connector besteht an einem Ziel, das seine Objekte behält`(): List<DynamicTest> =
+        listOf(FakeTarget.PAGE, 100).flatMap { page -> listOf(true, false).map { page to it } }
+            .map { (page, locking) ->
+                dynamicTest("Seite=$page, Sperre=$locking") {
+                    val world = FakeConnectorWorld(page = page, locking = locking, shared = true)
+                    assertTimeout(Duration.ofSeconds(60)) { world.run().report.assertPassed() }
+                }
+            }
+
+    /**
+     * Der Connector sucht ein Objekt mit einem Zielaufruf je Objekt der Klasse, auch vor dem Schreiben.
+     *
+     * @spec SPEC-682 Nr. 2 g)
+     */
+    @Test
+    fun `ein Connector, der den ganzen Bestand durchsucht, besteht an einem gemeinsamen Ziel`() {
+        val world = FakeConnectorWorld(shared = true)
+        val run = world.run {
+            world.subject { real ->
+                object : TargetConnector by real {
+                    private fun searched(session: TargetSession, resource: ResourceRef) =
+                        (1..world.stock(resource.resourceClass)).all {
+                            real.read(session, resource.copy(externalKey = "ohne-objekt")) is ReadResult.Absent
+                        }
+
+                    override fun read(session: TargetSession, resource: ResourceRef): ReadResult =
+                        if (searched(session, resource)) real.read(session, resource)
+                        else ReadResult.Unreadable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+
+                    override fun apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard) =
+                        if (operation.op !in described(operation) || searched(session, operation.resource)) {
+                            real.apply(session, operation, guard)
+                        } else WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+
+                    private fun described(operation: WriteOperation) = world.descriptor.classes
+                        .single { it.resourceClass == operation.resource.resourceClass }.operations
+                }
+            }
+        }
+        run.report.assertPassed()
+    }
+
+    /**
+     * Der Connector liest vor jeder Anlage jedes Objekt, das er schon anlegte. Am gemeinsamen Ziel endet die Folge der
+     * Anlage nicht, weil ihr Bestand wächst; das ist kein Befund am Connector.
+     *
+     * @spec SPEC-682 Nr. 2 g)
+     */
+    @Test
+    fun `ein wachsender Bestand ist ERROR`() {
+        val world = FakeConnectorWorld(locking = true, shared = true)
+        var created = 0
+        val run = world.run {
+            world.subject { real ->
+                object : TargetConnector by real {
+                    override fun apply(
+                        session: TargetSession,
+                        operation: WriteOperation,
+                        guard: WriteGuard,
+                    ): WriteOutcome {
+                        if (operation.op != Operation.CREATE) return real.apply(session, operation, guard)
+                        val read = (1..created).all { real.read(session, operation.resource) !is ReadResult.Unreadable }
+                        if (!read) return WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+                        return real.apply(session, operation, guard).also { if (it is WriteOutcome.Applied) created++ }
+                    }
+                }
+            }
+        }
+        val bad = checkNotNull(run.evidence).rows.filter {
+            it.result == RowResult.FAIL || it.result == RowResult.ERROR
+        }
+        val creation = CREDENTIAL_ERROR_APPLY.label to Operation.CREATE
+        assertEquals(setOf(creation), bad.map { it.row to it.operation }.toSet())
+        assertTrue(bad.all { it.result == RowResult.ERROR && "Bestand wächst" in it.detail.orEmpty() }, "$bad")
+    }
+
+    /**
+     * Nach einer Abweisung darf der Connector erneut lesen; nennt er danach das Aktivsein nicht, ist der Bestand nicht
+     * `complete`.
+     *
+     * @spec SPEC-682 Nr. 2 g)
+     */
+    @TestFactory
+    fun `ein Connector, der nach einer Abweisung erneut liest, besteht`(): List<DynamicTest> = listOf(
+        "derselbe Inhalt" to { page: InventoryPage.Page -> page },
+        "ohne Aktivsein und nicht complete" to { page: InventoryPage.Page ->
+            InventoryPage.Page(page.items.map { it.copy(active = null) }, page.nextCursor, complete = false)
+        },
+    ).map { (name, listed) ->
+        dynamicTest(name) {
+            val world = FakeConnectorWorld()
+            world.run { world.subject { FakeRetryingConnector(it, listed = listed) } }.report.assertPassed()
+        }
+    }
 
     /**
      * Nimmt der Connector seine Sperre so, dass andere dazwischen schreiben, und meldet das Mittel sie nicht, nennt der
@@ -125,7 +231,7 @@ class TargetConnectorWaysTest {
     @Test
     fun `eine Folge ohne Ende ist FAIL`() {
         val world = FakeConnectorWorld()
-        var calls = 0
+        val calls = mutableMapOf<String, Int>()
         val run = world.run {
             world.subject { real ->
                 object : TargetConnector by real {
@@ -133,7 +239,9 @@ class TargetConnectorWaysTest {
                         real.list(session, resourceClass, cursor).also {
                             val binding = session.binding.bindingId
                             val own = ResourceRef(ContractTenants.A, binding, resourceClass, "ohne-objekt")
-                            var left = calls++ / 2
+                            val count = calls.getOrDefault(resourceClass, 0)
+                            calls[resourceClass] = count + 1
+                            var left = count / 2
                             while (left-- > 0 && real.read(session, own) is ReadResult.Absent) Unit
                         }
                 }
@@ -141,7 +249,8 @@ class TargetConnectorWaysTest {
         }
         val rows = run.rows(CREDENTIAL_ERROR_LIST)
         assertEquals(setOf(RowResult.FAIL), rows.map { it.result }.toSet())
-        assertTrue(rows.all { "nach 1000 Abweisungen weiter" in it.detail.orEmpty() }, "$rows")
+        val endless = Regex("der Connector ruft das Ziel nach 10[0-9]{2} Abweisungen weiter auf")
+        assertTrue(rows.all { endless.matches(it.detail.orEmpty()) }, "$rows")
     }
 
     /**

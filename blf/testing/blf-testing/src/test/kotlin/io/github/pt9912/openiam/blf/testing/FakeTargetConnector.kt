@@ -56,6 +56,8 @@ internal enum class ConnectorDefect {
     SWITCH_CLEARS_MEMBERS, MEMBER_CHANGE_ENABLES, CREATE_FIRST_MEMBER, ADD_FIRST_MEMBER, REMOVE_FIRST_MEMBER,
     CREATE_FIRST_ENTRY, CREATE_TRUNCATES_ABOVE_LIMIT, IGNORES_CLEARING_BESIDE_SET, LIST_ALWAYS_ACTIVE,
     LIST_WITHOUT_MEMBERS, LIST_FIRST_ENTRY, CREATE_ENABLES_EXISTING,
+    RETRIED_READ_WITHOUT_MEMBERS, RETRIED_READ_OTHER_ACTIVE, RETRIED_LIST_WITHOUT_MEMBERS, RETRIED_LIST_OTHER_ACTIVE,
+    RETRIED_LIST_COMPLETE_WITHOUT_ACTIVE,
 }
 
 /** Wie der Connector eine Änderung zwischen Lesen und Schreiben behandelt; beide Wege sind zulässig. */
@@ -416,8 +418,9 @@ internal class FakeTargetConnector(
 
     private fun rejected(operation: WriteOperation, failure: FakeTargetFailure): WriteOutcome {
         val (_, _, resourceClass, key) = operation.resource
-        if (broken(ConnectorDefect.LAST_MEMBER_REMOVED_DESPITE_REJECTION)) {
-            target.snapshot(resourceClass, key)?.let { target.put(resourceClass, key, it.copy(members = emptySet())) }
+        val present = target.snapshot(resourceClass, key)
+        if (broken(ConnectorDefect.LAST_MEMBER_REMOVED_DESPITE_REJECTION) && present?.members == operation.members) {
+            target.put(resourceClass, key, present.copy(members = emptySet()))
         }
         val fixed = operation.fields[FakeConnectorWorld.FIXED_FIELD]
         if (broken(ConnectorDefect.REFUSAL_AS_APPLIED) ||

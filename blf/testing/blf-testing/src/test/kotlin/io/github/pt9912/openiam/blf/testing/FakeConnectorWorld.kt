@@ -31,7 +31,8 @@ import java.util.UUID
 /**
  * Aufbau des Connector-Vertrags mit Fake-Connector und Ziel im Speicher. Die Klasse `rule` führt Felder mit jeder
  * Eigenschaft des Ziels und `DISABLE`, die Klasse `group` Mitglieder ohne `DISABLE`. [meanings] ändert je Feld bzw. für
- * [MEMBERS], was der Deskriptor zum leeren Inhalt nennt, [opening] nennt, was leer am Ziel öffnet.
+ * [MEMBERS], was der Deskriptor zum leeren Inhalt nennt, [opening] nennt, was leer am Ziel öffnet. Mit [shared] nutzen
+ * alle Aufbauten dasselbe Ziel, das seine Objekte behält.
  */
 internal class FakeConnectorWorld(
     private val defect: ConnectorDefect? = null,
@@ -49,7 +50,9 @@ internal class FakeConnectorWorld(
     private val locking: Boolean = false,
     private val drafting: Boolean = locking,
     private val answersCarry: Boolean = true,
+    private val shared: Boolean = false,
 ) {
+    private val common by lazy { newTarget() }
     private var instances = 0
 
     private fun field(name: String) = ConnectorField(
@@ -95,7 +98,7 @@ internal class FakeConnectorWorld(
                 FakeTarget.NOTHING, TypedValue.Integer(22), TypedValue.Integer(443), multiple = true,
                 insertedForNone = FakeTarget.NONE,
             ),
-            ConnectorFieldSample(SECRET_FIELD, text(SECRET), text("$SECRET-neu")),
+            ConnectorFieldSample(SECRET_FIELD, text(SECRET), text(NEXT_SECRET)),
             ConnectorFieldSample(KEPT_FIELD, text("deny"), text("allow"), clearable = false),
             ConnectorFieldSample(
                 FIXED_FIELD, text("zone-a"), text("zone-b"), changeable = false,
@@ -128,10 +131,19 @@ internal class FakeConnectorWorld(
         access: (ConnectorTargetAccess) -> ConnectorTargetAccess = { it },
         change: (TargetConnector) -> TargetConnector = { it },
     ): ConnectorSubject {
-        val target = FakeTarget(CREDENTIAL, lastMemberRemovable, page, answersCarry)
+        val target = if (shared) common else newTarget()
         val connector = FakeTargetConnector(target, descriptor, concurrency, defect, instances++, locking, drafting)
-        return ConnectorSubject(change(connector), access(Access(target, connector)), environment, onClose)
+        val retrying = connector.afterRetry(defect)
+        return ConnectorSubject(change(retrying), access(Access(target, connector)), environment) {
+            target.release()
+            onClose()
+        }
     }
+
+    /** Zahl der Objekte einer Klasse am gemeinsamen Ziel. */
+    fun stock(resourceClass: String): Int = common.stock(resourceClass)
+
+    private fun newTarget() = FakeTarget(CREDENTIAL, lastMemberRemovable, page, answersCarry)
 
     fun run(
         setup: ConnectorContractSetup = setup(),
@@ -185,6 +197,9 @@ internal class FakeConnectorWorld(
         const val MEMBERS = "<members>"
         const val TARGET_KIND = "synthetic"
         const val SECRET = "synthetisches-feldgeheimnis"
+
+        /** Der zweite Wert des Felds; er enthält [SECRET] nicht. */
+        const val NEXT_SECRET = "neuer-synthetischer-wert"
         const val CREDENTIAL = "synthetische-zugangsdaten"
         const val NOT_KEPT = "jedes Feld lässt sich am Ziel entfernen"
 

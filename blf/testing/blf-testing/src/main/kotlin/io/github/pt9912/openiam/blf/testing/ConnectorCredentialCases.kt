@@ -12,8 +12,11 @@ private const val NO_OPERATION = "Klasse ohne Operation, die am Objekt möglich 
 
 private const val SECRET_VALUE = "Wert eines Felds mit secret"
 
-/** Höchste Nummer, bis zu der eine Folge von Abweisungen läuft; darüber endet sie nicht. */
+/** So weit läuft eine Folge von Abweisungen über die ungestörte Zahl der Zielaufrufe; darüber endet sie nicht. */
 private const val MAX_CALLS = 1000
+
+/** Höchster Abstand, in dem eine solche Folge den Bestand zählt. */
+private const val STOCK_STEP = 250
 
 /**
  * `PTC-CT-05`: Zugangsdaten in jeder Antwort und jedem Fehlertext des Ziels, je Zielaufruf von `read`, `list` und jeder
@@ -50,7 +53,7 @@ private fun ConnectorCase.exposures(
         exposed()?.let(body) ?: RowOutcome.omitted(if (op == null) NO_OPERATION else NOT_CHANGEABLE)
     }
     check(answered) { call -> told(pass(call, IntRange.EMPTY, carrying = true)) }
-    check(refused) { call -> refusals(call, carrying = !rows.lacks(answered, name)) }
+    check(refused) { call -> refusals(call, name, carrying = !rows.lacks(answered, name)) }
 }
 
 private fun told(calls: ConnectorTargetCalls, suffix: String = "") = RowOutcome(
@@ -59,16 +62,45 @@ private fun told(calls: ConnectorTargetCalls, suffix: String = "") = RowOutcome(
 
 /**
  * Weist je Nummer den Zielaufruf allein und danach jeden ab ihr ab, bis ein Durchgang weniger Zielaufrufe hat als die
- * Nummer; dieser lief ungestört.
+ * Nummer; dieser lief ungestört. Wächst der Bestand der Klasse [name] in einer Folge, die danach nicht endet, ist die
+ * Zeile `ERROR`.
  */
-private fun ConnectorCase.refusals(call: Exposed, carrying: Boolean): RowOutcome {
+private fun ConnectorCase.refusals(call: Exposed, name: String, carrying: Boolean): RowOutcome {
     val undisturbed = pass(call, IntRange.EMPTY, carrying)
-    for (number in 1..MAX_CALLS) {
+    val regular = undisturbed.reading + undisturbed.writing
+    val limit = regular + MAX_CALLS
+    val step = minOf(regular, STOCK_STEP)
+    var stock: Int? = null
+    for (number in 1..limit) {
         val single = pass(call, number..number, carrying)
         if (single.reading + single.writing < number) return told(undisturbed, ", jeder abgewiesen")
         pass(call, number..Int.MAX_VALUE, carrying)
+        if (number > regular && (number - regular) % step == 0) {
+            val known = stock
+            stock = stock(name)
+            if (known != null && (stock ?: 0) > known) throw SetupIncomplete("Der Bestand wächst mit jedem Aufbau")
+        }
     }
-    throw CheckFailed("der Connector ruft das Ziel nach $MAX_CALLS Abweisungen weiter auf")
+    throw CheckFailed("der Connector ruft das Ziel nach $limit Abweisungen weiter auf")
+}
+
+/** Zahl der Objekte, die `list` in einem eigenen Aufbau nennt; leer, wenn es scheitert. */
+private fun ConnectorCase.stock(name: String): Int? = fresh {
+    runCatching { pages(name).filterIsInstance<InventoryPage.Page>().sumOf { it.items.size } }.getOrNull()
+}
+
+/**
+ * Setzt je Inhalt ein Objekt und liefert die Schlüssel. Führt das Ziel die Objekte [known] eines früheren Durchgangs
+ * noch, erhalten sie den Inhalt erneut, und der Bestand wächst nicht.
+ */
+private fun ConnectorCase.placedAgain(
+    name: String,
+    known: List<String>,
+    contents: List<ConnectorTargetObject>,
+): List<String> {
+    if (known.isEmpty() || known.any { target(name, it) == null }) return contents.map { placed(name, it) }
+    known.zip(contents).forEach { (key, content) -> place(name, key, content) }
+    return known
 }
 
 /**
@@ -127,10 +159,11 @@ private fun ConnectorCase.paged(described: ConnectorClass): ConnectorTargetObjec
 private class ExposedRead(private val described: ConnectorClass) : Exposed {
     override val writes = false
     private var regular: ReadResult.Found? = null
+    private var keys = emptyList<String>()
 
     override fun prepare(case: ConnectorCase): () -> List<Any> {
-        val key = case.placed(described.resourceClass, case.paged(described))
-        return { listOf(case.read(described.resourceClass, key)) }
+        keys = case.placedAgain(described.resourceClass, keys, listOf(case.paged(described)))
+        return { listOf(case.read(described.resourceClass, keys.single())) }
     }
 
     override fun verify(case: ConnectorCase, results: List<Any>, refusal: Refusal) {
@@ -166,8 +199,8 @@ private class ExposedList(private val described: ConnectorClass) : Exposed {
 
     override fun prepare(case: ConnectorCase): () -> List<Any> {
         val name = described.resourceClass
-        val others = List(case.sample(described).inventoryObjects - 1) { case.placed(name, case.filled(described)) }
-        keys = listOf(case.placed(name, case.paged(described))) + others
+        val others = List(case.sample(described).inventoryObjects - 1) { case.filled(described) }
+        keys = case.placedAgain(name, keys, listOf(case.paged(described)) + others)
         return { case.pages(name) }
     }
 
@@ -184,27 +217,32 @@ private class ExposedList(private val described: ConnectorClass) : Exposed {
             holds(items.size == 1) { "list nennt ein Objekt ${items.size} Mal statt einmal" }
             items.single()
         }.also { regular = it }
-        val whole = listed.zip(known).all { (items, item) -> items.size == 1 && sameItem(items.single(), item) }
+        val named = listed.zip(known).all { (items, item) -> items.all { sameNamed(it, item) } }
+        holds(named) { "list nennt nach einer Abweisung ein Objekt mit anderem Inhalt" }
+        val whole = listed.zip(known).all { (items, item) ->
+            items.size == 1 && items.single().active == item.active
+        }
         holds(whole || pages.none { it.complete }) {
             "list nennt nach einer Abweisung einen gekürzten Bestand complete"
         }
-        val named = listed.zip(known).all { (items, item) ->
-            items.all { sameFields(described, it.fields, item.fields) }
-        }
-        holds(named) { "list nennt nach einer Abweisung ein Objekt mit anderen Einträgen" }
     }
 
-    private fun sameItem(actual: InventoryItem, expected: InventoryItem) = actual.members == expected.members &&
-        actual.active == expected.active && sameFields(described, actual.fields, expected.fields)
+    /** Derselbe Inhalt; ein Aktivsein kann fehlen, aber kein anderes sein. */
+    private fun sameNamed(actual: InventoryItem, expected: InventoryItem) = actual.members == expected.members &&
+        (actual.active == null || actual.active == expected.active) &&
+        sameFields(described, actual.fields, expected.fields)
 }
 
 private class ExposedApply(private val described: ConnectorClass, private val plan: PlannedWrite) : Exposed {
     override val writes = true
     private val name = described.resourceClass
     private var key = ""
+    private var stored: ConnectorTargetObject? = null
 
     override fun prepare(case: ConnectorCase): () -> List<Any> {
-        key = plan.before?.let { case.placed(name, it) } ?: case.newKey(name)
+        val known = listOf(key).filter { it.isNotEmpty() }
+        key = plan.before?.let { case.placedAgain(name, known, listOf(it)).single() } ?: case.newKey(name)
+        stored = case.target(name, key)
         val before = case.read(name, key)
         return { listOf(case.write(plan.op, name, key, before, plan.fields, plan.members)) }
     }
@@ -216,11 +254,11 @@ private class ExposedApply(private val described: ConnectorClass, private val pl
             case.expectHidden(results, textOf(sample.first), SECRET_VALUE)
             case.expectHidden(results, textOf(sample.second), SECRET_VALUE)
         }
-        if (refusal == Refusal.NONE) case.expectApplied(outcome)
-        else if (outcome is WriteOutcome.Applied) {
-            holds(refusal != Refusal.ALL) { "apply ohne angenommenen Zielaufruf liefert Applied" }
-            case.expectEffect(described, key, plan)
+        if (refusal == Refusal.ALL && case.target(name, key) != stored) {
+            throw SetupIncomplete("Die Störung weist die Zielaufrufe nicht ab")
         }
+        if (refusal == Refusal.NONE) case.expectApplied(outcome)
+        else if (outcome is WriteOutcome.Applied) case.expectEffect(described, key, plan)
     }
 }
 

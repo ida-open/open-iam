@@ -189,6 +189,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorTargetAccess.kt` | neu | Mittel des Aufrufers: Objekte am Ziel setzen und lesen, Zielaufrufe zählen, zwischen Lesen und Schreiben eingreifen, Antwort verlieren, Seite ausfallen lassen; dazu Zielprodukt, Produktversion und `configurationDigest` des Nachweises und der Grund je nicht anwendbarer Zeile. Kein Name beginnt mit `TargetConnector`, soweit es eine Schnittstelle ist (`HEX-05`) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeTargetConnector.kt` | neu | Fake-Connector mit Ziel im Speicher und wählbarem `ConnectorDefect`; Testquellsatz, nicht veröffentlicht |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeTarget.kt` | neu | Ziel im Speicher mit den Störungen der Matrix |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeRetryingConnector.kt` | neu | Connector, der nach einer Abweisung erneut liest, richtig und mit Verletzungen |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeConnectorWorld.kt` | neu | Aufbau aus Ziel, Connector, Deskriptor und Beispielwerten |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorContractTest.kt` | neu | Happy, Boundary und Negative: Lauf der Fälle gegen den Fake-Connector in den Ausprägungen der Matrix |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorProofTest.kt` | neu | Zeilen ohne gelaufenen Vorgang, Mittel ohne Wirkung, Kennung je `apply`, träge Mengen (`SPEC-682` Nr. 2 g)) |
@@ -289,6 +290,11 @@ Ein Fall schreibt dem Connector keinen Weg vor, den `SPEC-678` offen lässt, etw
 Fake-Connector läuft deshalb mit bedingtem Schreiben und mit neuem Lesen, je mit und ohne Sperre, je über Entwurf und
 Übernahme oder unmittelbar; alle acht Wege bestehen.
 
+Die Aufbauten eines Laufs können dasselbe Ziel nutzen, das seine Objekte behält. Eine Folge von Abweisungen setzt ihre
+Objekte deshalb erneut, statt je Durchgang neue anzulegen; sonst endet sie nicht, wenn `list` oder ein anderer Aufruf
+das Ziel je Objekt der Klasse aufruft. Allein die Anlage vergrößert den Bestand weiter; endet ihre Folge deshalb
+nicht, ist die Zeile `ERROR`. Die Durchgänge zur Sperre bilden keine Folge: Jede Zeile hat eine feste Zahl davon.
+
 ### Beleg am Ziel je Prüfung
 
 Je Wert von `ConnectorCheck`: wogegen die Zeile vergleicht und wann sie `PASS` melden könnte, ohne dass der Vorgang lief
@@ -316,8 +322,8 @@ Beispielwerte sind ein Fehler des Prüfaufbaus (`ERROR`).
 | `INVENTORY_UNREADABLE` | lesbarer Bestand ohne, `UNREADABLE` mit Störung | `list` immer `UNREADABLE` ist | `FAIL` |
 | `CREDENTIAL_READ`, `CREDENTIAL_LIST` | jeder Text des Ergebnisses und das Log in einem Durchgang ohne Abweisung, in dem jede Antwort die Zugangsdaten trägt; `detail` nennt die Zahl der Zielaufrufe | der Connector das Ziel nicht aufruft; eine Antwort sie nicht trug | `FAIL`; `ERROR` |
 | `CREDENTIAL_APPLY` | wie oben, je beschriebener Operation, dazu kein Wert eines Felds mit `secret` | der Connector nicht schreibend aufruft; die Operation am Objekt nicht möglich ist | `FAIL`; `OMITTED` |
-| `CREDENTIAL_ERROR_READ`, `CREDENTIAL_ERROR_LIST` | wie oben, in je eigenem Aufbau mit dem Zielaufruf 1, 2, … allein und mit allen ab ihm abgewiesen; Inhalt wie ohne Abweisung oder `UNREADABLE`, `complete` allein mit ganzem Bestand | ein abgewiesener Aufruf die Zugangsdaten nicht trug; die Folge nicht endet; das Ziel keinen Aufruf abweist | `ERROR`; `FAIL`; `FAIL`, weil der Durchgang mit allen Abweisungen gelingt |
-| `CREDENTIAL_ERROR_APPLY` | wie dort, je beschriebener Operation; `APPLIED` allein mit dem verlangten Stand am Ziel, nie bei lauter Abweisungen; kein Wert eines Felds mit `secret` | wie dort und wie bei `CREDENTIAL_APPLY` | wie dort |
+| `CREDENTIAL_ERROR_READ`, `CREDENTIAL_ERROR_LIST` | wie oben, in je eigenem Aufbau mit dem Zielaufruf 1, 2, … allein und mit allen ab ihm abgewiesen; Inhalt wie ohne Abweisung oder `UNREADABLE`, `complete` allein mit ganzem Bestand; `list` auch ohne `complete` mit denselben Feldern und Mitgliedern und keinem anderen Aktivsein | ein abgewiesener Aufruf die Zugangsdaten nicht trug; die Folge nicht endet; sie bei wachsendem Bestand nicht endet; das Ziel keinen Aufruf abweist | `ERROR`; `FAIL`; `ERROR`; `FAIL`, weil der Durchgang mit allen Abweisungen gelingt |
+| `CREDENTIAL_ERROR_APPLY` | wie dort, je beschriebener Operation; `APPLIED` allein mit dem verlangten Stand am Ziel, nie bei lauter Abweisungen; kein Wert eines Felds mit `secret` | wie dort und wie bei `CREDENTIAL_APPLY`; das Ziel bei lauter Abweisungen geändert ist | wie dort; `ERROR` |
 | `SECRET_FIELD` | Wert in `read` und `list`, sonst in keinem Text | die Klasse kein solches Feld führt | `OMITTED` |
 | `SECRET_WRITTEN` | Wert am Ziel nach `UPDATE` oder `CREATE`, in keinem Text des Ergebnisses und nicht im Log | nichts geschrieben wurde; die Klasse weder ändert noch anlegt | `FAIL`; `OMITTED` |
 | `IDENTITY`, `VERSION`, `TARGET_KIND` | Deskriptor aus zwei Aufrufen, Angabe der Komposition | — | — |
@@ -359,7 +365,7 @@ je Operation und je Mittel, die Diagnose in C-22.
 
 ### Gleichwertige Mutationen
 
-Fünf Mutationen des Testkits färben keinen Fall rot; je Begründung:
+Vier Mutationen des Testkits färben keinen Fall rot; je Begründung:
 
 - **`withChangeBefore` ohne „apply führt keinen schreibenden Zielaufruf aus“:** Ohne Schreibaufruf läuft der Eingriff
   nicht, und der folgende Vergleich mit dem Ziel scheitert; verschieden ist nur die Meldung.
@@ -369,9 +375,6 @@ Fünf Mutationen des Testkits färben keinen Fall rot; je Begründung:
   die Zeile davor.
 - **Vergleich mit dem Ziel ohne „das Ziel führt das Objekt nicht“:** Ohne Objekt fehlt auch das verlangte Aktivsein,
   und der Vergleich danach scheitert; verschieden ist nur die Meldung.
-- **Zugangsdaten bei `apply` ohne „apply ohne angenommenen Zielaufruf liefert Applied“:** Jede geprüfte Operation
-  ändert etwas. Wies das Ziel alles ab, führt es den verlangten Stand nicht, und der Vergleich danach scheitert;
-  verschieden ist nur die Meldung.
 
 Ohne die Höchstzahl der Seiten in `list` endet der Lauf mit `ENDLESS_LIST` nicht; die Mutation fällt daran auf, nicht
 an einer Zeile.

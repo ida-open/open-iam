@@ -586,7 +586,9 @@ class TargetConnectorContractTest {
         assertTrue("keine Beispielwerte der Klasse" in run.case("PTC-CT-01").detail.orEmpty())
     }
 
-    private val hidden = listOf(FakeConnectorWorld.SECRET, FakeConnectorWorld.CREDENTIAL, "text des ziels")
+    private val hidden = listOf(
+        FakeConnectorWorld.SECRET, FakeConnectorWorld.NEXT_SECRET, FakeConnectorWorld.CREDENTIAL, "text des ziels",
+    )
 
     private fun cause() = IllegalArgumentException("$hidden in der Ursache")
 

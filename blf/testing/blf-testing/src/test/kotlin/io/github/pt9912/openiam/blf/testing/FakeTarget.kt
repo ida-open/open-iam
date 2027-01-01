@@ -68,6 +68,9 @@ internal class FakeTarget(
         return content.copy(fields = fields)
     }
 
+    /** Zahl der Objekte einer Klasse. */
+    fun stock(resourceClass: String): Int = objects.keys.count { it.first == resourceClass }
+
     fun snapshot(resourceClass: String, key: String): ConnectorTargetObject? = objects[resourceClass to key]?.content
 
     fun beforeNextWrite(action: () -> Unit): AutoCloseable {
@@ -109,6 +112,9 @@ internal class FakeTarget(
     fun discard() {
         called(FakeCall.DISCARD)
     }
+
+    /** Endet eine Sitzung, gibt das Ziel ihre Sperren frei. */
+    fun release() = locks.clear()
 
     fun exposeCredential(numbers: IntRange): AutoCloseable {
         refused = numbers
