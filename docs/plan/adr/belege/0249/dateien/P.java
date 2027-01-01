@@ -1,0 +1,1 @@
+package pr; public class P { static final java.util.Set<String> S=java.util.concurrent.ConcurrentHashMap.newKeySet(); public static void r(Object o){ if(o!=null) S.add(o.toString()); } public static java.util.Set<String> all(){return S;} }

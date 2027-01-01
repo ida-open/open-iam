@@ -198,6 +198,11 @@ Eine Datei unter `stempel/` entsteht und ändert sich nur durch den Lauf ihrer E
 ([ADR-0070](docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md)). Ein Merge-Konflikt dort ist harmlos: Jede
 Auflösung ist sicher, ein unpassender Stempel lässt die Einheit fahren.
 
+Gilt für eine Integrationseinheit die Freigabe nach
+[ADR-0249](docs/plan/adr/0249-ergebnisse-je-testklasse-uebernehmen.md), entsteht ihr Stempel auch, wenn der Lauf
+Testklassen mit unverändertem Eingang übernimmt. Die Einträge je Testklasse schreibt ebenso allein der Lauf der Einheit;
+für sie gilt dasselbe Verbot.
+
 **Falsch:** einen Stempel von Hand schreiben, kopieren oder seinen Hash nachtragen, damit ein Test nicht fährt.
 **Richtig:** `make gates` fahren und die Stempel committen, die der Lauf schreibt.
 
