@@ -244,8 +244,9 @@ Ausgang vor; eine ausgefallene Seite geht einer gelesenen Teilmenge vor. C-2, C-
 ### Zellen
 
 **Träger:** C ist der Connector-Vertrag am Fake-Connector in `make test`, im Bericht von `make contract-test`; V eine
-Prüfung an Quelltext oder Build; U ein Unit-Fall. Jede rote Mutation unter C ist ein `ConnectorDefect` im
-Verletzungstest.
+Prüfung an Quelltext oder Build; U ein Unit-Fall. Jede rote Mutation unter C, die den
+Connector bricht, ist ein `ConnectorDefect` im Verletzungstest; eine, die das Testkit bricht, läuft in der
+Wegwerfkopie.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
@@ -286,8 +287,10 @@ Fake-Connector läuft deshalb in zwei Bauformen, mit bedingtem Schreiben und mit
 
 ### Ausnahmen an den Aufrufstellen
 
-Das Testkit ruft in `TargetConnectorContract.kt` die vier Operationen `descriptor`, `read`, `list` und `apply` auf. Der
-Ausgang gilt für jede gleich; die Fälle stehen in C-20, die Diagnose in C-22.
+Das Testkit ruft `descriptor` in `TargetConnectorContract.kt` (`ConnectorRun.execute`) und in `ConnectorCase.kt`
+(`describe`) auf, `read`, `list` und `apply` allein in `ConnectorCase.kt` (`read`, `list`, `write`), jeden Aufruf über
+`portCall`, jedes Mittel über `meansCall`. Der Ausgang gilt für jede Stelle gleich; die Fälle stehen in C-20 und laufen
+je Operation und je Mittel, die Diagnose in C-22.
 
 | Ausnahme | Satz in `SPEC-087` | Ausgang |
 |---|---|---|
@@ -295,6 +298,7 @@ Ausgang gilt für jede gleich; die Fälle stehen in C-20, die Diagnose in C-22.
 | `java.lang.Error` an einem Aufruf mit ausgelöstem Ausfall (Seite fällt aus, Antwort geht verloren) | „Ein `java.lang.Error` am Adapteraufruf …“ | `ERROR` |
 | Nicht erreichbare Infrastruktur: Ausnahme aus Fabrik oder Mittel des Aufrufers, Ende einer Frist, Probe der Testinstanz ohne Erfolg | „Nicht erreichbare Infrastruktur zeigen allein an …“ | `ERROR`; nach einem `FAIL` bleibt es `FAIL`, das Detail nennt die Testinstanz |
 | `java.lang.Error` an jedem anderen Aufruf | kein eigener Satz, wie bei allen Ports | `FAIL` |
+| Ausnahme erst beim Auswerten einer Antwort, etwa aus einer träge gebildeten Menge, auch als `ContractViolation` oder `ContractError` | kein eigener Satz; keinem Aufruf zuzuordnen, der Vergleich ist nicht ausführbar | `ERROR`, das Detail nennt die Stelle |
 
 ### Regeln der Connector-Dokumentation
 
