@@ -16640,7 +16640,8 @@ der Meldung die Stelle (SPEC-682 Nr. 2 f)). In den Fällen `PTC-CT-*` ist eine A
 schon gelieferten Antwort entsteht, etwa aus einer träge gebildeten Menge, keinem Aufruf zuzuordnen: Der Vergleich ist
 nicht ausführbar, und die Zeile ist `ERROR`, gleich welche Klasse die Ausnahme hat und ob die Antwort vom Connector oder
 von einem Mittel des Aufrufers stammt; das Detail nennt die Stelle (SPEC-682 Nr. 2 f)). Diese Einstufung regelt den
-Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss reproduzierbar und vom Test orchestriert sein.
+Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss
+reproduzierbar und vom Test orchestriert sein.
 
 Die folgende Zuordnung gilt für die bezeichneten Ausfallaufrufe. Ein `java.lang.Error` am Aufruf ergibt `ERROR`.
 Jeder Fall prüft die fachliche Abweisung nach seinem Vertrag, sobald der Adapter eine `Exception` liefert.

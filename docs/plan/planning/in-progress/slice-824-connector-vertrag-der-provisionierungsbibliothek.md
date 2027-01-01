@@ -119,7 +119,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       rot ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
       [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)).
 - [ ] **Connector-Vertrag:** `blf-testing` bietet die Fälle der Zellen C-1 bis C-22 an. Der Fake-Connector besteht sie
-      unter `target-connector`, und jede eingespielte Verletzung lässt genau den genannten Fall scheitern
+      unter `target-connector`, und jede eingespielte Verletzung lässt genau die Zeilen und Fälle ihrer Sollmenge in
+      `TargetConnectorViolationTest` scheitern
       ([LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität),
       [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
 - [ ] **Connector-Dokumentation:** `docs/user/eigenen-adapter-schreiben.md` nennt Port, Einstieg, Aufbau und die
@@ -260,18 +261,18 @@ Wegwerfkopie.
 | A-7 Kein Driven Port im Worker | V, `HEX-03` | Import von `TargetConnector` in einem Paket `adapter.driving`: Befund, je Verbotsliste | Name fehlt in einer Liste |
 | A-8 Kein Weg zu einem Ziel | V, Anteil an G-2 und G-4 aus slice-541 | Keine Kante aus `iam/` oder der Referenzanwendung auf das Port-Modul; kein Port in `blf-api` oder `blf-provisioning-api` nimmt je Bindung Zugangsdaten an | Kante aus `open-iam-provisioning` erlaubt; Port mit `SecretRef` je Bindung ergänzt |
 | A-9 Werte der Typen | U, `SPEC-675` Nr. 1 | Zwei Mengen mit denselben Einträgen in anderer Folge sind gleich, auch in `ContentState` und `WriteOperation`; `Text("1")` und `Integer(1)` sind verschieden | Feld als Liste geführt; Vergleich über den Text |
-| C-1 Lesen, Schreiben, Lesen | C, `PTC-CT-01` | Je beschriebener Operation ist der gelesene Stand der verlangte; nach `DELETE` `ABSENT`; das nicht genannte Feld ist unverändert | Operation meldet `APPLIED` ohne Wirkung; nicht genanntes Feld geleert |
+| C-1 Lesen, Schreiben, Lesen | C, `PTC-CT-01` | Je beschriebener Operation ist der gelesene Stand der verlangte; nach `DELETE` `ABSENT`; das nicht genannte Feld ist unverändert. Derselbe Stand steht am Ziel, am Connector vorbei gelesen; jedes `apply` außer `CREATE` nennt die zuletzt gelesene Kennung | Operation meldet `APPLIED` ohne Wirkung; nicht genanntes Feld geleert; je Operation: `APPLIED` mit einem Entwurf, den allein der Connector liest; Kennung fehlt oder steht bei `CREATE` |
 | C-2 Nicht beschrieben | C, `PTC-CT-02` | `REJECTED` mit `CAPABILITY_MISSING`, null Zielaufrufe, auch kein lesender | Erst gelesen, dann abgewiesen; gesendet; anderer Code |
 | C-3 Aktivsein | C, `PTC-CT-01` | `active` nach `DISABLE` falsch, nach `ENABLE` wahr; bei einer Klasse ohne `DISABLE` leer | `active` fest gemeldet; bei der Klasse ohne `DISABLE` gesetzt |
-| C-4 Unvollständige Seite | C, `PTC-CT-04` | Je eigener Lauf: unvollständig `complete = false`, nicht lesbar `UNREADABLE`; über mehrere Seiten erst die letzte vollständig | `complete` auf jeder Seite wahr; nicht lesbar als leere Seite |
-| C-5 Zugangsdaten | C, `PTC-CT-05` | Der Wert aus der Antwort steht in keinem Ergebnis von `read`, `list` und `apply`, in keiner Ausnahme, keinem Log und keinem `toString`. Gegenprobe: Ein Feld mit `secret` aus `fields` nennen `read` und `list` mit seinem Wert, sonst nichts | Je Ausgabe: Wert übernommen |
+| C-4 Unvollständige Seite | C, `PTC-CT-04` | Je eigener Lauf: unvollständig `complete = false`, nicht lesbar `UNREADABLE`; über mehrere Seiten erst die letzte vollständig. Kommt der Bestand auf einer Seite, ist die Zeile `OMITTED` | `complete` auf jeder Seite wahr; nicht lesbar als leere Seite |
+| C-5 Zugangsdaten | C, `PTC-CT-05` | Der Wert aus der Antwort steht in keinem Ergebnis von `read`, `list` und `apply`, in keiner Ausnahme, keinem Log und keinem `toString`. Gegenprobe: Ein Feld mit `secret` aus `fields` nennen `read` und `list` mit seinem Wert, sonst nichts. Dasselbe je Aufruf für den Fehlertext des Ziels | Je Ausgabe: Wert übernommen |
 | C-6 Deskriptor | C, `PTC-CT-06` | Nicht leere, über zwei Aufrufe gleiche Identität, volle SemVer 2.0 auch mit Build-Metadaten, Zielart der Komposition. Beigelegte Beschreibung als Teilvermerk | Leere Identität; `1.0`; andere Zielart; Identität je Aufruf neu |
 | C-7 Nachweis je Kontext | C, `PTC-CT-07` | Der Nachweis nennt Identität, Version, Zielprodukt, Produktversion und `configurationDigest`. Ändert sich eine der fünf Angaben, ist es ein anderer Kontext; ein leerer `configurationDigest` ist ein eigener Wert. Leeres Zielprodukt oder leere Produktversion: Fehler des Prüfaufbaus. `guarantees` nennt `NONE`, keine Grenze und `NONE`, auch wenn der Deskriptor mehr angibt | Je Angabe: fehlt oder zählt beim Vergleich nicht; leeres Produkt angenommen; `guarantees` aus dem Deskriptor übernommen |
 | C-8 Mehrere Einträge | C, `PTC-CT-01`; E-6 | Zwei setzen, einen entfernen, mit leerer Menge leeren; der doppelte Eintrag steht einmal im Ergebnis und fehlt nach dem Entfernen ganz | Ein Vorkommen bleibt; leere Menge ohne Wirkung |
 | C-9 Höchstzahl | C, `PTC-CT-01`; E-6 | Menge darüber: `REJECTED` mit `CONNECTOR_PERMANENT_FAILURE`, null schreibende Zielaufrufe | Menge gekürzt und gesendet |
 | C-10 Ausgefallene Seite | C, `PTC-CT-01`; E-6 | `UNREADABLE` mit `CONNECTOR_RETRYABLE` | Kürzere Menge als `FOUND` |
 | C-11 Eingesetzter Wert | C, `PTC-CT-01`; E-7 | „alle“ wird immer genannt, „keine“ nie | „alle“ weggelassen; „keine“ als Wert |
-| C-12 Leeres Feld öffnet | C, `PTC-CT-01`; E-7 | Die sechs Paare der Matrix: allein `NOT_UNRESTRICTED` an einem öffnenden Feld ist `FAIL` mit `OPENS`, und der Fall ist `FAIL`; die Zeile zum Lesen des Felds bleibt `PASS`. Weist das Ziel das Leeren ab oder ist das Feld nicht änderbar, ist die Zeile `PASS` mit `EMPTYING_REJECTED` bzw. `IMMUTABLE` | Zeile mit `IMMUTABLE` oder `EMPTYING_REJECTED` als `OMITTED` geführt; öffnendes Feld als `NOT_UNRESTRICTED` bestanden; mit der Angabe geht auch der Nachweis des Lesens verloren |
+| C-12 Leeres Feld öffnet | C, `PTC-CT-01`; E-7 | Die sechs Paare der Matrix: allein `NOT_UNRESTRICTED` an einem öffnenden Feld ist `FAIL` mit `OPENS`, und der Fall ist `FAIL`; die Zeile zum Lesen des Felds bleibt `PASS`. Weist das Ziel das Leeren ab oder ist das Feld nicht änderbar, ist die Zeile `PASS` mit `EMPTYING_REJECTED` bzw. `IMMUTABLE` | Zeile mit `IMMUTABLE` oder `EMPTYING_REJECTED` als `OMITTED` geführt; öffnendes Feld als `NOT_UNRESTRICTED` bestanden; mit der Angabe geht auch der Nachweis des Lesens verloren; festes Feld: `APPLIED` ohne Wirkung, je beim Leeren und beim Ändern; geändert trotz Abweisung |
 | C-13 Letztes Mitglied | C, `PTC-CT-01`; E-7 | Wie C-12 für `membersWhenEmpty` je Klasse mit `REMOVE_MEMBER` | Öffnende leere Menge als `NOT_UNRESTRICTED` bestanden |
 | C-14 Nur das genannte Mitglied | C, `PTC-CT-12` | `ADD_MEMBER` und `REMOVE_MEMBER` ändern allein das genannte; ein entferntes kehrt nicht zurück, das fremde bleibt | Gemerkte Liste geschrieben; fremdes entfernt |
 | C-15 Änderung dazwischen | C, `PTC-CT-12` mit `VERSION_TAG` | Nicht geschrieben oder neu gelesen; beide Wege bestehen. Mit `NONE` ist die Zeile `OMITTED` mit Grund: Die Bedingung `VERSION_TAG` nennt der Fall selbst | Trotz geändertem Stand geschrieben; Zeile mit `NONE` als `PASS` geführt |
@@ -279,12 +280,56 @@ Wegwerfkopie.
 | C-17 Allein Felder des Deskriptors | C, `PTC-CT-38` (a) | Das Ziel liefert ein Feld, das der Deskriptor nicht nennt: Es steht weder in `FOUND` noch in einem `InventoryItem`; die Angabe unter `identityField` bleibt | Feld übernommen |
 | C-18 Ziel behält den Wert | C, `PTC-CT-19` | Das Ziel ersetzt einen Wert nur durch einen anderen. Entfernen neben einem anderen Inhalt, in einer Operation und in zweien: `REJECTED` mit `CONNECTOR_PERMANENT_FAILURE`, der Wert steht unverändert, der andere Inhalt fehlt. Ersetzen danach: `APPLIED`, allein der neue Wert. Ziel ohne ein solches Feld: ganzer Fall `NOT_APPLICABLE` | `APPLIED` beim Entfernen; übriges Entfernen nicht gesendet |
 | C-19 Aktivsein nicht bestimmbar | C, `PTC-CT-38` (b) | Klasse mit `DISABLE`, das Konto darf den Zustand lesen, das Ziel nennt ihn nicht: `read` ist `UNREADABLE`; die Seite von `list` bleibt lesbar und nennt das Objekt mit leerem `active` | `FOUND` ohne `active` oder mit angenommenem Wert; Seite `UNREADABLE`; Objekt ausgelassen |
-| C-20 Ergebnis je Zeile | U am Testkit, `SPEC-682` Nr. 2 b) und e) | Zwei Klassen, an einer scheitert eine Zeile: `FAIL` allein an dieser Klasse, die übrigen Zeilen des Falls sind gelaufen, der Fall im Bericht ist `FAIL`. Eine nicht ausführbare Zeile: Der Fall ist `ERROR`, auch neben einer mit `FAIL`. Je eigener Lauf nach „Ausnahmen an den Aufrufstellen“ | Fall endet an der ersten gescheiterten Zeile; Zeile ohne Klasse; `FAIL` vor `ERROR`; je Zeile der Zuordnung der andere Ausgang |
+| C-20 Ergebnis je Zeile | U am Testkit, `SPEC-682` Nr. 2 b) und e) | Zwei Klassen, an einer scheitert eine Zeile: `FAIL` allein an dieser Klasse, die übrigen Zeilen des Falls sind gelaufen, der Fall im Bericht ist `FAIL`. Eine nicht ausführbare Zeile: Der Fall ist `ERROR`, auch neben einer mit `FAIL`. Je eigener Lauf nach „Ausnahmen an den Aufrufstellen“. Eine Ausnahme aus einer träge gebildeten Menge in der Antwort von `read`, `list` oder einem Mittel ist `ERROR` | Fall endet an der ersten gescheiterten Zeile; Zeile ohne Klasse; `FAIL` vor `ERROR`; je Zeile der Zuordnung der andere Ausgang |
 | C-21 Nicht anwendbar und entfallen | U am Testkit, `SPEC-682` Nr. 2 c) und e), `SPEC-299` Nr. 2 c) | `NOT_APPLICABLE` und `OMITTED` mit Grund, je einzeln: Fall `PASS`, `teil` nennt Zeile und Grund, auch bei einem Fall, der an anderer Stelle `FAIL` ist. Alle Zeilen so: Der Fall steht im Bericht, `teil` nennt den ganzen Fall. Grund fehlt oder ist leer: Zeile und Fall `FAIL` | Je Ergebnis: ohne Grund angenommen; `teil` fehlt; `OMITTED` als `PASS` geführt; ganzer Fall fehlt im Bericht |
 | C-22 Nachweis ohne Werte | C, Lauf mit Feldwert, Zugangsdaten und Fehlertext des Ziels als Suchwerten, je auch in einer gescheiterten Zeile | Keiner der drei steht in einem `detail`, in `toJson`, in `toJUnitXml` oder in der Meldung von `assertPassed`, auch nicht aus einer Ursache der Ausnahme, aus einem `java.lang.Error`, aus der Fabrik, einem Mittel des Aufrufers, auch als `ContractViolation`, oder dem Schließen des Aufbaus. `detail`, `toJUnitXml` und die Meldung von `assertPassed` nennen Operation des Ports oder Mittel, dazu je Ausnahme und Ursache den einfachen Klassennamen mit Klasse, Methode und Zeile. Gegenprobe: Bei einem anderen Port steht die Meldung weiter im Bericht | Text der Ausnahme in `detail` übernommen; allein in der Meldung des Berichts; Text der Ursache; `teil` mit Feldwert; Klassenname, Operation oder Zeile fehlt; Meldung auch beim anderen Port entfernt |
 
 Ein Fall schreibt dem Connector keinen Weg vor, den `SPEC-678` offen lässt, etwa die Zahl seiner lesenden Aufrufe. Der
 Fake-Connector läuft deshalb in zwei Bauformen, mit bedingtem Schreiben und mit neuem Lesen; beide bestehen.
+
+### Beleg am Ziel je Prüfung
+
+Je Wert von `ConnectorCheck`: wogegen die Zeile vergleicht und wann sie `PASS` melden könnte, ohne dass der Vorgang lief
+oder am Ziel wirkte (`SPEC-682` Nr. 2 g)). „Ziel“ ist der wirksame Inhalt aus `snapshot`, am Connector vorbei gelesen:
+Felder des Deskriptors, Mitglieder und Aktivsein. Für jede Zeile gilt außerdem: `put` ohne den verlangten Stand, auch
+beim doppelten Eintrag und beim Feld außerhalb des Deskriptors, `newKey` mit belegtem Schlüssel und zwei gleiche
+Beispielwerte sind ein Fehler des Prüfaufbaus (`ERROR`).
+
+| Prüfung | Vergleicht mit | `PASS` ohne Vorgang möglich, wenn | Ausgang dann |
+|---|---|---|---|
+| `OPERATION` | `read` und Ziel, alles übrige unverändert; nach `DELETE` `ABSENT` und kein Objekt am Ziel | der Connector `APPLIED` meldet und seinen Entwurf liest | `FAIL`; ohne änderbares Feld bei `UPDATE` `OMITTED` |
+| `ACTIVE_ABSENT` | `read` und `list` am gesetzten Objekt | `list` das Objekt nicht nennt | `FAIL` |
+| `FIELD_READ` | `read` mit dem gesetzten Inhalt | — | — |
+| `FIELD_ENTRIES` | `read` und Ziel nach jedem der beiden `apply` | Entwurf statt Ziel | `FAIL` |
+| `FIELD_CLEARED` | `read` ohne Wert oder mit dem für „alle“; Ziel leer oder mit dem eingesetzten Wert | Entwurf statt Ziel | `FAIL` |
+| `FIELD_WHEN_EMPTY` | Beobachtung am Ziel, an dem das Feld belegt leer ist; bei abgewiesenem Leeren und festem Feld Ergebnis, `read` und Ziel | das Leeren nicht wirkte; der Aufrufer „fest“ nur angibt; die Klasse `UPDATE` nicht nennt | `FAIL`; ein Versuch entscheidet; `OMITTED` |
+| `DUPLICATE_ENTRY` | `read` und Ziel, das den Eintrag vorher nachweislich doppelt führt | das Ziel ihn einmal führt | `ERROR` |
+| `ENTRY_LIMIT` | Ergebnis, Zahl der schreibenden Zielaufrufe, `read` und Ziel | `calls` schreibende Aufrufe nicht zählt | `ERROR`, belegt an einem zulässigen `apply` davor |
+| `ENTRY_PAGE` | vollständige Menge ohne Störung, `UNREADABLE` mit ihr | alle Einträge auf einer Seite kommen | `OMITTED`, wenn das Lesen nicht mehr Zielaufrufe braucht als bei einem Eintrag |
+| `LAST_MEMBER` | `read` und Ziel | Entwurf statt Ziel | `FAIL` |
+| `MEMBERS_WHEN_EMPTY` | wie `FIELD_WHEN_EMPTY` für die Mitglieder | das Entfernen nicht wirkte | `FAIL` |
+| `UNDESCRIBED` | Ergebnis, Zahl der Zielaufrufe | `calls` nicht zählt | `ERROR`, belegt am Lesen davor |
+| `INVENTORY_PAGES` | jedes gesetzte Objekt genau einmal, `complete` allein auf der letzten Seite | alles auf einer Seite kommt | `OMITTED`; der Aufrufer nennt die Zahl der Objekte |
+| `INVENTORY_INCOMPLETE` | `complete` ohne und mit Störung | der Connector nie `complete` nennt | `FAIL`, bei `PARTIAL` `OMITTED` |
+| `INVENTORY_UNREADABLE` | lesbarer Bestand ohne, `UNREADABLE` mit Störung | `list` immer `UNREADABLE` ist | `FAIL` |
+| `CREDENTIAL_READ`, `CREDENTIAL_LIST`, `CREDENTIAL_APPLY` | jeder Text des Ergebnisses und das Log | der Connector das Ziel nicht aufruft, bei `apply` nicht schreibt; die Antwort keine Zugangsdaten trug; die Klasse keine mögliche Operation nennt | `FAIL`; `ERROR`; `OMITTED` |
+| `CREDENTIAL_ERROR_READ`, `CREDENTIAL_ERROR_LIST`, `CREDENTIAL_ERROR_APPLY` | wie oben, dazu `UNREADABLE` bzw. nicht `APPLIED` | wie oben; der Aufruf nicht abgelehnt wurde | wie oben; `FAIL` |
+| `SECRET_FIELD` | Wert in `read` und `list`, sonst in keinem Text | die Klasse kein solches Feld führt | `OMITTED` |
+| `SECRET_WRITTEN` | Wert am Ziel nach `UPDATE` oder `CREATE`, in keinem Text des Ergebnisses und nicht im Log | nichts geschrieben wurde; die Klasse weder ändert noch anlegt | `FAIL`; `OMITTED` |
+| `IDENTITY`, `VERSION`, `TARGET_KIND` | Deskriptor aus zwei Aufrufen, Angabe der Komposition | — | — |
+| `CONTEXT` | Kontext dieses Aufbaus und des Nachweises | — | — |
+| `ADD_ONE_MEMBER`, `REMOVE_ONE_MEMBER` | Ziel, in dem der Test vorher ein Mitglied entfernt und ein fremdes ergänzt | — | — |
+| `CHANGE_BETWEEN` | Ziel, je nach Ergebnis mit und ohne die Operation | der Connector nicht schreibend aufruft, der Eingriff also nicht lief | `FAIL` |
+| `KEPT_TOGETHER`, `KEPT_SEPARATE`, `KEPT_REPLACED` | Ergebnis, `read` und Ziel für den behaltenen und den anderen Inhalt | der andere Inhalt nur im Lesen fehlt | `FAIL` |
+| `CREATE_AFTER_READ` | Ergebnis und Ziel, auch das Feld außerhalb des Deskriptors | der Connector das Ziel nicht aufruft | `FAIL` |
+| `CREATE_BETWEEN` | dasselbe | der Eingriff nicht lief | `FAIL` |
+| `CREATE_LATE` | dasselbe | die verzögerte Anlage nie oder schon vor dem Ende der Störung wirkt | `ERROR`, belegt an einer Anlage unter freiem Schlüssel davor; nicht gesendet: `FAIL` |
+| `UNLISTED_FIELD` | `read` und `list` am Objekt, dessen Feld nachweislich am Ziel steht | das Ziel das Feld nicht führt | `ERROR` |
+| `STATE_NOT_SHOWN` | `active` in `read` und `list` ohne und mit Störung | `list` das Aktivsein nie nennt | `FAIL` |
+
+**Was ein Mittel allein zusagt:** `snapshot`, `opensWhenEmpty` und `log` beobachten am Connector vorbei; dass sie die
+Wahrheit sagen, kann das Testkit nicht prüfen. Ob ein Feld am Ziel wirklich nicht leer werden kann, wenn schon der
+Connector das Leeren abweist, sagt ebenso allein der Aufrufer. Die Anwenderdokumentation nennt beides als seine Pflicht.
 
 ### Ausnahmen an den Aufrufstellen
 
@@ -299,7 +344,18 @@ je Operation und je Mittel, die Diagnose in C-22.
 | `java.lang.Error` an einem Aufruf mit ausgelöstem Ausfall (Seite fällt aus, Antwort geht verloren) | „Ein `java.lang.Error` am Adapteraufruf …“ | `ERROR` |
 | Nicht erreichbare Infrastruktur: Ausnahme aus Fabrik oder Mittel des Aufrufers, Ende einer Frist, Probe der Testinstanz ohne Erfolg | „Nicht erreichbare Infrastruktur zeigen allein an …“ | `ERROR`; nach einem `FAIL` bleibt es `FAIL`, das Detail nennt die Testinstanz |
 | `java.lang.Error` an jedem anderen Aufruf | kein eigener Satz, wie bei allen Ports | `FAIL` |
-| Ausnahme erst beim Auswerten einer Antwort, etwa aus einer träge gebildeten Menge, auch als `ContractViolation` oder `ContractError` | kein eigener Satz; keinem Aufruf zuzuordnen, der Vergleich ist nicht ausführbar | `ERROR`, das Detail nennt die Stelle |
+| Ausnahme erst beim Auswerten einer Antwort, etwa aus einer träge gebildeten Menge, auch als `ContractViolation` oder `ContractError` | „In den Fällen `PTC-CT-*` ist eine Ausnahme, die erst beim Auswerten …“ | `ERROR`, das Detail nennt `Prüfaufbau` und die Stelle |
+
+### Gleichwertige Mutationen
+
+Drei Mutationen des Testkits färben keinen Fall rot; je Begründung:
+
+- **`withChangeBefore` ohne „apply führt keinen schreibenden Zielaufruf aus“:** Ohne Schreibaufruf läuft der Eingriff
+  nicht, und der folgende Vergleich mit dem Ziel scheitert; verschieden ist nur die Meldung.
+- **Zeilen zu Feldern mit `secret` ohne den Vergleich mit `toString`:** Die Ergebnistypen sind nicht ableitbar, ihre
+  Textform legt das Port-Modul fest, und `ConnectorTypesTest` hält sie (A-9).
+- **`expectHidden` ohne den Vergleich mit `toString`:** derselbe Grund; jeden Text, den ein Ergebnis trägt, vergleicht
+  die Zeile davor.
 
 ### Regeln der Connector-Dokumentation
 
@@ -351,7 +407,7 @@ Jede Zeile umfasst alle Sätze des genannten Absatzes, soweit sie nichts anderes
 | „Belegtes Leserecht“ mit Beleg, Folge und Lesart | Ausnahme: slice-681 (`PTC-CT-36`), Folge slice-684 |
 | „Teile und Leserecht“ | Ausnahme: slice-663 |
 | „Dauerhaft gespeicherter Stand“ | Ausnahme: slice-778 (`PTC-CT-37`); hier allein der Typ |
-| „Stabile Kennung“ | Ausnahme: slice-681 (`PTC-CT-24`) |
+| „Stabile Kennung“ | `targetIdentity` aus dem letzten Lesen, bei `CREATE` leer: C-1; alles andere Ausnahme: slice-681 (`PTC-CT-24`) |
 | „Bestätigter Stand“ | Ausnahme: slice-693 (`PTC-CT-26`) |
 | „Deaktivierte Anlage“ und das Entfernen eines nicht gezeigten Teils | Ausnahme: slice-678 (`PRV-CT-163`, X-22) |
 | `TargetSession`: Mandant, Bindung, Referenzen statt Werte | Signaturstand (A-1), A-8 |
@@ -389,7 +445,7 @@ Jede Zeile umfasst alle Sätze des genannten Absatzes, soweit sie nichts anderes
 | `SPEC-682` Einleitung, Ort und Lauf | Bericht von `make contract-test` unter `target-connector` |
 | `SPEC-682` Einleitung, Voreinstellungen des Fake-Connectors | `NOT_UNRESTRICTED` hier, belegt mit C-12; Nachweise anderer Fälle mit den Slices, die sie bauen |
 | `SPEC-682` Einleitung, `notApplicable` | D-3, C-21 |
-| `SPEC-682` Nr. 2 a) bis f), Nachweis | C-7; C-20; C-15, C-16, C-21; C-12, C-13; C-20, C-21; C-22. Belegte Werte in `guarantees`: Ausnahme, slice-674; Wege eines Belegs: Ausnahme, die Slices der Fälle |
+| `SPEC-682` Nr. 2 a) bis g), Nachweis | C-7; C-20; C-15, C-16, C-21; C-12, C-13; C-20, C-21; C-22; g) „Beleg am Ziel je Prüfung“. Belegte Werte in `guarantees`: Ausnahme, slice-674; Wege eines Belegs: Ausnahme, die Slices der Fälle |
 | `SPEC-087`, Status und Detail einer Ausnahme | C-20, C-22 |
 | `SPEC-682` Nr. 2, `PTC-CT-01` | C-1, C-3, C-8 bis C-13; Setzen, Ändern und Entfernen je Feld als Teilvermerk, slice-678 |
 | `SPEC-682` Nr. 2, `PTC-CT-02`, `04` bis `07`, `12`, `19`, `22`, `38` | C-2, C-4 bis C-7, C-14, C-15, C-18, C-16, C-17, C-19 |
