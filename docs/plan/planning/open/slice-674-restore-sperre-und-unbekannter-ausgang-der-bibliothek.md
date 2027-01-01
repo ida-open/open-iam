@@ -19,7 +19,8 @@ Boundary, Negative · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situat
 Nr. 3 d) · `SPEC-677` Nr. 1 d), Nr. 2 f), Nr. 3 und Nr. 4 · `SPEC-678` Nr. 1 (Zeitgrenze, letzter Absatz) und Nr. 2 ·
 `SPEC-119` Nr. 3 (Lease) · `SPEC-680` Nr. 1 bis Nr. 3 · `SPEC-682` (`PRV-CT-06`, `PRV-CT-08` bis `PRV-CT-10`,
 `PRV-CT-17`, `PRV-CT-25`, `PRV-CT-35`, `PRV-CT-36`, `PRV-CT-52` bis `PRV-CT-57`, `PRV-CT-101`, `PRV-CT-130` bis
-`PRV-CT-132`, `PRV-CT-161` ohne das Löschen, Teilfall aus `PRV-CT-209`, `PTC-CT-03`, `PTC-CT-15`)
+`PRV-CT-132`, `PRV-CT-161` ohne das Löschen, Teilfall aus `PRV-CT-209`, `PRV-CT-229` (4) Teilfall
+`HELD` und (5), `PTC-CT-03`, `PTC-CT-15`)
 
 **Verantwortlich:** —
 
@@ -133,7 +134,7 @@ und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | update | Prüfung f), offene Aufrufe, Entzug und Wiederholung nach `SPEC-677` Nr. 3 |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/RestoreLock.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ProvisioningRestoreLock`, `ProvisioningRestorePort`, Teilnahme an `applyRestore` |
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Restore-Sperre, offene Aufrufe mit Frist und Aufrufkontext |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans, Teilfälle aus `PRV-CT-05`, `PRV-CT-19`, `PRV-CT-26`, `PRV-CT-99` und `PRV-CT-114` nach den Zellen unten; Teilfälle aus `PRV-CT-161` und `PRV-CT-209` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans, Teilfälle aus `PRV-CT-05`, `PRV-CT-19`, `PRV-CT-26`, `PRV-CT-99` und `PRV-CT-114` nach den Zellen unten; Teilfälle aus `PRV-CT-161`, `PRV-CT-209` und `PRV-CT-229` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-52` bis `PRV-CT-57`, Teilfälle aus `PRV-CT-42`, `PRV-CT-48` und `PRV-CT-58` |
 | Läufe beider Vertragsdateien, Beispiel-Fachdomäne und eine Test-Fachdomäne mit `RestoreHold` | update | Lauf gegen die Bibliothek; Fake-Connector mit steuerbarer Spätwirkung |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-03` und `PTC-CT-15` |
@@ -157,6 +158,7 @@ Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-
 | `HELD` nach Ende des Grundes | B, `PRV-CT-114` | Der Auftrag läuft nach dem Ende des Grundes | Arbeit übernimmt `HELD` nicht |
 | Zähler bei `HELD` | B, Zusatz nach `SPEC-677` Nr. 6 | Mit `attempts` und `readRetries` größer null gespeicherter Auftrag: `HELD` und das Ende des Grundes lassen beide unverändert | `HELD` setzt `readRetries` zurück |
 | Älterer Auftrag in `HELD` | B, `PRV-CT-05`, zu Z-15 | Der jüngere Entzug läuft ohne Vorstellen der Uhr | Auftrag in `HELD` hält den Entzug auf |
+| NP-5, NP-7: nicht lesbarer Auftrag | B, `PRV-CT-229` (4) Teilfall `HELD`, (5) | `held` nennt ihn ohne `order`, und er zählt in `limit`. Der jüngere Entzug läuft, der alte ist mit dessen Beginn `DISCARDED`. Mit offenem Aufruf des alten läuft der Entzug nach `SPEC-677` Nr. 3 e), eine Erweiterung wartet, `endedAt` ist der Beginn des jüngeren | `held` scheitert an der Zeile; alter hält den Entzug auf; `endedAt` bleibt leer |
 
 | Stelle | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|

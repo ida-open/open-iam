@@ -18,7 +18,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-674` Nr. 3 und Nr. 4 c) · `SPEC-675` Nr. 3 d), Nr. 5 und Nr. 7 f)
 (1) bis (3) · `SPEC-679` Nr. 2, Nr. 3 und Nr. 4 e) · `SPEC-681` · `SPEC-682` (`PRV-CT-202`, `PRV-CT-206` Teil
 „Stilllegung“, `PRV-CT-220` Teil „Stilllegung mit Rest“, `PRV-CT-221` Teil „Stilllegung“,
-`PRV-CT-228` Teil „Fremdes Ende“) · `SPEC-057` (`SEC-538`)
+`PRV-CT-228` Teil „Fremdes Ende“, `PRV-CT-229` (14)) · `SPEC-057` (`SEC-538`)
 
 **Verantwortlich:** —
 
@@ -62,8 +62,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Rest und Voraussetzungen:** `bindingRemainder` und jede Abweisung; SR-1, SR-3 bis SR-13, SR-25 und SR-26
       sind grün, ihre Mutationen rot.
-- [ ] **Stilllegung:** Wirkung, Meldung und gleichzeitige Vorgänge; SR-2, SR-14 bis SR-24 und SR-27 bis SR-29 sind grün,
-      ihre Mutationen rot.
+- [ ] **Stilllegung:** Wirkung, Meldung und gleichzeitige Vorgänge; SR-2, SR-14 bis SR-24, SR-27 bis SR-29 und NP-10
+      sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt den Ablauf vom Beenden der Bedarfe über die Sperre bis
       zur zweiten Bestätigung, dass sie endgültig ist, dass ein Mensch verbliebene Rechte im Ziel entfernt und dass ein
       angehaltenes Entfernen, das immer Zugang erweitert, nicht hindert: Der alte Wert bleibt stehen, auch wenn ein
@@ -114,7 +114,7 @@ und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 | `blf/ports/blf-api/` | update | `connectorReason` am Audit-Block der Bibliothek; bestehende Ereignisse behalten Bytes und Hashes |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Rest mit Prüfwert, erste Bestätigung an der Bindung, Abweisungen, Stilllegung in einer Transaktion |
 | `iam/application/open-iam-provisioning/` | update | `BINDING_ABANDON` für `iam` abgewiesen |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-202` nach den Zellen unten |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-202` und `PRV-CT-229` (14) nach den Zellen unten |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `referenzanwendung/src/durchstich/` | update | Träger P: SR-14 und SR-15 an PostgreSQL |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -157,6 +157,7 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | SR-28 Nicht belegt gespeichert | B, `PRV-CT-221`, Stilllegung; Rest als Zusatz nach `SPEC-675` Nr. 7 f) (2) | Der Entzug wartet mit `NOT_PERSISTED`, das Quellobjekt ist gelöscht, die Bindung wird manuell gesperrt, eine weitere Übernahme folgt; zwei Personen legen mit Rest still: Bindung `RETIRED`, Auftrag `DISCARDED`, der aufgegebene Entzug gemeldet, danach keine Angabe der Ressource mehr. `retireBinding` vorher: `BINDING_IN_USE` | Der wartende Entzug gilt als noch ausführbar |
 | SR-29 Zeiten beim fremden Ende | B, `PRV-CT-228`, Fremdes Ende | Die Stilllegung verwirft den Auftrag während eines `read` in `RECONCILING`; der Worker kehrt danach zurück: `closedAt` ist der Zeitpunkt der Stilllegung, `timesComplete` falsch, und keine Angabe ändert sich mehr. Die Angaben baut [slice-810](slice-810-zeiten-eines-auftrags-in-der-lesesicht.md) | `timesComplete` wird allein bei der Übernahme falsch; die späte Rückkehr schreibt Zeiten |
 | SR-20 Löschumfang | B, `PRV-CT-203` | Das Quellobjekt wird nach der Stilllegung gelöscht: Ressource, `externalKey` und Eigentumsnachweis entfallen sofort, auch ohne Vollständigkeitsbeleg | Der aufgegebene Entzug gilt als ausstehend; Angaben bleiben an der stillgelegten Bindung |
+| NP-10, Teil Stilllegen: nicht lesbarer Auftrag | B, `PRV-CT-229` (14), Herkunft [slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) | Nicht lesbarer Auftrag in `IN_PROGRESS`: Vor Ablauf seiner Lease ist die Stilllegung `WRITE_LOCKED`, danach hindert er sie nicht mehr und ist mit ihr `DISCARDED` | `IN_PROGRESS` sperrt auf Dauer |
 
 **Satztabelle:**
 

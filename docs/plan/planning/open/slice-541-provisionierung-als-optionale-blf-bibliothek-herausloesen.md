@@ -50,9 +50,10 @@ für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt
 [ADR-0238](../../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md) (Form und Übergang)
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, darin `SPEC-675` Nr. 1, `SPEC-681`, `SPEC-682` (darin
-`PRV-CT-225`, Form, Zusammenführung, Leeren und Ablage, und `PRV-CT-227`, Deskriptor) · `SPEC-119` Nr. 3 · `SPEC-013`,
-`SPEC-164`, `SPEC-210` (Lease) · `SPEC-279` Nr. 2 b) · `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) ·
-`SPEC-486` · `SPEC-532` · `ARC-005`, `ARC-043`, `ARC-222`, `ARC-223`
+`PRV-CT-225`, Form, Zusammenführung, Leeren und Ablage, `PRV-CT-227`, Deskriptor, und `PRV-CT-229` (1), (2), (4) und
+(8), nicht lesbarer Auftrag) · `SPEC-119` Nr. 3 · `SPEC-013`, `SPEC-164`, `SPEC-210` (Lease) · `SPEC-279` Nr. 2 b) ·
+`SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) · `SPEC-486` · `SPEC-531` Nr. 4 (`BGW-SC-10`) · `SPEC-1016` ·
+`SPEC-532` · `ARC-005`, `ARC-043`, `ARC-222`, `ARC-223`
 
 **Verantwortlich:** —
 
@@ -98,6 +99,8 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
   [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md).
 - Restore-Sperre, `RestoreHold`, gemischter Auftrag und jede Fortsetzung nach unbekanntem Ausgang —
   [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md).
+- Nicht lesbarer Auftrag in `HELD` oder mit offenem Aufruf (`PRV-CT-229` (4) Teilfall, (5)) — slice-674; Löschen und
+  Leeren ((7), (9)) — slice-666; Übernahme (3) — slice-695; Stilllegen (14) — slice-697.
 - Folge, Zähler, Grund und Wartezeit je Ergebnis eines Zielaufrufs, Nachweis je Feld (`PRV-CT-144`, `PRV-CT-145`,
   `PRV-CT-157`, `PTC-CT-17`, `PTC-CT-18`, `PTC-CT-01` je Feld ohne E-6 und E-7) —
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
@@ -240,9 +243,9 @@ nach.
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | neu | Bindung, Bedarf, Ressource, Auftrag mit der Spalte zu `adoption`, Sperren |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Work.kt` | update | Arbeit `DOMAIN_PROVISIONING_ORDER` (`SPEC-486`) |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationParticipant.checkBindings` mit `BindingFinding`, darin `overlaps` mit `BindingKey`, und ihr Aufruf (`SPEC-428` Nr. 1 und Nr. 3 e)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11` bis `PRV-CT-14`, `PRV-CT-16`, `PRV-CT-18`, `PRV-CT-20` bis `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-28` bis `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-103`, `PRV-CT-114`, `PRV-CT-141`, `PRV-CT-209`, `PRV-CT-211` (Pflichtangabe), je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle; der Nachweis für `CREATE` als Zusatz nach `SPEC-678` Nr. 1 |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11` bis `PRV-CT-14`, `PRV-CT-16`, `PRV-CT-18`, `PRV-CT-20` bis `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-28` bis `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-103`, `PRV-CT-114`, `PRV-CT-141`, `PRV-CT-209`, `PRV-CT-211` (Pflichtangabe), `PRV-CT-229` (1), (2), (4) und (8), je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle; der Nachweis für `CREATE` als Zusatz nach `SPEC-678` Nr. 1 |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Beispiel-Fachdomäne mit `OrderStore`, `ReleaseCheck` und `ProvisioningAuthority` |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Beispiel-Fachdomäne mit `OrderStore`, `ReleaseCheck` und `ProvisioningAuthority`, mit gestellter nicht lesbarer Zeile (NP-1 bis NP-8) |
 | Connector-Vertrag und Fake-Connector aus slice-824 | update | nur wenn die Bibliothek eine Ausprägung des Fake-Connectors braucht, die dort fehlt; die Fälle bleiben |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` und sein Lauf gegen `blf-provisioning` | update | `BGW-SC` für `DOMAIN_PROVISIONING_ORDER` (`SPEC-486` Nr. 4) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand mit den ergänzten Verträgen; Modulliste und Selbstprobe führt slice-824 (`SPEC-532`) |
@@ -273,12 +276,13 @@ jeden Typ, den ein späterer Teil nur noch auswertet, darunter `ConnectorDescrip
 `InventoryItem` mit `UndeclaredContent`, `persistence` mit `Persistence` an `FOUND`, `ABSENT` und `InventoryItem`,
 `fields` in `ConnectorClass` als Liste aus `ConnectorField` mit `whenEmpty`, `membersWhenEmpty` und `EmptyMeaning`.
 Dazu kommt der Driving Port `ProvisioningOrderDecisionPort` mit `RESUME` und `DISCARD`, umgesetzt in
-`blf-provisioning`; `ProvisioningOrderPort` von `iam` bleibt daneben bestehen. Eine Angabe, die angenommen und nicht
-beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall. `adoption` schreibt allein die Bibliothek:
-Hier ist es an jedem Auftrag falsch, wahr wird es mit slice-695. Bis dahin vergleicht die Fachdomäne bei `create`
-jeden Auftrag einer übernommenen Ressource mit der Freigabe. Vor slice-658 schließt kein Slice, der einen Connector
-unmittelbar gegen `TargetConnector` baut. Was ein solcher Slice in seine DoD übernimmt, steht in der
-[Roadmap](../in-progress/roadmap.md#nächste-wellen).
+`blf-provisioning`; `ProvisioningOrderPort` von `iam` bleibt daneben bestehen. `OrderStore` trägt
+`changeUnreadable` mit `UnreadableChange`; `claim`, `byResource` und `held` liefern `StoredOrder`.
+Eine Angabe, die angenommen und nicht beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall.
+`adoption` schreibt allein die Bibliothek: Hier ist es an jedem Auftrag falsch, wahr wird es mit slice-695. Bis dahin
+vergleicht die Fachdomäne bei `create` jeden Auftrag einer übernommenen Ressource mit der Freigabe. Vor slice-658
+schließt kein Slice, der einen Connector unmittelbar gegen `TargetConnector` baut. Was ein solcher Slice in seine DoD
+übernimmt, steht in der [Roadmap](../in-progress/roadmap.md#nächste-wellen).
 
 **Nicht im ersten Signaturstand:** TLS je Ziel, also `trustAnchors` und `bindingTransport` an `ConnectorBinding` und
 `TargetSession.transport`. [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) ist entschieden; die
@@ -486,6 +490,19 @@ WE-1, die Connector-Dokumentation nennt es, und das Review jedes Connectors prü
 In ZL-2 endet der Auftrag nach der Übernahme nach dem Übergangsfall „Unbekannter Ausgang bis slice-674“; die Frist
 nach der Übernahme trägt dort ZL-4.
 
+**Nicht lesbarer Auftrag** (`SPEC-119` Nr. 3, `SPEC-674` Nr. 3, `SPEC-677` Nr. 1 e)), Herkunft
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| NP-1 | B, `PRV-CT-229` (1), `BGW-SC-10` | Drei fällige Aufträge verschiedener Ressourcen, der erste nicht lesbar, ein übriger entzieht: `WorkResult(2, false)`, beide übrigen `VERIFIED`, der Entzug wirkt genau einmal, die Zeile ist unverändert | Lesefehler beendet die Gruppe; Zeile zählt in `more` |
+| NP-2 | B, `BGW-SC-10` | NP-1 dreimal in 300 s und einmal danach: `blf.work.row.unreadable` steigt je Aufruf um 1; zwei Warnungen mit `order_id`, ohne Inhalt und Ausnahmetext | Still übergangen; Warnung je Aufruf |
+| NP-3 | B, `BGW-SC-10` | NP-1, danach Zeile lesbar: nach gespeichertem Stand bearbeitet, genau einmal | Übergehen ändert Zustand, Versuche oder Lease |
+| NP-4 | B, `PRV-CT-229` (8) | `TransactionFailed` beim Lesen: Mandant gescheitert, Zähler unverändert | Ausfall gilt als nicht lesbare Zeile |
+| NP-5 | Vertrag des `OrderStore` an Double und PostgreSQL | `claim` und `byResource` mit einer nicht lesbaren Zeile vor lesbaren, `limit` 1: Sie steht ohne `order` und ohne Lease im Ergebnis, und `claim` übernimmt die nächste lesbare. `held`: slice-674 | Zeile fehlt; Zeile zählt in `limit`; Lease gesetzt |
+| NP-7 | B, `PRV-CT-229` (4) | Alter Auftrag setzt R und ist nicht lesbar, der jüngere entzieht R; danach ist der alte lesbar: Der jüngere wird `VERIFIED`, bei laufender Lease des alten erst nach ihrem Ablauf; der alte ist mit dessen Beginn `DISCARDED` und schreibt nach der Heilung nicht; R fehlt. `HELD` und offener Aufruf: slice-674 | Jüngerer wartet auf die Heilung; Lease nicht beachtet; alter schreibt nach der Heilung |
+| NP-8 | B, `PRV-CT-229` (2) | Gleiche `desiredVersion`: Die Erweiterung wartet auf den nicht lesbaren Entzug, der Entzug läuft neben der nicht lesbaren Erweiterung. Übernahme: slice-695 | Erweiterung überholt den Entzug; Entzug wartet auf die Erweiterung |
+
 **Satztabelle zur Lease:**
 
 | Stelle | Aussage | Zelle oder Ausnahme mit Grund |
@@ -593,7 +610,7 @@ liegt nach der Vorlage unter `docs/reviews/`.
 - Erfüllt: Das Lastenheft 0.136.0 ist freigegeben und steht auf `main`; `SPEC-301` Nr. 6 a) (1) bis (3) und Nr. 1 f),
   `SPEC-210`
   und `SEC-31` nennen dort die Sperre des Mandanten während eines laufenden Versuchs (ZL-13).
-- Der Ausgang einer nicht lesbaren Zeile eines fälligen Auftrags steht gegengelesen in der Spezifikation
+- Erfüllt: Der Ausgang einer nicht lesbaren Zeile eines fälligen Auftrags steht gegengelesen in der Spezifikation
   ([slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md)).
 - Die Frage zur Übergabe der Nachweise (§6) ist beantwortet, und die Antwort steht gegengelesen in der Spezifikation.
 - Erfüllt: Der Nutzer hat den Bau dieses Slice am 2027-01-01 freigegeben.

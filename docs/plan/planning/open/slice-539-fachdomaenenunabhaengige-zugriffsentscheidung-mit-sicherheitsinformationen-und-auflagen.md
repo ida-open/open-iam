@@ -237,7 +237,7 @@ liegt flach unter `docs/plan/planning/` auf `main`),
 kein Slice in `in-progress/` nennt in seiner §3 ein Modul unter
 `blf/core/blf-policy/` (`grep -l 'blf-policy' docs/plan/planning/in-progress/*.md` ohne Treffer).
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
-Hauptcode-Datei, die auch dieser Slice ändert.
+Hauptcode-Datei, die auch dieser Slice ändert, und keiner ändert `.a-check.yml`.
 
 Der eigenständige Harness-Träger
 [slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)

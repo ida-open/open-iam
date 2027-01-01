@@ -50,12 +50,12 @@ Ziel am Keycloak-Connector) ·
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 1 und Nr. 3 ·
 `SPEC-676` Nr. 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f), Nr. 9 c) · `SPEC-166` · `SPEC-680` Nr. 4 · `SPEC-119`
-Nr. 3 · `SPEC-678` Nr. 1 (Zeitgrenze), `SPEC-135`, `SPEC-013`, `SPEC-162` bis `SPEC-164`, `SPEC-210`, `SPEC-428` Nr. 3
-a) · `SPEC-082`, `SPEC-202` Nr. 6, `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-386` Nr. 6, `SPEC-428` Nr.
-1, `SPEC-453` Nr. 1, `SPEC-137` Nr. 11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` · `ARC-005`, `ARC-043` · gelesen für
-`RestoreHold`: `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682` (darin `PRV-CT-225`, Form am Adapter,
-und `PRV-CT-227`, Fachdomäne `iam`) · `SPEC-139` (`BINDING_VIOLATION`), `SPEC-267` Nr. 11 c), `SPEC-450` Nr. 10
-(`TGT-CT-07`)
+Nr. 3, auch „Nicht lesbarer Auftrag“ · `SPEC-678` Nr. 1 (Zeitgrenze), `SPEC-135`, `SPEC-013`, `SPEC-162` bis `SPEC-164`,
+`SPEC-210`, `SPEC-428` Nr. 3 a) · `SPEC-082`, `SPEC-202` Nr. 6, `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l),
+`SPEC-386` Nr. 6, `SPEC-428` Nr. 1, `SPEC-453` Nr. 1, `SPEC-137` Nr. 11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` ·
+`ARC-005`, `ARC-043` · gelesen für `RestoreHold`: `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682` (darin
+`PRV-CT-225`, Form am Adapter, `PRV-CT-227`, Fachdomäne `iam`, und `PRV-CT-229`) · `SPEC-139` (`BINDING_VIOLATION`),
+`SPEC-267` Nr. 11 c), `SPEC-450` Nr. 10 (`TGT-CT-07`)
 
 **Verantwortlich:** —
 
@@ -395,6 +395,19 @@ ist leer.
 | Z-23 | `SPEC-677` Nr. 2 e) (ohne eigenes Zielobjekt) | I, `PRV-CT-41`, `PRV-CT-43`, `PRV-CT-47`, `PRV-CT-58` | Schreiben ohne nachgewiesenes eigenes Zielobjekt allein bei belegter Abwesenheit mit freigegebener Anlage und bei freigegebener Erstübernahme; nicht lesbares Ziel, unvollständiger Bestand und Fremdtreffer ohne Freigabe: kein `CREATE`, keine Änderung | Nicht lesbar zählt als abwesend; Erstübernahme läuft ohne Freigabe |
 | Z-26 | `SPEC-677` Nr. 2 e) (Sicherheitsmeldung), `SPEC-676` Nr. 3 Absatz 1 | I, `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-60`, `PRV-CT-62` | Autorisierte Schutzmaßnahme, gesperrt durch mehrdeutig, fremd, außerhalb-der-Verwaltung oder fehlenden Beleg, auch bei schon bestehender Situationssperre: `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik neben unverändertem Situationsbefund und Auftragscode; ohne Auftrag allein die Meldung | Meldung nur beim ersten Befund; Meldung ersetzt den Auftragscode; einer der drei Wege fehlt |
 | Z-30 | `SPEC-677` Nr. 2 Satz 1, e) letzter Satz und f), Nr. 4 (gemischter Auftrag bei `NONE`) | I, `PROV-E2E-019` und Fall im IAM-Vertragslauf | Gemischter Auftrag, `state` ist `NONE`. (1) Alles zulässig: Beide Teile werden gesendet, nie `HELD`, `VERIFIED` nach dem Lesen des ganzen Solls. (2) Der erlaubenden Operation fehlt die Fähigkeit: Der Entzug wird gesendet und verifiziert, die erlaubende nicht; `QUARANTINED` mit `CAPABILITY_MISSING`. Für `iam` gelten in beiden Fällen Reihenfolge und Ausgang nach `SPEC-137` Nr. 11 a) bis c). | Prüfungen werten den ganzen Auftrag und halten den Entzug auf; der Auftrag geht bei `NONE` nach `HELD`; `kind` folgt nicht aus `split` |
+
+**Nicht lesbarer Auftrag** (`PRV-CT-229`, `BGW-SC-10`), Aufbau, Erwartung und rote Mutation in
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md)
+§3. Für `PROVISIONING_ORDER` der Fachdomäne `iam` laufen hier:
+
+| Zellen | Inhalt | Träger |
+|---|---|---|
+| NP-1 bis NP-4 | übrige Aufträge laufen, Meldung mit `iam.work.row.unreadable`, Heilung, Ausfall der Datenhaltung | I, `make test` |
+| NP-5 | `claim`, `byResource` und `held` am `OrderStore` von `iam` | I, Double und PostgreSQL |
+| NP-7, NP-9 | jüngerer Auftrag desselben Kontos; nicht lesbarer Löschauftrag und Reaktivierung | I, `PRV-CT-229` (4) und (6) |
+| NP-10, Teil Löschen | Löschen des Quellobjekts leert offene und abgeschlossene Aufträge | I, `PRV-CT-229` (7), PostgreSQL |
+| NP-13, Teilfall `SPEC-483` Nr. 9 c) | Anzeige des nicht lesbaren Auftrags; Freigabe und `retainedHold`: [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) | I |
+| NP-14, NP-15 | nicht lesbare Anlage und Sicherheitssperre; Kennung einer späten Anlage | I, `PRV-CT-229` (12) und (13) |
 
 **Dateiträger dieser Fallzellen**
 

@@ -224,7 +224,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - **824 → 828 → 539 → 540:** 828 legt die Ports und Typen für Enforcement Points in `blf-api` und ihre
   Vertragsfälle in `blf-testing` an. Er startet nach 824, 539 und 540 folgen ihm; keiner der drei wartet auf die
   W4-Closure, und 828 wartet nicht auf 661. Er läuft nicht gleichzeitig mit
-  824, 541, 781 und 823, weil alle `.a-check.yml` ändern.
+  824, 541, 781 und 823, weil alle `.a-check.yml` ändern; für 539 gilt dasselbe.
 - **539 → 540:** 539 benötigt den freien gemeinsamen `blf-policy`-Pfad; 540 benötigt die tatsächliche 539-Lieferung
   und [ADR-0119](../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) sowie
   [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md). Die gemeinsam
@@ -293,10 +293,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - **827:** Der Slice ist abgeschlossen: `make vorabversion` stellt die BLF-Module als lokale Vorabversion für andere
   Repositorys bereit. Spätere Module kommen ohne Änderung daran hinzu.
 - **838:** [slice-838](open/slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md)
-  trägt die Regel für nicht lesbare Zeilen fälliger Einheiten außerhalb des Kerns. Der Architect legt zuerst den Ausgang
-  fest; die Festlegung steht vor dem Start von 541 in der Spezifikation, und 838 liegt vor
-  [slice-508](open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) (`wave-005-iam`) in
-  `done/`. Der Bau ist nicht freigegeben und wartet auf die W4-Closure, außer der Nutzer erlaubt einen früheren Beginn.
+  trägt die Regel für nicht lesbare Zeilen fälliger Einheiten außerhalb des Kerns und liefert
+  ihre Vertragsfälle. Die Festlegung steht in der Spezifikation; 541 wartet darauf nicht mehr. 838 liegt vor
+  [slice-507](open/slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md),
+  [slice-508](open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
+  [slice-623](open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) (`wave-005-iam`) und vor
+  dem ersten Release in `done/`. Der Bau ist nicht freigegeben und wartet auf die W4-Closure, außer der Nutzer erlaubt
+  einen früheren Beginn. Die Regel bauen 541, 674, 666, 695, 697 und 660 sowie in W005 507, 508, 535, 587 und 623.
 - **661 → 541, 824 → zweiter Teil von 661:** 661 baut den Arbeitsbereich für eigene Datensätze externer Module, 541 den
   gemeinsamen Commit mit Bedarf und Auftrag. 661 kann neben 824 beginnen; der Arbeitsbereich braucht `PrincipalRef` aus
   824. Der Teil von `E2E-067` zum Anwenden der Ablage liegt bei

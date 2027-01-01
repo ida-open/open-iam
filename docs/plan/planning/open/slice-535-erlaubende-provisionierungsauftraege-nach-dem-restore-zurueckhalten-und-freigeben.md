@@ -30,11 +30,12 @@ durch [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-
 
 **Berührte Spec-Stellen:** festgelegt vor dem Code (Historie-Zeile vom 2026-12-17 zu Lastenheft 0.109.1), hier
 gelesen, nicht geändert: `SPEC-988` (Wiederanlaufsperre, `HELD`, erlaubende Operationen, Grenze) · `SPEC-989` (Abfrage
-und Freigabe) · `SPEC-990` · `SPEC-991` · `SPEC-119` Nr. 3 · `SPEC-428` Nr. 3 d) und h), Nr. 6 · `SPEC-383` · `SPEC-348`
-Nr. 1 und Nr. 8 · `SPEC-123` · `SPEC-137` Nr. 11 · `SPEC-301` Nr. 5 b) · `SPEC-451` Nr. 7 · `SPEC-455` · `SPEC-483` ·
-`SPEC-532` (Signaturstand) · `SPEC-234` (`LC-E2E-017`) · `SPEC-317` (`GOV-E2E-064`) · `SEC-528` · `SPEC-674` Nr. 2
-und Nr. 3 d) (`RestoreHold`) · `SPEC-677` Nr. 2 f) · `SPEC-680` Nr. 4 · `ARC-524`, `ARC-043` (Diagramm und Absatz),
-`ARC-222` (Kante zu `ARC-524`) · Ablauf R4b und R9.
+und Freigabe) · `SPEC-990` · `SPEC-991` · `SPEC-119` Nr. 3, auch „Nicht lesbarer Auftrag“ h) · `SPEC-428` Nr. 3 d) und
+h), Nr. 6 · `SPEC-383` · `SPEC-348` Nr. 1 und Nr. 8 · `SPEC-123` · `SPEC-137` Nr. 11 · `SPEC-301` Nr. 5 b) · `SPEC-451`
+Nr. 7 · `SPEC-455` · `SPEC-483` · `SPEC-532` (Signaturstand) · `SPEC-234` (`LC-E2E-017`) · `SPEC-317` (`GOV-E2E-064`) ·
+`SEC-528` · `SPEC-674` Nr. 2 und Nr. 3 d) (`RestoreHold`) · `SPEC-677` Nr. 2 f) und Nr. 6 d) · `SPEC-682` (`PRV-CT-229`
+(11)) · `SPEC-680` Nr. 4 · `ARC-524`, `ARC-043` (Diagramm und Absatz), `ARC-222` (Kante zu `ARC-524`) · Ablauf R4b und
+R9.
 
 **Verantwortlich:** —
 
@@ -146,7 +147,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Auftrag und Folge zur Freigabe (`SPEC-988` Nr. 4 e)), Audit `PROVISIONING_HOLD_RELEASE` und
       `PROVISIONING_DECISION` (`SPEC-123`), Abfrage berechtigt und mandantengetrennt; Fälle zu „Boundary
       (Wiederanlaufsperre und Freigabe)“ und „Negative (Freigabe)“, `GOV-E2E-064` (`SPEC-317`) in `make e2e-embedded`,
-      solange das Makefile kein eigenes Target dafür führt, `SEC-528` (d).
+      solange das Makefile kein eigenes Target dafür führt, `SEC-528` (d); nicht lesbarer Auftrag in `HELD` (NP-13).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -227,11 +228,19 @@ vor dem Code.
 | Operationen | allein einschränkend · allein erlaubend · gemischt · allein andere Attribute · Feld mit abgeleiteter Anmeldung |
 | Freigebender | Security Officer · ohne Systemrolle · ohne Erlaubnis der Policy · Person des Auftrags |
 | Gegenstand | Identität, Mandant, Ziel vorhanden · gelöscht bzw. entfernt |
+| Zeile des Auftrags | lesbar · nicht lesbar |
 | Ablage | erreichbar · nicht erreichbar (Sperre gilt auch ohne Ablage) |
 | Sperre beim Compare-and-Set | aktiv · zwischen Lesen und Schreiben beendet |
 
 Paare mit Rangfolge: gemischter Auftrag × Zurückhalten (Entzug zuerst); Freigebender × Person des Auftrags (bleibt
 zurückgehalten); Initialisierung × Herkunft.
+
+**Nicht lesbarer Auftrag** (`PRV-CT-229` (11)), Herkunft
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md):
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Träger, Stufe |
+|---|---|---|---|---|
+| NP-13 | `PRV-CT-229` (11): Freigabe nach Restore, Zeile zur eigenen und zu einer anderen Person, Dienstidentität ohne lesbare Person | übrige laufen; eigene bleibt `HELD`, `retainedHold` am Paar; der jüngere entzieht und wartet mit dem Recht bis zur Freigabe durch eine andere Person; nach der Heilung ist `held` der freigegebenen leer | a) Freigabe scheitert ganz; b) kein `retainedHold`; c) Dienstidentität gilt als fremd; d) Entzug wartet mit; e) `held` bleibt nach der Heilung stehen | 535 |
 
 Messbefehl für den Bestand: `grep -n 'enum class'
 iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt

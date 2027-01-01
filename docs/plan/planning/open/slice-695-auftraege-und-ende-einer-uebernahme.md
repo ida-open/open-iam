@@ -17,7 +17,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 3 · `SPEC-675` Nr. 5 c), d) · `SPEC-676` Nr. 3 b) · `SPEC-677` Nr. 1, Nr. 7
 f) · `SPEC-679` Nr. 2 bis Nr. 4 · `SPEC-681` · `SPEC-682` (`PRV-CT-177`, `PRV-CT-178`, `PRV-CT-179` ohne die Teilfälle
-späterer Slices, Teilfälle aus `PRV-CT-211` und `PRV-CT-220`)
+späterer Slices, Teilfälle aus `PRV-CT-211` und `PRV-CT-220`, `PRV-CT-229` (3))
 
 **Verantwortlich:** —
 
@@ -65,7 +65,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Aufnahme und Abschluss:** Eine Absicht, je Art ein Auftrag, Reihenfolge und gemeinsames `ADOPTED`; EA-1
-      bis EA-16 und EA-30 bis EA-40 sind grün, ihre Mutationen rot.
+      bis EA-16, EA-30 bis EA-40 und NP-8 sind grün, ihre Mutationen rot.
 - [ ] **Ende ohne Übernahme:** Abbruch, Meldung, Stand des Objekts und neue Ableitung; EA-17 bis EA-29 sind grün, ihre
       Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, dass Entzüge zuerst wirken und nach einem Abbruch bestehen
@@ -116,7 +116,7 @@ und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Zuordnung der Aufträge zur Absicht, `adoption`, an der Absicht festgehaltenes Eigentum und bisheriger Umfang, Entzug mit `ADOPTED`, Reihenfolge des Markers, Abschluss, Abbruch mit neuer Ableitung, Angabe zum Ende ohne `ADOPTED`, Zähler je Inhalt, Vorschau |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-177` bis `PRV-CT-179` nach den Zellen unten |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-177` bis `PRV-CT-179` und `PRV-CT-229` (3) nach den Zellen unten |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector; ihr `OrderStore` vergleicht allein Aufträge mit `adoption` mit der Freigabe |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -157,6 +157,7 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | EA-38 Nicht deklarierter Inhalt | B, `PRV-CT-211`, Übernahme | Klasse mit `fullyManaged`, das Objekt meldet `PRESENT`: `ADOPTED`, danach Vorlage mit `undeclaredContent` wahr. Teilweise übernommen: slice-656 | `PRESENT` hindert `ADOPTED`; nach der Übernahme keine Vorlage |
 | EA-39 Verschwiegener Inhalt | B, `PRV-CT-220`, Übernahme | Das Ziel verschweigt am zu übernehmenden Objekt ein Mitglied, eigener Lauf ein Feld; der Connector meldet `UNREADABLE`: kein Schreibaufruf, kein `ADOPTED` | Übernahme schreibt trotz `UNREADABLE`; sie endet `ADOPTED` |
 | EA-40 Später Aufruf neben einer Übernahme | B, Zusatz nach `SPEC-677` Nr. 9 a) mit Nr. 7 f) | Während einer offenen Übernahmeabsicht kehrt ein Aufruf aus der Zeit davor ohne `PROCEED` mit `UNKNOWN` zurück; er sollte z hinzufügen, gegen das eine lebende Schutzmaßnahme steht: Der Aufruf steht in `calls`, vor `ADOPTED` entsteht kein Auftrag für z, danach ein Entzug | Rückkehr legt den Auftrag während der Übernahme an; offener Aufruf fehlt |
+| NP-8, Teil Übernahme: nicht lesbarer Auftrag | B, `PRV-CT-229` (3), Herkunft [slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) | Ein Auftrag der Übernahme ist nicht lesbar: Keiner ihrer Aufträge sendet, kein `ADOPTED` | Ein Teil der Übernahme wird gesendet |
 
 **Ende ohne Übernahme** (`SPEC-675` Nr. 5 d) (6)):
 
