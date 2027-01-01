@@ -297,6 +297,13 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     Bruch rot wird, oder ihr KDoc nennt sie als Grenze mit Träger (Slice mit Kennung). Eine Grenze, die nur Modell,
     Bedingungen oder Lesesicht nennt, deckt eine ausgelassene Zusage nicht. · seit wave-012-teststufen — Durchsetzung:
     Review und Verifikation; permanent.
+    Ruft neuer oder geänderter Code einen Driven Port auf oder ändert er den Fang um einen solchen Aufruf, führt §3 je
+    Aufrufstelle (Datei und Symbol) und je Art der Ausnahme mit eigener Folge eine Zeile: den Satz der Spezifikation,
+    den Ausgang (Code, Stand, Ereignis, Wiederholung oder unveränderte Weitergabe) und den geschuldeten Fall, der die
+    Ausnahme an dieser Stelle auslöst. „Alle Fehler“ oder die Liste der schon gefangenen Typen ist keine Zuordnung.
+    Legt kein Satz die Folge einer Art fest, ist das eine Lücke der Spezifikation nach Schritt 9. Die Regel ordnet
+    geschuldete Fälle zu und schafft keine neue Fallpflicht. · seit slice-574 — Durchsetzung: Review und Verifikation;
+    permanent.
     Ein Fall gegen einen Port, für den das Testkit Vertragsfälle führt, nutzt das gebundene Double aus den Test-Fixtures
     des Testkits ([ADR-0108](../../docs/plan/adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md));
     ein eigener Fake eines solchen Ports fährt die Vertragsfälle des Testkits. · seit wave-012-teststufen —

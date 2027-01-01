@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 18
+* Version: 19
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -200,6 +200,17 @@ ArchUnit-Pendant, das du nicht kennst").
   Stellen, die der Plan nennt (Lastenheft, übrige Spezifikation, angenommene ADR). Fehlt sie, oder begründet sie die
   Festlegung mit dem Stand des Codes oder dem Umbauaufwand, ist das ein Befund mit der Klasse „Festlegung aus dem Code
   hergeleitet“. · seit slice-315 — Durchsetzung: Review; permanent.
+- Ruft ein Diff einen Driven Port auf oder ändert er den Fang um einen solchen Aufruf, sucht das Review die
+  Aufrufstellen selbst im Code und hält je Stelle und Art der Ausnahme den zugesagten Ausgang gegen Code, Fall und die
+  Zuordnung in §3 (`implement-slice` Schritt 18). Eine Lücke zeigt sich an einem von vier Zeichen:
+  (1) Der Aufruf oder seine Vorbereitung liegt außerhalb des Fangs, der abbildet.
+  (2) Der Fang erfasst eine Art nicht; `RuntimeException` lässt eine `IOException` durch.
+  (3) Der Fang erfasst zu viel: Er übernimmt Code oder Stand aus einem anderen Vertrag im selben Block, oder er bildet
+  ab, was unverändert weitergehen soll, etwa den Ausfall der Transaktion.
+  (4) Fall oder Double zählt jede Ausnahme als die erwartete oder löst sie an einer anderen Stelle aus.
+  Der Bericht nennt je Stelle Satz, Ausgang und Fall. Weicht der Code ab oder fehlt ein geschuldeter Fall, ist das ein
+  Befund mit der Klasse „Ausnahme eines Ports ohne zugesagten Ausgang“; legt kein Satz die Folge einer Art fest,
+  ist es eine Spec-Lücke. · seit slice-574 — Durchsetzung: Review; permanent.
 
 ## Was dieser Skill NICHT macht
 
