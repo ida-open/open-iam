@@ -121,6 +121,7 @@ Relation ohne Ende weiterhin.
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork.kt` mit `JdbcTransaction`, `PostgresPolicyBudget.kt`, `PostgresPolicyDataSource.kt`; die lesenden Operationen der Speicher für Objekte, Beziehungen, Datensätze, Zähler und Neuberechnung) | update | Einstufung an der Lesung; die Frist der Policy behält ihre Ausgänge |
 | `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`), `blf/core/blf-engine/src/main/` (`RuleGraphCalculationPreview.kt`), `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | read | Fangstellen |
 | `blf/core/blf-engine/src/main/` (`RelationExpressionReads.kt`) | update | `TransactionFailed` des Speichers verlässt `resolve` sofort (`SPEC-461` Nr. 6) |
+| `blf/core/blf-engine/src/main/` (`ModuleRegistry.kt`), `blf/testing/blf-testing/src/test/` (`ArchiveDeletionReplayTest`) | update | RF-10: `requireReplayBinding` in der Transaktion des Eintrags gibt `TransactionFailed` weiter |
 | `blf/core/blf-security/src/main/` (`PseudonymWriteForms.kt`) | update | Kommentar zum SQL-Fehler am `RecordStore` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`RechtepruefungLesefehlerIntegrationTest`), `src/test/` (`PostgresReadFailureTest`) | create | RF-1 bis RF-5 am Adapter |
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAbortedTransactionTest`, `PostgresPolicyBudgetTest`) | update | Ausgang der Frist ist `TransactionFailed`; Vorrang des ersten Fehlers beim Zurückrollen |
@@ -146,6 +147,7 @@ Hälften: Integration belegt, womit die Lesung des Adapters endet, Unit, dass de
 | RF-7 | Objektbefehl; Verbindungsverlust an denselben drei Stellen | `PERSISTENCE_UNAVAILABLE` nach einem Lauf, nichts geschrieben | Verbindungsverlust als `POLICY_UNAVAILABLE`; Wiederholung wie beim Konflikt | Unit |
 | RF-8 | Neuberechnung und Prozessschritt; Lesung des Wächters endet mit Konflikt (einmal, immer) oder Verbindungsverlust | Konflikt einmal: Wirkung genau einmal, kein Versuch über die Übernahme hinaus; Konflikt immer und Verbindungsverlust: ein gezählter Versuch mit Backoff, keine Wirkung | Ausgang `POLICY_UNAVAILABLE` ohne Versuch; erster Konflikt zählt einen Versuch | Unit |
 | RF-9 | Ausdruck mit zwei Pfaden, der zweite wird nicht gelesen; seine Lesung endet mit `CONFLICT` bzw. `UNAVAILABLE`; a) Objektbefehl; b) Vorschau eines Objekts mit offenem Auftrag der Neuberechnung; c) Relation ohne Ende am nicht gelesenen Pfad im Objektbefehl | a) `PERSISTENCE_UNAVAILABLE`, bei `CONFLICT` nach `TRANSACTION_MAX_ATTEMPTS` Läufen, nichts geschrieben; b) `TransactionFailed` mit der Art; c) der Befehl endet im ersten Lauf mit dem Code des gelesenen Pfads | Fehler am Pfad festgehalten (a, b); Relation ohne Ende endet sofort (c) | Unit |
+| RF-10 | Wiederanwendung archivierter Löschungen; das Modulverzeichnis endet in der Transaktion des Eintrags mit `CONFLICT` (einmal, immer), mit `UNAVAILABLE` oder ist nicht lesbar (`ManifestUnreadable`) | `CONFLICT` einmal: zweiter Lauf wendet den Eintrag einmal an; immer: `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS` Läufen; `UNAVAILABLE`: derselbe Code nach einem Lauf; nicht lesbar: `PORT_NOT_CONFIGURED` nach einem Lauf; in den letzten drei Fällen nichts geschrieben | `TransactionFailed` gilt als nicht lesbares Verzeichnis; `ManifestUnreadable` geht unverändert weiter | Unit |
 
 **Zuordnung je Aufrufstelle und Art der Ausnahme** (gebauter Stand). „Einstufung“ heißt `CONFLICT` bei `40001`,
 `40P01` und `55P03`, sonst `UNAVAILABLE` (`SPEC-441` Nr. 2 h) (5)); der SQL-Fehler ist die Ursache, und die Transaktion
@@ -170,9 +172,21 @@ ist abgebrochen. Jede Zeile der ersten Gruppe liest über `Transaction.reading` 
 | `DefaultAuthorizationStep.authorize` | `TransactionFailed` | `SPEC-382` Nr. 1 b) | unverändert | RF-4 |
 | `RelationExpressionReads.resolve` | `TransactionFailed` einer Lesung | `SPEC-461` Nr. 6 | verlässt `resolve` sofort | RF-9 a), b) |
 | `RelationExpressionReads.resolve` | Ziel einer Relation fehlt | `SPEC-461` Nr. 6, `SPEC-441` Nr. 1 b) | `CONFLICT` am Pfad, wirkt beim Lesen des Pfads | RF-9 c) |
+| `ModuleRegistry.requireReplayBinding` in der Transaktion des Eintrags | `TransactionFailed` | `SPEC-441` Nr. 2 e) | unverändert; `ArchivedObjectDeletion` wiederholt bei `CONFLICT`, sonst und am Ende `PERSISTENCE_UNAVAILABLE` | RF-10 |
+| dieselbe Stelle | jede andere Ausnahme, auch `ManifestUnreadable` | `SPEC-125` g) (8) | `PORT_NOT_CONFIGURED` | RF-10 |
 | `ObjectTransactions` | `TransactionFailed` | `SPEC-441` Nr. 2 e) | Wiederholung bei `CONFLICT`, sonst und am Ende `PERSISTENCE_UNAVAILABLE` | RF-6, RF-7 |
 | `RecalculationRunner.process` | `TransactionFailed` | `SPEC-004` h) | Wiederholung bei `CONFLICT`, sonst und am Ende ein gezählter Versuch | RF-8 |
 | `ProcessKernel.advance` | `TransactionFailed` | `SPEC-401` Nr. 3 e) | wie zuvor | RF-8 |
+
+Für `UNAVAILABLE` am Modulverzeichnis gilt der Satz aus `SPEC-441` Nr. 2 e) „Danach, bei `UNAVAILABLE` und bei
+`OUTCOME_UNKNOWN` ist das Ergebnis `PERSISTENCE_UNAVAILABLE`“, weil dort die Transaktion des Eintrags scheitert.
+`SPEC-125` g) (8) gilt, wenn die Transaktion liest und der Bestand nicht lesbar ist. Ein Fehler der Datenhaltung beim
+Lesen der Einträge selbst kommt vom Adapter als `ManifestUnreadable` und endet wie bisher mit `PORT_NOT_CONFIGURED`.
+
+**Fangstellen von `RuntimeException` und `Exception`**, die eine eingestufte Lesung innerhalb ihrer Transaktion
+erreichen, auch hinter Hilfsfunktionen, im Hauptquellsatz gelesen: Allein `requireReplayBinding` änderte den Ausgang.
+Die übrigen geben `TransactionFailed` weiter, lesen nichts aus einem eingestuften Speicher oder fingen den
+SQL-Fehler schon vorher als `Exception` (`InstallationManifestStore`).
 
 Lesungen, die allein schreibende oder verwaltende Wege erreichen, stuft weiter `PostgresUnitOfWork.execute` ein. Start
 und Verdrahtung der Anwendung ändern sich nicht.
@@ -187,7 +201,8 @@ und Verdrahtung der Anwendung ändern sich nicht.
 | `SPEC-388` Nr. 7 e): Fehler in der Frist, Verbindung und Konflikt ausgenommen | RF-5; Ausnahme: RF-4 |
 | `SPEC-382` Nr. 1 b): `TransactionFailed` auch während des Lesens | RF-4 |
 | `SPEC-441` Nr. 2 d), h) (5): Einstufung | RF-1 bis RF-4 |
-| `SPEC-441` Nr. 2 e): Wiederholung und Ende | RF-6, RF-7 |
+| `SPEC-441` Nr. 2 e): Wiederholung und Ende | RF-6, RF-7, RF-10 |
+| `SPEC-125` g) (7) und (8): Wiederholung des Eintrags, nicht lesbares Verzeichnis | RF-10 |
 | `SPEC-461` Nr. 6: `TransactionFailed` beim Auflösen; Relation ohne Ende | RF-9 |
 | `SPEC-004` h), `SPEC-401` Nr. 3 e): gezählter Versuch | RF-8 |
 | `SPEC-441` Nr. 2 a): abgebrochene Transaktion | Bestand: `PostgresAbortedTransactionTest`; Fortsetzung nach der Frist: RF-5 |
@@ -208,15 +223,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Der Satz zu `SPEC-461` Nr. 6 ist gegengelesen und liegt auf `main` (erfüllt).
 - Kein Slice in `in-progress/` nennt in §3 eine der hier geänderten Dateien.
 
-**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) beginnt; danach folgt
-[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
-
 **Bindung nach außen:** Auf diesen Slice folgt
 [slice-833](../open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), danach
 [slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dann
-[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). Die vollständige
+Folge führt die [Roadmap](roadmap.md).
 
 **Rückführungen:**
 

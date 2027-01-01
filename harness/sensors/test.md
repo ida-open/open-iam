@@ -1195,7 +1195,9 @@ Status und ihre Ausgabe.
 
 `ArchiveDeletionReplayTest` in `blf-testing` prüft den Ablauf je Eintrag an der Objektkomponente: Reihenfolge der
 Entfernungen, Audit- und Outboxfolge, vollständiges Zurückrollen, Wiederholung bei Konflikt und eine zweite
-Initialisierung nach der Vorablesung (`SPEC-125` g)). `BasiskompositionTest` startet die Komposition mit einem
+Initialisierung nach der Vorablesung (`SPEC-125` g)). Endet das Modulverzeichnis in der Transaktion des Eintrags mit
+`CONFLICT`, wiederholt er den Eintrag; `UNAVAILABLE` und ein nicht lesbarer Bestand beenden die Wiederanwendung nach
+einem Lauf mit verschiedenem Code. `BasiskompositionTest` startet die Komposition mit einem
 archivierten Löscheintrag auf einem Tabellenbestand aus dem abgeleiteten Schema und beobachtet die gespeicherte
 Wirkung, den ersten regulären Aufruf und den Start nach einem Fehler (`SPEC-428` Nr. 3 f)). Grenze: Der
 Tabellenbestand wertet keine Fremdschlüssel und keine Sperren aus; das prüfen die Fälle gegen PostgreSQL.

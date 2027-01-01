@@ -115,10 +115,16 @@ class ModuleRegistry(
     /** Prüft zusätzlich den Mutationsteilnehmer jedes eingetragenen Moduls, das ihn umsetzt. */
     fun requireReplayBinding(tenantId: TenantId) = requireReplay(binding(replayArtifacts()), tenantId)
 
-    /** Der spätere Wirkungsweg prüft den vollständigen Bestand innerhalb seiner aktiven Transaktion. */
+    /**
+     * Der spätere Wirkungsweg prüft den vollständigen Bestand innerhalb seiner aktiven Transaktion. Ein
+     * `TransactionFailed` geht unverändert an den Anwendungsfall, der die Transaktion bei `CONFLICT` wiederholt
+     * (SPEC-441 Nr. 2 e)); ein nicht lesbarer Bestand ist `PORT_NOT_CONFIGURED` (SPEC-125 g) (8)).
+     */
     fun requireReplayBinding(tx: Transaction, tenantId: TenantId) {
         val decision = try {
             activeBinding(tx, replayArtifacts())
+        } catch (failure: TransactionFailed) {
+            throw failure
         } catch (failure: RuntimeException) {
             ModuleBinding.Unreadable(failure)
         }

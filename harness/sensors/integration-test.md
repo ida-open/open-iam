@@ -201,10 +201,11 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Operation; die Laufzeitrolle bindet allein über die freigegebene Funktion.
   Der Nachtrag gibt einem Tresor ohne diese Funktion die gebundene Lesung, ohne Einträge und Tabellenrechte zu ändern.
   Ein Fehler in jeder Tresorfunktion ist `TransactionFailed` nach seinem SQLSTATE, ohne die Meldung des Servers.
-  `RechtepruefungLesefehlerIntegrationTest` lässt den Server Lesungen von Wächter, Vorschau und Autorisierungsschritt
-  mit Deadlock, Verbindungsverlust, fehlender Funktion und abgelaufener Frist abweisen. Außerhalb der Frist der Policy
-  und bei Konflikt oder Verbindungsverlust endet die Prüfung mit `TransactionFailed`; sonst meldet der
-  Autorisierungsschritt `POLICY_UNAVAILABLE`, und die Transaktion liest weiter. · seit slice-825
+  `RechtepruefungLesefehlerIntegrationTest` lässt den Server Lesungen abweisen, die Wächter, Vorschau und Entscheidung
+  erreichen: Datensätze, Sperre der Zähler, Lesesicht und Neuberechnung, mit Deadlock, Verbindungsverlust und
+  fehlender Funktion. Jede endet mit dem eingestuften `TransactionFailed`. In `withinPolicyBudget` der Lesesicht gilt
+  das für Deadlock und Verbindungsverlust; bei fehlender Funktion und abgelaufener Frist meldet die Lesesicht
+  `POLICY_UNAVAILABLE`, und die Transaktion liest weiter. · seit slice-825
   Der registrierte Objektspeicher ersetzt und entfernt Gleichheitsformen mit dem Wert, und von zwei gleichzeitigen
   Anlagen eines eindeutigen Klartexts gelingt je Schlüsselstand genau eine. · seit slice-317
   `PDS-CT-07` liest die Formen je Wert über die Lesesicht aus den Tabellen des registrierten Objektspeichers, auch nach
