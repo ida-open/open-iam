@@ -37344,10 +37344,17 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
      vergleicht der Fall mit dem folgenden `read` und mit dem wirksamen Inhalt des Ziels, den ein Mittel des Aufrufers
      am Connector vorbei liest: Felder des Deskriptors, Mitglieder und Aktivsein, auch wo nichts zu ändern war; nach
      `DELETE` führt das Ziel das Objekt nicht. Setzt ein Mittel den verlangten Stand nicht, zählt es einen Zielaufruf
-     nicht oder bleibt eine Störung, die es herstellt, erkennbar ohne Wirkung, ist die Zeile `ERROR`. Ruft der
-     Connector das Ziel nicht auf, wo der Fall eine Antwort des Ziels prüft, ist sie `FAIL`. Jedes `apply` folgt auf
-     ein Lesen und nennt außer bei `CREATE` und für `iam` dessen Kennung unter `identityField` als `targetIdentity`
-     (SPEC-678 Nr. 1 „Stabile Kennung“). `OMITTED` mit Grund ist außerdem:
+     nicht oder bleibt eine Störung, die es herstellt, erkennbar ohne Wirkung, ist die Zeile `ERROR`. Ruft der Connector
+     das Ziel nicht auf, wo der Fall eine Antwort des Ziels prüft, ist sie `FAIL`. Jedes `apply` folgt auf ein Lesen und
+     nennt außer bei `CREATE`, bei gesetztem `confirmedState` und für `iam` dessen Kennung unter `identityField` als
+     `targetIdentity` (SPEC-678 Nr. 1 „Stabile Kennung“). Prüft `PTC-CT-05` ein `apply`, trägt allein die Antwort oder
+     Abweisung des Aufrufs, der schreibt oder einen Entwurf füllt, die Zugangsdaten; trifft die Störung auch ein Lesen,
+     ist die Zeile `ERROR`. Schließt der Connector andere Schreiber durch eine Sperre des Ziels aus, versucht der Test
+     den Eingriff in `PTC-CT-12` und `PTC-CT-22` nach dem letzten Lesen unter der Sperre. Weist das Ziel ihn wegen der
+     Sperre ab, ist das kein `ERROR`, der Nachweis nennt es, und der Aufruf endet wie ohne Eingriff. In einem eigenen
+     Durchgang wirkt der Eingriff, unmittelbar bevor der Connector die Sperre nimmt; dann gilt das Erwartete des Falls.
+     Gelingt der Eingriff unter der Sperre, gilt es ebenso. Besteht die Sperre bei einer Anlage mit verlorener Antwort
+     bis zu deren Wirkung, genügt die Abweisung; das Ergebnis bleibt `UNKNOWN`. `OMITTED` mit Grund ist außerdem:
      - eine Zeile zum Seitenwechsel, wenn `list` den Bestand auf einer Seite nennt oder das Lesen vieler Einträge nicht
        mehr Zielaufrufe braucht als das Lesen eines einzelnen;
      - die Zeile zum unvollständigen Bestand, wenn `list` den Bestand auch ohne Störung nicht vollständig nennt und der
@@ -38329,3 +38336,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Connector-Vertrag: Eine Ausnahme, die erst beim Auswerten einer schon gelieferten Antwort entsteht, macht die Zeile `ERROR` mit der Stelle `Prüfaufbau` (SPEC-087, SPEC-682 Nr. 2 f)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Connector-Vertrag: Eine Zeile ist allein `PASS`, wenn der Vorgang lief; die Wirkung eines `apply` vergleicht der Fall auch mit dem Inhalt des Ziels am Connector vorbei. `targetIdentity` aus dem letzten Lesen; `EMPTYING_REJECTED` und `IMMUTABLE` belegt ein Versuch; weitere Gründe für `OMITTED` (SPEC-682 Nr. 2 d) und g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Regelpaket, dessen aktiver Stand nicht lädt: Ein späterer Stand desselben Pakets ist aktivierbar, mit Neuberechnung aller seiner berechneten Attribute, Abschluss offener Aktivierungsaufträge und Ereignis zum abgelösten Stand; die Aktivierung eines anderen Pakets wird mit dem Code jenes Stands abgewiesen; Beleg einer `definitionId` in `processAborts` bei nicht lesbaren früheren Ständen, gelesen allein auf ihren Aufbau; neuer Fall `REG-E2E-021` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, SPEC-005 Nr. 4, SPEC-041 f) und i), SPEC-044, SPEC-461 Nr. 2 a), SPEC-463 Nr. 5) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
+| 2027-01-01 | Connector-Vertrag: Zugangsdaten bei `apply` trägt die Antwort des schreibenden oder füllenden Aufrufs, nicht die eines Lesens. Ein Eingriff, den eine Sperre des Connectors abweist, ist kein `ERROR`; ein eigener Durchgang führt ihn unmittelbar vor der Sperre aus. `targetIdentity` fehlt auch bei gesetztem `confirmedState` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
