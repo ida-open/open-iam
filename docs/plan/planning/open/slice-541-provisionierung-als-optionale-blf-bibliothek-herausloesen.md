@@ -154,7 +154,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 - Stilllegung mit Rest und belegter Bereich danach (`PRV-CT-202`, `PRV-CT-203`) —
   [slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) und
   [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md).
-- Arbeitsbereich für eigene Datensätze — [slice-661](slice-661-eigene-datensaetze-externer-module.md) davor; hier liegt
+- Arbeitsbereich für eigene Datensätze — [slice-661](../next/slice-661-eigene-datensaetze-externer-module.md) davor; hier liegt
   der gemeinsame Commit mit Bedarf und Auftrag (`PRV-CT-103`).
 - `PTC-CT-23`, `PTC-CT-24` und der Vergleich der stabilen Kennung —
   [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md).
@@ -505,7 +505,7 @@ Teilung](../../../reviews/2027-01-01-slice-541-839-840-plan-review.md); dessen B
   Nutzers vom 2027-01-01); der Slice setzt nichts aus ihren offenen Lieferungen voraus. Dasselbe gilt für
   die Teile von 681 bis 716; die Teile ab 671 warten auf sie.
 - [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
-  [slice-661](slice-661-eigene-datensaetze-externer-module.md),
+  [slice-661](../next/slice-661-eigene-datensaetze-externer-module.md),
   [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
   [slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) (erfüllt) liegen in
   `done/`.
