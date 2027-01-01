@@ -112,13 +112,38 @@ class ModuleRegistry(
     /** Prüft die Bindung aller eingetragenen Artefakte vor dem Löschlauf (SPEC-301 Nr. 5 b)). */
     fun deletionBinding(): ModuleBinding = binding(artifacts)
 
-    /** Prüft zusätzlich den Mutationsteilnehmer jedes eingetragenen Moduls, das ihn umsetzt. */
-    fun requireReplayBinding(tenantId: TenantId) = requireReplay(binding(replayArtifacts()), tenantId)
+    /**
+     * Prüft zusätzlich den Mutationsteilnehmer jedes eingetragenen Moduls, das ihn umsetzt, in einer eigenen
+     * Transaktion. Bei `CONFLICT` läuft sie bis zu [ObjectComponent.TRANSACTION_MAX_ATTEMPTS] Mal; danach und bei
+     * jeder anderen Art endet die Prüfung mit `PERSISTENCE_UNAVAILABLE` (SPEC-125 g) (8), SPEC-441 Nr. 2 e)).
+     */
+    fun requireReplayBinding(tenantId: TenantId) {
+        var attempt = 1
+        while (true) {
+            try {
+                return session.diagnosticWork.execute(TransactionScope.Installation) { tx ->
+                    requireReplayBinding(tx, tenantId)
+                }
+            } catch (failure: TransactionFailed) {
+                val last = attempt >= ObjectComponent.TRANSACTION_MAX_ATTEMPTS
+                if (failure.kind != TransactionFailed.Kind.CONFLICT || last) {
+                    throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE).apply { initCause(failure) }
+                }
+                attempt++
+            }
+        }
+    }
 
-    /** Der spätere Wirkungsweg prüft den vollständigen Bestand innerhalb seiner aktiven Transaktion. */
+    /**
+     * Der spätere Wirkungsweg prüft den vollständigen Bestand innerhalb seiner aktiven Transaktion. Ein
+     * `TransactionFailed` geht unverändert an den Anwendungsfall, der die Transaktion bei `CONFLICT` wiederholt
+     * (SPEC-441 Nr. 2 e)); ein nicht lesbarer Bestand ist `PORT_NOT_CONFIGURED` (SPEC-125 g) (8)).
+     */
     fun requireReplayBinding(tx: Transaction, tenantId: TenantId) {
         val decision = try {
             activeBinding(tx, replayArtifacts())
+        } catch (failure: TransactionFailed) {
+            throw failure
         } catch (failure: RuntimeException) {
             ModuleBinding.Unreadable(failure)
         }

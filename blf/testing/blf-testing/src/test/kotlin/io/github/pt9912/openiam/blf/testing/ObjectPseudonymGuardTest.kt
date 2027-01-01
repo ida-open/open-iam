@@ -52,12 +52,16 @@ internal class ObjectPseudonymGuardTest {
 
         /** So viele erste Transaktionen eines Befehls enden nach ihrer Arbeit mit `CONFLICT`. */
         var conflicts = 0
+
+        /** Endet die Lesung des Wächters in seinem Aufruf mit dieser Nummer mit einem Fehler der Datenhaltung. */
+        var readFailure: (Int) -> TransactionFailed? = { null }
         private var transactions = 0
         private val guard = object : MutationGuard {
             override fun stands(tenantId: TenantId, change: MutationChange) = emptyList<StandKey>()
 
             override fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict {
                 seen += change
+                readFailure(seen.size)?.let { throw it }
                 return verdict
             }
         }
@@ -299,6 +303,38 @@ internal class ObjectPseudonymGuardTest {
             val result = guarded.run(command, target, "mail" to CLEAR, "pin" to CLEAR)
             assertEquals(2, guarded.seen.size, "$command")
             guarded.assertStoredForms(if (command == Command.CREATE) result as UUID else target, "$command")
+        }
+    }
+
+    /**
+     * Scheitert eine Lesung des Wächters, ist das keine Abweisung: Nach `CONFLICT` läuft der Befehl erneut, der Wächter
+     * erhält wieder Formen, und gespeichert sind die der Wiederholung. Nach `UNAVAILABLE` endet der Befehl mit
+     * `PERSISTENCE_UNAVAILABLE`, ohne Form, Tresoreintrag oder Audit-Ereignis.
+     *
+     * @spec SPEC-441 Nr. 2 e) Fehler der Datenhaltung am Wächter nach der Formbildung
+     * @spec SPEC-235 Nr. 4 · kein Teilzustand
+     */
+    @Test
+    fun `eine gescheiterte Lesung des Waechters hinterlaesst keine Form`() {
+        for (command in Command.entries) {
+            val guarded = Guarded()
+            val world = guarded.world
+            val target = world.create("title" to "eins")
+            val before = world.effects()
+            val events = world.fixture.state.audit.size
+            guarded.readFailure = { TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) }
+            val code = world.code("$command") { guarded.run(command, target, "mail" to CLEAR, "pin" to CLEAR) }
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code, "$command")
+            assertEquals(1, guarded.seen.size, "$command")
+            assertEquals(emptyList<String>(), guarded.writes(), "$command")
+            assertEquals(before, world.effects(), "$command")
+            assertEquals(events, world.fixture.state.audit.size, "$command")
+
+            guarded.readFailure = { call -> TransactionFailed(TransactionFailed.Kind.CONFLICT).takeIf { call == 1 } }
+            val result = guarded.run(command, target, "mail" to CLEAR, "pin" to CLEAR)
+            assertEquals(2, guarded.seen.size, "$command")
+            guarded.assertStoredForms(if (command == Command.CREATE) result as UUID else target, "$command")
+            assertEquals(1, world.entries().size, "$command")
         }
     }
 

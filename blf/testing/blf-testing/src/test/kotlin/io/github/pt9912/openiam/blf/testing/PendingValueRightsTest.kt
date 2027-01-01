@@ -26,6 +26,9 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
 import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
+import io.github.pt9912.openiam.blf.api.RecalculationCause
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -37,6 +40,7 @@ import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
 import io.github.pt9912.openiam.blf.api.RoleGrant
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -135,6 +139,41 @@ class PendingValueRightsTest {
         }
     }
 
+    /**
+     * Konflikt und Verbindungsverlust verlassen Vorschau und Wächter unverändert, gleich ob die Lesung vor oder nach
+     * der ersten Rechnung scheitert; eine Abweisung mit den ausgewerteten Ständen entsteht nicht.
+     *
+     * @spec SPEC-388 Nr. 1 a) TransactionFailed der Vorschau
+     */
+    @Test
+    fun `TransactionFailed der Vorschau erreicht den Aufrufer vor und nach der ersten Rechnung`() {
+        for (kind in KINDS) {
+            val failure = TransactionFailed(kind)
+            val early = World({ view -> onPart(view) { throw failure } })
+            assertSame(failure, runCatching { early.retitle() }.exceptionOrNull(), "vorher $kind")
+            assertSame(failure, runCatching { afterCalculation { throw failure } }.exceptionOrNull(), "nachher $kind")
+        }
+    }
+
+    /**
+     * Zwei Teile überschreiten `max` 1: Die Rechnung endet am ersten Pfad, bevor sie den zweiten zu den Anlagen liest,
+     * und der Wert behält seinen Stand. Solange an der Akte ein Auftrag offen ist, steht der Wert ohne Blick auf die
+     * Pfade aus. Die gescheiterte Lesung der Anlagen beendet die Vorschau trotzdem mit ihrer Art.
+     *
+     * @spec SPEC-461 Nr. 6 TransactionFailed beim Auflösen eines nicht gelesenen Pfads
+     */
+    @Test
+    fun `die gescheiterte Lesung eines nicht gelesenen Pfads beendet die Vorschau`() {
+        val value = "{\"op\":\"coalesce\",\"args\":[$PART_VALUE,{\"op\":\"max\",\"args\":[$ATTACHED_VALUE]}]}"
+        assertEquals(RightsCheck.Allow(setOf(0), listOf(stand, rule.copy(matchedRuleIds = emptyList()))),
+            World({ it }, max = 1, value = value, openJob = true).retitle())
+        for (kind in KINDS) {
+            val failure = TransactionFailed(kind)
+            val world = World({ view -> onAttachments(view, failure) }, max = 1, value = value, openJob = true)
+            assertSame(failure, runCatching { world.retitle() }.exceptionOrNull(), "$kind")
+        }
+    }
+
     /** @spec SPEC-388 Nr. 1 a) und d) Eine begonnene und gescheiterte Auswertung nennt keine treffende Regel. */
     @Test
     fun `eine Ausnahme im ersten Regelaufruf nennt dessen Stand ohne Treffer`() {
@@ -162,6 +201,12 @@ class PendingValueRightsTest {
 
     private fun renamed(view: PolicyReadView) = onPart(view) { it.copy(id = UUID(0, 99)) }
 
+    private fun onAttachments(view: PolicyReadView, failure: TransactionFailed) = object : PolicyReadView by view {
+        override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int) =
+            if (relationTypeId == "akte_anlage") throw failure
+            else view.relations(relationTypeId, nodeId, end, after, limit)
+    }
+
     private fun onPart(view: PolicyReadView, read: (ObjectInstance) -> ObjectInstance) = object : PolicyReadView by view {
         override fun find(typeId: String, objectId: UUID): ObjectInstance? =
             view.find(typeId, objectId)?.let { if (objectId == SECOND) read(it) else it }
@@ -170,7 +215,7 @@ class PendingValueRightsTest {
     private class World(
         delivered: (PolicyReadView) -> PolicyReadView, max: Int? = null,
         blocked: Boolean = true, limits: EngineLimits = EngineLimits(),
-        value: String = """{"op":"max","args":[$PART_VALUE]}""",
+        value: String = """{"op":"max","args":[$PART_VALUE]}""", openJob: Boolean = false,
     ) {
         private val types = types(max)
         private val world = EngineWorld(TENANT)
@@ -206,6 +251,11 @@ class PendingValueRightsTest {
                 }
                 world.jobs.addOpenCause(tx, TENANT,
                     OpenInputCause(TENANT, UUID(2, 1), SECOND, "wert", null, null, SECOND, 1, null, author, null))
+                if (openJob) world.jobs.insert(tx, TENANT, RecalculationJob(
+                    TENANT, UUID(3, 1), FILE, "akte", RuleVersion("stufe", "1"),
+                    RecalculationCause.Change(UUID(3, 2)), 1, author, RecalculationStatus.PENDING, 0, Instant.EPOCH,
+                    1, null,
+                ))
                 if (blocked) check(world.jobs.putPortableBlock(tx, TENANT, PortableRecalculationBlock(
                     RecalculationBlockKey(TENANT, FILE, "stufe"), TypedValue.Integer(1),
                     listOf(RecalculationBlockInput(SECOND, "wert", null, null, false)), author, emptyList(),
@@ -275,12 +325,16 @@ class PendingValueRightsTest {
         val PERSON_ID = UUID(0, 4)
         val PERSON = ActorRecord("https://idp.example", "person", identityId = PERSON_ID, personId = PERSON_ID)
         const val PART_VALUE = """{"op":"attr","source":"resource","name":"wert","path":["akte_teil"]}"""
+        const val ATTACHED_VALUE = """{"op":"attr","source":"resource","name":"wert","path":["akte_anlage"]}"""
+        val KINDS = listOf(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.UNAVAILABLE)
 
         fun types(max: Int?) = listOf(
             SchemaSnapshot("akte", "", listOf(
                 PropertyDefinition("titel", DataType.TEXT),
                 PropertyDefinition("stufe", DataType.INTEGER, calculated = true),
-            ), listOf(RelationDefinition("akte_teil", "teil", 0, max))),
+            ), listOf(
+                RelationDefinition("akte_teil", "teil", 0, max), RelationDefinition("akte_anlage", "teil", 0, null),
+            )),
             SchemaSnapshot("teil", "", listOf(PropertyDefinition("wert", DataType.INTEGER)), emptyList()),
             SchemaSnapshot("identity", "", emptyList(), emptyList()),
         )

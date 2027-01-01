@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.sql.Connection
@@ -116,7 +117,10 @@ internal object ModuleOriginProof {
     private fun names(owners: Collection<Pair<String, String>>): String =
         owners.map { (artifact, table) -> "$table ($artifact)" }.sorted().joinToString()
 
-    /** Hält den gemeinsamen Schlüssel vor der Tabellensperre der Veröffentlichung bis zum Transaktionsende. */
+    /**
+     * Hält den gemeinsamen Schlüssel vor der Tabellensperre der Veröffentlichung bis zum Transaktionsende. Die
+     * Transaktion gehört dem Bereitstellungsschritt auf seiner Verbindung, und er erhält die `SQLException` des Servers.
+     */
     private fun registeredArtifacts(connection: Connection, database: RecordSql): Set<String>? {
         val sql = "SELECT 1 FROM pg_catalog.pg_class WHERE oid = pg_catalog.to_regclass(?)"
         if (!database.query(sql, listOf("public.${ManifestTables.DIRECTORY}"), RecordRows::next)) return null
@@ -124,6 +128,8 @@ internal object ModuleOriginProof {
         val tx = JdbcTransaction(TransactionScope.Installation, connection)
         try {
             return directory.read(tx).readComplete().artifactNames
+        } catch (failure: TransactionFailed) {
+            throw failure.cause ?: failure
         } finally {
             tx.closed = true
         }

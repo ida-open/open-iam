@@ -150,6 +150,7 @@ ausgefallen bei `record`.
 | WF-13 | Anlage durch ein führendes Modul über den gebundenen Eingang | Nachher trägt die gespeicherten Formen | Klartext allein bei diesem Weg | rot | Unit |
 | WF-14 | Anlage und Änderung mit neuer, Änderung mit entfernter Beziehung | dieselbe Änderung nennt die Beziehung und die gespeicherten Formen | Klartext allein beim Schreiben mit Beziehungen | rot | Unit |
 | WF-15 | `DETERMINISTIC` und `TOKENIZED` gesetzt, zwei `MAC`-Schlüssel erfasst | der Wächter erhält allein für den stabilen Wert die gespeicherten Gleichheitsformen | Gleichheitsformen fehlen am Wächter | rot | Unit |
+| WF-16 | eine Lesung des Wächters scheitert nach der Formbildung; a) `UNAVAILABLE`, b) `CONFLICT` im ersten Durchlauf | a) `PERSISTENCE_UNAVAILABLE` ohne Form, Tresoreintrag und Audit; b) Wiederholung mit Formen, ein Tresoreintrag | a) und b) Fehler als Abweisung gemeldet; a) `record` vor den Wächtern | @ALT@ | Unit |
 
 **Gemessen** am Code vor dem Bau mit den Fällen dieses Slice (`GuardedPseudonymTest`, `ObjectPseudonymGuardTest`,
 `OCP-SC-20` und `OCP-SC-21` am Kern). Unter ihrer Mutation wird jede Zelle rot, auch die vorher grünen. WF-3 ist bei

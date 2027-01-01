@@ -216,7 +216,7 @@ class PostgresObjectStore internal constructor(
         val table = table(typeId)
         val lock = if (forUpdate) " FOR UPDATE" else ""
         val query = "SELECT * FROM $table WHERE tenant_id = ? AND id = ?$lock"
-        return openAccess(tx, tenantId).find(query, tenantId, objectId, typeId)
+        return tx.reading { openAccess(tx, tenantId).find(query, tenantId, objectId, typeId) }
     }
 
     override fun insert(
@@ -338,17 +338,19 @@ class PostgresObjectStore internal constructor(
         val database = openAccess(tx, tenantId).sql
         val cursor = if (after == null) "" else " AND id > ?"
         val query = "SELECT id, version FROM ${table(typeId)} WHERE tenant_id = ?$cursor ORDER BY id LIMIT ?"
-        return database.query(query, listOfNotNull(tenantId.value, after, limit)) { rows ->
-            buildList {
-                while (rows.next()) {
-                    add(ObjectEntry(checkNotNull(rows.value(1, UUID::class.java)), rows.integer(2) ?: 0L))
+        return tx.reading {
+            database.query(query, listOfNotNull(tenantId.value, after, limit)) { rows ->
+                buildList {
+                    while (rows.next()) {
+                        add(ObjectEntry(checkNotNull(rows.value(1, UUID::class.java)), rows.integer(2) ?: 0L))
+                    }
                 }
             }
         }
     }
 
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
-        ReplayCatalogReader(openAccess(tx, tenantId).sql).typeOf(tenantId, objectId)
+        tx.reading { ReplayCatalogReader(openAccess(tx, tenantId).sql).typeOf(tenantId, objectId) }
 
     override fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject? =
         ReplayCatalogReader(openAccess(tx, tenantId).sql).locked(tenantId, objectId)
@@ -593,7 +595,7 @@ class PostgresRecordStore internal constructor(
         table: String,
         key: List<RecordValue>,
         lock: LockMode,
-    ): Record? {
+    ): Record? = tx.reading {
         val database = sqlFor(tx, tenantId, table)
         val columns = keyColumns(database, table)
         checkKey(database, table, columns, key)
@@ -603,7 +605,7 @@ class PostgresRecordStore internal constructor(
         // Fortschreibung seit dem Snapshot als Serialisierungskonflikt (SPEC-402 Nr. 7 d)).
         val rowLock = if ((tx as? JdbcTransaction)?.prelockedRights == true && lock != LockMode.NONE) " FOR SHARE" else ""
         val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}$where$rowLock"
-        return database.query(sql, tenantParameters(tenantId) + key.map(::recordParameter)) { rows ->
+        database.query(sql, tenantParameters(tenantId) + key.map(::recordParameter)) { rows ->
             if (rows.next()) record(database, table, rows) else null
         }
     }
@@ -739,7 +741,9 @@ class PostgresRecordStore internal constructor(
             if (value == null) "${recordColumn(column)} IS NULL" else "${recordColumn(column)} = ?"
         }
 
-    override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+    override fun find(
+        tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery,
+    ): RecordPage = tx.reading {
         val database = sqlFor(tx, tenantId, table)
         val columns = queryColumns(database, table, query)
         val keys = keyColumns(database, table)
@@ -768,7 +772,7 @@ class PostgresRecordStore internal constructor(
         val last = records.lastOrNull()?.takeIf { records.size == query.limit }
         val cursor = last?.let { RecordCursor(order.map { column -> it.fields[column] }) }
         val more = cursor != null && followedBy(database, table, tenantId, filter, order, cursor, query.descending)
-        return RecordPage(records, cursor.takeIf { more })
+        RecordPage(records, cursor.takeIf { more })
     }
 
     /** Wahr, wenn hinter [cursor] ein Datensatz folgt; die Abfrage sperrt nichts. */
@@ -787,12 +791,12 @@ class PostgresRecordStore internal constructor(
         return database.query(sql, values) { rows -> rows.next() }
     }
 
-    override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long {
+    override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long = tx.reading {
         val database = sqlFor(tx, tenantId, table)
         val filter = filter(queryColumns(database, table, query), query)
         val sql = "SELECT count(*) FROM ${identifier(table)} ${wherePrefix(tenantId)}${filter.sql}"
         val values = tenantParameters(tenantId) + filter.values.map(::recordParameter)
-        return database.query(sql, values) { rows ->
+        database.query(sql, values) { rows ->
             check(rows.next())
             checkNotNull(rows.integer(1))
         }
@@ -992,9 +996,11 @@ class PostgresRelationStore internal constructor(
             RelationEnd.TARGET -> "target_id"
         }
         val sql = "SELECT count(*) FROM ${table(relationTypeId)} WHERE tenant_id = ? AND $column = ?"
-        return openSql(tx, tenantId).query(sql, listOf(tenantId.value, nodeId)) { rows ->
-            check(rows.next())
-            checkNotNull(rows.integer(1))
+        return tx.reading {
+            openSql(tx, tenantId).query(sql, listOf(tenantId.value, nodeId)) { rows ->
+                check(rows.next())
+                checkNotNull(rows.integer(1))
+            }
         }
     }
 
@@ -1016,8 +1022,10 @@ class PostgresRelationStore internal constructor(
         val database = openSql(tx, tenantId)
         val sql = "SELECT $COLUMNS FROM ${table(relationTypeId)} " +
             "WHERE tenant_id = ? AND source_id = ? AND target_id = ? ORDER BY relation_id LIMIT 1"
-        return database.query(sql, listOf(tenantId.value, sourceId, targetId)) { rows ->
-            relations(rows, tenantId, relationTypeId).firstOrNull()
+        return tx.reading {
+            database.query(sql, listOf(tenantId.value, sourceId, targetId)) { rows ->
+                relations(rows, tenantId, relationTypeId).firstOrNull()
+            }
         }
     }
 
@@ -1158,8 +1166,10 @@ class PostgresRelationStore internal constructor(
         val cursor = if (after == null) "" else " AND relation_id > ?"
         val sql = "SELECT $COLUMNS FROM ${table(relationTypeId)} WHERE tenant_id = ? AND $column = ?$cursor " +
             "ORDER BY relation_id LIMIT ?"
-        return database.query(sql, listOfNotNull(tenantId.value, value, after, limit)) { rows ->
-            relations(rows, tenantId, relationTypeId)
+        return tx.reading {
+            database.query(sql, listOfNotNull(tenantId.value, value, after, limit)) { rows ->
+                relations(rows, tenantId, relationTypeId)
+            }
         }
     }
 

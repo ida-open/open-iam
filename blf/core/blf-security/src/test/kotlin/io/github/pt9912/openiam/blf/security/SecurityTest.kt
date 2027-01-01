@@ -238,9 +238,11 @@ class SecurityTest {
     @Test
     fun `Transaktions- und Scopefehler bleiben aus Lesesicht und Policy unveraendert`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
-        val transaction = TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        for (authorization in failingSteps(transaction)) {
-            assertSame(transaction, assertThrows<TransactionFailed> { authorization.authorize(tx, caller, question) })
+        for (kind in listOf(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.UNAVAILABLE)) {
+            val failed = TransactionFailed(kind)
+            for (authorization in failingSteps(failed)) {
+                assertSame(failed, assertThrows<Exception> { authorization.authorize(tx, caller, question) })
+            }
         }
         val scope = ScopeViolation()
         for (authorization in failingSteps(scope)) {

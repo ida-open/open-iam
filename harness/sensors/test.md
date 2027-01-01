@@ -132,6 +132,16 @@ prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis de
 Bei einer `IOException` vor, während und nach der ersten Rechnung prüft er die bis dahin ausgewerteten Stände.
 `RecalculationBlockJobsTest` prüft die Sortierung mit einer Modellkennung vor dem Regelpaket.
 
+Endet eine Lesung der Rechteprüfung am Speicher mit Konflikt oder Verbindungsverlust, halten diese Fälle den Ausgang:
+`PostgresReadFailureTest` stuft am Adapter jede Lesung ein, die Wächter, Vorschau und Entscheidung erreichen, in der
+Frist der Policy und außerhalb. `GuardReadFailureTest`, `PseudonymOwnAdvantageTest`, `SecurityTest` und
+`PendingValueRightsTest` prüfen, dass Wächter, Autorisierungsschritt und Vorschau den Fehler unverändert weitergeben.
+`UnreadPathFailureTest` und `PendingValueRightsTest` prüfen dasselbe an einem Pfad, den die Auswertung nicht liest.
+`RightsReadFailureTest` prüft Wiederholung, Ende und Wirkung im Objektbefehl und mit einem Fehler im Wächter in
+Neuberechnung und Prozessschritt. `RelationCommandReadFailureTest`, `ObjectCommandReadFailureTest` und
+`AssignmentGateTest` halten an den ausgelieferten Befehlen des Prozesses, dass der Fehler des Wächters unverändert
+herauskommt und nichts geschrieben ist. · seit slice-825
+
 Für Regelresultate in Prozessfeldern prüft der Lauf die Unterscheidung beim Laden eines Stands.
 Eine unbekannte Operation im Feld und `result` in einer Regel gelten als Integritätsfehler.
 Der Prozesskern schreibt und liest mit der Engine die Belege zu Regelresultaten und Attributlesungen.
@@ -820,7 +830,8 @@ Tresoreinträge, Verweise und Siegelzeile unverändert, gibt beide Sperren vor d
 und einem Ausfall beim Schreiben der Formen vor. Lässt sich eine Form nicht bilden, endet der Befehl ohne Aufruf des
 Wächters. Welche Form er sieht, prüfen `OCP-SC-20` und `OCP-SC-21`, am Kern in `ObjectPortKernelContractTest`. Die
 Klasse prüft sie dazu bei einer Wiederholung nach `CONFLICT`, bei der Anlage durch ein führendes Modul und beim
-Schreiben mit Beziehungen, samt den Gleichheitsformen der gesetzten Werte.
+Schreiben mit Beziehungen, samt den Gleichheitsformen der gesetzten Werte. Scheitert eine Lesung des Wächters, bleibt
+keine Form, und nach einem Konflikt läuft der Befehl erneut.
 Grenze: Die Sperren sind die des Speicher-Doubles; zwei Befehle, die gegenläufig auf Tresoreinträge warten, prüft kein
 Fall.
 · seit slice-832
@@ -1206,10 +1217,13 @@ Status und ihre Ausgabe.
 
 `ArchiveDeletionReplayTest` in `blf-testing` prüft den Ablauf je Eintrag an der Objektkomponente: Reihenfolge der
 Entfernungen, Audit- und Outboxfolge, vollständiges Zurückrollen, Wiederholung bei Konflikt und eine zweite
-Initialisierung nach der Vorablesung (`SPEC-125` g)). `BasiskompositionTest` startet die Komposition mit einem
-archivierten Löscheintrag auf einem Tabellenbestand aus dem abgeleiteten Schema und beobachtet die gespeicherte
-Wirkung, den ersten regulären Aufruf und den Start nach einem Fehler (`SPEC-428` Nr. 3 f)). Grenze: Der
-Tabellenbestand wertet keine Fremdschlüssel und keine Sperren aus; das prüfen die Fälle gegen PostgreSQL.
+Initialisierung nach der Vorablesung (`SPEC-125` g)). Endet das Modulverzeichnis in der Transaktion des Eintrags mit
+`CONFLICT`, wiederholt er den Eintrag; `UNAVAILABLE` und ein nicht lesbarer Bestand beenden die Wiederanwendung nach
+einem Lauf mit verschiedenem Code. `ModuleRegistryTest` hält dasselbe für die Prüfung vor dem ersten Eintrag und dass
+ein Fehler der Datenhaltung am Verzeichnis weder Löschlauf noch Austragen freigibt. `BasiskompositionTest` startet die
+Komposition mit einem archivierten Löscheintrag auf einem Tabellenbestand aus dem abgeleiteten Schema und beobachtet
+die gespeicherte Wirkung, den ersten regulären Aufruf und den Start nach einem Fehler (`SPEC-428` Nr. 3 f)). Grenze:
+Der Tabellenbestand wertet keine Fremdschlüssel und keine Sperren aus; das prüfen die Fälle gegen PostgreSQL.
 · seit slice-315
 
 ## Testbindung der Restore-Angabe

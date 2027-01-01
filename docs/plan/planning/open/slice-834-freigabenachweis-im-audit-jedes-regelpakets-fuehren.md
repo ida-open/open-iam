@@ -170,7 +170,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md) beginnen; die drei letzten ändern
 `RulePackageCatalog.kt`. Er liegt vor dem ersten Release in `done/`
 ([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`), weil sich Ereignisse nicht nachtragen lassen.
-Neben [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
+Neben [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) kann er laufen; er teilt mit
 ihnen keine Hauptdatei.

@@ -35,6 +35,23 @@ class PostgresPolicyBudgetTest {
     }
 
     /**
+     * Scheitert nach einem Fehler der Datenhaltung oder einem eingestuften Konflikt auch das Zurückrollen, erreicht der
+     * erste Fehler den Träger; der des Zurückrollens ist seine unterdrückte Ausnahme. Ein Konflikt bleibt ein Konflikt.
+     *
+     * @spec SPEC-382 Nr. 1 b)
+     */
+    @Test
+    fun `der erste Fehler der Datenhaltung behält den Vorrang vor dem des Zurückrollens`() {
+        val conflict = TransactionFailed(TransactionFailed.Kind.CONFLICT, SQLException("Deadlock", "40P01"))
+        for (original in listOf(conflict, SQLException("Funktion fehlt", "42883"))) {
+            val recovery = SQLException("Verbindung unterbrochen", "08006")
+            val budget = PostgresPolicyBudget(connection(recovery), 1_000)
+            assertSame(original, assertThrows<Exception> { budget.read { throw original } })
+            assertSame(recovery, original.suppressed.single())
+        }
+    }
+
+    /**
      * Der Fall prüft, dass der Verbindungsfehler als `SQLException` den Träger erreicht und nicht als Policy-Fehler
      * endet; er prüft nicht, auf welche `TransactionFailed` der Träger ihn abbildet.
      *

@@ -46,7 +46,7 @@ class PostgresRegisteredObjectStore internal constructor(
     }
 
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
-        ReplayCatalogReader(accessFor(tx, tenantId).sql).typeOf(tenantId, objectId)
+        tx.reading { ReplayCatalogReader(accessFor(tx, tenantId).sql).typeOf(tenantId, objectId) }
 
     override fun find(
         tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
@@ -55,8 +55,10 @@ class PostgresRegisteredObjectStore internal constructor(
         val layout = layout(typeId)
         val lock = if (forUpdate) " FOR UPDATE" else ""
         val sql = "SELECT * FROM ${layout.table} WHERE tenant_id = ? AND id = ?$lock"
-        return database.query(sql, objectKey(tenantId, objectId)) { rows ->
-            if (rows.next()) layout.live(rows, tenantId) else null
+        return tx.reading {
+            database.query(sql, objectKey(tenantId, objectId)) { rows ->
+                if (rows.next()) layout.live(rows, tenantId) else null
+            }
         }
     }
 
@@ -87,7 +89,7 @@ class PostgresRegisteredObjectStore internal constructor(
 
     override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int): List<ObjectEntry> {
         val database = accessFor(tx, tenantId).sql
-        return page(database, tenantId, layout(typeId), after, limit, Selection("", emptyList()))
+        return tx.reading { page(database, tenantId, layout(typeId), after, limit, Selection("", emptyList())) }
     }
 
     override fun pageByValue(
@@ -109,7 +111,7 @@ class PostgresRegisteredObjectStore internal constructor(
             ValueMatch.COLUMN -> columnSelection(tenantId, property, values)
             ValueMatch.FORM_TABLE -> formSelection(property, values)
         } ?: return emptyList()
-        return page(database, tenantId, layout, after, limit, selection)
+        return tx.reading { page(database, tenantId, layout, after, limit, selection) }
     }
 
     private data class Selection(val predicate: String, val values: List<RecordValue>)
@@ -296,10 +298,10 @@ class PostgresRegisteredObjectStore internal constructor(
      */
     internal fun equalityForms(
         tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, attributeId: String,
-    ): List<EqualityForm> {
+    ): List<EqualityForm> = tx.reading {
         val forms = layouts[typeId]?.byAttribute?.get(attributeId)?.forms ?: return emptyList()
         val sql = "SELECT key_id, form FROM $forms WHERE tenant_id = ? AND id = ? ORDER BY key_id COLLATE \"C\""
-        return accessFor(tx, tenantId).sql.query(sql, objectKey(tenantId, objectId)) { rows ->
+        accessFor(tx, tenantId).sql.query(sql, objectKey(tenantId, objectId)) { rows ->
             buildList {
                 while (rows.next()) add(EqualityForm(checkNotNull(rows.text(1)), checkNotNull(rows.text(2))))
             }
@@ -313,7 +315,7 @@ class PostgresRegisteredObjectStore internal constructor(
      */
     internal fun valueEqualityForms(
         tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, attributeId: String, valueForm: String,
-    ): List<EqualityForm>? {
+    ): List<EqualityForm>? = tx.reading {
         val database = accessFor(tx, tenantId).sql
         val layout = layout(typeId)
         val key = objectKey(tenantId, objectId)
@@ -324,7 +326,7 @@ class PostgresRegisteredObjectStore internal constructor(
         val sql = "SELECT f.key_id, f.form FROM ${layout.table} o LEFT JOIN $forms f " +
             "ON f.tenant_id = o.tenant_id AND f.id = o.id AND f.value_form = ? " +
             "WHERE o.tenant_id = ? AND o.id = ? ORDER BY f.key_id COLLATE \"C\""
-        return database.query(sql, listOf(valueForm) + key) { rows ->
+        database.query(sql, listOf(valueForm) + key) { rows ->
             if (!rows.next()) null else buildList {
                 do rows.text(1)?.let { add(EqualityForm(it, checkNotNull(rows.text(2)))) } while (rows.next())
             }

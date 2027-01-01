@@ -102,6 +102,9 @@ internal abstract class ObjectCommandsFixture {
 
     /** Ist sie gesetzt, antwortet der Rechtevergleich damit, gleich welchen Wert [advantage] hat. */
     protected var rightsAnswer: RightsCheck? = null
+
+    /** Ist sie gesetzt, endet `check` des Rechtevergleichs mit dieser Ausnahme. */
+    protected var checkFailure: RuntimeException? = null
     protected val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
     protected val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
@@ -113,6 +116,7 @@ internal abstract class ObjectCommandsFixture {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             checked += change to actors
+            checkFailure?.let { throw it }
             rightsAnswer?.let { return it }
             return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList()) else RightsCheck.Allow(setOf(0), emptyList())
         }

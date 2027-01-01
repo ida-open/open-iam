@@ -132,7 +132,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; die ersten drei
 ändern `blf-engine`, slice-280 erzeugt DDL-Stände. Auch
-[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) liegt in `done/`; er
+[slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) liegt in `done/`; er
 ändert die Speicher der Neuberechnung und legt den Ausgang fest, auf dem W18 aufsetzt. Danach liegt
 [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) in `done/`; er ändert
 `RecalculationRunner.kt` und die Ausgänge der Durchläufe, deren Code `lastCode` nennt. Neben
