@@ -3,7 +3,7 @@
 **Review-Art:** Design (Teil A) und Plan (Teil B)
 
 **Gegenstand:** Stand `81e7a6fbc`. Teil A: Spezifikation in `7220b3787`, `019a6dc41`, `e493268b3` und `fd9cbd260`.
-Teil B: `docs/plan/planning/in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md` und
+Teil B: `docs/plan/planning/done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md` und
 die seit `68a443c8b` geänderten Pläne.
 
 **Skill:** `.harness/skills/reviewer.md` Version 18 · **Modell:** Claude Opus 5.6 · **Datum:** 2026-12-31

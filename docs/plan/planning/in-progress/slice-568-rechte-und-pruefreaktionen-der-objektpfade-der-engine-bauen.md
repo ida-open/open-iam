@@ -302,7 +302,7 @@ neue Datei `ActiveCalculationInputs.kt` aus §3 A von
 [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). 642 beansprucht
 und ändert bis zur Übergabe nach 568 in `done/` keinen Kotlin-Pfad aus 568 B.
 Kein anderer Lauf beansprucht oder ändert einen der betroffenen Pfade.
-[slice-820](../in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
+[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
 liegt ebenfalls auf `main` in `done/`. B übernimmt daraus:
 
 - den Stand von `ObjectComponent.kt` und `ObjectRelationWriter.kt`; `RE-1` ordnet dort allein Ereignisse und Teilnehmer,

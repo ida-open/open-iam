@@ -103,7 +103,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   belegt 2167 Sekunden.
   [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) §7
   belegt 1266 Sekunden.
-  [slice-820](in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) §7
+  [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) §7
   belegt 1165 Sekunden. Alle übrigen Messungen liegen über der
   Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
@@ -239,7 +239,7 @@ vergessen wird.
 | [slice-448](done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)             | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18)    | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md)                                                          | Principal-Quellen im Modellausdruck belegen                                                       | SPEC-460, SPEC-384                                                                                                                                                                                                                             |
 | [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)                                    | Mandanten vor Modell, Regelständen und Abbildungen prüfen                                         | SPEC-300, SPEC-386, SPEC-440                                                                                                                                                                                                                   |
-| [slice-820](in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)                                                 | Attributrechte bei jeder Policy fragen und Leserecht vor dem Ändern verlangen                     | SPEC-382, SPEC-383, SPEC-385, SPEC-440, SPEC-443, [ADR-0243](../adr/0243-attributfragen-an-jede-policy.md), [ADR-0244](../adr/0244-leserecht-vor-dem-aendern.md)                                                                               |
+| [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)                                                 | Attributrechte bei jeder Policy fragen und Leserecht vor dem Ändern verlangen                     | SPEC-382, SPEC-383, SPEC-385, SPEC-440, SPEC-443, [ADR-0243](../adr/0243-attributfragen-an-jede-policy.md), [ADR-0244](../adr/0244-leserecht-vor-dem-aendern.md)                                                                               |
 | [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)                                                  | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen                                   | SPEC-057, SPEC-085, SPEC-126, SPEC-300                                                                                                                                                                                                         |
 | [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)                                                           | Regelprüfung und Simulation an der Laufzeit anbinden                                              | SPEC-025, SPEC-033, SPEC-456                                                                                                                                                                                                                   |
 | [slice-568](in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)                                          | Rechte und Prüfreaktionen der Objektpfade der Engine bauen                                        | SPEC-440, SPEC-388, SPEC-386, SPEC-366                                                                                                                                                                                                         |
@@ -805,7 +805,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     bis zur Übergabe keine Pfade. Die Nennungen der Prozessbefehle und der Objektkomponente in B
     sind in §4 von 699 und 799 abgegrenzt. 568 B wartet auf 562, 699, 572, 799, 567, 791 und 776
     auf `main` und auf freie Engine-Pfade. 569 wartet auf den vollständigen Abschluss von 568.
-    [slice-820](in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
+    [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
     ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. Die Teile B von
     776, 568 und 642 übernehmen diesen Stand.
     [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet

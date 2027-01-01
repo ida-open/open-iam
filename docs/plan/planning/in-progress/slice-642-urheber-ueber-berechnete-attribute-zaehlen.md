@@ -243,7 +243,7 @@ A belegt die Fälle mit dem Bericht von `make test` in `blf-engine` und roten Mu
 Wegwerfkopien des committeten Stands. Die Erzeugnisse der Läufe bleiben dort.
 
 **Übergabe für B.** 572, 799, 567, 791, 776 und 568 liegen auf `main` in `done/`, ebenso
-[slice-820](../in-progress/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
+[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
 Aus ihm übernimmt B beide Kompositionen ohne den Schalter für Attributfragen und den Sollstand des Prozessnachweises.
 Dann gilt die Pfadsperre für B ohne Ausnahme. Die Koordination übergibt ausdrücklich
 beide Kompositionen, Prozesskern, Standwahl, Urheberlesung, Läufer, die Fälle und die gemeinsamen
