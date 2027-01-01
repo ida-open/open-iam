@@ -153,10 +153,13 @@ aufzeichnung_abschliessen() {
 	"$java" -cp "$pfad" openiam.aufzeichnung.Hauptprogramm abschliessen "$neu" "$root" "$3" \
 		"$root/tools/repo/aufzeichnung/einmalig.tsv" "$1" "$(git -C "$root" rev-parse HEAD)" "$baum" "$ergebnis" ||
 		{ echo "Aufzeichnung: verworfen" >&2 && return 1; }
-	rm -f "$neu/konfiguration" "$neu/klassenpfad" "$neu/werkzeug"
-	rm -rf "$ziel.vorher"
-	[ ! -d "$ziel" ] || mv "$ziel" "$ziel.vorher"
-	mv "$neu" "$ziel"
+	rm -f "$neu/konfiguration" "$neu/klassenpfad" "$neu/werkzeug" && rm -rf "$ziel.vorher" || return 1
+	[ ! -d "$ziel" ] || mv -T "$ziel" "$ziel.vorher" || return 1
+	mv -T "$neu" "$ziel" || {
+		echo "Aufzeichnung: verworfen, die Ablage laesst sich nicht umbenennen" >&2
+		[ ! -d "$ziel.vorher" ] || mv -T "$ziel.vorher" "$ziel"
+		return 1
+	}
 	echo "Aufzeichnung: build/aufzeichnung/$1"
 	[ -d "$ziel.vorher" ] || return 0
 	"$java" -cp "$pfad" openiam.aufzeichnung.Hauptprogramm vorschau "$ziel.vorher" "$ziel.vorher/stand.tsv" \

@@ -950,6 +950,46 @@ ausnahme doppelt 2 "ausnahmen.tsv:2: doppelte Zeile" "$n	DATEI	x	slice-901" "$n	
 ausnahme Felder 2 "ausnahmen.tsv:1: 3 Felder" "$n	DATEI	x"
 AUSNAHMEN="$arbeit/keine.tsv"
 
+# --- Schutzstellen: was eine Aufzeichnung unbrauchbar macht, und ein fremder Faden --------------------------------------
+lauf "$basis" "$arbeit/fremdfaden" FremdFadenStartTest FremdFadenTest
+for name in FremdFadenStartTest FremdFadenTest; do
+	hat "A6 fremder Faden" "$(k "$arbeit/fremdfaden/jvm-1" "$name")" "$(m Werk 'spaet()V')"
+done
+mkdir -p "$arbeit/lader/$V"
+printf 'package %s;\n\npublic final class Ausserhalb {\n    public static int wert() {\n        return 1;\n    }\n}\n' "$P" \
+	>"$arbeit/lader/Ausserhalb.java"
+"$java_home/bin/javac" -d "$arbeit/lader" "$arbeit/lader/Ausserhalb.java"
+# schutz <name> <meldung> <klasse>...: Der Lauf ist gruen, und jede Testklasse gilt als UNGUELTIG mit dieser Meldung.
+schutz() {
+	local zelle="$1" meldung="$2"
+	shift 2
+	lauf "$basis" "$arbeit/s-$zelle" "$@"
+	ist "A11 $zelle" "$rc" 0
+	abschliessen "$basis" "$arbeit/s-$zelle"
+	vorschau "$arbeit/v-s-$zelle" "$arbeit/s-$zelle" "$basis.stand" "$basis.stand"
+	for name in "$@"; do ist "A11 $zelle" "$(gruende "$arbeit/v-s-$zelle" "$name")" UNGUELTIG; done
+	ist "A11 $zelle" "$(grep -cF "$meldung" "$arbeit/v-s-$zelle/vorschau.tsv")" $#
+}
+schutz Agentfehler-Kind "$V/Gross" KindGrossTest TrennungEinsTest
+ARGUMENTE=("-Dprobe.lader=$arbeit/lader/")
+schutz Klassenlader "steht nicht im Klassenpfad der Projekte" EigenerLaderTest TrennungEinsTest
+ARGUMENTE=(-Djunit.jupiter.execution.parallel.enabled=true -Djunit.jupiter.execution.parallel.mode.default=concurrent
+	-Djunit.jupiter.execution.parallel.mode.classes.default=concurrent
+	-Djunit.jupiter.execution.parallel.config.strategy=fixed -Djunit.jupiter.execution.parallel.config.fixed.parallelism=2)
+schutz zugleich "läuft zugleich mit" ZugleichEinsTest ZugleichZweiTest
+ARGUMENTE=()
+schutz Sondenfehler "(Sonde): Datei" SondeFehlerTest TrennungEinsTest
+lauf "$basis" "$arbeit/ueberlauf" KindUeberlaufTest TrennungEinsTest
+ist "A10 Ueberlauf" "$rc" 0
+abschliessen "$basis" "$arbeit/ueberlauf"
+vorschau "$arbeit/v-ueberlauf" "$arbeit/ueberlauf" "$basis.stand" "$basis.stand"
+ist "A10 Ueberlauf" "$(gruende "$arbeit/v-ueberlauf" KindUeberlaufTest)" KIND-UNVOLLSTAENDIG
+lauf "$basis" "$arbeit/doppelt" TrennungEinsTest
+lauf "$basis" "$arbeit/doppelt" TrennungEinsTest
+rc=0
+AUS="$(haupt abschliessen "$arbeit/doppelt" "$basis" - "$arbeit/einmalig.tsv" probe 0 sauber PASS 2>&1)" || rc=$?
+ist "A17 zwei Prozesse" "$rc $(grep -c "TrennungEinsTest lief in jvm-1 und in jvm-2" <<<"$AUS")" "2 1"
+
 # --- B9: gestellte Staende --------------------------------------------------------------------------------------------
 sed "s|\(Werk	eins()I	\)[0-9a-f]*|\1neu|; s|\(Werk	zwei()I	\)[0-9a-f]*|\1neu|" "$basis.stand" >"$arbeit/b9-nachher"
 cp -r "$arbeit/name-fertig" "$arbeit/b9"
@@ -1043,6 +1083,15 @@ git -C "$t" checkout -q datei
 rc=0
 AUS="$(PROBE_TUN='kill -9 $PPID' PATH="$t/bin:$PATH" bash "$t/tools/repo/integration-test.sh" integration einheit integration-einheit einheit 2>&1)" || rc=$?
 ist "A11 hart beendet" "$([ "$rc" -ne 0 ] && echo rot) $(sha256sum <"$einheit/kopf")" "rot $stempel"
+# Scheitert das Umbenennen der Ablage, meldet die Einheit es, und die vorige Aufzeichnung liegt wieder an ihrem Ort.
+cat >"$t/bin/mv" <<'M'
+#!/bin/sh
+case "$*" in *.neu*) exit 1 ;; esac
+PATH="${PATH#*:}" exec mv "$@"
+M
+chmod +x "$t/bin/mv"
+verworfen Umbenennen "die Ablage laesst sich nicht umbenennen"
+rm "$t/bin/mv"
 PROBE_ROH="$arbeit/roh-rot" PROBE_RC=1 einheit_lauf
 ist "A11 rot" "$rc $(grep -c '^ergebnis	FAIL$' "$einheit/kopf")" "1 1"
 einheit_lauf
