@@ -94,14 +94,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
-gegen den Bestand gelesen.
+Die Pfade in `blf-provisioning` legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+`blf-provisioning-api` legen [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-provisioning/` | update | Ablauf nach `SPEC-677` Nr. 8 im Worker, Bindung einer Umsetzung je Fachdomäne |
-| `blf/ports/blf-provisioning-api/` | update | nur Beschreibung; der Vertrag steht seit slice-541 |
+| `blf/ports/blf-provisioning-api/` | update | nur Beschreibung; die Typen des Connectors stehen seit slice-824, der Vertrag der Fachdomäne seit slice-541 |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-142` und `PRV-CT-143` ohne „Zugang gewechselt“ (slice-657) und „`HELD` nach Nr. 6“ (slice-658) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | keine Änderung erwartet | `PTC-CT-19` und das Feld des Fake-Connectors, dessen Wert er nicht ohne Nachfolger entfernt, kommen mit slice-824 |

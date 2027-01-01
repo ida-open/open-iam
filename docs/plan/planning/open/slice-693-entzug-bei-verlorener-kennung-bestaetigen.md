@@ -42,7 +42,7 @@ hat Schnitte als Planung freigegeben, nicht den Bau.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `confirmedState` mit `ConfirmedState` und `ContentState` als Typen —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+  [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
 - Ende von Befund und Bestätigung mit einer Ablösung —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Zweite Person beim Löschen über zwei Anmeldekonten derselben Person —
@@ -101,9 +101,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
-gegen den Bestand gelesen.
+Die Pfade in `blf-provisioning` legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+`blf-provisioning-api` legen [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|

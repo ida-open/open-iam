@@ -60,7 +60,7 @@ freigegeben.
 - Bindung in `RETIRED` und Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `iam` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (ZL-6); ein schon bestätigter Entzug
   bleibt dort bestätigt.
-- Neue Typen — `calls` und `lateEffectBound` stehen seit slice-674 bzw. slice-541.
+- Neue Typen — `calls` und `lateEffectBound` stehen seit slice-674 bzw. slice-824.
 
 ## 2. Definition of Done
 

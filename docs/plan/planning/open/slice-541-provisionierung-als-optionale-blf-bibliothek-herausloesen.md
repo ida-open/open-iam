@@ -33,7 +33,7 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md),
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md),
-[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (dazu `PTC-CT-22`),
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md),
 [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md),
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) und

@@ -38,10 +38,10 @@ freigegeben, nicht den Bau.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `initialSecret` und `initialSecretClasses` als Typen —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+  [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
 - Neue Fassung und erneute Vorlage einer geltenden Bindung —
   [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
-- Anlage ohne Wirkung auf ein vorhandenes Objekt (`PTC-CT-22`) — slice-541; Änderung ohne Wirkung auf ein gesetztes
+- Anlage ohne Wirkung auf ein vorhandenes Objekt (`PTC-CT-22`) — slice-824; Änderung ohne Wirkung auf ein gesetztes
   Passwort allgemein (`PTC-CT-23`) — [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md).
 - `iam` mit leerer Liste (Teilfall aus `PRV-CT-160`) —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-66).
@@ -94,9 +94,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
-gegen den Bestand gelesen.
+Die Pfade in `blf-provisioning` legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+`blf-provisioning-api` legen [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
