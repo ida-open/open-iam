@@ -16,6 +16,10 @@ Bereitschaft vor der Aktivierung im Regelkatalog und den Modulausschluss vor der
 die Prozessaktivierung. Im selben Konstruktor hält er, dass Schreibsitzung, Lesestand der Rechte und schreibfreies
 Lesebild aus einer Transaktionsführung entstehen. Zur Java-Methode gehört die Quellform ihrer Datei je gepinntem JDK.
 
+`ProcessEntry.step` hält am Eingang des Prozessschritts die Bereitschaft vor der Abweisung aus dem
+Ausführungskontext einer Activity; an `RulePackageCatalog.activate` steht dieselbe Folge im gehaltenen Körper.
+· seit slice-776
+
 Die Sollform umfasst die Übergabe der früheren Regelschritte beim Lesen von Befehlsfeldern, die
 Typentscheidung für `result`, die Behandlung im Modell und die Eingaben der Ereignisgrundlage
 in Auswertungsreihenfolge. Zu den geprüften Klassen gehören `RulePackageReader` und `RulePackageKt`.

@@ -15,6 +15,8 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.UnreadableEvent
 import java.util.UUID
 
@@ -30,6 +32,7 @@ class BrokerMessageIntake(
     private val admission = BrokerIntakeAdmission(lifecycle)
     private val brokerCheck = Any()
     private val signals = BrokerIntakeSignals(observability, clock)
+    private val barrier = ActivityBarrier(FrameworkLog(observability, clock, BrokerMessageIntake::class.java.name))
 
     /** Prüfung mit dem gebundenen Adapter und der Dauerhaftigkeit dieser Initialisierung (SPEC-429 Nr. 9). */
     fun verifyBroker(publisher: MessagePublisher, durability: Durability): BrokerVerdict = synchronized(brokerCheck) {
@@ -50,6 +53,7 @@ class BrokerMessageIntake(
         if (!admission.enter()) return IntakeResult.RETRY
         var result = IntakeResult.RETRY
         try {
+            barrier.check("MessageIntakePort.receive")
             result = receiveAdmitted(subscription, message)
         } finally {
             result = admission.finish(result)

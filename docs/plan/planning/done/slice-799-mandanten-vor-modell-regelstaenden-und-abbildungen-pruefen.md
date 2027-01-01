@@ -394,7 +394,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    `ObjectComponent.kt` für den späteren Import und führt `Basiskomposition.kt` als Aufrufer der
    Sperrlesung und der Typabfrage auf. Die Aufruferliste erteilt kein Schreibrecht. Beide Pfade
    bleiben für 567 und 791 bis zum Abschluss von 799 in `done/` ohne Anspruch und ohne Änderung.
-   [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B benennt allein
+   [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B benennt allein
    `ObjectComponent.kt` für die Sperre aus dem Activity-Kontext. Für 776 bleibt die Datei bis zum
    Abschluss von 799 und 791 in `done/` und der Übergabe nach §4 von 776 ohne Anspruch und ohne Änderung.
    [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)

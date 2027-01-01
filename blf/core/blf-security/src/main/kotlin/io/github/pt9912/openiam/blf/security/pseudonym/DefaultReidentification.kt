@@ -68,8 +68,9 @@ class DefaultReidentification(
         purpose: ReidentificationPurpose,
         commandId: String,
     ): UUID {
+        val entry = transactions.enter("request", context)
         val attributes = attributeIds.toList()
-        return transactions.run(context, AuditReidentificationPhase.REQUESTED, commandId) { session ->
+        return transactions.run(entry, AuditReidentificationPhase.REQUESTED, commandId) { session ->
             val command = session.command("request", commandId, mapOf(
                 "typeId" to typeId, "objectId" to objectId.toString(),
                 "attributeIds" to attributes, "purpose" to purpose.name,
@@ -91,16 +92,17 @@ class DefaultReidentification(
     }
 
     override fun read(context: SecurityContext, grantId: UUID): ReidentificationGrant =
-        transactions.run(context, null) { session ->
+        transactions.run(transactions.enter("read", context), null) { session ->
             val grant = session.requireGrant(grantId)
             session.rights.read(grant)
             session.current(grant)
         }
 
     override fun decide(context: SecurityContext, grantId: UUID, decision: GrantDecision, commandId: String) {
+        val entry = transactions.enter("decide", context)
         val phase = if (decision == GrantDecision.APPROVE) AuditReidentificationPhase.APPROVED
         else AuditReidentificationPhase.REJECTED
-        transactions.run(context, phase, commandId) { session ->
+        transactions.run(entry, phase, commandId) { session ->
             val command = session.command("decide", commandId, mapOf(
                 "grantId" to grantId.toString(), "decision" to decision.name,
             ))
@@ -116,7 +118,7 @@ class DefaultReidentification(
     }
 
     override fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues =
-        transactions.run(context, AuditReidentificationPhase.EXECUTED) { session ->
+        transactions.run(transactions.enter("execute", context), AuditReidentificationPhase.EXECUTED) { session ->
             val grant = session.requireGrant(grantId)
             val current = session.rights.request(grant.objectRef, grant.attributeIds)
             if (!session.rights.sameRequester(grant)) throw BlfException(ErrorCode.ACCESS_DENIED)

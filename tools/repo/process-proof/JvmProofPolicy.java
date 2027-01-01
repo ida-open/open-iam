@@ -30,6 +30,7 @@ final class JvmProofPolicy {
             SelectionEntry.part("blf/process/ProcessKernel$commands$", ""),
             SelectionEntry.part("blf/process/ProcessKernel$events$", ""),
             outer("blf/process/ProcessKernel", KERNEL),
+            exact("blf/process/ProcessEntry", "step"),
             outer("blf/catalog/RulePackageCatalog", CATALOG),
             outer("blf/catalog/RegularPackageStands", Set.of("activeForPublication", "activeRegularPackage",
                     "abortWitnesses", "readHistorical", "activatedSequence", "metadataKey", "loadRegular", "standReceipt",

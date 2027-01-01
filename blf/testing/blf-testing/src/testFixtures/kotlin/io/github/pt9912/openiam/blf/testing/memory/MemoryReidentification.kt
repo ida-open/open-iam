@@ -158,6 +158,7 @@ class MemoryReidentification(
             checkBeforeReady(context, commandId, grantId)
             if (defect != readyUnchecked[operation]) denied(ErrorCode.NOT_INITIALIZED)
         }
+        refuseActivity()
         if (context.tenantId == null && personDefect != ReidentificationPersonDefect.MISSING_TENANT_LATE) {
             if (personDefect == ReidentificationPersonDefect.LOOKUP_BEFORE_MISSING_TENANT) {
                 people.lookupBeforeTenant(context)

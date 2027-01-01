@@ -56,8 +56,10 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.model.Effect
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts.Lifecycle
@@ -128,6 +130,7 @@ class RulePackageCatalog private constructor(
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
     private val maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
 ) : RuleCatalogPort, CatalogView {
+    private val barrier = ActivityBarrier(FrameworkLog(null, clock, RulePackageCatalog::class.java.name))
     private val states = PackageStates(records)
     private val types = StaticCatalog(snapshots, registry)
     private val declarations: ProcessDeclarations? get() = activationParticipant?.declarations()
@@ -193,6 +196,7 @@ class RulePackageCatalog private constructor(
 
     override fun submit(context: SecurityContext, packageFile: ByteArray, approval: PackageApproval): SubmitResult {
         approvals.requireReady()
+        barrier.check("RuleCatalogPort.submit", context)
         val tenantId = checkForm(context)
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
@@ -375,6 +379,7 @@ class RulePackageCatalog private constructor(
 
     override fun activate(context: SecurityContext, packageId: String, version: String, digest: String): RuleStand {
         approvals.requireReady()
+        barrier.check("RuleCatalogPort.activate", context)
         val tenantId = checkForm(context)
         return try {
             approvals.ordered(tenantId) {

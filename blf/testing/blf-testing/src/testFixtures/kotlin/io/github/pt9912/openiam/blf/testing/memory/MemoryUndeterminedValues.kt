@@ -301,6 +301,7 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
         previewDigest: String,
         commandId: String,
     ) {
+        refuseActivity()
         val tenantId = tenantOf(context)
         val slot = UndeterminedSlot(objectId, attributeId)
         val afterPermission = defect == UV_CONFIRM_INPUTS_AFTER_PERMISSION

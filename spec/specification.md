@@ -14440,8 +14440,9 @@ Negativtests gehören ein fehlender und ein zu alter Advisory-Snapshot.
 
 `ArchitectureRule { ruleId, principle, scope, prohibitedDependencies, severity, automatedCheck, reviewerGuidance }`.
 Jede Regel hat eine stabile ID; ein Tool-Befund nennt Regel-ID, Modul, Datei und verletzte Abhängigkeit. Ein Befund von
-`architecture-check` nennt dagegen Datei, Zeile, als Regel den Regelnamen des Prüfers a-check und den Import, das
-Muster oder den Block der Build-Datei (SPEC-076, SPEC-081); eine Regel-ID trägt er nicht.
+`architecture-check` nennt Datei, Zeile, den Regelnamen des Prüfers a-check, den Import, das Muster oder den Block der
+Build-Datei und als Regel-ID die Kennung nach SPEC-279 Nr. 3; statt des Moduls nennt er die Schicht der Datei und, bei
+einer Kante, die Zielschicht (SPEC-076, SPEC-081).
 
 ### SPEC-076 — Modulgraph- und Dependency-Inversion-Check
 
@@ -14537,8 +14538,8 @@ Verstoß allein gegen die Rolle hinter einer erlaubten Kante (`HEX-03`) das Revi
   Reflection nutzt, und Kommentare; die Referenzanwendung ist Kompositionswurzel und liegt ohne ihre Typmodule
   (SPEC-283 Nr. 6) außerhalb des Prüfbereichs.
 
-Die Kennungen `SPEC-076.d` bis `SPEC-076.i` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; ein Befund
-nennt als Regel den Regelnamen von a-check (SPEC-075).
+Die Kennungen `SPEC-076.d` bis `SPEC-076.i` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; welche
+Kennung ein Befund trägt, steht in SPEC-279 Nr. 3.
 
 Bezug: [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
 (Architekturkonformität: Schichtung und Abhängigkeitsrichtung): die Regeln der hexagonalen Struktur (`HEX-01` bis
@@ -14630,11 +14631,11 @@ Befund aus dem Exit nehmen, endet `architecture-check` vor dem Prüfen mit Exit 
 oberster Ebene, `markers.ignore_symbols`, `ignore_configurations`, `acknowledge` oder `exceptions`, die drei letzten an
 jeder Stelle. Auf oberster Ebene führt die Konfiguration allein `version`, `languages`, `exclude`, `composition_root`,
 `coverage`, `layers`, `edges`, `forbidden_constructs`, `qualified_names`, `allowed_imports`, `tech`, `constructs`,
-`shapes` und `resolution` (geschlossene Menge, SPEC-121 Nr. 1); jeder andere Schlüssel dort endet ebenso mit Exit `2`,
-auch wenn a-check ihn kennt. Der Aufruf übergibt a-check keinen Schalter, der einen Befund aus der Ausgabe oder dem Exit
-nimmt oder den Stichtag einer Ausnahme setzt. Das Review hält, was darüber hinaus etwas aus der Prüfung nimmt: die Werte
-der zugelassenen Schlüssel, etwa ein enger Glob unter `exclude`, `composition_root` oder `languages`, und einen anderen
-Schlüssel unterhalb der obersten Ebene.
+`shapes`, `resolution` und `rule_ids` (geschlossene Menge, SPEC-121 Nr. 1); jeder andere Schlüssel dort endet ebenso mit
+Exit `2`, auch wenn a-check ihn kennt. Der Aufruf übergibt a-check keinen Schalter, der einen Befund aus der Ausgabe
+oder dem Exit nimmt oder den Stichtag einer Ausnahme setzt. Das Review hält, was darüber hinaus etwas aus der Prüfung
+nimmt: die Werte der zugelassenen Schlüssel, etwa ein enger Glob unter `exclude`, `composition_root` oder `languages`,
+und einen anderen Schlüssel unterhalb der obersten Ebene.
 
 **Auflösender Slice:** Eine Ausnahme gilt nur vorübergehend. `reviewIssue` nennt mit seiner Kennung den einen Slice,
 der sie auflöst. Offen ist er, wenn sein Plan unmittelbar in `open/`, `next/` oder `in-progress/` unter
@@ -14675,8 +14676,10 @@ Befund hat, sonst `FAIL`, wenn ein Befund `FAIL` trägt, sonst `PASS`. Ein Befun
 solid-check`) führt zusätzlich `datei` und `zeile`. Der Bericht eines Gates, das der Release-Nachweis ausweist
 (SPEC-090), trägt dazu `commit` und `artifactDigest` des Release. Eine Artefaktversion trägt die Menge nicht: Die
 Versionen eines Artefakts stehen im Bericht von `make api-compatibility-check` (SPEC-079). Der Bericht von `make
-architecture-check` ist die Textausgabe von a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter
-`build/reports/architecture-check/`. Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111): Architektur,
+architecture-check` ist die Textausgabe von a-check, je Befund eine Zeile
+`pfad:zeile: regel: meldung [id=<Kennung> quelle=<Schicht> ziel=<Schicht>]` mit `-` für eine Schicht, die es nicht gibt,
+abgelegt unter `build/reports/architecture-check/`; `regel` ist der Regelname von a-check, `id` die Kennung nach
+SPEC-279 Nr. 3. Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111): Architektur,
 SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist
 die `exceptionId` der Ausnahme nach SPEC-080. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder
 nicht ausführbare Tests dürfen nicht als Erfolg gelten. Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis
@@ -14928,15 +14931,17 @@ von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Ta
 
 Die Beispiele von `architecture-check` laufen in einem Lauf von a-check über eine Kopie des Arbeitsbaums, über die
 sie gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
-`pfad:zeile: regel`. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und überzählige Befunde lassen den Lauf
-fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum und darf keinen Befund erzeugen.
+`pfad:zeile: regel kennung`, `kennung` nach SPEC-279 Nr. 3. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und
+überzählige Befunde lassen den Lauf fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum
+Beispielbaum und darf keinen Befund erzeugen.
 Im selben Lauf endet `architecture-check` bei einer Konfiguration, die einen der fünf in SPEC-080 abgewiesenen Schlüssel
 in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`, ebenso bei einem Schlüssel oberster Ebene,
 den a-check annimmt und die Liste nach SPEC-080 nicht führt, auch in einer eingerückten Konfiguration und in einem
 Flow-Mapping. Der Lauf verlangt je Form die Meldung der Prüfung, die sie belegt. `ARCH-NEG-06` belegt den
 Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel `SOLID-ZEIT-01`. Die Prüfung von `ARCH-NEG-41` und
 `ARCH-NEG-42` in `make test` vergleicht die vollständige
-neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach derselben Zeilenform. Der reale
+neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach der Zeilenform
+`pfad:zeile: regel`. Der reale
 Hauptquellsatz, einschließlich seiner Ressourcen, wird in demselben Test-Task auf Befundfreiheit geprüft. Der
 neutrale Satz enthält zusätzlich eine Eingabeprobe mit bekannten Modulen, einem üblichen und einem zusätzlich
 gebundenen Hauptquellverzeichnis, Ressourcen, einem leeren Quellsatz und einem Testquellsatz. Der Fall verwendet
@@ -15183,8 +15188,24 @@ Outbound Port.
      nach a) liegen unter dem Modulpaket. Die Regel gilt auch für den Quelltext unter `src/test`. Ein abweichendes Paket
      ist ein Verstoß, den das Review hält.
 3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
-   Die Kennung adressiert die Regel; ein Befund von `architecture-check` trägt sie nicht, er nennt den Regelnamen von
-   a-check (SPEC-075).
+   Die Kennung adressiert die Regel; jeder Befund von `architecture-check` trägt neben dem Regelnamen von a-check genau
+   eine (SPEC-075). Es gilt der erste zutreffende Punkt:
+   - Treffer eines Textmusters: die Kennung der Regel, die das Muster hält, `HEX-05` für Port-Namen, `HEX-03` für
+     `ProcessStepPort`, `HEX-02` für Namen der JDK-Technik, `HEX-01` für die Nennung eines Pakets der zweiten Rolle
+     und für seine Deklaration außerhalb der Module nach Nr. 2 b), `SPEC-076.d` für die Sperrliste der Typmodule,
+     `SPEC-076.i` für Reflection; hat die Regel keine solche Kennung, die des Falls in
+     SPEC-082, der sie führt (`ARCH-NEG-<nn>`).
+   - Datei eines Typmoduls, auch seine Build-Datei: `SPEC-076.d`.
+   - Nicht erlaubte Anweisung in der Build-Datei eines Testkit-Moduls: `SPEC-076.h`, in der von `open-iam-domain`:
+     `SPEC-076.g`.
+   - Jede andere Abweichung einer Build-Datei von ihrer Allowlist oder Sollform: `SPEC-076`. Welche Regel die Anweisung
+     verletzt, sagt die gemeldete Anweisung.
+   - Quelldatei ohne Schicht: `SPEC-279.2` (Nr. 2).
+   - Driven Port in einem Paket `adapter.driving` (Nr. 2 d)): `HEX-03`.
+   - Kante von `open-iam-domain` gegen die erlaubte Richtung, außer zu einem Adapter: `SPEC-076.g`.
+   - Datei eines Driven Adapters: `HEX-04`; Datei eines Driving Adapters: `HEX-03`.
+   - Kante aus einer anderen Schicht zu einem Adapter oder gegen die erlaubte Richtung: `HEX-01`.
+   - Technik in einer anderen Schicht: `HEX-02`.
 
    | ruleId | Regel | Festlegung |
    |---|---|---|
@@ -15198,16 +15219,16 @@ Outbound Port.
 4. **Nachweis von
    [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung):** Jede Regel hat
    eine Prüfung und einen Bericht; die Fixtures sind die Beispiele aus SPEC-082. Das Gate `architecture-check`
-   (SPEC-076) prüft mit a-check; sein Bericht ist die Textausgabe mit Datei, Zeile, Regelname und Import, Muster oder
-   Block der Build-Datei (SPEC-081).
+   (SPEC-076) prüft mit a-check; sein Bericht ist die Textausgabe mit Datei, Zeile, Regelname, Import, Muster oder
+   Block der Build-Datei und Kennung (SPEC-081).
 
    | Regel | Prüfung | Fixtures | Bericht |
    |---|---|---|---|
-   | `HEX-01` | Allowlists der Build-Dateien, Importprüfung und Textmuster für Pakete der zweiten Rolle des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02`, `ARCH-NEG-27`, `ARCH-NEG-28` | `architecture-check` |
+   | `HEX-01` | Allowlists der Build-Dateien, Importprüfung und Textmuster für Pakete der zweiten Rolle des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02`, `ARCH-NEG-09`, `ARCH-NEG-27`, `ARCH-NEG-28` | `architecture-check` |
    | `HEX-02` | Importverbote, in Kotlin auch für ausgeschriebene Namen der Technik ohne Import, Allowlists der Build-Dateien und Textmuster für ausgeschriebene Namen der JDK-Technik des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10`, `ARCH-NEG-25` | `architecture-check` |
    | `HEX-03` | Importprüfung der Driving Adapter; Verbotsliste je Schicht der Pakete `adapter.driving`, die Worker tragen (Nr. 2 d)): jeder Driven Port aus Nr. 1, in `blf-process` dazu `ProcessStepPort`, im Quelltext außerhalb von Kommentaren; Textmuster für `ProcessStepPort` außerhalb von Port, Umsetzung, Prozess-Adapter, Testkit, Verdrahtung und E2E der Referenzanwendung | `ARCH-NEG-15`, `ARCH-NEG-20`, `ARCH-NEG-23`, `ARCH-NEG-24` | `architecture-check` |
    | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16`, `ARCH-NEG-22` | `architecture-check` |
-   | `HEX-05` | Textmuster für Port-Namen nach Nr. 1 außerhalb der Port-Module und Import- und Kantenprüfung; die Nutzung an der Grenze nach Nr. 5 prüft das Review | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
+   | `HEX-05` | Textmuster für Port-Namen nach Nr. 1 außerhalb der Port-Module; die Nutzung an der Grenze nach Nr. 5 prüft das Review | `ARCH-NEG-17` | `architecture-check` |
    | `HEX-06` | Importprüfung (SPEC-035), Port-Contracts (SPEC-078) und fachliches Review | `ARCH-NEG-07`, `ARCH-NEG-03`, `ARCH-NEG-04` | `architecture-check`, `contract-test` |
 
    Zu `HEX-03` und Nr. 2 d): Geprüft wird der Name, nicht der Aufruf. Geprüft wird, was
@@ -38079,3 +38100,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-31 | Ein Lesestand je lesendem Aufruf: Entscheidungen und Antwort der Leseoperationen von Objektports, Gleichheitsauswahl und Laufzeit stammen bei jeder Umsetzung der Policy aus einem Stand, unter geteiltem Rechtezähler und ohne Sperre einer Objektzeile; Fall `SEC-132` (SPEC-382 Nr. 10, SPEC-385 Nr. 10, SPEC-386 Nr. 6, SPEC-300 Nr. 3 e), SPEC-440 Nr. 4 a), SPEC-238 Nr. 3 c), SPEC-456 Nr. 1) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)). |
 | 2026-12-31 | Leistungsmessung: Der Bericht weist die Dauer der Attributfragen gesondert von der aller Entscheidungen aus (SPEC-203 Nr. 1) ([LH-QA-05](lastenheft.md#lh-qa-05--api-performance)). |
 | 2026-12-31 | Sperren eines lesenden Aufrufs: Er und jede Transaktion, die Rechtezähler oder Mandantensatz ausschließlich sperrt, warten aufeinander; eine wartende ausschließliche Sperre hat Vorrang; `execute` im Faden einer offenen Transaktion endet sofort als Programmfehler, auch über eine andere `UnitOfWork` derselben Komposition; Zeitpunkt der Änderung in `SEC-132` (c) (SPEC-382 Nr. 10 b), SPEC-441 Nr. 2 b), SPEC-386 Nr. 6) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)). |
+| 2027-01-01 | `architecture-check`: Jeder Befund nennt neben dem Regelnamen von a-check genau eine Kennung der Regel, dazu die Schicht der Datei und bei einer Kante die Zielschicht; die Beispiele vergleichen die Kennung mit; `rule_ids` ist als Schlüssel oberster Ebene zulässig; `ARCH-NEG-09` steht im Nachweis bei `HEX-01` statt `HEX-05` (SPEC-075, SPEC-076, SPEC-080, SPEC-081, SPEC-082, SPEC-279 Nr. 3 und Nr. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)). |

@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WaitingProcesses
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.LoadRejections
@@ -63,9 +64,9 @@ class EventProcessing(
     private val random: Random = Random.Default,
     observability: ObservabilityPort? = null,
 ) : BackgroundWorkPort {
-    private val tenantRun = TenantRun(
-        FrameworkLog(observability, clock, EventProcessing::class.java.name), clock, "blf.work.tenant.failed",
-    )
+    private val frameworkLog = FrameworkLog(observability, clock, EventProcessing::class.java.name)
+    private val barrier = ActivityBarrier(frameworkLog)
+    private val tenantRun = TenantRun(frameworkLog, clock, "blf.work.tenant.failed")
 
     private class Failure(val attempts: Int, val retryAt: Instant)
 
@@ -77,6 +78,7 @@ class EventProcessing(
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        barrier.check(work.name, scope)
         if (work != BackgroundWork.EVENT_PROCESSING) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }

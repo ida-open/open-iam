@@ -94,6 +94,7 @@ class MemoryLifecycle(
     }
 
     override fun initialize(request: InitializationRequest): InitializationReport {
+        refuseActivity()
         val pause: LifecycleHold?
         synchronized(this) {
             when (state) {
@@ -279,6 +280,7 @@ class MemoryLifecycle(
     }
 
     override fun shutdown(timeout: Duration?): ShutdownReport {
+        refuseActivity()
         val beforeStop: LifecycleHold?
         synchronized(this) {
             if (state == LifecycleState.CLOSED) {

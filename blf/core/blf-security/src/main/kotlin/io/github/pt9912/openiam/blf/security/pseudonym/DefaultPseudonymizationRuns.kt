@@ -35,8 +35,10 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.util.UUID
 
@@ -55,6 +57,7 @@ class DefaultPseudonymizationRuns(
     private val clock = clock
     private val jobs = PseudonymizationJobs(records)
     private val events = RunEvents(audit, clock)
+    private val barrier = ActivityBarrier(FrameworkLog(null, clock, DefaultPseudonymizationRuns::class.java.name))
 
     override fun list(context: SecurityContext, cursor: String?, limit: Int?): PseudonymizationRunPage =
         call(context) { tx, caller ->
@@ -81,7 +84,7 @@ class DefaultPseudonymizationRuns(
     }
 
     private fun resumeOnce(context: SecurityContext, runId: UUID, commandId: String) {
-        call(context) { tx, caller ->
+        call(context, "PseudonymizationRunPort.resume") { tx, caller ->
             if (!COMMAND_ID.matches(commandId)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
             val tenant = caller.tenantId
             val actor = Actor(caller.principal.issuer, caller.principal.principalId)
@@ -128,8 +131,12 @@ class DefaultPseudonymizationRuns(
         }
     }
 
-    private fun <T> call(context: SecurityContext, block: (Transaction, Caller) -> T): T {
+    /** Allein eine ändernde Operation nennt [change] (SPEC-401 Nr. 3 d)). */
+    private fun <T> call(
+        context: SecurityContext, change: String? = null, block: (Transaction, Caller) -> T,
+    ): T {
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        change?.let { barrier.check(it, context) }
         val tenant = context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         ids.check(context.correlationId)

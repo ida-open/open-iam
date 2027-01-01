@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.TenantRun
 import io.github.pt9912.openiam.blf.model.WorkFailure
@@ -97,9 +98,9 @@ class OrderProcessor(
     lookupKeys: LookupKeyProvider? = null,
     observability: ObservabilityPort? = null,
 ) : IamBackgroundWorkPort {
-    private val tenantRun = TenantRun(
-        FrameworkLog(observability, clock, OrderProcessor::class.java.name), clock, "iam.work.tenant.failed",
-    )
+    private val frameworkLog = FrameworkLog(observability, clock, OrderProcessor::class.java.name)
+    private val barrier = ActivityBarrier(frameworkLog)
+    private val tenantRun = TenantRun(frameworkLog, clock, "iam.work.tenant.failed")
 
     /** Verwendet die Standardanzahl lokaler Transaktionsausführungen nach SPEC-445. */
     constructor(
@@ -131,6 +132,7 @@ class OrderProcessor(
      * gesperrter Mandant und einer in `DELETION_PENDING` sind kein Fehler, `processed` ist dort 0 (SPEC-301 Nr. 6 a)).
      */
     override fun runDue(work: IamBackgroundWork, scope: WorkScope): WorkResult {
+        barrier.check(work.name, scope)
         if (work != IamBackgroundWork.PROVISIONING_ORDER) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }

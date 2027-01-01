@@ -283,9 +283,9 @@ class ProcessKernel(
     private val instances = ProcessInstances(records)
     private val backoff = ProvisioningBackoff(random)
     private val deferralSignals = StepDeferralSignals(observability, clock)
-    private val tenantRun = TenantRun(
-        FrameworkLog(observability, clock, ProcessKernel::class.java.name), clock, "blf.work.tenant.failed",
-    )
+    private val frameworkLog = FrameworkLog(observability, clock, ProcessKernel::class.java.name)
+    private val entry = ProcessEntry(this.unitOfWork, frameworkLog)
+    private val tenantRun = TenantRun(frameworkLog, clock, "blf.work.tenant.failed")
     private val expired = ExpiredLeaseSlot(clock)
     private val claims = ProcessClaimPlanner(::definition, this.evaluation)
     private val booking = ProcessClaimBooking(activation, instances, audit, clock, backoff)
@@ -333,11 +333,7 @@ class ProcessKernel(
         ProcessAuthority.Event(PackageLockAuthority.eventRights(counters, tx, tenantId))
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
-        unitOfWork.requireReady()
-        if (work !in setOf(BackgroundWork.PROCESS_STEP, BackgroundWork.PROCESS_WAKE, BackgroundWork.PROCESS_ABORT,
-                BackgroundWork.PROCESS_CLEANUP)) {
-            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
-        }
+        entry.work(work, scope)
         val listing = if (work == BackgroundWork.PROCESS_CLEANUP) null else TenantState.ACTIVE
         return when (scope) {
             is WorkScope.Tenant -> tenantRun.one(work.name, scope.tenantId) { runTenant(work, it) }
@@ -424,7 +420,7 @@ class ProcessKernel(
         expired.during(worker = false) { advance(execution, it) }
 
     private fun advance(execution: ProcessExecutionRef, slot: ExpiredLeaseSlot.Attempt): ProcessAdvance {
-        unitOfWork.requireReady()
+        entry.step(execution)
         val attempt = auditedClaim({ AdvanceRead(null, null) }) {
             retrying(TransactionScope.Tenant(execution.tenantId)) { tx ->
                 slot.release()
