@@ -97,7 +97,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts`, `openiam.integration.gradle.kts` daneben | create, update | A: baut das Agent-JAR; hängt es mit `OPENIAM_AUFZEICHNUNG` in der Umgebung an `integrationTest` |
 | `tools/repo/integration-test.sh` | update | A: Dienste und Einrichtung festhalten, Ablage abschließen; zusammen mit `OPENIAM_DURCHSTICH_ABDECKUNG` Exit 2; B: Vorschau rufen |
 | `tools/repo/aufzeichnung/einmalig.tsv` | create | A: Methoden, deren Arbeit je JVM einmal geschieht, je mit Grund; der Agent öffnet und schließt dort den Abschnitt. Beim Anlegen: Aufbau von `PersistenzTestumgebung` und `ArchiveTestumgebung`, dazu nach A5 dessen Aufruf in `MitPersistenzUmgebung` und der `ClassValue` in `JdbcTransaction`. Jede Zeile nennt ihre Einheit; eine Zeile ohne ihre Klasse oder Methode und eine unbekannte Einheit sind Exit 2 |
-| `tools/repo/aufzeichnung/wechselnd-e2e.tsv` | create | A: Werte, die erst ein Lauf von `make e2e-embedded` vergibt, aus drei Aufzeichnungen in zwei Arbeitsbäumen |
 | `tools/repo/stempel.sh` | update | A: `integration` fährt mit Schalter jede Einheit und schreibt keinen Stempel |
 | `tools/repo/aufzeichnung/probe/quelle/` | create | Probeklassen in Java und Kotlin |
 | `tools/repo/integration-probe.sh` | update | A13 und A15: Agent allein mit Schalter, Probelauf lässt `stempel/` byte-gleich |
