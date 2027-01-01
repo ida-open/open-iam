@@ -18,12 +18,6 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.POLICYDATEN
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
 import io.github.pt9912.openiam.blf.testing.ContractTenants
-import java.lang.reflect.InvocationTargetException
-import java.lang.reflect.Method
-import java.lang.reflect.Proxy
-import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.PreparedStatement
 import java.sql.SQLException
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -35,7 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 
 /**
  * Lesungen von Wächter, Vorschau und Entscheidung an PostgreSQL, wenn der Server sie mit einem Fehler beendet: Statt
- * der nächsten vorbereiteten Anweisung nach [Quelle.failNext], die nicht das Statement-Limit setzt, führt die
+ * der nächsten vorbereiteten Anweisung nach [Lesefehlerquelle.failNext], die nicht das Statement-Limit setzt, führt die
  * Verbindung einen Block aus, den der Server mit dem gewählten SQLState abbricht.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -141,7 +135,7 @@ class RechtepruefungLesefehlerIntegrationTest {
      */
     @Test
     fun `nach POLICY_UNAVAILABLE liest die Transaktion dieselbe Stelle`() {
-        val quelle = Quelle(umgebung.datenbank(POLICYDATEN))
+        val quelle = Lesefehlerquelle(umgebung.datenbank(POLICYDATEN))
         for ((name, read) in sicht) for (state in listOf("57014", "42883")) {
             quelle.unit.execute(scope) { tx ->
                 val view = source.view(tx, scope, null) as BudgetedPolicyReadView
@@ -160,7 +154,7 @@ class RechtepruefungLesefehlerIntegrationTest {
     private fun eingestuft(
         vorlage: String, reads: Map<String, (Transaction) -> Any?>, gewaehlt: Collection<String> = states.keys,
     ) {
-        val quelle = Quelle(umgebung.datenbank(vorlage))
+        val quelle = Lesefehlerquelle(umgebung.datenbank(vorlage))
         for ((name, read) in reads) for (state in gewaehlt) {
             quelle.unit.execute(scope) { tx -> read(tx) }
             val seen = mutableListOf<Throwable>()
@@ -178,47 +172,6 @@ class RechtepruefungLesefehlerIntegrationTest {
             assertEquals(listOf<Throwable>(failure), seen, "$name $state")
             assertEquals(states.getValue(state), failure.kind, "$name $state")
             assertEquals(state, (failure.cause as SQLException).sqlState, "$name $state")
-        }
-    }
-
-    /** Verbindungen zu [url] mit einem Serverfehler an der nächsten Anweisung nach [failNext]. */
-    private class Quelle(private val url: String) {
-        private var next: String? = null
-        val unit = PostgresUnitOfWork { verbindung() }
-
-        fun failNext(state: String) {
-            next = state
-        }
-
-        private fun verbindung(): Connection {
-            val connection = DriverManager.getConnection(url)
-            return stellvertreter(Connection::class.java) { method, arguments ->
-                val result = aufrufen(connection, method, arguments)
-                if (result !is PreparedStatement || "statement_timeout" in arguments[0] as String) result
-                else stellvertreter(PreparedStatement::class.java) { call, values ->
-                    if (call.name.startsWith("execute")) abbrechen(connection)
-                    aufrufen(result, call, values)
-                }
-            }
-        }
-
-        private fun abbrechen(connection: Connection) {
-            val state = next ?: return
-            next = null
-            connection.createStatement().use {
-                it.execute("DO $$ BEGIN RAISE EXCEPTION 'probe' USING ERRCODE = '$state'; END $$")
-            }
-        }
-
-        private fun <T> stellvertreter(type: Class<T>, call: (Method, Array<out Any?>) -> Any?): T =
-            type.cast(Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, arguments ->
-                call(method, arguments.orEmpty())
-            })
-
-        private fun aufrufen(target: Any, method: Method, arguments: Array<out Any?>): Any? = try {
-            method.invoke(target, *arguments)
-        } catch (failure: InvocationTargetException) {
-            throw failure.targetException
         }
     }
 

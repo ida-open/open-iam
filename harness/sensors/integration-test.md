@@ -205,7 +205,9 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   erreichen: Datensätze, Sperre der Zähler, Lesesicht und Neuberechnung, mit Deadlock, Verbindungsverlust und
   fehlender Funktion. Jede endet mit dem eingestuften `TransactionFailed`. In `withinPolicyBudget` der Lesesicht gilt
   das für Deadlock und Verbindungsverlust; bei fehlender Funktion und abgelaufener Frist meldet die Lesesicht
-  `POLICY_UNAVAILABLE`, und die Transaktion liest weiter. · seit slice-825
+  `POLICY_UNAVAILABLE`, und die Transaktion liest weiter. `ModulverzeichnisLesefehlerIntegrationTest` hält die
+  Einstufung an beiden Tabellen des Modulverzeichnisses, bei abgelaufener Sperrzeit und Verbindungsverlust.
+  · seit slice-825
   Der registrierte Objektspeicher ersetzt und entfernt Gleichheitsformen mit dem Wert, und von zwei gleichzeitigen
   Anlagen eines eindeutigen Klartexts gelingt je Schlüsselstand genau eine. · seit slice-317
   `PDS-CT-07` liest die Formen je Wert über die Lesesicht aus den Tabellen des registrierten Objektspeichers, auch nach

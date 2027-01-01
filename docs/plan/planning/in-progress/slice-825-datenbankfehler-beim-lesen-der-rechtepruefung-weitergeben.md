@@ -21,7 +21,8 @@ Stand des Kerns, zu dem diese Korrektur gehört.
 
 **Berührte Spec-Stellen:** `SPEC-388` Nr. 1 a) und Nr. 7 e) · `SPEC-441` Nr. 2 a), d), e) und h) (5) ·
 `SPEC-382` Nr. 1 b) · `SPEC-004` h) · `SPEC-401` Nr. 3 e) · `SPEC-461` Nr. 6 (geändert: `TransactionFailed` beim
-Auflösen eines Pfads). Die übrigen Texte baut der Slice und ändert sie nicht.
+Auflösen eines Pfads) · `SPEC-446` Nr. 5, `SPEC-301` Nr. 5 b), `SPEC-125` g) (8) und `SPEC-984` Nr. 1 a)
+(klargestellt: Fehler der Datenhaltung am Modulverzeichnis). Die übrigen Texte baut der Slice und ändert sie nicht.
 
 **Verantwortlich:** pt9912, Zweig `slice-825`.
 
@@ -58,7 +59,10 @@ Wiederholung ausgeführt hätte.
 
 **Ausdrücklich NICHT in diesem Slice:**
 
-- Die Spezifikation außer `SPEC-461` Nr. 6 — sie legt beide Ausgänge fest.
+- Die Spezifikation außer `SPEC-461` Nr. 6 und der Klarstellung in `SPEC-446` Nr. 5, `SPEC-301` Nr. 5 b),
+  `SPEC-125` g) (8) und `SPEC-984` Nr. 1 a) — sie legt die Ausgänge fest.
+- `ModuleRegistry.register()` wiederholt bei `CONFLICT` nicht — der Start gehört
+  [slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md).
 - Ausnahmen, die kein Fehler der Datenhaltung sind — `SPEC-388` Nr. 1 a) gibt ihnen einen anderen Ausgang.
 - Ein Fehler der Datenhaltung in `withinPolicyBudget`, der weder Verbindung noch Transaktion betrifft, und der Ablauf
   der Frist (`57014`) — nach `SPEC-388` Nr. 7 e) richtig `POLICY_UNAVAILABLE`; RF-5 hält das fest.
@@ -121,14 +125,17 @@ Relation ohne Ende weiterhin.
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork.kt` mit `JdbcTransaction`, `PostgresPolicyBudget.kt`, `ModuleOriginProof.kt`; die lesenden Operationen der Speicher für Objekte, Beziehungen, Datensätze, Zähler und Neuberechnung) | update | Einstufung an der Lesung; die Frist der Policy behält ihre Ausgänge |
 | `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`), `blf/core/blf-engine/src/main/` (`RuleGraphCalculationPreview.kt`), `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | read | Fangstellen |
 | `blf/core/blf-engine/src/main/` (`RelationExpressionReads.kt`) | update | `TransactionFailed` des Speichers verlässt `resolve` sofort (`SPEC-461` Nr. 6) |
-| `blf/core/blf-engine/src/main/` (`ModuleRegistry.kt`), `blf/testing/blf-testing/src/test/` (`ArchiveDeletionReplayTest`) | update | RF-10: `requireReplayBinding` in der Transaktion des Eintrags gibt `TransactionFailed` weiter |
+| `blf/core/blf-engine/src/main/` (`ModuleRegistry.kt`), `blf/testing/blf-testing/src/test/` (`ArchiveDeletionReplayTest`, `ModuleRegistryTest`) | update | RF-10: `requireReplayBinding` gibt `TransactionFailed` in der Transaktion des Eintrags weiter und wiederholt davor selbst |
+| `PostgresInstallationManifestStore.kt`, `MemoryInstallationManifestStore.kt` | update | RF-10 a), b): `readComplete` gibt `TransactionFailed` weiter; PostgreSQL stuft auch die Prüfung der Tabellen an der Sperre ein |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`ModulverzeichnisLesefehlerIntegrationTest`, `Lesefehlerquelle`) | create | RF-10 a) am Server |
+| `blf/core/blf-engine/src/test/` (`ProcessCommandReadFailureTest.kt`), `iam/application/open-iam-access/src/test/` (`AssignmentGateTest`) | create, update | RF-8 an den ausgelieferten Befehlen des Prozesses (V-1) |
 | `blf/core/blf-security/src/main/` (`PseudonymWriteForms.kt`) | update | Kommentar zum SQL-Fehler am `RecordStore` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`RechtepruefungLesefehlerIntegrationTest`), `src/test/` (`PostgresReadFailureTest`) | create | RF-1 bis RF-5 am Adapter |
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAbortedTransactionTest`, `PostgresPolicyBudgetTest`) | update | Ausgang der Frist ist `TransactionFailed`; Vorrang des ersten Fehlers beim Zurückrollen |
 | `blf/core/blf-policy/src/test/` (`GuardReadFailureTest` neu, `PseudonymOwnAdvantageTest`), `blf/core/blf-security/src/test/` (`SecurityTest`), `blf/testing/blf-testing/src/test/` (`PendingValueRightsTest`) | update | RF-1 bis RF-4 am Kern, RF-9 b) |
 | `blf/core/blf-engine/src/test/` (`UnreadPathFailureTest`) | create | RF-9 a) und c) am Objektport mit Validierungen |
 | `blf/testing/blf-testing/src/test/` (`RightsReadFailureTest`, `RightsReadFailureWorld`) | create | RF-6 bis RF-8 mit ausgeliefertem Wächter, Vorschau und Autorisierungsschritt; `blf-engine` und `blf-process` binden `blf-policy` in Tests nicht |
-| `spec/specification.md` | update | `SPEC-461` Nr. 6, Historie; mit diesem Planstand eingetragen, der Bau ändert sie nicht |
+| `spec/specification.md` | update | `SPEC-461` Nr. 6, mit diesem Planstand eingetragen; Klarstellung zum Modulverzeichnis in eigenem Commit; Historie |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
 
@@ -146,8 +153,13 @@ Hälften: Integration belegt, womit die Lesung des Adapters endet, Unit, dass de
 | RF-6 | Objektbefehl; Konflikt an der Lesung des Wächters, der Vorschau und der Entscheidung, je einmal und bei jedem Versuch | einmal: zweiter Lauf gelingt, eine Version, ein Audit-Ereignis; immer: `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS` Läufen, nichts geschrieben | Konflikt als Abweisung; keine Wiederholung | Unit |
 | RF-7 | Objektbefehl; Verbindungsverlust an denselben drei Stellen | `PERSISTENCE_UNAVAILABLE` nach einem Lauf, nichts geschrieben | Verbindungsverlust als `POLICY_UNAVAILABLE`; Wiederholung wie beim Konflikt | Unit |
 | RF-8 | Neuberechnung und Prozessschritt; Lesung des Wächters endet mit Konflikt (einmal, immer) oder Verbindungsverlust | Konflikt einmal: Wirkung genau einmal, kein Versuch über die Übernahme hinaus; Konflikt immer und Verbindungsverlust: ein gezählter Versuch mit Backoff, keine Wirkung | Ausgang `POLICY_UNAVAILABLE` ohne Versuch; erster Konflikt zählt einen Versuch | Unit |
+| RF-8, Befehle des Prozesses | Anlegen, Ersetzen und Entfernen einer Relation, Anlegen und Ändern eines Objekts, Beenden einer Zuweisung; `check` des Wächters endet mit `CONFLICT` bzw. `UNAVAILABLE` | `prepare` und `execute` enden mit derselben Ausnahme, in der Transaktion des Schritts ist nichts geschrieben | je Handler: der Lesefehler wird `POLICY_UNAVAILABLE` | Unit |
 | RF-9 | Ausdruck mit zwei Pfaden, der zweite wird nicht gelesen; seine Lesung endet mit `CONFLICT` bzw. `UNAVAILABLE`; a) Objektbefehl; b) Vorschau eines Objekts mit offenem Auftrag der Neuberechnung; c) Relation ohne Ende am nicht gelesenen Pfad im Objektbefehl | a) `PERSISTENCE_UNAVAILABLE`, bei `CONFLICT` nach `TRANSACTION_MAX_ATTEMPTS` Läufen, nichts geschrieben; b) `TransactionFailed` mit der Art; c) der Befehl endet im ersten Lauf mit dem Code des gelesenen Pfads | Fehler am Pfad festgehalten (a, b); Relation ohne Ende endet sofort (c) | Unit |
 | RF-10 | Wiederanwendung archivierter Löschungen; das Modulverzeichnis endet in der Transaktion des Eintrags mit `CONFLICT` (einmal, immer), mit `UNAVAILABLE` oder ist nicht lesbar (`ManifestUnreadable`) | `CONFLICT` einmal: zweiter Lauf wendet den Eintrag einmal an; immer: `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS` Läufen; `UNAVAILABLE`: derselbe Code nach einem Lauf; nicht lesbar: `PORT_NOT_CONFIGURED` nach einem Lauf; in den letzten drei Fällen nichts geschrieben | `TransactionFailed` gilt als nicht lesbares Verzeichnis; `ManifestUnreadable` geht unverändert weiter | Unit |
+| RF-10 a) | `read` und `write` am Modulverzeichnis in PostgreSQL; `55P03` und `08006` an der Prüfung der Tabellen, an der Sperrtabelle, an der Zählung und an der Seite der Einträge | an jeder Stelle `TransactionFailed` mit `CONFLICT` bzw. `UNAVAILABLE` schon an der Lesung | `readComplete` meldet jede Ausnahme als `ManifestUnreadable`; Einstufung an der Prüfung der Tabellen entfällt | Integration |
+| RF-10 b) | Verzeichnis im Speicher, die Lesung der Einträge endet mit beiden Arten | dieselbe Ausnahme | `readComplete` meldet jede Ausnahme als `ManifestUnreadable` | Unit |
+| RF-10 c) | `requireReplayBinding(tenantId)` vor dem ersten Eintrag; `CONFLICT` (einmal, immer), `UNAVAILABLE`, `OUTCOME_UNKNOWN`, `ManifestUnreadable` | einmal: gelingt im zweiten Lauf; immer: `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS` Läufen; die beiden anderen Arten: derselbe Code nach einem Lauf; nicht lesbar: `PORT_NOT_CONFIGURED` nach einem Lauf; je mit Ursache, nie etwas geschrieben | keine Wiederholung; Wiederholung bei jeder Art; ein Lauf zu viel | Unit |
+| RF-10 d) | `deregister` und `deletionBinding()`, das Verzeichnis endet mit `CONFLICT` bzw. `UNAVAILABLE` | `IN_USE`, der Eintrag bleibt; `Unreadable` mit der Ausnahme als Ursache; je ein Lauf | `TransactionFailed` verlässt `deregister` bzw. `deletionBinding()` | Unit |
 
 **Zuordnung je Aufrufstelle und Art der Ausnahme** (gebauter Stand). „Einstufung“ heißt `CONFLICT` bei `40001`,
 `40P01` und `55P03`, sonst `UNAVAILABLE` (`SPEC-441` Nr. 2 h) (5)); der SQL-Fehler ist die Ursache, und die Transaktion
@@ -174,19 +186,32 @@ ist abgebrochen. Jede Zeile der ersten Gruppe liest über `Transaction.reading` 
 | `RelationExpressionReads.resolve` | Ziel einer Relation fehlt | `SPEC-461` Nr. 6, `SPEC-441` Nr. 1 b) | `CONFLICT` am Pfad, wirkt beim Lesen des Pfads | RF-9 c) |
 | `ModuleRegistry.requireReplayBinding` in der Transaktion des Eintrags | `TransactionFailed` | `SPEC-441` Nr. 2 e) | unverändert; `ArchivedObjectDeletion` wiederholt bei `CONFLICT`, sonst und am Ende `PERSISTENCE_UNAVAILABLE` | RF-10 |
 | dieselbe Stelle | jede andere Ausnahme, auch `ManifestUnreadable` | `SPEC-125` g) (8) | `PORT_NOT_CONFIGURED` | RF-10 |
+| `PostgresInstallationManifestStore`, Prüfung der Tabellen, Sperre und Einträge | `SQLException` | `SPEC-446` Nr. 5 | Einstufung | RF-10 a) |
+| `readComplete` beider Speicher des Verzeichnisses | `TransactionFailed` | `SPEC-446` Nr. 5 | unverändert | RF-10 a), b) |
+| dieselbe Stelle | jede andere Ausnahme | `SPEC-446` Nr. 5 | `ManifestUnreadable` | Bestand: `InstallationManifestContract` |
+| `ModuleRegistry.requireReplayBinding` vor dem ersten Eintrag | `TransactionFailed` | `SPEC-125` g) (8), `SPEC-441` Nr. 2 e) | Wiederholung bei `CONFLICT`, sonst und am Ende `PERSISTENCE_UNAVAILABLE` | RF-10 c) |
+| dieselbe Stelle | `ManifestUnreadable` | `SPEC-125` g) (8) | `PORT_NOT_CONFIGURED` | RF-10 c) |
+| `ModuleRegistry.deletionBinding` | `TransactionFailed` | `SPEC-301` Nr. 5 b) | `Unreadable` mit der Ursache, kein Lauf | RF-10 d) |
+| `ModuleRegistry.deregister`, Lesen | `TransactionFailed` | `SPEC-428` Nr. 8 b) | `IN_USE` | RF-10 d) |
+| `ObjectProcessRelationCommands`, `ObjectProcessObjectCommands`, `AssignmentGate` | `TransactionFailed` des Wächters | `SPEC-401` Nr. 3 e) | unverändert | RF-8, Befehle des Prozesses |
 | `ObjectTransactions` | `TransactionFailed` | `SPEC-441` Nr. 2 e) | Wiederholung bei `CONFLICT`, sonst und am Ende `PERSISTENCE_UNAVAILABLE` | RF-6, RF-7 |
 | `RecalculationRunner.process` | `TransactionFailed` | `SPEC-004` h) | Wiederholung bei `CONFLICT`, sonst und am Ende ein gezählter Versuch | RF-8 |
 | `ProcessKernel.advance` | `TransactionFailed` | `SPEC-401` Nr. 3 e) | wie zuvor | RF-8 |
 
-Für `UNAVAILABLE` am Modulverzeichnis gilt der Satz aus `SPEC-441` Nr. 2 e) „Danach, bei `UNAVAILABLE` und bei
-`OUTCOME_UNKNOWN` ist das Ergebnis `PERSISTENCE_UNAVAILABLE`“, weil dort die Transaktion des Eintrags scheitert.
-`SPEC-125` g) (8) gilt, wenn die Transaktion liest und der Bestand nicht lesbar ist. Ein Fehler der Datenhaltung beim
-Lesen der Einträge selbst kommt vom Adapter als `ManifestUnreadable` und endet wie bisher mit `PORT_NOT_CONFIGURED`.
+Am Modulverzeichnis trennt `SPEC-125` g) (8) zwei Ausgänge. Ein Fehler der Datenhaltung bleibt an beiden reservierten
+Tabellen `TransactionFailed`; er endet mit `PERSISTENCE_UNAVAILABLE`, bei `CONFLICT` nach der Wiederholung.
+`PORT_NOT_CONFIGURED` gilt für ein fehlendes Modul und für ein nicht lesbares Verzeichnis (`ManifestUnreadable`).
+
+Der Löschlauf selbst (`SPEC-301` Nr. 5) ist noch nicht gebaut; `deletionBinding()` hat im Hauptquellsatz keinen
+Aufrufer. RF-10 d) belegt deshalb die Freigabe; den ausbleibenden Lauf, den Logeintrag und den Zustand des Mandanten
+belegt der Slice, der den Löschlauf baut
+([slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)).
 
 **Fangstellen von `RuntimeException` und `Exception`**, die eine eingestufte Lesung innerhalb ihrer Transaktion
 erreichen, auch hinter Hilfsfunktionen, im Hauptquellsatz gelesen: Allein `requireReplayBinding` änderte den Ausgang.
-Die übrigen geben `TransactionFailed` weiter, lesen nichts aus einem eingestuften Speicher oder fingen den
-SQL-Fehler schon vorher als `Exception` (`InstallationManifestStore`).
+`readComplete` beider Verzeichnisspeicher fing den Fehler schon vorher und gibt ihn jetzt weiter (RF-10 a), b)).
+`inspect` meldet ihn als `ManifestUnreadable`; beim Austragen ist beides `IN_USE`. Die übrigen geben
+`TransactionFailed` weiter oder lesen nichts aus einem eingestuften Speicher.
 
 Lesungen, die allein schreibende oder verwaltende Wege erreichen, stuft weiter `PostgresUnitOfWork.execute` ein. Start
 und Verdrahtung der Anwendung ändern sich nicht.
@@ -202,9 +227,14 @@ und Verdrahtung der Anwendung ändern sich nicht.
 | `SPEC-382` Nr. 1 b): `TransactionFailed` auch während des Lesens | RF-4 |
 | `SPEC-441` Nr. 2 d), h) (5): Einstufung | RF-1 bis RF-4 |
 | `SPEC-441` Nr. 2 e): Wiederholung und Ende | RF-6, RF-7, RF-10 |
-| `SPEC-125` g) (7) und (8): Wiederholung des Eintrags, nicht lesbares Verzeichnis | RF-10 |
+| `SPEC-125` g) (7): Wiederholung des Eintrags | RF-10 |
+| `SPEC-125` g) (8), `SPEC-984` Nr. 1 a): `TransactionFailed` und nicht lesbares Verzeichnis, vor dem ersten Eintrag und in der Transaktion eines Eintrags | RF-10, RF-10 c) |
+| `SPEC-446` Nr. 5: Fehler der Datenhaltung bleibt `TransactionFailed`, an beiden Tabellen, auch an der Sperre | RF-10 a), b) |
+| `SPEC-446` Nr. 5: fehlende oder nicht vorgesehene Tabelle ist `ManifestUnreadable` | Bestand: `InstallationModulesIntegrationTest` |
+| `SPEC-301` Nr. 5 b): kein Löschlauf nach einem `TransactionFailed` der Lesung | RF-10 d) für die Freigabe; Ausnahme: der Lauf ist nicht gebaut (slice-510) |
 | `SPEC-461` Nr. 6: `TransactionFailed` beim Auflösen; Relation ohne Ende | RF-9 |
 | `SPEC-004` h), `SPEC-401` Nr. 3 e): gezählter Versuch | RF-8 |
+| `SPEC-401` Nr. 3 e): `TransactionFailed` eines Befehls geht unverändert weiter | RF-8, Befehle des Prozesses |
 | `SPEC-441` Nr. 2 a): abgebrochene Transaktion | Bestand: `PostgresAbortedTransactionTest`; Fortsetzung nach der Frist: RF-5 |
 
 ## 4. Trigger
@@ -276,8 +306,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Vorbereitet am 2027-01-01.** Es fehlen die Verifikation und die vollen Läufe auf dem Stand mit `main`; die Kästchen
-in §2 setzt die Closure nach bestätigter DoD.
+**Vorbereitet am 2027-01-01.** Es fehlen die Nachschau zu RF-10 a) bis d) und V-1 und die vollen Läufe auf dem Stand
+mit `main`; die Kästchen in §2 setzt die Closure nach bestätigter DoD.
+
+Die [Verifikation](../../../reviews/2027-01-01-slice-825-verifikation.md) nennt zwei MEDIUM und ein LOW. V-1 schließen
+die Fälle zu den Befehlen des Prozesses, V-3 die Korrektur zu RF-10, V-2 die Dateitabelle. Den Wortlaut von RF-9 c)
+bestätigt sie.
 
 Das [Review](../../../reviews/2027-01-01-slice-825-review.md) nennt ein MEDIUM, zwei LOW und ein INFO; MEDIUM und LOW
 sind behoben, die [Nachschau](../../../reviews/2027-01-01-slice-825-review-r2.md) ist ohne Befund.
@@ -316,10 +350,12 @@ sind behoben, die [Nachschau](../../../reviews/2027-01-01-slice-825-review-r2.md
 **Beobachtungs-Register:** wieder aufgetreten, je mit Beleg: `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`
 (F-1) und `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-2). Beide sind verkörpert.
 
-**Offen, ohne Träger:** Scheitert das Modulverzeichnis beim Wiederanwenden an der Datenhaltung, passen `SPEC-125` g) (8)
-und `SPEC-441` Nr. 2 e) beide. An der Sperrtabelle endet es mit `PERSISTENCE_UNAVAILABLE`, an den Einträgen mit
-`PORT_NOT_CONFIGURED`, dort auch bei einem Konflikt und ohne Wiederholung. Das war vor diesem Slice so; den Code legt
-der Architect fest.
+**Modulverzeichnis geklärt:** `SPEC-125` g) (8) und `SPEC-441` Nr. 2 e) passten beide auf einen Fehler der Datenhaltung
+am Verzeichnis. Die Spezifikation trennt die Ausgänge jetzt, und RF-10 a) bis d) halten sie.
+
+**Folge-Slice:** `ModuleRegistry.register()` wiederholt bei `CONFLICT` nicht. Träger ist
+[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md); der Planner nimmt es
+dort auf.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

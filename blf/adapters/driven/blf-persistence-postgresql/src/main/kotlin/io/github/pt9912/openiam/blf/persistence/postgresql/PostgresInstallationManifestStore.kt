@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TableFacts
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 
@@ -49,7 +50,7 @@ class PostgresInstallationManifestStore(
     private fun lockDirectory(tx: Transaction, lock: LockMode) {
         val connection = tx.jdbc(null)
         tx.withDirectoryMetadata {
-            PublicModuleTables.requireSame(connection, ManifestTables.reserved)
+            tx.reading { PublicModuleTables.requireSame(connection, ManifestTables.reserved) }
             records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, lock)
         }
     }
@@ -74,6 +75,8 @@ private open class PostgresManifestRead(
         tx.jdbc(null)
         return try {
             completeDirectory()
+        } catch (failure: TransactionFailed) {
+            throw failure
         } catch (failure: Exception) {
             throw tx.aborting(ManifestUnreadable(failure))
         }
