@@ -1378,7 +1378,7 @@ IM_LAUF='klassenauswahl_gruppen "$arbeit/leer" || exit 2'
 : >"$arbeit/leer"
 lauf a
 abbruch "Gruppen leer"
-ereignisse FehltTest >"$arbeit/leer"
+ereignisse EinsTest FehltTest >"$arbeit/leer"
 lauf a
 abbruch "Gruppen unbekannt"
 IM_LAUF=
