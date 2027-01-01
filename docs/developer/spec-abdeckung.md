@@ -1139,6 +1139,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1014](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-1015](../../spec/specification.md#spec-1015--lokale-vorabversion) |
 | [SPEC-1016](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1017](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
 | [SPEC-105](../../spec/specification.md#spec-105--library-first-e2e-oracle) |
