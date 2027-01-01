@@ -44,6 +44,13 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Er liegt davor, damit keine Activity läuft, bevor
 die Ports sie abweisen.
 
+**Nachtrag aus dem [Code-Review](../../../reviews/2027-01-01-slice-776-review.md), F-3:** `AdoptOperatorBindings` warnt
+wegen `changedBy` ohne Principal auch dann, wenn es die Übergabe vor der Bereitschaft mit `NOT_INITIALIZED` abweist.
+`SPEC-357` Nr. 2 verlangt den Eintrag für jede solche Übergabe, „auch eine abgewiesene“, ohne einen Code auszunehmen;
+`SPEC-336` Nr. 1 sagt dasselbe für die Allowlist, und `TenantAllowlist` hält es. Die Korrektur gehört hierher, weil
+dieser Slice die Reihenfolge am Eingang der Übergabe festlegt und der Satz zu G1c sonst nur für eine von zwei
+Abweisungen gilt. Die Bereitschaft geht der Sperre weiter vor.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Aufruf einer Activity und keine `ProcessCommands` —
@@ -192,7 +199,8 @@ einem anderen Modul.
 |---|---|---|---|
 | G1a | Eigene und fremde Arbeit jeweils mit zulässigem und unzulässigem Geltungsraum. Im Kontext und bereit. | Immer `ACCESS_DENIED`, vor `TenantRun` und Mandantenliste, kein Arbeitsbeginn. Ohne Kontext liefern die ungültigen Paare `SCHEMA_VALIDATION_FAILED`. | Je Eingang erst `work` oder erst `scope` prüfen, in `TenantRun` verlegen oder die Abweisung in einen Mandantenfehler übersetzen. |
 | G1b | Dieselben Paare im Kontext vor der Initialisierung und nach der Freigabe. Bei `IssuerRejections` auch mit fehlender Installationskennung. | Vorher `NOT_INITIALIZED`, danach `ACCESS_DENIED` auch vor dem Fehler der Kennung. | Sperre vor Bereitschaft oder erst nach der Prüfung der Installationskennung. |
-| G1c | `AdoptOperatorBindings.apply` im Kontext mit gültiger Übergabe bzw. ungültigen Bindungen. `changedBy` fehlt, nennt einen Principal oder keinen. | Immer `ACCESS_DENIED`, Log der Abweisung ohne Inhalt, kein Audit und keine Übernahme. Zusätzlich genau eine Warnung wegen `changedBy` allein bei übergebener Angabe ohne Principal. Sie nennt `operation` und `tenant_id` ohne den Eingabewert. | Abweisung überspringt `warnActor`, warnt doppelt oder nennt den Wert. |
+| G1c | `AdoptOperatorBindings.apply` im Kontext mit gültiger Übergabe bzw. ungültigen Bindungen, dazu vor der Bereitschaft mit und ohne Kontext. `changedBy` fehlt, nennt einen Principal oder keinen. | Bereit immer `ACCESS_DENIED`, Log der Abweisung ohne Inhalt, kein Audit und keine Übernahme. Vor der Bereitschaft `NOT_INITIALIZED` ohne Eintrag zur Activity. Zusätzlich genau eine Warnung wegen `changedBy` allein bei übergebener Angabe ohne Principal. Sie nennt `operation` und `tenant_id` ohne den Eingabewert. | Abweisung überspringt `warnActor`, warnt doppelt oder nennt den Wert. Warnung erst nach der Bereitschaft. |
+| G1e | Je gesperrter Operation eine Eingabe, die an einer Formprüfung der Umsetzung scheitert, je Prüfung eine eigene: `commandId`, `correlationId`, Typ, Merkmal, Relationstyp in `relations`, `addRelations` und `removeRelations`, Paketangaben, Kopffelder der Nachricht. Nicht bereit und aus dem Kontext; am Objektport Kern und Double. | `NOT_INITIALIZED` vor `ACCESS_DENIED`, beide vor `SCHEMA_VALIDATION_FAILED`. Ohne Kontext gilt der Fehler der Eingabe. | Je Prüfung: vor Bereitschaft und Sperre gezogen. |
 | G1d | `request`, `read`, `decide`, `execute`, `resume` und `record` je vor und nach Initialisierung im Kontext. Gültige und fehlerhafte Eingaben, an `request` auch die Leseprobe aus A1 für `attributeIds`. | `NOT_INITIALIZED` vor `ACCESS_DENIED`, keine Kopie, Transaktion oder Prüfung der Eingaben. Kein Verbrauch der Freigabe, kein neuer Lauf oder Zählereintrag. `read` und `list` der Läufe bleiben zugänglich, soweit berechtigt. | Je Eingang Sperre auslassen, erst nach Eingabeprüfung oder `session.consume` prüfen, bei `record` allein das Audit unterdrücken oder alle Lesungen sperren. |
 
 G1a läuft auch direkt an `RecalculationRunner` und `OrderProcessor`. `OrderProcessor` hat dort keine
