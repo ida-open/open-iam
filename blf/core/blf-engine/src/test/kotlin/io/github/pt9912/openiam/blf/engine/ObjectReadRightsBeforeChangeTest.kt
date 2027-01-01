@@ -33,10 +33,10 @@ import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationDeletion
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationPage
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationQuery
-import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -66,6 +66,10 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
     private var answer: (Question) -> PolicyDecision = { ALLOW }
     private val calls = mutableListOf<String>()
 
+    /** Gesperrte Objekte, und je Aufruf des Autorisierungsschritts die davor gesperrten. */
+    private val lockedRows = mutableSetOf<UUID>()
+    private val lockedBefore = mutableListOf<Set<UUID>>()
+
     private val authorization = object : AuthorizationStep {
         override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
             calls += "Mandant $lock"
@@ -75,7 +79,10 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
         }
 
         override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
-            if (questions.isNotEmpty()) asked += questions
+            if (questions.isNotEmpty()) {
+                asked += questions
+                lockedBefore += lockedRows.toSet()
+            }
             return questions.map(answer).onEach {
                 if (it.outcome == Outcome.DENY) throw BlfException(ErrorCode.ACCESS_DENIED)
                 if (it.outcome == Outcome.FAILED) throw BlfException(checkNotNull(it.code))
@@ -97,6 +104,7 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
         override fun find(
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
         ): ObjectInstance? = objects.find(tx, tenantId, typeId, objectId, forUpdate).also {
+            if (forUpdate) lockedRows += objectId
             calls += if (forUpdate) "Objektzeile" else "Objekt"
         }
 
@@ -133,22 +141,17 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
     private val declared = object : CatalogView by types {
         override fun relation(relationTypeId: String) = relationType.takeIf { relationTypeId == LINK }
 
-        override fun deletionDeclarations(typeId: String) = DeletionDeclarations(false, emptyList())
+        override fun deletionDeclarations(typeId: String) = DeletionDeclarations(false,
+            listOf(relationType.copy(removedWithTarget = true)).filter { it.definition.targetTypeId == typeId })
     }
     private val ledger = object : CommandLedger by InMemoryLedger(state) {
         override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
-    }
-    /** So viele der nächsten Lesungen finden eine vorhandene Relation noch nicht. */
-    private var misses = 0
-    private val appearing = object : RelationStore by relationStore {
-        override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
-            if (misses > 0) null.also { misses-- } else relationStore.find(tx, tenantId, relationTypeId, relationId)
     }
     private var managed: String? = null
     private val port = ObjectComponent(
         unitOfWork, observed, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), declared,
         emptyList(), { Instant.EPOCH }, ledger = ledger, counters = lockedCounters,
-        isManagedType = { it == managed }, guards = listOf(guard), relations = appearing,
+        isManagedType = { it == managed }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, _ -> RelationPortAccess() }, tenants = state.activeTenants(),
         standCauses = InMemoryStandCauses(state), versionProvenance = memory,
         readUnitOfWork = object : UnitOfWork {
@@ -350,8 +353,9 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
     }
 
     /**
-     * L20: Entsteht die Relation zwischen der ersten Lesung und der Lesung nach der Sperre, läuft der Befehl erneut.
-     * Ohne Leserecht am Objekt oder am Ziel antwortet er wie bei einer Relation, die dauerhaft fehlt, ohne Wirkung.
+     * L20: Entsteht die Relation zwischen der ersten Lesung und der Lesung nach der Sperre, läuft der Befehl ein
+     * zweites Mal und sperrt Quelle und Ziel vor der ersten Frage. Ohne Leserecht am Objekt oder am Ziel antwortet er
+     * wie bei einer Relation, die dauerhaft fehlt, ohne Wirkung.
      *
      * @spec SPEC-383 Nr. 4 b)
      * @spec SPEC-441 Nr. 2 e)
@@ -359,14 +363,66 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
     @Test
     fun `eine waehrend des Aufrufs entstandene Relation antwortet ohne Leserecht wie eine fehlende`() {
         val unknown = UUID(9, 9)
-        val calls = listOf<(UUID) -> Any>({ disconnect(it) },
+        val commands = listOf<(UUID) -> Any>({ disconnect(it) },
             { update(values = emptyMap(), remove = listOf(RelationToRemove(LINK, it, 1))) })
-        for (call in calls) for (types in listOf(setOf(ITEM, TARGET), setOf(TARGET))) {
+        for (command in commands) for (types in listOf(setOf(ITEM, TARGET), setOf(TARGET))) {
             refuse("object.read", Outcome.HIDE) { it.resource.typeId in types }
-            val missing = rejected(ErrorCode.ACCESS_DENIED, "$types") { call(unknown) }
-            misses = 1
-            assertEquals(missing, rejected(ErrorCode.ACCESS_DENIED, "$types") { call(first) })
-            assertEquals(0, misses, "$types")
+            val missing = rejected(ErrorCode.ACCESS_DENIED, "$types") { command(unknown) }
+            val attempts = attempts(UNSEEN) {
+                assertEquals(missing, rejected(ErrorCode.ACCESS_DENIED, "$types") { command(first) })
+            }
+            assertEquals(2, attempts, "$types")
+            assertEquals(setOf(source, firstTarget), lockedBefore.first(), "$types")
+        }
+    }
+
+    /** Die Zahl der Versuche von [call], je Versuch eine Auflösung des Aufrufers; dessen erste Lesungen von Relationen [views] sehen. */
+    private fun attempts(vararg views: (RelationInstance) -> RelationInstance?, call: () -> Unit): Int {
+        listOf(calls, lockedRows, lockedBefore).forEach { it.clear() }
+        sights.clear()
+        sights += views
+        call()
+        assertTrue(sights.isEmpty(), "jede gestellte Lesung findet statt")
+        return calls.count { it == "Mandant SHARED" }
+    }
+
+    /**
+     * L20: Ist die Relation bei der Lesung nach der Sperre eine andere als bei der ersten, läuft der Befehl ein zweites
+     * Mal und wirkt dann. Ist sie dort nicht mehr vorhanden, zählt diese Lesung: Der Befehl fragt beide Typen und endet
+     * im selben Versuch mit `OBJECT_NOT_FOUND`.
+     *
+     * @spec SPEC-383 Nr. 4 b)
+     * @spec SPEC-441 Nr. 2 e)
+     */
+    @Test
+    fun `nach der Sperre zaehlt die zweite Lesung einer entfernten Relation`() {
+        val types = listOf("object.read item ALL_OF_TYPE", "object.read target ALL_OF_TYPE")
+        val commands = listOf<(UUID) -> Any>({ disconnect(it) },
+            { update(values = emptyMap(), remove = listOf(RelationToRemove(LINK, it, 1))) })
+        for ((command, id) in commands.zip(listOf(first, second))) {
+            assertEquals(1, attempts(SEEN, UNSEEN) { rejected(ErrorCode.OBJECT_NOT_FOUND) { command(id) } })
+            assertTrue(questions().containsAll(types), "${questions()}")
+            assertTrue(asked.flatten().none { it.action == "relation.delete" }, "${questions()}")
+            val other: (RelationInstance) -> RelationInstance? = { it.copy(targetId = UUID(2, 3)) }
+            assertEquals(2, attempts(other) { command(id) })
+            assertTrue(id !in relationRows)
+        }
+    }
+
+    /**
+     * L20: Entsteht beim Löschen eine ausgehende oder eine mit dem Ziel entfernte eingehende Relation nach der ersten
+     * Lesung, läuft das Löschen ein zweites Mal und sperrt auch ihr anderes Ende vor der ersten Frage.
+     *
+     * @spec SPEC-441 Nr. 2 e)
+     */
+    @Test
+    fun `eine waehrend des Loeschens entstandene Relation wiederholt den Befehl mit ihrem anderen Ende`() {
+        val incoming = { port.delete(context, ObjectDeletion("t", TARGET, firstTarget, 1)) }
+        for ((ends, command) in listOf(setOf(source, firstTarget) to incoming,
+            setOf(source, secondTarget) to { delete() })) {
+            assertEquals(2, attempts(UNSEEN) { command() }, "$ends")
+            assertEquals(ends, lockedBefore.last(), "$ends")
+            assertTrue(relationRows.values.none { it.sourceId in ends && it.targetId in ends }, "$ends")
         }
     }
 

@@ -46,10 +46,17 @@ internal class RequiredReads(
 }
 
 /**
- * Die Rechte zum Ändern, die eine Wiederholung nach den Leserechten erneut verlangt (SPEC-443 Nr. 4): `attribute.write`
- * je [attributes] und alles, was [granted] prüft.
+ * Die Rechte zum Ändern, die eine Wiederholung nach den Leserechten erneut verlangt (SPEC-443 Nr. 4): alles, was
+ * [granted] prüft, `attribute.write` je [attributes], je Eintrag in [additions] das Leserecht am Ziel und
+ * `relation.create`.
  */
-internal class RequiredChanges(val attributes: Set<String> = emptySet(), val granted: (Grants) -> Boolean)
+internal class RequiredChanges(
+    val attributes: Set<String> = emptySet(), val additions: List<AddedTarget> = emptyList(),
+    val granted: (Grants) -> Boolean = { true },
+)
+
+/** Das Ziel [target] einer angelegten Relation der Art [relationTypeId]. */
+internal class AddedTarget(val relationTypeId: String, val target: ReadRight)
 
 /**
  * Der erste Aufruf einer `commandId`: Inhalt, Leserechte und Ergebnis, das die Wiederholung liefert (SPEC-443 Nr. 3 und
@@ -259,12 +266,21 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
         return previous.result?.takeUnless { d(CMD_CID_REPLAY_REAPPLIES) }
     }
 
-    /** Die Berechtigung einer Wiederholung: Leserechte, dann die Rechte zum Ändern (SPEC-443 Nr. 4). */
+    /**
+     * Die Berechtigung einer Wiederholung: Leserechte, dann die Rechte zum Ändern (SPEC-443 Nr. 4). Ein nicht lesbares
+     * Ziel einer angelegten Relation endet wie beim ersten Aufruf mit `RELATION_INVALID`.
+     */
     private fun requireRepeatable(tenantId: TenantId, grants: Grants, reads: RequiredReads, changes: RequiredChanges) {
         if (!d(CMD_CID_REPLAY_READ_UNCHECKED)) requireReads(tenantId, grants, reads)
-        val changeable = changes.granted(grants) || d(CMD_CID_REPLAY_RIGHT_UNCHECKED)
+        val unchecked = d(CMD_CID_REPLAY_RIGHT_UNCHECKED)
         val writable = grants.writes(changes.attributes) || d(CMD_CID_REPLAY_ATTRIBUTE_WRITE_UNCHECKED)
-        if (!changeable || !writable) throw BlfException(ErrorCode.ACCESS_DENIED)
+        if (!writable || !unchecked && !changes.granted(grants)) throw BlfException(ErrorCode.ACCESS_DENIED)
+        for (added in changes.additions) {
+            if (!readable(tenantId, grants, added.target) && !d(CMD_CID_REPLAY_TARGET_UNCHECKED)) {
+                throw BlfException(ErrorCode.RELATION_INVALID)
+            }
+            if (!unchecked && !grants.createsRelation(added.relationTypeId)) throw BlfException(ErrorCode.ACCESS_DENIED)
+        }
     }
 
     /** Die erste fehlende Erlaubnis endet mit `ACCESS_DENIED`; `HIDE` für ein Attribut gilt wie `DENY`. */
@@ -275,9 +291,12 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
     }
 
     fun requireRead(tenantId: TenantId, grants: Grants, read: ReadRight) {
+        if (!readable(tenantId, grants, read)) throw BlfException(ErrorCode.ACCESS_DENIED)
+    }
+
+    private fun readable(tenantId: TenantId, grants: Grants, read: ReadRight): Boolean {
         val stored = read.objectId?.let { find(tenantId, read.typeId, it) }
-        val allowed = if (stored == null) grants.reads(read.typeId) else grants.reads(stored)
-        if (!allowed) throw BlfException(ErrorCode.ACCESS_DENIED)
+        return if (stored == null) grants.reads(read.typeId) else grants.reads(stored)
     }
 
     fun requireAttributeReads(grants: Grants, attributes: Set<String>) {

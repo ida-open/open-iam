@@ -29,6 +29,7 @@ import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
@@ -141,6 +142,27 @@ internal class ObjectProcessRelationCommandsTest : RelationCommandsFixture() {
 
         assertEquals("OBJECT_VERSION_CONFLICT", rejection.reasonCode)
         assertNull(rejection.event)
+    }
+
+    /**
+     * Entsteht oder verschwindet die bisherige Relation zwischen der ersten Lesung und der Lesung nach der Sperre, enden
+     * `DELETE_RELATION` und `REPLACE_RELATION` ohne Wirkung mit `CONFLICT`; die Wiederholung hält der Prozesskern.
+     *
+     * @spec SPEC-441 Nr. 2 e)
+     */
+    @Test
+    fun `eine zwischen zwei Lesungen geaenderte Relation ist ein Konflikt ohne Wirkung`() {
+        relation(LINK, n.id, p.id, UUID(0, 11))
+        val rows = relationRows.toMap()
+        for (fields in listOf(DELETE to fields(LINK, n.id, p.id), REPLACE to fields(LINK, n.id, q.id, p.id))) {
+            for (views in listOf(listOf(UNSEEN, SEEN), listOf(SEEN, UNSEEN))) {
+                sights += views
+                val conflict = assertThrows<TransactionFailed> { run(fields.first, fields.second) }
+                assertEquals(TransactionFailed.Kind.CONFLICT, conflict.kind, fields.first)
+                assertEquals(rows, relationRows, fields.first)
+                assertTrue(sights.isEmpty() && state.audit.isEmpty(), fields.first)
+            }
+        }
     }
 
     /**

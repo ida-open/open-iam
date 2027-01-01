@@ -300,11 +300,14 @@ die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
 bricht an jedem Platz mit `HIDE`, `DENY` und `FAILED` ab: Objekt, Attribute nach Kennung, Ziele entfernter Relationen
 nach der Textform ihrer Kennung. Weitere Fälle vergleichen die Abweisungen ohne Leserecht an Objekt, Quelle, Attribut
 und Ziel mit veralteter Version, fehlender Kennung, vergebenem Wert und nicht deklarierter Relationsart, dazu die
-Wiederholung mit einer Aufzeichnung ohne Leserechtsfragen, ihre Fragen auf Typebene nach dem Löschen und die Sperren
-der lesenden Aufrufe. Ein Fall lässt eine Relation zwischen zwei Lesungen desselben Aufrufs entstehen; ohne Leserecht
-antwortet er wie bei einer fehlenden. `ObjectAttributeChecksTest` prüft `DENY` und `FAILED` als Entscheidung eines
-eigenen Autorisierungsschritts, die Abweisung am Leserecht ohne Modellstand und das Recht des Moduls bei der
-Wiederholung einer Anlage.
+Wiederholung mit einer Aufzeichnung ohne Leserechtsfragen, ihre Fragen auf Typebene nach dem Löschen und die Sperren der
+lesenden Aufrufe. Weitere Fälle stellen zwischen zwei Lesungen desselben Aufrufs eine andere Lage her: Eine Relation
+entsteht, verschwindet oder zeigt auf ein anderes Ziel. Sie halten die Zahl der Versuche, die vor der ersten Frage
+gesperrten Objekte und die Antwort ohne Leserecht fest, auch beim Löschen eines Objekts.
+`ObjectProcessRelationCommandsTest` prüft dafür den Konflikt der Prozessbefehle, `ArchiveDeletionReplayTest` die
+Wiederholung eines Eintrags bei geändertem Typ und erfolglosem Löschen. `ObjectAttributeChecksTest` prüft `DENY` und
+`FAILED` als Entscheidung eines eigenen Autorisierungsschritts, die Abweisung am Leserecht ohne Modellstand und das
+Recht des Moduls bei der Wiederholung einer Anlage.
 `ObjectPseudonymFailureTest` prüft den Inhaltsvergleich der Wiederholung vor dem Leserecht, `RuntimeBoundaryTest` ein
 Verbot an einem ungeschützten Attribut bei `validate` und `evaluate`, `AttributeSelectionTest` dasselbe am Suchattribut;
 beide prüfen Lesetransaktion und Sperrfolge ihrer Aufrufe.

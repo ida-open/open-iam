@@ -52,8 +52,8 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val masked = commandContent(tenantId, content.typeId, content.properties) { properties ->
             content.copy(properties = properties)
         }
-        val changes = RequiredChanges(command.properties.keys) { grants ->
-            grants.creates(command.typeId) && command.relations.all { grants.createsRelation(it.relationTypeId) }
+        val changes = RequiredChanges(command.properties.keys, command.relations.map(::addedTarget)) {
+            it.creates(command.typeId)
         }
         return w.once(tenantId, context, "create", command.commandId, content, changes, { RequiredReads.none }, masked) {
             doCreate(tenantId, context, command)
@@ -262,9 +262,8 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         }
         val masked = commandContent(tenantId, content.typeId, content.properties) { content.copy(properties = it) }
         val reads = { updateReads(tenantId, command) }
-        val changes = RequiredChanges(command.properties.keys) { grants ->
-            grants.updates(command.typeId) && command.addRelations.all { grants.createsRelation(it.relationTypeId) } &&
-                command.removeRelations.all { grants.deletesRelation(it.relationTypeId) }
+        val changes = RequiredChanges(command.properties.keys, command.addRelations.map(::addedTarget)) { grants ->
+            grants.updates(command.typeId) && command.removeRelations.all { grants.deletesRelation(it.relationTypeId) }
         }
         return w.once(tenantId, context, "update", command.commandId, content, changes, reads, masked) {
             doUpdate(tenantId, context, command, it)
@@ -585,11 +584,17 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         w.requireActive(tenantId, write = true)
         val reads = { RequiredReads(sourceRead(tenantId, command.relationTypeId, command.sourceId)) }
         val content = command.copy(commandId = "")
-        val changes = RequiredChanges { it.createsRelation(command.relationTypeId) }
+        val added = addedTarget(RelationAddition(command.relationTypeId, command.targetId))
+        val changes = RequiredChanges(additions = listOf(added))
         return w.once(tenantId, context, "createRelation", command.commandId, content, changes, reads) {
             if (!d(CMD_CREATE_RELATION_READ_UNCHECKED)) w.requireReads(tenantId, Grants(context), it)
             doCreateRelation(tenantId, context, command)
         } as RelationWriteResult
+    }
+
+    private fun addedTarget(addition: RelationAddition): AddedTarget {
+        val typeId = w.declarations[addition.relationTypeId]?.targetTypeId ?: addition.relationTypeId
+        return AddedTarget(addition.relationTypeId, ReadRight(typeId, addition.targetId))
     }
 
     /** Die Quelle, ohne sie der Quelltyp der Deklaration, ohne diese die genannte Kennung (SPEC-383 Nr. 4 b)). */
