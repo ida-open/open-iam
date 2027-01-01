@@ -21,8 +21,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-224` · `SPEC-225` · `SPEC-226` · `SPEC-229` · `SPEC-230` · `SPEC-231` · `SPEC-232` ·
 `SPEC-233` · `SPEC-339` · `SPEC-340` Nr. 1, Nr. 2, Nr. 5 und Nr. 6 · `SPEC-341` Nr. 1 f) und Nr. 9 · `SPEC-386` Nr. 2
 und Nr. 6, je für Austritt und Bestätigen, und Nr. 4 a) für ruhende Beziehungen · `SPEC-402` Nr. 7 b), g) und l) ·
-`SPEC-404` Nr. 7 für Lebenszyklus und Bestätigen — gelesen, nicht geändert, ausgenommen der Absatz zu `SPEC-224` Nr. 2
-aus §3, den der Architect entscheidet.
+`SPEC-404` Nr. 7 für Lebenszyklus und Bestätigen · `SPEC-531` Nr. 1 und Nr. 4 (`BGW-SC-10`) · `SPEC-1017` — gelesen,
+nicht geändert, ausgenommen der Absatz zu `SPEC-224` Nr. 2 aus §3, den der Architect entscheidet.
 
 **Verantwortlich:** —
 
@@ -88,6 +88,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `iam_access_grant` mit `CauseSet`; ein Fall ist rot unter „Weg vereinigt nicht“.
 - [ ] **Datierung:** Eintritt, Austritt, Rückkehr, Wiedereintritt und Löschfrist wirken über die Zeitsteuerung `ARC-060`
       nach `SPEC-226` und `SPEC-339`, mit steuerbarer Uhr, auch nach einem Ausfall und nach einem Restore.
+      Eine nicht lesbare Zeile hält die übrigen fälligen Übergänge nicht auf (NP-1 bis NP-4).
 - [ ] **Ruheeinträge:** Jeder hier gebaute Austritt legt Ruheeinträge an oder erneuert sie. `DormancyPort` hat eine
       Umsetzung mit `list` und `confirm` nach `SPEC-340` Nr. 5. Urheber gehen im selben Commit in die Kantenmenge
       ein, und `confirm` prüft auf eigene Vorteile (RU-1 bis RU-6, RU-8, RU-9). Eine ruhende Beziehung gilt nicht als
@@ -145,6 +146,19 @@ Matrix der Übergänge (Zustand, Grund, Befehl, fälliges Datum) und Satztabelle
 wenn sich die Berechtigungen nicht bestimmen lassen: Der echte Übergang nach `DISABLED` prüft die Zellen I9 bis I12 aus
 [slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), der sie mangels Übergang am Verzeichnis-Double
 belegt.
+
+### Nicht lesbare Zeile eines fälligen Übergangs
+
+Für `LIFECYCLE_DUE` (`BGW-SC-10`), Herkunft
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md).
+Die Zellen laufen in `make test` gegen die Umsetzung in `open-iam-identity`:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| NP-1 | drei fällige Übergänge, die Zeile des ersten nicht lesbar, ein übriger ist ein Austritt | `WorkResult(2, false)`, der Austritt wirkt genau einmal, die Zeile ist unverändert | Lesefehler beendet die Gruppe; Zeile zählt in `more` |
+| NP-2 | NP-1 dreimal in 300 s, einmal danach | `iam.work.row.unreadable` steigt je Aufruf um 1; zwei Warnungen mit `table` und `record_id`, ohne Inhalt und Ausnahmetext | still übergangen; Warnung je Aufruf |
+| NP-3 | NP-1, danach Zeile lesbar | nach gespeichertem Stand bearbeitet, genau einmal | Übergehen ändert den gespeicherten Stand |
+| NP-4 | `TransactionFailed` beim Lesen | Mandant gescheitert, Zähler unverändert | Ausfall gilt als nicht lesbare Zeile |
 
 ### Ruheeinträge bei Austritt und Bestätigen
 
@@ -255,6 +269,8 @@ Stellungen tragen `principalKey`), ebenso
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (A-15 ändert die
 Provisionierung). [slice-831](slice-831-beziehungen-trotz-beschaedigtem-regelpaket-entfernen.md) liegt in `done/`:
 Der Entzug gelingt auch, wenn ein aktives Regelpaket nicht lädt.
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md)
+liegt in `done/`; seine Vertragsfälle gelten für die fälligen Übergänge.
 Der Spec-Commit zu `SPEC-386` Nr. 4 a) und `SPEC-341` Nr. 1 f) mit dem Wortlaut aus §3 liegt reviewt
 auf `main`; weicht er ab, folgen E-1 bis E-4 ihm. Kein Slice in `in-progress/` nennt in §3 `DormantRelationWriter.kt`,
 `IdentityMutationParticipant.kt`, `MutationModelComparison.kt` oder `ObjectMutationRights.kt`.

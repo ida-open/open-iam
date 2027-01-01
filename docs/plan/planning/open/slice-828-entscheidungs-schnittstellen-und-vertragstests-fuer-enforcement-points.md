@@ -73,15 +73,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Ports und Typen:** `blf-api` führt die drei Ports und ihre Typen im Paket
-      `io.github.pt9912.openiam.blf.api.decision`; die Zellen T-1 bis T-6 sind grün, ihre Mutationen rot
+      `io.github.pt9912.openiam.blf.api.decision`; die Zellen T-1 bis T-7 sind grün, ihre Mutationen rot
       ([LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
 - [ ] **Vertrag des Enforcement Points:** `blf-testing` bietet `PEP-CT-01` bis `PEP-CT-07` mit der Gegenseite an. Ein
       simulierter Enforcement Point besteht sie, und jede eingespielte Verletzung lässt genau den genannten Fall
-      scheitern (Zellen P-1 bis P-9,
+      scheitern (Zellen P-1 bis P-10,
       [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)).
 - [ ] **Vertrag der beiden Ports der Entscheidung mit Anleitung:** Der Einstieg `access-decision` bietet die Fälle nach
-      `SPEC-659` Nr. 4 b) für jede Umsetzung an (Zellen E-1 bis E-9), und `docs/user/eigenen-adapter-schreiben.md` nennt
-      Ports, Einstiege, Mittel und die Grenze des Nachweises.
+      `SPEC-659` Nr. 4 b) für jede Umsetzung an (Zellen E-1 bis E-12), und `docs/user/eigenen-adapter-schreiben.md`
+      nennt Ports, Einstiege, Mittel und die Grenze des Nachweises.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -134,6 +134,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | T-4 | `JAV-01` | jede Operation aus Java aufrufbar | Operation fehlt im Java-Fall |
 | T-5 | `make architecture-check`, Beispiel | Import von `EnforcementPointNotifier` in einem Driving-Modul ist ein Befund | Eintrag der Liste fehlt |
 | T-6 | Build und Importe | `blf-api` und `blf-testing` nennen weder `blf-decision` noch `blf-policy` in den Hauptquellen und Kanten, die der Vertrag braucht | Import aus `blf.policy` |
+| T-7 | Unit, `SPEC-652` Nr. 6 a) und b) | `TERMINATION_VERIFIED` ohne `evidenceRef`, ohne `residualExposure` und `residualExposure` an jeder anderen Art lassen sich nicht bilden | je Angabe: Prüfung fehlt |
 | P-1 | `PEP-CT-01` | `open` scheitert oder das Framework antwortet nicht: kein Zugriff | Enforcement Point eröffnet vor der Antwort |
 | P-2 | `PEP-CT-02` | Zugriff nach der Invalidierung beendet; ältere `sequence` ohne Wirkung | Ordnung nicht geprüft |
 | P-3 | `PEP-CT-03`, Mittel (2): Invalidierung ohne zugestellte Mitteilung, dann Bericht | `report` liefert `REFUSED` mit `ENFORCEMENT_REPORT_STALE` und dem Stand `INVALIDATED`; danach ist der Zugriff nicht mehr eröffnet | Ergebnis übergangen, Zugriff läuft weiter |
@@ -141,23 +142,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | P-5 | `PEP-CT-05` mit gesteuerter Uhr, Mittel (3) | ohne Verifikation nach der Frist `EFFECT_UNKNOWN`, mit ihr `TERMINATED_VERIFIED` | Bestätigung als Verifikation gemeldet |
 | P-6 | `PEP-CT-06` | `OBLIGATION_UNSUPPORTED`, kein Zugriff | Zugriff trotz `DENY` |
 | P-7 | `PEP-CT-07` | `REFUSED` mit `DECISION_INVALIDATED`, kein Zugriff | `REFUSED` als Erfolg gelesen |
-| P-8 | Verletzungsfälle | je Mutation aus P-1 bis P-7 genau der genannte Fall rot | Orakel prüft allein den Code |
-| P-9 | Prüfaufbau, je Mittel (1) bis (3) | fehlendes Mittel: Fall nicht ausführbar, nicht bestanden | fehlendes Mittel gilt als bestanden |
+| P-8 | Verletzungsfälle | je Mutation aus P-1 bis P-7 und P-10 genau der genannte Fall rot | Orakel prüft allein den Code |
+| P-9 | Prüfaufbau, je Mittel (1) bis (4) | fehlendes Mittel: Fall nicht ausführbar, nicht bestanden; zu (4) mit Erklärung und Grund: der Teil steht als `teil`, ohne Grund nicht ausführbar | fehlendes Mittel gilt als bestanden; Erklärung ohne Grund genügt |
+| P-10 | `PEP-CT-05`, `SPEC-652` Nr. 6, Mittel (4) | ohne laufenden Vorgang beim Ziel `TERMINATION_VERIFIED` mit `NONE`, mit einem `POSSIBLE`; je mit `evidenceRef`, Zugriff in `TERMINATED_VERIFIED` | stets `NONE` gemeldet; `EFFECT_UNKNOWN` trotz Nachweis |
 | E-1 | `DEC-CT-03` | vier Abweisungen nach `SPEC-647` Nr. 2 in dieser Reihenfolge, auditiert | Bereich nicht geprüft; Reihenfolge vertauscht |
 | E-2 | `DEC-CT-05` | keine `decisionId`; `open` und `fulfil` mit ihren Angaben je Ausnahme `DECISION_BINDING_MISMATCH` | Simulation ausführbar; `open` liefert `REFUSED` |
 | E-3 | `DEC-CT-08`, Teil | nicht unterstützte Pflichtauflage `OBLIGATION_UNSUPPORTED`; `open` mit offener Vorbedingung `REFUSED` mit `DECISION_PRECONDITION_PENDING`; `PERMIT` erst nach allen Vorbedingungen, `validUntil` unverändert | `PERMIT` nach der ersten; `fulfil` verlängert; `open` bei `CONDITIONAL` erlaubt |
 | E-4 | `DEC-CT-09`, Teil | genau an `validUntil` `open` `REFUSED` und `fulfil` Ausnahme, je mit `DECISION_EXPIRED`; eine Millisekunde davor verwendbar | Vergleich mit `>=` statt `>` |
 | E-5 | Bericht | E-3 und E-4 nennen den nicht geprüften Teil als `teil` | Zeile ohne Vermerk |
 | E-6 | Unit an der Gegenseite, `SPEC-652` Nr. 5 a) | je Zeile (1) bis (6) `REFUSED` mit dem Code; je zwei benachbarte Gründe zugleich: der zuerst genannte; zweites `open` nach ausgebliebener Antwort `ACCESS_ALREADY_OPENED`, `status` zeigt `OPENED` | zwei Gründe vertauscht; zweites `open` liefert `ALLOWED` |
-| E-7 | Unit an der Gegenseite, `SPEC-652` Nr. 5 b) | je Art des Berichts und Zustand `ACCEPTED` oder `REFUSED` nach der Regel, der Bericht gespeichert, Zustand nach Nr. 2 | `CONTINUING` nach der Invalidierung angenommen; abgewiesener Bericht nicht gespeichert |
+| E-7 | Unit an der Gegenseite, `SPEC-652` Nr. 5 b) | je Art des Berichts und Zustand `ACCEPTED` oder `REFUSED` nach der Regel, der Bericht gespeichert, Zustand nach Nr. 2; in `TERMINATION_REQUESTED` führt `EFFECT_UNKNOWN` sofort, `TERMINATION_FAILED` erst mit der Frist nach `EFFECT_UNKNOWN` | `CONTINUING` nach der Invalidierung angenommen; abgewiesener Bericht nicht gespeichert |
 | E-8 | Unit an der Gegenseite, `SPEC-647` Nr. 6 und `SPEC-652` Nr. 5 | je Operation die genannten Ausnahmen in ihrer Reihenfolge, Zustand unverändert; `status` und `fulfil` zu unbekannter Kennung `DECISION_BINDING_MISMATCH`; `get` zu unbekannter `DECISION_NOT_FOUND` | Ausnahme statt Ergebnis bei `DENY`; `null` statt Ausnahme |
 | E-9 | Unit an der Gegenseite, `SPEC-652` Nr. 5 c) | Ausnahme aus `notify`: Mitteilung bleibt offen und wird mit derselben `noticeId` wiederholt | Ausnahme gilt als zugestellt |
+| E-10 | Unit an der Gegenseite, `SPEC-652` Nr. 2 und Nr. 3 c), früher Nachweis und gemeldeter Zugriff | `TERMINATION_VERIFIED` mit aktueller `sequence` zu einem eröffneten Zugriff in `INVALIDATED` und in `EXPIRED`, vor jeder Maßnahme: `TERMINATED_VERIFIED`. Nicht eröffneter Zugriff: `ACCEPTED`, Zustand bleibt. Veraltete `sequence`: `REFUSED` mit `ENFORCEMENT_REPORT_STALE`, Zustand bleibt. `INVENTORY` zu einem unbekannten und zu einem nicht eröffneten Zugriff in `ISSUED`, `INVALIDATED` und `EXPIRED`, auch mit veralteter `sequence`: `ACCEPTED`, `TERMINATION_REQUESTED`, Mitteilung `TERMINATE`; danach führt `TERMINATION_VERIFIED` mit aktueller `sequence` nach `TERMINATED_VERIFIED`. `INVENTORY` zu `CLOSED` und zu `TERMINATED_VERIFIED`, je eigener Lauf: `observedAt` genau `DECISION_CLOCK_SKEW` nach dem des Endes: Zustand bleibt; eine Millisekunde mehr: `TERMINATION_REQUESTED`, neue Mitteilung `TERMINATE` | Eröffnet ist allein, wessen `open` gelang; `INVENTORY` mit veralteter `sequence` oder nach gemeldetem Ende ohne Wirkung; Vergleich ohne Toleranz; Übergang allein aus `TERMINATION_REQUESTED`; nicht eröffneter Zugriff endet verifiziert; veralteter Bericht beendet |
+| E-11 | Unit an der Gegenseite mit gesteuerter Uhr, `SPEC-652` Nr. 2 und Nr. 5 b) | Genau an `validUntil`, ohne vorherige Fristprüfung, je eigener Lauf: `CONTINUING` und `CLOSED` `REFUSED` mit `DECISION_EXPIRED` und dem Stand `EXPIRED`; `TERMINATION_VERIFIED` führt nach `TERMINATED_VERIFIED`. Eine Millisekunde davor sind `CONTINUING` und `CLOSED` `ACCEPTED`. Ein eröffneter Zugriff in `INVALIDATED`, `TERMINATION_REQUESTED` und `EFFECT_UNKNOWN` bleibt an `validUntil` durch einen Bericht `CONTINUING` in seinem Zustand, `sequence` unverändert | `validUntil` < jetzt statt ≤; `CLOSED` nach Ablauf angenommen; Ablauf setzt `TERMINATION_REQUESTED` nach `EXPIRED` |
+| E-12 | Unit an der Gegenseite, `SPEC-652` Nr. 6 c) und d) | `NONE` und `POSSIBLE` führen nach `TERMINATED_VERIFIED`. Danach `NONE` nach `POSSIBLE` und `POSSIBLE` nach `NONE`: `ACCEPTED`, gespeichert, Zustand und `sequence` unverändert | `POSSIBLE` bleibt in `EFFECT_UNKNOWN`; ein weiterer Bericht erhöht `sequence` |
 
 **Weg ohne Umsetzung und seine Grenze:** Die Gegenseite des Testkits antwortet nach den Regeln der Ports; die
 Entscheidung gibt der Fall vor. Der Lauf belegt den Enforcement Point und die Empfindlichkeit der Fälle, nicht
 `blf-decision`. 539 fährt E-1 bis E-5, 540 P-1 bis P-7 mit `blf-decision` an der Stelle der Gegenseite; erst dann ist
 das
-Zusammenspiel belegt. Die Ausgänge aus E-6 bis E-9 prüfen 539 für die Operationen des `AccessDecisionPort` und 540 für
+Zusammenspiel belegt. Die Ausgänge aus E-6 bis E-12 prüfen 539 für die Operationen des `AccessDecisionPort` und 540 für
 die übrigen an `blf-decision` selbst.
 
 **Ohne Vertragsfall** bleiben `requestInventory` beim Enforcement Point und das Ende eines Zugriffs an `validUntil` ohne
@@ -178,7 +183,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 - [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) (legt `PrincipalRef` in
   diesem Paket an) liegt in `done/`. Auf [slice-661](slice-661-eigene-datensaetze-externer-module.md) wartet er nicht
   (Entscheidung des Nutzers vom 2027-01-01).
-- Kein Slice in `in-progress/` ändert `.a-check.yml`. Das betrifft 824, 541,
+- Kein Slice in `in-progress/` ändert `.a-check.yml`. Das betrifft 824, 541, 839,
   [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) und
   [slice-823](slice-823-regel-kennungen-im-befund-von-architecture-check.md).
 - In höchstens drei anderen Arbeitsbäumen wird gearbeitet.
@@ -186,7 +191,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Der Nutzer hat Planung und Bau am 2027-01-01 freigegeben. Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine
 Bedingung; der Slice setzt nichts aus ihren offenen Lieferungen voraus.
 
-**Bindung nach außen:** in `done/`, bevor 539 und 540 beginnen; beide bleiben hinter der Closure von wave-004-kern.
+**Bindung nach außen:** in `done/`, bevor 539 und 540 beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

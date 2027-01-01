@@ -17,9 +17,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
 [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 4
 
-**Berührte Spec-Stellen:** `SPEC-999` Nr. 2, Nr. 3, Nr. 5, Nr. 6 und Nr. 8 · `SPEC-998` Nr. 6 · `SPEC-119` Nr. 3 ·
-`SPEC-365` Nr. 3 a) · `SPEC-363` Nr. 9 · `SPEC-451` Nr. 1 und Nr. 8 c) · `SPEC-155` (`PROV-E2E-011`, `PROV-E2E-023`) ·
-`SPEC-367` (`BES-E2E-010`) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-999` Nr. 2, Nr. 3, Nr. 5, Nr. 6 und Nr. 8 · `SPEC-998` Nr. 6 · `SPEC-119` Nr. 3, auch
+„Nicht lesbarer Auftrag“ f) ·
+`SPEC-365` Nr. 3 a) · `SPEC-363` Nr. 9 · `SPEC-450` Nr. 2 d) · `SPEC-451` Nr. 1 und Nr. 8 c) · `SPEC-155`
+(`PROV-E2E-011`, `PROV-E2E-023`) · `SPEC-367` (`BES-E2E-010`) · `SPEC-682` (`PRV-CT-229` (10)) — gelesen, nicht
+geändert.
 
 **Verantwortlich:** —
 
@@ -68,7 +70,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Aufträge:** `open-iam-provisioning` setzt `DerivedValueParticipant` um. `erased` tilgt nach `SPEC-999` Nr. 2
       und Nr. 3, `VERIFIED` führt gehaltene Werte fort oder beendet sie (Nr. 5). `PROV-E2E-011` prüft zusätzlich
-      `heldFields`.
+      `heldFields`. Ein nicht lesbarer Auftrag hält die Tilgung nicht auf (NP-12).
 - [ ] **Laufender Auftrag:** Eine Tilgung in `IN_PROGRESS` oder `RECONCILING` beendet die Lease; der frühere Worker
       sendet keinen schreibenden Aufruf mehr und hält allein die gelieferte Kennung einer Anlage fest. `PROV-E2E-023`
       läuft mit allen Läufen (1) bis (11); (10) und (11) halten den Worker an den dort genannten Stellen an.
@@ -113,6 +115,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/betrieb-restore.md`, `docs/user/ziele-und-quellen.md` | update | Was nach einer Löschung im Auftrag und im Ziel bleibt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
+**Nicht lesbarer Auftrag** (`PRV-CT-229` (10)), Herkunft
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md):
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Träger, Stufe |
+|---|---|---|---|---|
+| NP-12 | `PRV-CT-229` (10): Tilgung eines berechneten Werts in Aufträgen eines anderen Objekts | `erased` gelingt, Wert in keiner Zeile, `VERIFIED` bleibt, der neue Auftrag entzieht | a) Transaktion scheitert; b) Zeile übergangen; c) kein neuer Auftrag, Entzug fehlt; d) lesbare Angaben mit geleert | 587, PostgreSQL |
+
 Die Satztabelle mit den Zellen trägt der Planner vor `next` → `in-progress` hier ein. Die Fälle und roten Mutationen
 der in §2 genannten Prüfformen stehen in der Spezifikation und sind ihr Mindestumfang.
 
@@ -134,7 +143,8 @@ kein Slice in `in-progress/` ändert den Auftragsfluss von `open-iam-provisionin
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): `PROV-E2E-023` und `BES-E2E-010` gehen nicht in einem Review
   durch; dann bekommt der Bericht einen eigenen Slice.
 - `in-progress` → `open` (blockiert): Ein Ziel verlangt für einen Entzug einen Wert, den `carriedFields` nicht nennt
-  und den die Tilgung schon entfernt hat.
+  und den die Tilgung schon entfernt hat. Ausgenommen ist ein nicht lesbarer Auftrag, den die Tilgung ganz leert: Sein
+  Wert war schon vorher nicht lesbar, und ein gescheiterter Entzug ist gemeldet.
 
 ## 5. Closure-Trigger
 

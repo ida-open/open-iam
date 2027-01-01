@@ -33,19 +33,18 @@ von Aufruf nennt. Kein schreibender Aufruf beginnt, für den die Lease nicht rei
 nie reichen könnte, scheitert beim Start. Nach Ablauf der Zeitgrenzen geht nichts mehr hinaus, und eine verlorene
 Lease nennt dem Betreiber die Instanz, die er beenden muss.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit eigenen Läufen je Ziel war er für ein
-Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu.
-Die Typen legt slice-824 an. Der Operator hat Schnitte als Planung freigegeben, nicht den Bau.
+Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu. Die
+Typen legt slice-824 an.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Neue Typen — geliefert mit
-  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md);
+- Neue Typen — geliefert mit [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md);
   die Werte in der Session (ZG-10) — geliefert mit
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
-- Verlängern der Lease und Ablauf ohne schreibenden Aufruf — geliefert mit slice-541; hängender Aufruf nach der
+  [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md).
+- Verlängern der Lease und Ablauf ohne schreibenden Aufruf — geliefert mit slice-839; hängender Aufruf nach der
   Übernahme — geliefert mit [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) (ZL-4).
 - Ausgang, Zähler und Grund je Ergebnis — geliefert mit
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
@@ -56,7 +55,7 @@ Die Typen legt slice-824 an. Der Operator hat Schnitte als Planung freigegeben, 
 - Offener Aufruf nach `UNKNOWN` ohne `PROCEED` und wieder geschuldeter Entzug — geliefert mit
   [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md); hier allein der Logeintrag dazu
   ([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
-- Kennung der Instanz in `leaseOwner` und ihr Logeintrag bei der Initialisierung — geliefert mit slice-541 (ZL-11).
+- Kennung der Instanz in `leaseOwner` und ihr Logeintrag bei der Initialisierung — geliefert mit slice-839 (ZL-11).
 - Folge eines fehlenden `PTC-CT-28` für die Operationen einer Zielbindung —
   [slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (NN-16 bis NN-18). Bis dahin entsteht
   der Nachweis, aber sein Fehlen hält nichts an.
@@ -89,8 +88,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741 und 734 bleiben grün, auch G-1 bis G-4 und
-      ZG-10. Den Übergangsfall „Rest der Lease und Startprüfung bis slice-716“ ersetzen ZL-5 und ZG-7; „Fall → Ziel“
+- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673, 675, 674, 678, 733, 741 und 734 bleiben grün, auch G-1 bis G-4
+      und ZG-10. Den Übergangsfall „Rest der Lease und Startprüfung bis slice-716“ ersetzen ZL-5 und ZG-7; „Fall → Ziel“
       nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -118,7 +117,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
+Die Pfade in `blf-provisioning` legen slice-541 und slice-839 an; vor `next/` wird die Tabelle gegen den Bestand
+gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
@@ -176,7 +176,7 @@ Lease 300 s.
 | Senderegel | Nach dem Ende von `apply` nichts mehr, auch nicht aus einem eigenen Thread | ZG-13, ZG-14 |
 | Senderegel | Gilt auch für `iam` | Ausnahme: slice-660 (ZG-16) |
 | „Nachweis der Zeitgrenze“ | Ohne `PTC-CT-28` für die Operation oder `read` nicht nachgewiesen; `notApplicable` allein mit Grund bestanden | Ausnahme: slice-684 (NN-16 bis NN-18); `iam`: slice-660 (U-66) |
-| letzter Absatz | Connector hält die Grenze nicht ein | geliefert mit slice-541 (ZL-2) und slice-674 (ZL-4); Senden nach dem Ende der Frist, Stillstand zwischen Prüfung und Senden oder der ganzen Maschine, Auftrag bleibt `VERIFIED`: Ausnahme, benannte Grenze ohne Fall; sie steht in der Betreiberanleitung |
+| letzter Absatz | Connector hält die Grenze nicht ein | geliefert mit slice-839 (ZL-2) und slice-674 (ZL-4); Senden nach dem Ende der Frist, Stillstand zwischen Prüfung und Senden oder der ganzen Maschine, Auftrag bleibt `VERIFIED`: Ausnahme, benannte Grenze ohne Fall; sie steht in der Betreiberanleitung |
 | „Zeitgrenzen je Ziel“ | Eintrag vor `timeouts`; Werte größer als null, geprüft vor der Summe; widersprüchliche Einträge abgewiesen; Eintrag ohne Zielbindung wird geprüft | ZG-7, ZL-5; Vorrang in der Session: slice-541 (ZG-10); Eintrag der Vorgängerin bei einer Ablösung: slice-659, „Zeitgrenzen nach der Ablösung“ |
 | `SPEC-119` Nr. 3 | zu kurzer Rest vor dem ersten `PROCEED`: `RETRYABLE`, bei unbekanntem früherem Ausgang `RECONCILING`; Code und Zählung | ZL-5, ZL-7 |
 | `SPEC-210`, `SPEC-013` | zählt als lesende Wiederholung, auch nach `RECONCILING`; nach Erschöpfung `QUARANTINED` | ZL-5, ZL-7 |
@@ -222,7 +222,10 @@ ZL-12 sind noch ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md) liegt in
 `done/`. Über jede vorgelegte ADR, die `SPEC-119` Nr. 3 oder die Zeitgrenze in `SPEC-678` Nr. 1 ändert, ist entschieden.
-Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau am 2027-01-01 freigegeben (erfüllt).
+
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
 
 **Bindung nach außen:** in `done/`, bevor [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) beginnt,
 und damit vor slice-660; kein Release der Bibliothek vor slice-687.

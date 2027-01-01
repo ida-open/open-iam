@@ -126,7 +126,7 @@ nicht.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) beginnt. Bis dahin sendet die Bibliothek kein
-`DELETE` ([slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3, Zeile „Löschfreigabe
+`DELETE` ([slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) §3, Zeile „Kein Löschen im Ziel
 bis slice-666“). Für Connectoren anderer Repositories gilt die Bedingung aus dem Ziel.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

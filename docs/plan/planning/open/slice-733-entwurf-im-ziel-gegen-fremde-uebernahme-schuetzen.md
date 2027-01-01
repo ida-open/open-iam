@@ -30,16 +30,15 @@ nach gescheitertem Verwerfen, auch wenn das Konto inzwischen ein Recht verloren 
 Connector einen unbekannten Ausgang. Bleibt ein Entwurf allein dem eigenen Konto stehen, verwirft ihn das nächste
 `apply`, bevor es selbst etwas füllt.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit einer zweiten Sitzung am Ziel und neun
 eigenen Läufen war er für ein Review zu groß. Die Nummern der Zellen bleiben. Grundlage ist die geprüfte Klarstellung
 ([Review](../../../reviews/2026-12-24-spec-entwurf-im-ziel-review.md)) mit den weiteren Läufen nach Entzug des Rechts
-([Review](../../../reviews/2026-12-24-recht-nach-dem-fuellen-entzogen-review.md)). Die Folge in der
-Bibliothek (X-33) liegt in slice-734, weil beide zusammen für ein Review zu groß waren.
-Am 2026-12-24 kam mit [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md)
-der liegen gebliebene Rest hinzu ([Review](../../../reviews/2026-12-24-adr-0228-review.md)); das Ende der Sperre liegt
-in slice-741. Der Bau ist nicht freigegeben.
+([Review](../../../reviews/2026-12-24-recht-nach-dem-fuellen-entzogen-review.md)). Die Folge in der Bibliothek (X-33)
+liegt in slice-734, weil beide zusammen für ein Review zu groß waren. Am 2026-12-24 kam mit
+[ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) der liegen gebliebene Rest hinzu
+([Review](../../../reviews/2026-12-24-adr-0228-review.md)); das Ende der Sperre liegt in slice-741.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -82,9 +81,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674 und 678 bleiben grün, auch G-1 bis G-4 und der Übergangsfall
-      „Rest der Lease und Startprüfung bis slice-716“. Den Übergangsfall „Unvollständiger `PTC-CT-17` bis slice-733“
-      aus slice-678 ersetzt X-34; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673, 675, 674 und 678 bleiben grün, auch G-1 bis G-4 und der
+      Übergangsfall „Rest der Lease und Startprüfung bis slice-716“. Den Übergangsfall „Unvollständiger `PTC-CT-17` bis
+      slice-733“ aus slice-678 ersetzt X-34; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -219,10 +218,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat X-27 bis X-32 und X-34 bis X-45 gegen die Spezifikation
 gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) liegt in `done/`.
-Über jede vorgelegte ADR, die den Entwurf im Ziel in `SPEC-678` Nr. 1 oder `PTC-CT-17` ändert, ist entschieden;
-[ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) ist am 2026-12-24 angenommen. Kein
-Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses Slice eigens freigegeben.
+**Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) liegt in `done/`. Über
+jede vorgelegte ADR, die den Entwurf im Ziel in `SPEC-678` Nr. 1 oder `PTC-CT-17` ändert, ist entschieden;
+[ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) ist am 2026-12-24 angenommen. Kein Slice in
+`in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau am 2027-01-01 freigegeben (erfüllt).
+
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
 
 **Bindung nach außen:** in `done/`, bevor [slice-741](slice-741-sperre-am-ziel-endet-von-selbst.md)
 beginnt; kein Release der Bibliothek vor slice-687.

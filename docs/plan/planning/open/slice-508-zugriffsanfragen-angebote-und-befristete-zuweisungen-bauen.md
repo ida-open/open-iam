@@ -22,8 +22,8 @@ Negative ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
 **Berührte Spec-Stellen:** `SPEC-310` · `SPEC-323` · `SPEC-412` · `SPEC-413` · `SPEC-423` · `SPEC-424` · `SPEC-425` ·
-`SPEC-433` · `SPEC-436` · `SPEC-437` · `SPEC-340` Nr. 1 b) (`OFFER_APPROVER`) — gelesen, nicht
-geändert; Träger dieser Stellen nach
+`SPEC-433` · `SPEC-436` · `SPEC-437` · `SPEC-315` Nr. 5 e) · `SPEC-531` Nr. 1 und Nr. 4 (`BGW-SC-10`) · `SPEC-340` Nr. 1
+b) (`OFFER_APPROVER`) — gelesen, nicht geändert; Träger dieser Stellen nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
 Änderung ist ein eigener Schritt des Architects.
@@ -153,6 +153,16 @@ dieser Slice meldet ihm die Stellungen und schreibt den Eintrag, wenn sie späte
 | G2 | Angebot nennt eine schon ausgetretene bzw. gelöschte Person, bei Anlage und bei Änderung der Stufe | Eintrag im Commit des Angebots | Eintrag allein beim Austritt; allein bei der Anlage | U |
 | G3 | Gegenproben: Stufe ohne `NAMED`; Übergang nach `DISABLED` ohne `LEFT`; Angebot eines anderen Mandanten | kein Eintrag | je Bedingung eine Auslassung | U |
 | G4 | Schreiben des Eintrags scheitert | Angebot bzw. Austritt wird nicht festgeschrieben | Eintrag in eigener Transaktion | U |
+
+**Nicht lesbare Zeile einer fälligen Einheit** (`BGW-SC-10`, `SPEC-315` Nr. 5 e)), Aufbau, Erwartung und rote Mutation
+in [slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) §3. Die Zellen
+laufen in `make test` gegen die Umsetzungen dieses Slice:
+
+| Zellen | Arbeit | Inhalt |
+|---|---|---|
+| NP-1 bis NP-4 | `ASSIGNMENT_DUE`, `GOVERNANCE_DUE`, `REQUEST_EXECUTION` | übrige Einheiten laufen, Meldung mit `iam.work.row.unreadable`, Heilung, Ausfall der Datenhaltung; bei `ASSIGNMENT_DUE` ist die nicht lesbare Einheit ein Beginn |
+| NP-6 | `ASSIGNMENT_DUE`, Zuweisung und Zugriff | fälliges Ende wirkt trotz nicht lesbarer Urheber; ohne lesbare Spalten für das Ende bleibt es und ist gemeldet |
+| NP-16 | `ASSIGNMENT_DUE`, Sicherheitssperre | eine andere, nicht lesbare Zuweisung derselben Identität hält weder Ende noch Sperre auf und verliert kein Recht |
 
 ## 4. Trigger
 
