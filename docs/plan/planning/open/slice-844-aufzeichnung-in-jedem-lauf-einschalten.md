@@ -33,7 +33,7 @@ unverändertem Eingang und beobachtetem `PASS` läuft nicht erneut.
 
 **Anlass.** [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md) übernimmt Ergebnisse in der Integration.
 Bei E2E ist die Ersparnis je Lauf kleiner, hochgerechnet ein Drittel, weil fast jede Klasse die ganze Komposition
-aufbaut. Der Slice entfällt, wenn die Zahlen aus [slice-845](../next/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) den
+aufbaut. Der Slice entfällt, wenn die Zahlen aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) den
 Aufwand nicht tragen; das entscheidet der Nutzer.
 
 **Ausdrücklich NICHT in diesem Slice**
