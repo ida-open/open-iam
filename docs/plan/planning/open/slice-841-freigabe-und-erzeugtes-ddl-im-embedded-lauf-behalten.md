@@ -171,7 +171,6 @@ die Datei in der Zeile `Profil`. Messort ist §7 des Slice, der sie ändert.
 | B8 Eingang je Testklasse | Zwei Testklassen mit gleichem Schlüssel: Nach der Aufzeichnung aus `slice-845` zählt der Code, der den Generator startet, für beide, in beiden Reihenfolgen | Eintrag in `einmalig-e2e.tsv` fehlt | Probe ohne Docker |
 | C1 Gleiche Fälle | Serielle Kontrolle und zwei Gruppen haben dieselbe sortierte Fallliste; gegen die Liste auf `1ce453386` nennt der Messbericht jeden abweichenden Fall mit dem Slice, der ihn geändert hat | entfällt, Messung | E2E |
 | C2 Freigabelauf | `qualify` mit Exit 0, kein Speicherabbruch, Spitze je Einheit im Messbericht; der nächste `auto`-Lauf meldet `Freigabe` | entfällt, Messung | E2E |
-| C3 Auswahl mit zwei Gruppen | Nach dem Freigabelauf je ein Lauf mit Auswahl von einer und von mehreren Klassen in zwei Gruppen: jede ausgewählte läuft genau einmal, Abgleich vollständig, kein Speicherabbruch | Klasse in beiden Gruppen | E2E |
 
 **Satztabelle.** Die DoD-Sätze A, B und C und die Sätze der `SPEC-542` Anm. 10 Nr. 1, die der Slice berührt:
 
@@ -184,7 +183,7 @@ die Datei in der Zeile `Profil`. Messort ist §7 des Slice, der sie ändert.
 | DoD B, erster Satz | B1, B6, B7, B8 |
 | DoD B, zweiter und dritter Satz | B2, B3, B4; B5 für den gescheiterten Aufruf |
 | „Jede Gruppe hat … getrennte schreibbare Testdaten“ | Ablage im Prozess der Gruppe; das Review prüft, dass sie keine Datei außerhalb des Arbeitsverzeichnisses schreibt |
-| DoD C; „ein Freigabelauf am selben sauberen Stand: eine Abbruchprobe, ein Lauf mit zwei Gruppen und eine serielle Kontrolle mit gleichen Fällen“ | C1, C2; C3 für die Auswahl |
+| DoD C; „ein Freigabelauf am selben sauberen Stand: eine Abbruchprobe, ein Lauf mit zwei Gruppen und eine serielle Kontrolle mit gleichen Fällen“ | C1, C2 |
 | Fitness Function der [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) | vorhandene Fälle der `startprobe.py` und Abgleich je Lauf, unverändert; die Messung des Schemagenerators verlangt weiter mindestens zwei Starts |
 
 **Ein Freigabelauf genügt.** Runner und `DerivedSchemaProbe.kt` gehören beide zu den Eingängen der Freigabe. Deshalb
@@ -201,19 +200,22 @@ einchecken, `qualify`, danach die Abschlussläufe. Ändert sich bis dahin ein Ei
 
 - Das unabhängige Planreview ist bestanden
   ([Nachschau](../../../reviews/2027-01-01-slice-841-843-844-plan-review.md), erfüllt).
-- `slice-843` liegt in `done/`, ebenso [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md), mit Lieferung
-  oder als entfallen. Ohne Lieferung entfällt C3.
-- [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) liegt in `done/` oder ist nach `open/` zurückgegangen;
-  dann entfallen B8 und die Zeile `einmalig-e2e.tsv` in §3.
+- `slice-843` liegt in `done/`.
 - Kein Slice in `in-progress/` ändert den Runner, `startprobe.py` oder `DerivedSchemaProbe.kt`.
 
-**Reihenfolge:** Er folgt nach Entscheidung des Nutzers vom 2027-01-01 auf `slice-843` und `slice-844`, auf demselben
-Platz von `wave-004-kern`, vor [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md). Hängt
-`slice-843` oder `slice-844` an einer ADR oder Baufreigabe, rückt er nicht von selbst vor; das entscheidet der Nutzer.
-Sein Freigabelauf gilt auch für `slice-844` und `slice-845`. Bis dahin laufen die E2E-Läufe seriell, solange
-keine Freigabe gilt. Ein Slice, dessen Zweig diesen Stand noch nicht enthält, läuft weiter seriell; er
-übernimmt `main` vor seinem Abschlusslauf. Ändert ein späterer Slice einen Eingang der Freigabe, etwa die Build-Datei
-der Referenzanwendung, fährt er selbst einen neuen Freigabelauf.
+**Reihenfolge:** Er folgt unmittelbar auf `slice-843`, auf demselben Platz von `wave-004-kern`, und wartet nicht auf
+[slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md): Jener braucht erst Messwerte und eine eigene ADR,
+dieser spart bis dahin bei jedem E2E-Lauf. Hängt `slice-843` an der ADR oder der Baufreigabe, rückt er nicht von selbst
+vor; das entscheidet der Nutzer.
+
+**Zu [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md):** Beide ändern den Runner und laufen nicht
+zugleich. Liegt `slice-845` beim Start in `done/`, gilt der Freigabelauf für beide. Ist er noch in `in-progress/`,
+wartet dieser Slice auf dessen Abschluss. Hat er noch nicht begonnen, entfallen hier B8 und die Zeile
+`einmalig-e2e.tsv` in §3; `slice-845` übernimmt beides.
+
+Bis zum Freigabelauf laufen die E2E-Läufe seriell, solange keine Freigabe gilt. Ein Slice, dessen Zweig diesen Stand
+noch nicht enthält, läuft weiter seriell; er übernimmt `main` vor seinem Abschlusslauf. Ändert ein späterer Slice
+einen Eingang der Freigabe, etwa die Build-Datei der Referenzanwendung, fährt er selbst einen neuen Freigabelauf.
 
 - `in-progress` → `next`, wenn B7 zeigt, dass ein Aufruf mit schon benutztem Schlüssel den Generator erneut startet.
 - `in-progress` → `open`, wenn der Freigabelauf an der Speichergrenze endet und der Nutzer über einen höheren Wert als

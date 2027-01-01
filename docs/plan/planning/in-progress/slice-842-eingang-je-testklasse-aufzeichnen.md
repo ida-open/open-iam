@@ -113,7 +113,7 @@ und kennen die Sonde nicht.
 | Abschnitt | Inhalt | Zählt für |
 |---|---|---|
 | `klasse` | Methoden aller Fäden zwischen Beginn und Ende der Testklasse | diese Testklasse |
-| `init` | Methoden in einer statischen Initialisierung, auch mittelbar | jede Testklasse der JVM |
+| `init` | Methoden in einer statischen Initialisierung oder im Initialisierer eines `by lazy` an einem `object`, auch mittelbar | jede Testklasse der JVM |
 | `einmalig` | Arbeit der Methoden aus `einmalig.tsv` und alles außerhalb der Testklassen | jede Testklasse der JVM |
 
 **Kindprozess.** Startet Projektcode ein `java`, bekommt es denselben Agenten und schreibt seine Treffer in eine

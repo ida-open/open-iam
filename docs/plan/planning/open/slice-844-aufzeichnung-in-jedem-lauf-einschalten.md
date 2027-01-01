@@ -42,9 +42,8 @@ Aufwand nicht tragen; das entscheidet der Nutzer.
 - Keine eigene Regel für den Start der Komposition, also kein Lauf weniger fester Startfälle anstelle aller betroffenen
   Klassen. Sie kann einen Startfehler bis zur Welle-Closure verdecken; der Nutzer entscheidet sie getrennt.
 - `make keycloak-e2e-embedded` bleibt, wie es ist: zu wenige Klassen für eine Auswahl.
-- Kein Freigabelauf für zwei Gruppen. Er bleibt bei
-  [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md) und belegt dort auch die Auswahl mit
-  zwei Gruppen.
+- Keine Änderung an Ablageort und Regeln der Freigabe für zwei Gruppen; sie stammen aus
+  [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
 
 ## 2. Definition of Done
 
@@ -69,6 +68,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
 - [ ] Vor dem Review läuft `make e2e-embedded` einmal zusätzlich und voll, weil der Slice den Start der Testprozesse
       ändert.
+- [ ] Ein Freigabelauf des Runners am Übernahmestand endet mit Exit 0 (`SPEC-542` Anm. 10 Nr. 1, „Freigabe für zwei
+      Gruppen“), nach dem letzten Merge von `main` und vor den Abschlussläufen.
 - [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
       Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
@@ -99,13 +100,13 @@ aus `slice-845` darf jede Grenze vor dem Start senken. Anheben kann sie nur der 
 |---|---|---|---|
 | A1 Nichts geändert | Zweiter Lauf am selben Stand: keine Klasse läuft, Exit 0, jede übernommene mit Commit; Docker startet nicht | Auswahl ignoriert | Probe ohne Docker, E2E |
 | A2 Zellen aus `slice-843` | A2 bis A8 und A11 bis A16 von `slice-843` gelten am E2E-Target: gleiche Proben, gleiche Erwartung | wie dort | Probe |
-| A3 Auswahl und Abgleich | Auswahl von 0, 1 und mehreren Klassen, mit einer und mit zwei gestellten Gruppen: jede ausgewählte läuft genau einmal, Abgleich vollständig, Nachweis nennt übernommene | Abgleich ausgelassen; Klasse in beiden Gruppen | Probe, E2E seriell |
+| A3 Auswahl und Abgleich | Auswahl von 0, 1 und mehreren Klassen, mit einer und mit zwei Gruppen, mit zweien gestellt und nach dem Freigabelauf echt: jede ausgewählte läuft genau einmal, Abgleich vollständig, Nachweis nennt übernommene, kein Speicherabbruch | Abgleich ausgelassen; Klasse in beiden Gruppen | Probe, E2E |
 | A4 Volle Läufe | Freigabe-, Kontroll- und Messlauf, Welle-Closure, Release: jede Klasse läuft trotz passender Einträge | Schalter des vollen Laufs wirkungslos | Probe |
 | A5 Laufnachweis | Der Lauf mit Aufzeichnung als Vorgabe schreibt den Laufnachweis; er nennt gelaufene und übernommene Klassen | Nachweis fehlt; übernommene als gelaufen genannt | Probe |
 | B1 Spaltentyp | Falscher Spaltentyp in `PostgresSchema`: `PostgresSchemaDurchstichTest` läuft und ist rot | Schema nicht im Eingang | E2E |
 | B2 Weitere Fehler | Die Arten aus B2 von `slice-843`, dazu einer im Code des Kindprozesses: mit Auswahl dieselben roten Klassen wie im vollen Lauf, der für jeden Fehler mindestens eine meldet. Die Liste mit Datei und Zeile steht im Plan, bevor die Auswahl gebaut ist | Je Fehler der zugehörige Eingang entfernt | E2E |
 | B3 Gegenprobe | Ein voller Lauf widerspricht einem Eintrag mit gleichem Eingang: Exit 1, alle Einträge des Targets gelöscht, Klasse genannt | Widerspruch nur gemeldet | Probe |
-| C1 Gesamtzeit | Je Slice aus dem Messbericht gerechnet; drei davon als echte serielle Läufe mit Auswahl und voll | entfällt, Messung | E2E |
+| C1 Gesamtzeit | Je Slice aus dem Messbericht gerechnet; drei davon als echte Läufe mit Auswahl und voll, in derselben Betriebsart | entfällt, Messung | E2E |
 | C2 Anteil der Gründe | Der Bericht rechnet den Anteil aus und endet über 2 % mit Exit 1 | Grenze nicht geprüft | Probe, Messung |
 
 **Satztabelle.**
@@ -115,7 +116,7 @@ aus `slice-845` darf jede Grenze vor dem Start senken. Anheben kann sie nur der 
 | DoD A | A1 bis A5 |
 | DoD B | B1, B2; B3 im vollen Lauf |
 | DoD C | C1, C2 |
-| Fitness Function der [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) | A3; der Lauf mit zwei Gruppen in `slice-841` |
+| Fitness Function der [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) | A3 und der Freigabelauf |
 | Geänderte Sätze der Spezifikation und Fitness Function der Folge-ADR zu E2E | vor `next → in-progress` je Satz und Zeile eine Zelle mit der dort genannten Teststufe |
 
 ## 4. Trigger
@@ -124,19 +125,19 @@ aus `slice-845` darf jede Grenze vor dem Start senken. Anheben kann sie nur der 
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- `slice-843` und `slice-845` liegen in `done/`.
+- `slice-843`, `slice-841` und `slice-845` liegen in `done/`.
 - Eine Folge-ADR zu E2E, entschieden auf den Messwerten aus `slice-845`, ist angenommen, ihr Text der Spezifikation auf
   `main`. Sie regelt auch, dass ein E2E-Lauf mit Aufzeichnung als Pflichtlauf gilt. Die ADR zur Integration schließt
   Einträge für E2E aus.
 - Der Nutzer hat den Bau freigegeben, und ein unabhängiges Planreview ist ohne offenen blockierenden Befund.
 - Kein Slice in `in-progress/` ändert den Runner oder `tools/repo/durchstich.sh`.
 
-**Reihenfolge:** nach `slice-843` und `slice-845`, nach Entscheidung des Nutzers vom 2027-01-01 vor `slice-841`. Fehlt
-danach die ADR oder die Baufreigabe, ist das der Hinderungsgrund; der Planner meldet ihn dem Nutzer, der über Warten,
-Wegfall oder eine andere Reihenfolge entscheidet.
+**Reihenfolge:** nach `slice-843`, `slice-841` und `slice-845`. Das ist Planung: Dieser Slice wartet auf Messwerte und
+eine eigene ADR, `slice-841` nicht. Fehlt danach die ADR oder die Baufreigabe, meldet der Planner es dem Nutzer, der
+über Warten oder Wegfall entscheidet.
 
-**Betriebsart:** Der Slice ändert Eingänge der Freigabe für zwei Gruppen. Bis zum Freigabelauf von `slice-841` laufen
-die E2E-Läufe auf diesem Stand seriell; die Auswahl läuft damit nie ungeprüft in zwei Gruppen.
+**Betriebsart:** Der Slice ändert Eingänge der Freigabe für zwei Gruppen und fährt deshalb einen eigenen Freigabelauf.
+Bis dahin laufen die E2E-Läufe auf seinem Stand seriell; die Auswahl läuft damit nie ungeprüft in zwei Gruppen.
 
 - `open` oder `next` → `done`, ohne Lieferung, wenn der Nutzer ihn nach den Zahlen ablehnt. §7 nennt den Grund.
 - `in-progress` → `next`, wenn die Messung die Grenzen aus C verfehlt.
@@ -152,8 +153,8 @@ widersprach keinem Eintrag. Review und Verifikation bestätigen §2, §7 hält d
 
 - Ein nicht erkannter Eingang lässt eine rote Klasse als bestanden gelten, bis der nächste volle Lauf sie findet.
   **Ausgang:** offen bis zur Closure.
-- Zwei Testprozesse mit Agent könnten mehr Speicher brauchen, als die Grenzen lassen. Das zeigt erst der Freigabelauf
-  von `slice-841`. **Ausgang:** offen bis zur Closure.
+- Zwei Testprozesse mit Agent könnten mehr Speicher brauchen, als die Grenzen lassen. Das zeigt erst sein
+  Freigabelauf. **Ausgang:** offen bis zur Closure.
 - Der Agent verschiebt Zeitabläufe und macht einen wackligen Fall rot. **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz

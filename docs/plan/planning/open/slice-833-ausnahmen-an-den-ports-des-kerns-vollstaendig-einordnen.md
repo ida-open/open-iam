@@ -203,12 +203,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   erfüllt).
 - Kein anderer laufender Slice ändert eine der genannten Hauptdateien.
 
-**Platz:** Auf den Plätzen von `wave-004-kern` gehen ihm vor:
+**Platz:** der zweite Platz von `wave-004-kern`, neben der Folge
 [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md),
 [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md),
-[slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md),
-[slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md), soweit er nicht entfällt, und
 [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
+Keiner von ihnen ändert eine Hauptdatei aus §3; gemeinsam sind `harness/README.md`, Matrix und Stempel. Wer
+später nach `main` geht, übernimmt `main` und fährt, was danach ohne gültigen Stempel ist. Während der Messläufe jener
+Slices fährt dieser keinen schweren Lauf.
 
 **Bindung nach außen:** Die Folge ist 825, dieser Slice,
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), danach

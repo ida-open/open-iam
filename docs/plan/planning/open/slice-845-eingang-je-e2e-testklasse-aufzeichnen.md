@@ -41,8 +41,9 @@ Zahlen. Werkzeug, Gründe und Vorschau kommen aus
 - Kein Test wird übersprungen, und der Schalter bleibt aus: Kein Pflichtlauf ändert sich, also braucht es keine ADR.
 - Keine Änderung an Auswahl, Ausnahmeliste, `einmalig.tsv` und Stempel der Integration; sie gehören zu
   [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md), das daneben laufen darf.
-- Kein Freigabelauf für zwei Gruppen. Er folgt mit
-  [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md); gemessen wird seriell.
+- Kein eigener Freigabelauf für zwei Gruppen, solange
+  [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md)
+  noch folgt (§4); gemessen wird seriell.
 
 ## 2. Definition of Done
 
@@ -64,6 +65,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
 - [ ] Vor dem Review läuft `make e2e-embedded` einmal zusätzlich ohne Schalter, weil der Slice den Start der
       Testprozesse ändert.
+- [ ] Liegt `slice-841` beim Start schon in `done/`, endet ein neuer Freigabelauf des Runners nach dem letzten Merge von
+      `main` mit Exit 0 (`SPEC-542` Anm. 10 Nr. 1, „Freigabe für zwei Gruppen“).
 - [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
       Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
@@ -134,11 +137,14 @@ Auswertung der 24 Slices wie in `slice-842` §3.
 - Ein unabhängiges Planreview ist ohne offenen blockierenden Befund.
 - Kein Slice in `in-progress/` ändert `tools/repo/durchstich*.sh`, den Runner oder die Sonde.
 
-**Reihenfolge:** neben `slice-843`, auf dem anderen Platz von `wave-004-kern`, sobald dieser frei ist; spätestens nach
-`slice-843` auf dessen Platz. `slice-843` wartet nicht auf ihn.
+**Reihenfolge:** neben der Folge `slice-843`, `slice-841`, auf einem Platz von `wave-004-kern`, der dort frei ist;
+[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) geht ihm auf dem zweiten Platz vor.
+`slice-843` wartet nicht auf ihn.
 
-**Betriebsart:** Er ändert `durchstich.sh` und damit einen Eingang der Freigabe für zwei Gruppen. Bis zum Freigabelauf
-von `slice-841` laufen die E2E-Läufe auf diesem Stand seriell.
+**Zu `slice-841`:** Beide ändern den Runner und laufen nicht zugleich. Begann dieser Slice zuerst, gilt der Freigabelauf
+von `slice-841` für beide, und bis dahin laufen die E2E-Läufe auf diesem Stand seriell. Liegt `slice-841` schon in
+`done/`, übernimmt dieser Slice dessen Zelle B8 samt der Methode, die das erzeugte DDL ablegt, in `einmalig-e2e.tsv` und
+fährt den neuen Freigabelauf selbst.
 
 - `in-progress` → `next`, wenn A1 misslingt: Der Slice liefert dann ohne Agent im Kindprozess; zwei E2E-Klassen tragen
   `KIND-UNVOLLSTAENDIG`.
