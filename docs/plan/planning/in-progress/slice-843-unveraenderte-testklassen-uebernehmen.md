@@ -114,9 +114,29 @@ eigenem Regelsatz benutzt. Danach folgt der Anschluss der Integration.
 | `tools/repo/klassenauswahl.sh`, `tools/repo/klassenauswahl-probe.sh` | Schnittstelle für Laufskripte; Proben |
 | `tools/repo/aufzeichnung/listen-pruefen.sh`, `integration.regelsatz`, `wechselnd-integration.tsv`, `freigabe.tsv` | Gate `make klassenauswahl-listen` und seine Listen |
 
-**Abweichung durch den Sofortbau.** Die eingebauten Fehler zu B1 und B2 stehen noch nicht mit Datei und Zeile in diesem
-Plan, obwohl die ADR das vor dem Bau verlangt. Bis sie dort stehen und gefahren sind, nennt `freigabe.tsv` keine
-Einheit, und jede Testklasse fährt.
+**Abweichung durch den Sofortbau.** Die eingebauten Fehler zu B1 und B2 kamen erst nach dem Kern in diesen Plan, obwohl
+die ADR sie vor dem Bau verlangt. Bis sie gefahren sind, nennt `freigabe.tsv` keine Einheit, und jede Testklasse fährt.
+
+**Eingebaute Fehler der Persistenz** zu B1 und B2; Pfad, Text und Ersatz stehen in
+`tools/repo/aufzeichnung/fehler-blf-persistence-postgresql.tsv`.
+Ob jeder im vollen Lauf eine Testklasse rot macht, belegt der Freigabelauf; einer ohne rote Klasse wird ersetzt.
+
+| Name | Kennung | Datei und Zeile | Fehler |
+|---|---|---|---|
+| `spaltentyp` | `SCHEMA` | `SnapshotSchemaTables.kt`, Zeile 139 | B1: Spalte `version` abgeleiteter Tabellen als `text`; DDL neu abgeleitet |
+| `methode-ausgefuehrt` | `METHODE` | `PostgresTimestamp.kt`, Zeile 12 | Nanosekundenrest immer 0 |
+| `methode-abweisung` | `METHODE` | `PostgresCatalogDigest.kt`, Zeile 18 | Abweisung am Anfang der Methode |
+| `methode-konstante` | `METHODE` | `PostgresOutboxStore.kt`, Zeile 17 | Nanosekunden je Mikrosekunde 10 statt 1000 |
+| `methode-einmalige-hilfe` | `METHODE` | `PostgresUnitOfWork.kt`, Zeile 294 | Je Klasse einmal berechnete Liste nennt allein `Wrapper` |
+| `aufbau-ueberschreiber` | `AUFBAU` | `Audit.kt`, Zeile 9 | Neue Überschreiber `equals` und `hashCode` |
+| `aufbau-testmethode` | `AUFBAU` | `DezimallistenIntegrationTest.kt`, Zeile 38 | Neue Testmethode, die JUnit über Reflexion findet |
+| `ressource-altform` | `RESSOURCE` | `audit-writer-legacy.sql`, Zeile 1 | Andere Tabelle in der Altform |
+| `ressource-diensteintrag` | `RESSOURCE` | `java.sql.Driver`, neue Datei | Diensteintrag `java.sql.Driver` mit fehlender Klasse |
+| `einrichtung-vorlage` | `EINRICHTUNG` | `PersistenzTestumgebung.kt`, Zeile 26 | Dienst angelegt, nicht gestartet |
+| `bibliothek-treiber` | `BIBLIOTHEK` | `build.gradle.kts`, Zeile 10 | JDBC-Treiber fehlt im Klassenpfad |
+| `dienst-nur-lesen` | `DIENST` | `compose.yaml`, Zeile 6 | Datenbank nimmt nur lesende Transaktionen an |
+| `jvm-prozessstart` | `JVM` | `build.gradle.kts`, Zeile 19 | Argument der Test-JVM lässt keinen Prozess starten |
+| `umgebung-docker` | `UMGEBUNG` | `build.gradle.kts`, Zeile 19 | `DOCKER_HOST` zeigt ins Leere |
 
 **Nachgezogen im Kern: schwankende Läufe.** `RuleActivationProcessTest` erreicht je Lauf andere Methoden. Ein Eintrag
 führt deshalb auch, was allein ein früherer gespeicherter bestandener Lauf der Testklasse benutzte. Der übrige Eingang
@@ -131,6 +151,11 @@ geändert hat.
 **Nachgezogen im Kern: Vergleich der Reihenfolgen.** Ein einzelner umgekehrter Lauf trennt Schwankung und einmalige
 Arbeit nicht. Der Freigabelauf fährt deshalb zweimal dieselbe und einmal die umgekehrte Reihenfolge. Eine Methode, die
 mit der Reihenfolge die Testklasse wechselt, verhindert die Freigabe, bis sie in der Liste einmaliger Arbeit steht.
+
+**Nachgezogen im Kern: gemeinsamer Eingang bei Teilauswahl.** Variablen, Archive und Aufrufe der Einrichtung zählen für
+jede Testklasse, auch wenn eine weitere JVM sie benutzt. Fährt die Testklasse nicht mit, die diese JVM startet, fehlt
+ihr Anteil in der Aufzeichnung. Übernommene behalten ihren Eintrag; ein neuer Eintrag führt die Angaben früherer bestandener
+Läufe fort. Ein fehlender Aufruf der Einrichtung ist deshalb keine Ursache, ein neuer oder geänderter ist eine.
 
 **Nachgezogen im Kern: Zeitgrenze je Regelsatz.** `grenze-zeit` ist eine Zahl oder `keine`. Für die Integration bleibt
 sie 50.

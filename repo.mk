@@ -288,13 +288,16 @@ aufzeichnung-probe: ## Proben der Aufzeichnung je Testklasse und ihrer Vorschau 
 
 # Auswahl je Testklasse (ADR-0249). Das Gate liest die Listen neben den Regelsaetzen; die Proben fahren die Auswahl an
 # gestellten Testklassen und sind kein Gate.
-.PHONY: klassenauswahl-listen klassenauswahl-probe
+.PHONY: klassenauswahl-listen klassenauswahl-probe klassenauswahl-freigabe
 
 klassenauswahl-listen: ## Testklassen, die immer fahren, mit Grund und offenem Slice, und Werte, die je Lauf wechseln — in gates
 	@bash tools/repo/aufzeichnung/listen-pruefen.sh
 
 klassenauswahl-probe: ## Proben der Auswahl je Testklasse an gestellten Testklassen, ohne Netz und Docker — KEIN Gate
 	@bash tools/repo/klassenauswahl-probe.sh
+
+klassenauswahl-freigabe: ## Freigabelauf einer Integrationseinheit (EINHEIT=<projekt>), belegt die Auswahl und schreibt ihre Freigabe; Stunden, braucht Docker — KEIN Gate
+	@bash tools/repo/aufzeichnung-freigabe.sh "$(EINHEIT)" $(FREIGABE_ABLAGE)
 
 GATE_CHECKS += klassenauswahl-listen
 .PHONY: aufzeichnung-werte-check

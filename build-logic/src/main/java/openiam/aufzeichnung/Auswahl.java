@@ -544,7 +544,9 @@ final class Auswahl {
                 .append(klassen.stream().mapToLong(k -> dauer(k, ergebnisse)).sum()).append(" ms")
                 .append(satz.isEmpty() ? "" : ". " + satz).append('\n');
         });
-        double anteil = gesamt == 0 ? 0 : 100.0 * unbestimmt.stream().mapToLong(k -> dauer(k, ergebnisse)).sum() / gesamt;
+        long offen = unbestimmt.stream().mapToLong(k -> dauer(k, ergebnisse)).sum();
+        aus.append("  nicht bestimmbar: ").append(offen).append(" von ").append(gesamt).append(" ms\n");
+        double anteil = gesamt == 0 ? 0 : 100.0 * offen / gesamt;
         if (anteil > Freigabe.GRENZE_ANTEIL) {
             aus.append("  BEFUND: ").append(Freigabe.prozent(anteil))
                 .append(" % der Klassenzeit allein aus nicht bestimmbarem Eingang, Grenze 2 %: ")

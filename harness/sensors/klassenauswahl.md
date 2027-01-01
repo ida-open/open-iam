@@ -59,6 +59,20 @@ nennt je Lauf genau die Klassen, die fahren. Ohne Netz, Docker und Gradle; kein 
 Integration fährt [`integration-test.sh`](../../tools/repo/integration-test.sh) mit Stellvertretern für Gradle und
 Docker; `bash tools/repo/klassenauswahl-probe.sh laufskript` fährt ihn allein.
 
+## `make klassenauswahl-freigabe`
+
+`EINHEIT=<projekt> make klassenauswahl-freigabe` belegt die Auswahl für eine Integrationseinheit am sauberen Commit und
+schreibt ihre Zeile in `freigabe.tsv`. Das Target läuft Stunden, braucht Docker und den Bericht von
+`make contract-test`, ist kein Gate und kein Pflichtlauf. Es arbeitet in einem Klon außerhalb des Arbeitsbaums und mit
+eigener Ablage; `stempel/` und die Einträge des Benutzers bleiben unberührt. Den Ablauf nennt der Kopf von
+[`aufzeichnung-freigabe.sh`](../../tools/repo/aufzeichnung-freigabe.sh): drei Läufe zur Reihenfolge, ein voller Lauf und
+zwei mit Auswahl am selben Stand, je eingebautem Fehler aus `fehler-<projekt>.tsv` ein voller und einer mit Auswahl,
+je Änderung unter `aenderungen/` die Zeiten. Nach einem Abbruch setzt ein neuer Aufruf am selben Commit fort.
+
+Keine Zeile entsteht (Exit 1), wenn ein Fehler im vollen Lauf keine Testklasse rot macht, eine dort rote mit Auswahl
+nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenfolge ungeklärt abweicht oder ein Wert
+über seiner Grenze liegt.
+
 ## Ausgänge
 
 | Exit | Bedeutung |

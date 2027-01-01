@@ -389,6 +389,102 @@ for fall in "|kein Bericht der Vertragsfaelle" "$(vertragsbericht R2)|weichen vo
 	fuhr "Lauf A19 uebernommen" 1 ""
 	sagt "Lauf A19 uebernommen" "${fall##*|}"
 done
+
+# A17: Das Skript des Freigabelaufs an einem Stellvertreter von integration-test.sh: Der Inhalt von einheit/lage.txt
+# bestimmt, welche Testklasse im vollen Lauf und im Lauf mit Auswahl rot ist.
+j="$arbeit/j"
+mkdir -p "$j/tools/repo/aufzeichnung" "$j/tools/repo/integration" "$j/gradle" "$j/einheit/src/integration" "$j/stempel" \
+	"$j/build/reports/contract-test" "$j/.harness/state/tools" "$j/.cache-gradle" "$arbeit/fakejava/bin" "$arbeit/heim"
+cp "$root/tools/repo/aufzeichnung-freigabe.sh" "$j/tools/repo/"
+cp "$i/tools/repo/aufzeichnung/"{integration.regelsatz,einmalig.tsv,ausnahmen.tsv,wechselnd.tsv} "$j/tools/repo/aufzeichnung/"
+echo 'default=21' >"$j/gradle/jvm-targets.properties"
+echo '    image: x' >"$j/tools/repo/integration/compose-generator.yaml"
+echo gut >"$j/einheit/lage.txt"
+echo alt >"$j/stempel/integration-einheit-jdk21"
+echo x >"$j/einheit/src/integration/compose.yaml"
+echo x >"$j/build/reports/contract-test/contract-test.json"
+printf 'build/\n/.cache-gradle\n/.harness/state/\n' >"$j/.gitignore"
+cat >"$arbeit/fakejava/bin/java" <<FJ
+#!/usr/bin/env bash
+case " \$* " in
+*" reihenfolge "*) echo Vergleich; exit "\${PROBE_FOLGE:-0}" ;;
+*) exec "$java_home/bin/java" "\$@" ;;
+esac
+FJ
+chmod +x "$arbeit/fakejava/bin/java"
+cat >"$j/tools/repo/integration-test.sh" <<'IT'
+set -euo pipefail
+baum="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+if [ "$1" = ddl-schreiben ]; then echo "ddl $2 $3" >>"$PROBE_PROTOKOLL" && exit 0; fi
+lage="$(cat "$baum/$4/lage.txt")"
+echo "lauf $OPENIAM_KLASSENAUSWAHL_MODUS $lage $(ls "$baum/$4/src/integration/resources" 2>/dev/null || true)" >>"$PROBE_PROTOKOLL"
+rot=0 wort=PASS
+case "$lage $OPENIAM_KLASSENAUSWAHL_MODUS" in "boese "* | "still aus") rot=1 wort=FAIL ;; esac
+if [ "$OPENIAM_KLASSENAUSWAHL_MODUS" = aus ]; then
+	sleep 0.3
+	ort="$baum/$4/build/test-results/integrationTest"
+	mkdir -p "$ort"
+	printf '<?xml version="1.0"?>\n<testsuite name="x.%s" tests="1" skipped="0" failures="%s" errors="0">\n' A "$rot" >"$ort/TEST-x.A.xml"
+	printf '<?xml version="1.0"?>\n<testsuite name="x.%s" tests="1" skipped="0" failures="0" errors="0">\n' B >"$ort/TEST-x.B.xml"
+else
+	mkdir -p "$OPENIAM_KLASSENAUSWAHL_ABLAGE" "$baum/build/reports/integration-test/$3" "$baum/build/aufzeichnung/auswahl/$3-1"
+	echo x >>"$OPENIAM_KLASSENAUSWAHL_ABLAGE/eintrag"
+	printf 'java\t%s\nklassenpfad\t%s\n' "$PROBE_FAKEJAVA" "$PROBE_WERKZEUG" >"$baum/build/aufzeichnung/auswahl/$3-1/werkzeug"
+	printf '%s\n' "Auswahl: $3, Modus x, Aufzeichnung an, Uebernahme an" "  gelaufen    x.A $wort" "  gelaufen    x.B PASS" \
+		"  nicht bestimmbar: 1 von 100 ms" >"$baum/build/reports/integration-test/$3/auswahl.txt"
+fi
+exit "$rot"
+IT
+git_j() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -C "$j" -c user.name=p -c user.email=p@example.invalid "$@"; }
+git_j init -q
+# freigabelauf <zelle> <exit> <Ersatz der ersten Zeile> [<variable=wert>]: je Kennung ein eingebauter Fehler.
+freigabelauf() {
+	local art lage="$3" vorher
+	for art in METHODE AUFBAU RESSOURCE SCHEMA EINRICHTUNG BIBLIOTHEK DIENST JVM UMGEBUNG; do
+		printf 'f-%s\t%s\teinheit/lage.txt\tgut\\n\t%s\\n\t%s\n' "${art,,}" "$art" "$lage" "$([ "$art" = SCHEMA ] && echo ja || echo nein)"
+		lage=boese
+	done >"$j/tools/repo/aufzeichnung/fehler-einheit.tsv"
+	rm -f "$j/tools/repo/aufzeichnung/freigabe.tsv"
+	git_j add -A && git_j commit -qm "$1" --allow-empty
+	vorher="$(cat "$j/stempel/"*)"
+	zaehler=$((zaehler + 1))
+	erneut "${@:4}"
+	[ "$rc" -eq "$2" ] || fehlt "$1" "Exit $rc statt $2: $(tail -n 3 "$aus" | tr '\n' ' ')"
+	[ "$vorher" = "$(cat "$j/stempel/"*)" ] || fehlt "$1" "stempel/ geaendert"
+	[ ! -e "$arbeit/heim/open-iam/klassen" ] || fehlt "$1" "Eintraege des Benutzers geaendert"
+	if [ "$2" -eq 0 ]; then
+		grep -q "^integration-einheit-jdk21" "$j/tools/repo/aufzeichnung/freigabe.tsv" || fehlt "$1" "keine Zeile"
+	else
+		[ ! -e "$j/tools/repo/aufzeichnung/freigabe.tsv" ] || fehlt "$1" "Freigabedatei trotz Mangel"
+	fi
+}
+erneut() {
+	rc=0 aus="$arbeit/freigabelauf.aus"
+	: >"$protokoll"
+	env "XDG_STATE_HOME=$arbeit/heim" "PROBE_PROTOKOLL=$protokoll" "PROBE_FAKEJAVA=$arbeit/fakejava" \
+		"PROBE_WERKZEUG=$arbeit/werkzeug:$asm" "$@" bash "$j/tools/repo/aufzeichnung-freigabe.sh" einheit >"$aus" 2>&1 || rc=$?
+}
+mkdir -p "$arbeit/heim/open-iam/freigabe/einheit/aenderungen"
+for fall in 1 2 3; do
+	printf -- '--- a/einheit/zeit.txt\n+++ b/einheit/zeit.txt\n@@ -0,0 +1 @@\n+%s\n' "$fall" \
+		>"$arbeit/heim/open-iam/freigabe/einheit/aenderungen/z$fall.patch"
+done
+freigabelauf "Freigabelauf gut" 0 boese
+[ "$(grep -c '^lauf freigabelauf gut junit-platform.properties' "$protokoll")" -eq 3 ] ||
+	fehlt "Freigabelauf gut" "nicht drei Laeufe mit Folge: $(tr '\n' ' ' <"$protokoll")"
+[ "$(grep -c '^ddl einheit ableitung:einheit' "$protokoll")" -eq 1 ] || fehlt "Freigabelauf gut" "DDL nicht abgeleitet"
+git_j checkout -q -- . && git_j clean -fdq
+erneut
+[ "$rc" -eq 0 ] && [ ! -s "$protokoll" ] || fehlt "Freigabelauf erneut" "Exit $rc, $(wc -l <"$protokoll") Laeufe"
+freigabelauf "Freigabelauf still" 1 still
+sagt "Freigabelauf still" "f-methode: x.A ist mit"
+freigabelauf "Freigabelauf ungeeignet" 1 harmlos
+sagt "Freigabelauf ungeeignet" "f-methode macht im vollen Lauf keine Klasse rot"
+freigabelauf "Freigabelauf Folge" 1 boese PROBE_FOLGE=1
+echo x >"$j/neu.txt"
+erneut
+[ "$rc" -eq 2 ] || fehlt "Freigabelauf geaendert" "Exit $rc statt 2"
+rm "$j/neu.txt"
 if [ "${1:-}" = laufskript ]; then
 	[ "$fehler" -eq 0 ] || exit 1
 	echo "klassenauswahl-probe: $zaehler Laeufe des Laufskripts, jede Erwartung trifft zu"
