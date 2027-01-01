@@ -5879,8 +5879,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      - (3) **Urheber:** Der Eintrag trägt die Urheber, die O für diesen Befehl nach SPEC-402 Nr. 7 e) hatte; erreichte
        O ihn nicht, die seines bekannten Wegs. Sie zählen neben der Menge des neuesten Stands (SPEC-402 Nr. 7 d)),
        sobald O die Position oder einen Wert liest, in den sie eingeht, in jeder Stufe: einen Feldwert nach (2), ein
-       berechnetes Attribut nach (4) oder einen weiteren Eintrag. So zählt auch, wessen Angabe allein O gelesen hat. N
-       ist davon nicht berührt.
+       berechnetes Attribut nach (4) oder einen weiteren Eintrag. So zählt auch, wessen Angabe allein O gelesen hat.
+       Lässt sich nicht feststellen, was in ein berechnetes Attribut eingeht, weil ein aktiver Stand nicht lädt, zählen
+       die Urheber aller Einträge (SPEC-457 Nr. 6 i)). N ist davon nicht berührt.
      - (4) **Berechnete Attribute:** Kein Kandidat berechnet ein Attribut selbst; jeder liest es mit der Urhebermenge
        seines Trägers, N den gespeicherten Wert. Geht eine Position, die einen Eintrag hat oder die eine Activity der
        Instanz schrieb, unmittelbar oder über andere berechnete Attribute nach dem `dependencyGraph` der aktiven Stände
@@ -11060,6 +11061,7 @@ ProcessDeclarations {                               // von ActivationParticipant
      evaluateWithCauses(tx, tenantId, step: StepRef, subject: CandidateSubject,
                         results: Map<stepId, Boolean>, correlationId): CandidateStepInputsWithCauses
      evaluateRecorded(tx, tenantId, step: StepRef, field: name, inputs: RecordedFieldInputs): ObjectValue
+     calculationInputs(tx, tenantId, typeId, attributeIds: Set<attributeId>): Set<attributeId>
    }
    StepInputsWithCauses { result: StepInputs, readCauses: StepReadCauses }
    CandidateStepInputsWithCauses {
@@ -11087,7 +11089,7 @@ ProcessDeclarations {                               // von ActivationParticipant
      Ergebnis und die Urheberbeiträge stammen aus demselben gebundenen Aufruf. Es werden keine Werte in der neuen
      Herkunftsausgabe abgelegt. Die bestehenden Aufrufe ohne ergänzte Herkunftsausgabe behalten ihre
      Ergebnisse und Vertragsformen; sie ersetzen die ergänzte Auswertung im regulären Prozesskern nicht.
-     `evaluateRecorded` folgt h).
+     `evaluateRecorded` folgt h), `calculationInputs` folgt i).
    - b) Je `EVALUATE_RULE` steht `rule`, auch bei leerem Ausdrucksbeitrag; `fields` ist leer. Je ausgewertetem
      Befehlsfeld bzw. Parameter steht genau ein Eintrag in `fields`, auch bei leerem Ausdrucksbeitrag;
      `rule` fehlt. `subject` ist immer vorhanden. Bei `EVALUATE_RULE` ist es die tatsächlich nach ihrer
@@ -11194,6 +11196,21 @@ ProcessDeclarations {                               // von ActivationParticipant
      der Klartext, aus dem der Schreiber die Form bildete, allein im Speicher des Schritts, und der Aufruf legt keine
      Form an. Urheber liefert er nicht; es zählen die des Eintrags (SPEC-401 Nr. 4 a) (3)). Welche Eingaben noch gleich
      lesbar sind, prüft der Kern vor dem Aufruf, und was ein Fehler bewirkt, bestimmt SPEC-401 Nr. 4 a) (5).
+   - i) **Eingänge berechneter Attribute:** `calculationInputs` nennt `attributeIds` selbst und jedes weitere Attribut
+     des Typs `typeId`, das nach dem gemeinsamen `dependencyGraph` der aktiven Stände des Mandanten (SPEC-461 Nr. 2 a)
+     und b)) in eines von ihnen eingeht, unmittelbar oder über andere berechnete Attribute, auch über solche anderer
+     Typen. Attribute anderer Typen nennt das Ergebnis nicht. Maßgeblich sind die beim Aufruf aktiven Stände, nicht der
+     gebundene Stand der Instanz. Der Graph unterscheidet keine Objekte: Führt ein Pfad zu einem anderen Objekt
+     desselben Typs, steht das dort gelesene Attribut ebenfalls im Ergebnis. Der Aufruf liest in der Transaktion des
+     Aufrufers allein den Regelkatalog, weder Objekte noch Relationen, Aufträge oder Urhebermengen, wertet nichts aus
+     und schreibt nichts. Lädt ein aktiver Stand nicht, endet er mit `RULE_SNAPSHOT_UNAVAILABLE` oder
+     `RULE_PACKAGE_INTEGRITY_FAILED`, nie mit einer kleineren Menge. Der Kern fragt allein für O, und nur, wenn
+     `originalState` der Instanz Einträge führt und O Attribute des auslösenden Objekts liest. Für O zählen dann die
+     Urheber jedes Eintrags, dessen Position im Ergebnis steht (SPEC-401 Nr. 4 a) (3)). Endet die Frage mit einem der
+     beiden Codes, scheitert der Schritt daran abweichend von Nr. 2 nicht: Für O zählen die Urheber aller Einträge. So
+     erhält niemand ein Recht aus eigener Angabe, und ein Entzug hängt nicht am Stand eines anderen Pakets. Der Vorgang
+     ist dadurch nicht abgewiesen, und ein Ereignis nach SPEC-041 i) entsteht aus dieser Frage nicht. Jeder andere
+     Fehler behält seine Folge.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -38114,3 +38131,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | `architecture-check`: Jeder Befund nennt neben dem Regelnamen von a-check genau eine Kennung der Regel, dazu die Schicht der Datei und bei einer Kante die Zielschicht; die Beispiele vergleichen die Kennung mit; `rule_ids` ist als Schlüssel oberster Ebene zulässig; `ARCH-NEG-09` steht im Nachweis bei `HEX-01` statt `HEX-05` (SPEC-075, SPEC-076, SPEC-080, SPEC-081, SPEC-082, SPEC-279 Nr. 3 und Nr. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)). |
 | 2027-01-01 | Connector-Vertrag der Provisionierungsbibliothek: `ValueType` nennt in `blf-api` die fünf Datentypen, deren Wert ein `TypedValue` ist; neben dem Bericht steht ein Nachweis je Kontext mit einem Ergebnis je Zeile, auch für nicht anwendbare und entfallene Zeilen; eine nicht beschriebene Operation ist `REJECTED` mit `CAPABILITY_MISSING`; `PTC-CT-05` grenzt Felder mit `secret` ab; neuer Fall `PTC-CT-38` zu nicht genannten Feldern und nicht bestimmbarem Aktivsein; Modulzeilen nennen alle Stellen der Ports und Typen; `PRV-CT-225` ohne die Typen, die `ValueType` nicht kennt (SPEC-001, SPEC-107, SPEC-299 Nr. 2 c), SPEC-647, SPEC-674 Nr. 1, SPEC-675 Nr. 1, SPEC-678 Nr. 1, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Connector-Vertrag, nachgeschärft: Bericht und Nachweis der Fälle `PTC-CT-*` nennen zu einer Ausnahme Klassennamen und Stelle statt ihrer Meldung; die Zeile zum Leeren ist `PASS`, wenn das Ziel es abweist oder das Feld nicht änderbar ist; `PTC-CT-38` (b) gilt bei belegtem Leserecht, sonst `PTC-CT-36` (e) (SPEC-087, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
+| 2027-01-01 | Urheber über berechnete Attribute: Der Vertrag der Kandidatenauswertung nennt mit `calculationInputs` die Attribute des auslösenden Typs, die nach den aktiven Ständen in ein gelesenes Attribut eingehen, über jede Stufe; der Kern fragt allein für O und nur bei festgehaltenen Einträgen; lädt ein aktiver Stand nicht, zählen für O die Urheber aller Einträge, und der Schritt läuft weiter (SPEC-401 Nr. 4 a) (3), SPEC-457 Nr. 6 a) und i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
