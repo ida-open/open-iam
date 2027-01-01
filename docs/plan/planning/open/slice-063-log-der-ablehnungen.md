@@ -63,9 +63,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Jede Ablehnung ohne Audit-Ereignis — `ACCESS_DENIED`, Versionskonflikt, Pflichtattribut, Werttyp und
-      `PERSISTENCE_UNAVAILABLE` nach gescheitertem Ereignis — schreibt über `ObservabilityPort.log` einen Eintrag mit
-      den Feldern nach `SPEC-128`; Fall je Ablehnung.
+- [ ] Jede Ablehnung ohne Audit-Ereignis — `ACCESS_DENIED`, Versionskonflikt, Pflichtattribut, Werttyp, Wertebereich,
+      Kardinalität und `PERSISTENCE_UNAVAILABLE` nach gescheitertem Ereignis — schreibt über `ObservabilityPort.log`
+      einen Eintrag mit den Feldern nach `SPEC-128`; Fall je Ablehnung.
 - [ ] Kein Eintrag nennt einen Attributwert, ein Token oder ein Secret; Fall mit einem Wert im abgewiesenen Befehl,
       rot unter Mutation.
 - [ ] `make gates` grün.
