@@ -113,7 +113,7 @@ und kennen die Sonde nicht.
 | Abschnitt | Inhalt | Zählt für |
 |---|---|---|
 | `klasse` | Methoden aller Fäden zwischen Beginn und Ende der Testklasse | diese Testklasse |
-| `init` | Methoden in einer statischen Initialisierung oder im Initialisierer eines `by lazy` an einem `object`, auch mittelbar | jede Testklasse der JVM |
+| `init` | Methoden in einer statischen Initialisierung oder im Initialisierer eines `by lazy` an einem `object`, einem `companion object` oder auf Dateiebene, auch mittelbar | jede Testklasse der JVM |
 | `einmalig` | Arbeit der Methoden aus `einmalig.tsv` und alles außerhalb der Testklassen | jede Testklasse der JVM |
 
 **Kindprozess.** Startet Projektcode ein `java`, bekommt es denselben Agenten und schreibt seine Treffer in eine
@@ -143,7 +143,8 @@ die ganze JVM liest.
 **Eingang je Testklasse:** Rumpf jeder ausgeführten Methode ohne Zeilennummern; Aufbau jeder Klasse, die in ihrem
 Abschnitt geladen wurde oder die der Rumpf einer von ihr ausgeführten Methode nennt, dazu deren Oberklassen,
 Schnittstellen und die in Feldern, Signaturen und Annotationen genannten Projektklassen, über die ganze Kette dieser
-Typen, bis keine Projektklasse hinzukommt; gelesene Ressourcen und Diensteinträge. Aufbau sind Oberklasse,
+Typen, bis keine Projektklasse hinzukommt; gelesene und vergeblich gesuchte Ressourcen.
+Diensteinträge der Projekte zählen gemeinsam. Aufbau sind Oberklasse,
 Schnittstellen, Felder, Signaturen, Zugriff und Annotationen; `kotlin.Metadata` zählt nur, wenn die JVM eine Klasse
 der Kotlin-Reflexion geladen hat. Genannt ist eine Klasse auch als Klassenliteral und in `invokedynamic`. Klassen, die
 in `init` oder `einmalig` geladen oder genannt sind, zählen für jede Testklasse der JVM. Einen Zugriff über den Namen
@@ -153,11 +154,11 @@ hält die Sonde am Aufruf fest. Konstanten und `inline`-Funktionen stehen im Rum
 
 | Punkt | Gezählt wird | Betroffen und warum |
 |---|---|---|
-| Build-Rahmen | was beim Testprozess ankommt: Klassenpfad, Argumente, Umgebung; nicht die Build-Datei selbst | alle: Argumente und Umgebung gelten für die ganze JVM, und welcher Wert wen erreicht, ist nicht aufgezeichnet. Eine Änderung ohne Wirkung auf den Testprozess zählt nicht |
+| Build-Rahmen | was beim Testprozess ankommt: Klassenpfad, Argumente, Umgebung, Systemeigenschaften; nicht die Build-Datei selbst | alle: Sie gelten für die ganze JVM, und welcher Wert wen erreicht, ist nicht aufgezeichnet. Eine Änderung ohne Wirkung auf den Testprozess zählt nicht |
 | Laufskripte | jeder Aufruf von `docker` und `psql` zur Einrichtung mit Argumenten und Eingabe, ohne Ports und Laufkennungen | alle: Die Einrichtung baut die Datenbank, die jede Testklasse des Targets benutzt |
 | Schema und DDL, auch der gemeinsamen Datenbank | das erzeugte Ergebnis je Tabelle | alle: Welche Tabelle eine Testklasse berührt, ist noch nicht aufgezeichnet. Bestimmbar über Zugriffszähler der Datenbank; der Messbericht beziffert, ob sich das lohnt |
 | Fremde Bibliotheken | nur Archive, aus denen die JVM eine Klasse lud | alle: Die Sonde setzt nur in Projektklassen an. Im Klassenpfad zählt ein Archiv ohne geladene Klasse nicht |
-| Images | je Dienst der Digest | Testklassen, die den Dienst benutzen; die Datenbank benutzen alle |
+| Dienste | die Compose-Datei mit den Dateien, auf die sie zeigt, und ihren Image-Digests | alle: Jede Testklasse der Einheit benutzt ihre Testumgebung |
 | JDK, Betriebssystem, Architektur | Version | alle: Jede Testklasse läuft darauf |
 
 Die Vorschau gibt diesen Satz beim Grund mit aus.
@@ -208,7 +209,7 @@ Beseitigung.
 | A1 Trennung | Zwei Testklassen in einer JVM rufen je eine eigene Methode: jede allein bei ihrer Klasse | Abschnitt nicht zurückgesetzt | Probe ohne Docker |
 | A2 Abbruch am Anfang | Eine Methode, deren erster Aufruf wirft, ist verzeichnet | Sonde am Ende der Methode | Probe |
 | A3 Initialisierung | Klasse 1 initialisiert K, Klasse 2 benutzt K: Methoden in `init`, in beiden Reihenfolgen | Statische Initialisierung nicht gezählt | Probe |
-| A4 Erster Zugriff | Wert aus `by lazy` in einem `object`, Aufzählungswerte: Der Code zählt für beide Klassen | Zuordnung allein zur ersten | Probe |
+| A4 Erster Zugriff | Wert aus `by lazy` an einem `object`, einem `companion object` und auf Dateiebene, Aufzählungswerte: Der Code zählt für beide Klassen | Zuordnung allein zur ersten | Probe |
 | A5 Geteilte Arbeit | Fünf Klassen der Persistenz, allein und gemeinsam gefahren: Jede allein ausgeführte Methode steht gemeinsam bei der Klasse, in `init` oder `einmalig`. Dazu ein voller Lauf mit umgekehrter Reihenfolge der Testklassen: Je Testklasse ist die Vereinigung aus `klasse`, `init` und `einmalig` in beiden Läufen gleich. Jede Abweichung steht im Messbericht; ist sie nicht durch Zeitablauf erklärt, kommt die Methode in `einmalig.tsv` | Ein Eintrag der Liste entfernt | Integration |
 | A6 Fäden | Ein Faden der Klasse zählt zu ihr. Lebt er über ihr Ende hinaus, zählt sein Code für sie und für jede Klasse, in der er noch läuft | Sonde allein für den Testfaden; Zuordnung allein zur laufenden Klasse | Probe |
 | A7 `@BeforeAll`, `@Nested` | Zählen zur Klasse oberster Ebene | Abschnitt erst mit dem ersten Fall begonnen | Probe |
@@ -224,8 +225,8 @@ Beseitigung.
 | A17 Zwei Testprozesse | Zwei Prozesse zugleich: getrennte Ablage, jede Testklasse genau einmal, `init` und `einmalig` je Prozess | Beide schreiben in dieselbe Ablage | Probe |
 | A18 Benannter Abschnitt | Methode läuft einmal in und einmal außerhalb der benannten Methode: allein die erste trägt den Namen, beide zählen zur Testklasse | Name fehlt; Methode zählt nicht mehr zur Testklasse | Probe |
 | B1 Schema | Falscher Spaltentyp im eingecheckten DDL der Persistenz: Vorschau nennt `SCHEMA` mit Tabelle und Datei, und die Klasse, die diese Spalte prüft, ist darunter und im Lauf rot | DDL nicht aufgenommen | Integration |
-| B2 Übrige gemeinsame Eingänge | Anderer Digest, anderes JVM-Argument, anderes Archiv, anderer Aufruf der Einrichtung, andere Umgebung: je der eigene Grund mit Wert und Datei. Änderung an `gradle.sh` ohne Wirkung auf den Testprozess: keine Klasse. Archiv ohne geladene Klasse geändert: keine Klasse | Je Art weggelassen; Datei statt Wirkung gezählt; Datei nicht genannt | Probe |
-| B3 Ressourcen | Geänderte Ressource und neuer Diensteintrag: `RESSOURCE` allein bei den Klassen, die sie lasen | Ressourcen gemeinsam gezählt; `ServiceLoader` nicht erfasst | Probe |
+| B2 Übrige gemeinsame Eingänge | Anderer Digest, andere Datei, auf die die Compose-Datei zeigt, anderes JVM-Argument, andere Systemeigenschaft, anderes Archiv, anderer Aufruf der Einrichtung, andere Umgebung: je der eigene Grund mit Wert und Datei. Änderung an `gradle.sh` ohne Wirkung auf den Testprozess: keine Klasse. Archiv ohne geladene Klasse geändert: keine Klasse | Je Art weggelassen; Datei statt Wirkung gezählt; Datei nicht genannt | Probe |
+| B3 Ressourcen | Geänderte Ressource: `RESSOURCE` allein bei den Klassen, die sie lasen. Eine vergeblich gesuchte Ressource wird angelegt: ebenso. Neuer Diensteintrag eines Projekts: `RESSOURCE` bei allen Klassen, Datei genannt | Ressourcen gemeinsam gezählt; Diensteintrag nicht oder allein bei der lesenden Klasse gezählt; vergebliche Suche nicht verzeichnet | Probe |
 | B4 Jeder Grund der Liste | Je Kennung ein Beispiel, genau diese Kennung; der Agentfehler nennt die Klasse, das Testergebnis bleibt | Je Kennung ihre Erkennung entfernt | Probe |
 | B5 Kein Auffanggrund | Nicht zuzuordnender Unterschied oder unbekannte Kennung: Exit 2 mit Klasse. Klasse ohne Grund: „wäre übernommen“ | Auffanggrund „sonst“ | Probe |
 | B6 Summen | Klasse mit zwei Gründen: bei beiden gezählt, in der Gesamtsumme einmal; Laufzeiten stimmen mit den Zeilen überein | Doppelt in der Gesamtsumme | Probe |

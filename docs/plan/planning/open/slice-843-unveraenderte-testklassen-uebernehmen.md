@@ -97,7 +97,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `freigabe.tsv` unter `tools/repo/aufzeichnung/` | create | A: Freigabe je Einheit mit Commit, Messwerten und Prüfsummen von Sonde, Auswertung und `einmalig.tsv` |
 | `tools/repo/aufzeichnung-freigabe.sh`, `repo.mk` | create, update | A, B: Freigabelauf |
 | Messbericht von `slice-842` | update | C: Werte mit Auswahl |
-| `docs/developer/bauen-und-testen.md`, `harness/README.md`, Sensor-Beschreibungen, `.claude/agents/`, `.claude/commands/` | update | Verhalten, Grenze, Pflichtläufe |
+| `docs/developer/bauen-und-testen.md`, `AGENTS.md` §3.8, `harness/README.md`, Sensor-Beschreibungen, `.claude/agents/`, `.claude/commands/` | update | Verhalten, Grenze, Pflichtläufe |
 
 **Vorarbeiten während `slice-842`.** Sie ändern keine Datei, die `slice-842` ändert, und verkürzen den Weg danach:
 
@@ -146,16 +146,16 @@ eigens aus. Die Messung aus `slice-842` darf jede Grenze vor dem Start senken. A
 | Fall | Probe und Erwartung | Rote Mutation | Teststufe |
 |---|---|---|---|
 | A1 Nichts geändert | Zweiter Lauf am selben Stand: keine Klasse läuft, Exit 0, jede übernommene mit Commit; Docker startet nicht | Auswahl ignoriert | Probe ohne Docker, Integration |
-| A2 Je Eingangsart | Jede Änderung aus den Zellen A2 bis A9, B1 bis B3 und B8 von `slice-842`: genau die vorhergesagten Klassen laufen, mit konkreter Ursache | Je Eingangsart ihr Vergleich entfernt | Probe |
+| A2 Je Eingangsart | Jede Änderung aus den Zellen A2 bis A9, B1 bis B3 und B8 von `slice-842`: genau die vorhergesagten Klassen laufen, mit konkreter Ursache. Eine geänderte Methode, die keine Klasse ausführte: keine läuft | Je Eingangsart ihr Vergleich entfernt | Probe |
 | A3 Je Grund | Je Kennung der Liste, auch `WECHSELND`, ein Fall, der läuft, mit genannter Kennung, und einer, der übernimmt | Kennung führt zur Übernahme | Probe |
 | A4 Lauf ohne Ursache | Unterschied ohne Grund der Liste: Exit 2, Klasse und Unterschied genannt, nichts übernommen, kein Stempel, kein Eintrag | Auffanggrund mit Exit 0 | Probe |
 | A5 Gemeinsamer Eingang | Auslösender Gegenstand, Klassenzahl, Laufzeit und der Satz, warum er jede Klasse trifft | Meldung ohne Gegenstand oder Satz | Probe |
 | A6 Bestand der Klassen | Neue und umbenannte laufen als `NEU`; die gelöschte erscheint nicht als übernommen | Auswahl aus den Einträgen statt aus dem Bestand | Probe |
-| A7 Wechselndes Ergebnis | `PASS` und Fehlschlag bei gleichem Eingang: `WECHSELND`, gemeldet, bis der Eingang sich ändert; ein späteres `PASS` genügt nicht | Letztes `PASS` genügt | Probe |
+| A7 Wechselndes Ergebnis | Ein Fehlschlag löscht die Einträge der Klasse mit diesem Eingang und vermerkt ihn. Danach `PASS` mit demselben Eingang: `WECHSELND`, kein Eintrag, gemeldet, bis der Eingang sich ändert; ein späteres `PASS` genügt nicht | Letztes `PASS` genügt; Eintrag nicht gelöscht | Probe |
 | A8 Roter Lauf | Andere Klassen mit `PASS` bekommen ihren Eintrag, wenn der Abbau gelang; sonst keine. Kein Eintrag nach Abbruch, bei geändertem Eingang während des Laufs und im Probelauf | Abbau nicht geprüft; Eingang nur am Anfang geprüft; Probelauf schreibt | Probe |
 | A9 Ausnahmeliste | Je Fehler der Liste ein Beispiel: Exit 2 mit Zeile. Gültige Zeile: Exit 0, Klasse läuft | Je Regel ihre Prüfung entfernt | Probe, Gate |
 | A10 Auflösender Slice | Der genannte Slice geht nach `done/`: Gate und `make docs-check-host` rot | Nur `make gates` prüft | Probe |
-| A11 Volle Läufe | Welle-Closure, Release-Kandidat und Release, mit Angabe im Aufruf: jede Klasse läuft ohne Stempel, Einträge und Aufzeichnung, ebenso die in `STICHPROBE_INTEGRATION` genannte Einheit. Der Bericht nennt Angabe und Commit. `make stempel-check` mit derselben Angabe endet ohne einen solchen Bericht am geprüften Commit mit Exit 1, auch wenn allein ein Nachweis mit Aufzeichnung oder Übernahme vorliegt. Messlauf der Abdeckung: Aufzeichnung aus | Angabe wirkungslos; Nachweis ungeprüft angenommen; Commit nicht verglichen | Probe |
+| A11 Volle Läufe | Welle-Closure, Release-Kandidat und Release, mit Angabe im Aufruf: jede Einheit, die Einträge benutzt, fährt alle Klassen ohne Stempel, Einträge und Aufzeichnung, ebenso die in `STICHPROBE_INTEGRATION` genannte Einheit. Der Bericht nennt Angabe und Commit. `make stempel-check` mit derselben Angabe endet ohne einen solchen Bericht am geprüften Commit mit Exit 1, auch wenn allein ein Nachweis mit Aufzeichnung oder Übernahme vorliegt. Messlauf der Abdeckung: Aufzeichnung aus | Angabe wirkungslos; Nachweis ungeprüft angenommen; Commit nicht verglichen | Probe |
 | A12 Beschädigter Eintrag | Unlesbar, fremdes Format, falsche Prüfsumme, symbolischer Link: `UNGUELTIG`, Klasse läuft | Lesefehler gilt als passend | Probe |
 | A13 Zwei Läufe zugleich | Zwei Arbeitsbäume mit verschiedenen Ständen: kein Eintrag vermischt, keiner verloren | Ablage ohne Sperre | Probe |
 | A14 Aufzeichnung im Pflichtlauf | Mit Freigabe zeichnet der Aufruf ohne Angabe auf und schreibt bei `PASS` den Stempel; der Bericht nennt je Klasse `gelaufen` oder `uebernommen`. Ablage nicht beschreibbar oder Agent wirft: Ergebnis und Exit unverändert, Meldung genannt, Klassen danach `UNGUELTIG` oder `NEU` | Vorgabe aus; Stempel fehlt; übernommene als gelaufen genannt; Fehler bestimmt den Exit; Fehler verschluckt | Probe, Integration |
@@ -163,6 +163,7 @@ eigens aus. Die Messung aus `slice-842` darf jede Grenze vor dem Start senken. A
 | A16 Gleiche Ergebnisse | Bestandener, roter und übersprungener Fall und ein Fall, der Felder und Methoden aufzählt: gleich mit und ohne Sonde | Sonde fügt ein Feld hinzu | Probe |
 | A17 Freigabelauf | Ohne Freigabe: übernimmt allein aus eigener Ablage; `stempel/` und die Einträge des Rechners bleiben byte-gleich. Ein nicht gefundener eingebauter Fehler: keine Freigabedatei | Gemeinsame Ablage; Datei trotz Fehlschlag | Probe |
 | A18 Ausfall der Testumgebung | Dienst der Testumgebung im Lauf beendet oder Einrichtung gescheitert: kein Eintrag und kein Vermerk, der Dienst ist genannt; nach dem nächsten grünen Lauf ist keine Klasse `WECHSELND` | Ausfall als Fehlschlag jeder Klasse vermerkt | Probe |
+| A19 Vertragsfälle | Übernommene Klasse mit Vertragsfällen: Der Vergleich nach `SPEC-542` Anm. 10 Nr. 2 liest gelaufene und übernommene und ist vollständig. Fehlt ein Vertragsfall im Eintrag: Einheit nicht `PASS`, kein Stempel | Vergleich liest allein gelaufene; fehlender Vertragsfall übergangen | Probe |
 | B1 Spaltentyp | Falscher Spaltentyp in `PostgresSchema`: Die Ableitung des eingecheckten DDL folgt ihm, und die Klasse, die die Spalte prüft, läuft und ist rot | Schema nicht im Eingang | Integration |
 | B2 Weitere Fehler | Je Art der Änderung mindestens einer. `METHODE`: ausgeführte Methode, Abweisung am Methodenanfang, Konstante, einmalige Hilfe; `AUFBAU`: neuer Überschreiber, Ziel einer Reflexion; `RESSOURCE`: Ressource, Diensteintrag; `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM`, `UMGEBUNG`: je einer. Mit Auswahl dieselben roten Klassen wie im vollen Lauf. Der volle Lauf meldet für jeden Fehler mindestens eine rote Klasse; sonst ist er ungeeignet und wird ersetzt. Die Liste der Fehler mit Datei und Zeile steht im Plan, bevor die Auswahl gebaut ist. Der Kindprozess hat in der Integration keine Testklasse; eine gestellte mit Fehler im Kind läuft wegen `METHODE` und ist rot | Je Fehler der zugehörige Eingang entfernt | Integration; Kindprozess: Probe |
 | B3 Gegenprobe | Ein voller Lauf widerspricht einem Eintrag mit gleichem Eingang: Exit 1, alle Einträge der Einheit gelöscht, Klasse genannt | Widerspruch nur gemeldet | Probe |
@@ -173,7 +174,7 @@ eigens aus. Die Messung aus `slice-842` darf jede Grenze vor dem Start senken. A
 
 | Satz | Ausgang |
 |---|---|
-| DoD A, erster Satz | A1 bis A3, A6 bis A8, A11 bis A18 |
+| DoD A, erster Satz | A1 bis A3, A6 bis A8, A11 bis A19 |
 | DoD A, zweiter Satz | A1 bis A5 |
 | DoD A, dritter Satz; `SPEC-080`, Absatz zum auflösenden Slice | A9, A10 |
 | DoD A, vierter Satz | A14 |
@@ -187,7 +188,7 @@ eigens aus. Die Messung aus `slice-842` darf jede Grenze vor dem Start senken. A
 | Nr. 13 b) eigener, c) gemeinsamer Eingang, i) Proben | A2, A5, B1, B2 |
 | Nr. 13 d) Eintrag, f) wechselnde Klasse | A7, A8, A12, A13, A18 |
 | Nr. 13 e) Gründe | A3 bis A5, A9, A10, C2 |
-| Nr. 13 g) Ergebnis der Einheit | A1, A14 |
+| Nr. 13 g) Ergebnis der Einheit | A1, A14, A19 |
 | Nr. 13 h) ohne Einträge | A11, B3 |
 | `SPEC-540` Anm. 9 Nr. 1 und 3 | A11 |
 | Fitness Function der ADR zu Ergebnissen je Testklasse der Integration | A3, A4, A8, A9, A11, A15 bis A17, B3 |
@@ -199,10 +200,10 @@ für Satz mit dem angenommenen Text ab.
 
 | Nr. | Frage | Vorschlag | Wer |
 |---|---|---|---|
-| E-1 | Fährt die Integration an der Welle-Closure ohne Übernahme? [ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md) Nr. 1 sieht dort heute gültige Stempel vor | Ja, als Gegenprobe zur Auswahl; die neue ADR ändert diesen Punkt | Nutzer mit der ADR |
-| E-2 | Behalten grüne Klassen eines roten Laufs ihr Ergebnis? | Ja, wenn der Abbau gelang; A7 schützt vor wackligen Klassen | Nutzer mit der ADR |
-| E-3 | Gelten die Grenzen aus C, je Einheit? | 50 % und 2 %, vor dem Start anhand der Messung nur zu senken | Nutzer |
-| E-4 | Gilt ein Lauf mit Sonde an der Slice-Closure als Pflichtlauf? Die Sonde könnte einen zeitabhängigen Fehler verdecken | Ja, solange die Freigabe der Einheit gilt; Welle-Closure und Release fahren ohne Sonde | Nutzer mit der ADR |
+| E-1 | Läuft eine Testklasse der Integration nicht erneut, wenn sich nichts geändert hat, was sie laut Aufzeichnung benutzt? Ein nicht erkannter Eingang bliebe bis zu einem vollen Lauf unbemerkt auf `main` | Ja, übernehmen | Nutzer mit der ADR |
+| E-2 | Zeichnet jeder Pflichtlauf einer freigegebenen Einheit auf und gilt er so an der Slice-Closure? Die Sonde könnte einen zeitabhängigen Fehler verdecken | Ja, solange die Freigabe der Einheit gilt | Nutzer mit der ADR |
+| E-3 | Fährt die Integration am Ende jeder Welle und vor jedem Release voll, ohne Stempel, Einträge und Aufzeichnung? [ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md) Nr. 1 lässt an der Welle-Closure heute gültige Stempel gelten | Ja, als Gegenprobe zur Auswahl | Nutzer mit der ADR |
+| E-4 | Zählen bestandene Klassen eines roten Laufs weiter, und gelten je Einheit die Grenzen 50 % der Gesamtzeit und 2 % für nicht bestimmbare Gründe? | Ja, wenn der Abbau gelang; die Messung darf die Grenzen vor dem Start nur senken | Nutzer mit der ADR |
 
 ## 4. Trigger
 
