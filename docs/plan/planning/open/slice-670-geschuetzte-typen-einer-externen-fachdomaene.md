@@ -42,7 +42,8 @@ anderen Typ als `identity` ab.
   [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md); es braucht die Angaben zur
   Wirkung des Entfernens aus slice-658. Bis dahin bindet keine Hauptquelle eine andere Fachdomäne als `iam` an die
   Bibliothek (G-1, danach G-5), und es gibt kein Release.
-- Eigene Datensätze eines Moduls — [slice-661](slice-661-eigene-datensaetze-externer-module.md); hier nutzt die
+- Eigene Datensätze eines Moduls — [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md); hier
+  nutzt die
   Testfachdomäne sie für ihre Genehmigungen.
 
 ## 2. Definition of Done
@@ -146,7 +147,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat S-1 bis S-14 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-661](slice-661-eigene-datensaetze-externer-module.md) (Genehmigungen in
+**Start** (`next` → `in-progress`): [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md)
+(Genehmigungen in
 eigenen Datensätzen) und [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) (Bibliothek am
 Quellsatz `durchstich`) liegen in `done/`. Kein Slice in `in-progress/` ändert `TypeRules.kt`, `TypeMarkings.kt` oder
 die Object-Komponente, und der Operator hat den Bau freigegeben.
