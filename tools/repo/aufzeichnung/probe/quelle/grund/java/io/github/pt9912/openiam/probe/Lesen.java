@@ -50,6 +50,13 @@ final class Lesen {
                 schreiben(aussen);
                 geteilt(aussen);
             }
+            case "namen" -> {
+                // Ordner und Datei heißen nach dem gelesenen Inhalt.
+                Path ordner = Files.createDirectory(aussen.resolve("neu"));
+                Path innen = Files.createDirectory(ordner.resolve(Files.readString(aussen.resolve("merker")).strip()));
+                Files.createFile(innen.resolve("leer"));
+                baum(ordner);
+            }
             case "schreiben-kind" -> {
                 schreiben(aussen);
                 Kind.starten("geteilt", 0);

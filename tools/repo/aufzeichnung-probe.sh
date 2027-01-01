@@ -819,6 +819,7 @@ schreiblauf() {
 }
 geteilt="RESSOURCE Datei <wurzel>/projekt/build/geteilt geändert;RESSOURCE Datei aussen/neu/datei geändert"
 schreiblauf "selbst" LeseEins "" schreiben-lesen
+schreiblauf "eigene Namen" LeseEins "" namen
 schreiblauf "andere schrieb" "LeseEins LeseZwei" "$geteilt" schreiben geteilt
 schreiblauf "einmalig schrieb" "$alle" "" schreiben-einmalig geteilt
 schreiblauf "kind liest" LeseEins "" schreiben-kind
