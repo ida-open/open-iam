@@ -4,15 +4,21 @@
 #   klassenauswahl_beginnen <ziel> <arbeit> <regelsatz> <freigabe> <modus>
 #   <Gradle mit dem Task klassenauswahlVorgabe, Umgebung aus klassenauswahl_beginnen>
 #     (OPENIAM_KLASSENAUSWAHL_TASK nennt dem Plugin den Test-Task und setzt das Laufskript)
-#   klassenauswahl_waehlen [<compose>] [<schema>...]
+#   klassenauswahl_waehlen [<compose>[:<compose|skript>...]] [<schema>...]
 #   <ist klassenauswahl_offen wahr: Testumgebung starten und den Test-Task fahren, mit klassenauswahl_an wahr unter
-#    Aufzeichnung; danach klassenauswahl_nachschau <aufzeichnung>..., solange klassenauswahl_nachlauf wahr ist erneut>
+#    Aufzeichnung; danach klassenauswahl_gruppen <ereignisse>..., wenn ein Lauf mehrere Testprozesse hat, und
+#    klassenauswahl_nachschau <aufzeichnung>..., solange klassenauswahl_nachlauf wahr ist erneut>
 #   <Testumgebung abbauen und den Abbau pruefen>
 #   klassenauswahl_abschliessen <lauf> <commit> <dienst|-> <abbau|-> <beigaben|-> <ergebnisse[:..]|-> <aufzeichnung...>
 # <modus>: auswahl (mit Freigabe), freigabelauf (ohne, allein mit eigener Ablage), voll (Gegenprobe ohne Uebernahme) oder
 # aus. <arbeit> ist ein leeres Verzeichnis des Laufs; klassenauswahl_waehlen legt darin laufen, uebernehmen,
 # auswahl.tsv und je uebernommene Testklasse uebernommen/<Testklasse>/faelle.tsv samt ihren Beigaben ab.
 # OPENIAM_KLASSENAUSWAHL_ABLAGE nennt einen anderen Ort der Eintraege als ${XDG_STATE_HOME:-~/.local/state}/open-iam/klassen.
+# Das erste Argument von klassenauswahl_waehlen nennt jede Compose-Datei (.yaml) und jedes Skript, das Dienste startet;
+# nennt die Aufzeichnung des Laufs eine weitere Datei dieser Art, ist das Exit 2.
+# Hat der Lauf ein eigenes Verzeichnis, legt das Laufskript es samt Inhalt vor klassenauswahl_waehlen an und schreibt
+# <arbeit>/orte, je Zeile Ersatz aus der Liste wechselnder Werte und Wert, etwa <lauf>\t/tmp/x; ein Ersatz steht je
+# Gruppe einmal. Das Verzeichnis besteht bis nach klassenauswahl_abschliessen.
 # zusammen nennt je Zeile Vorgaengerinnen und rote Testklasse in der Folge, in der sie in einer Gruppe fahren. Faehrt ein
 # anderer Runner als Gradle, schreibt er reihenfolge: je Testklasse <gruppe>\t<Testklasse> in der Folge des Laufs.
 # Zusage: Jede Funktion endet mit 0; klassenauswahl_abschliessen mit 1, wenn das Ziel nicht bestanden hat; alles andere
@@ -97,6 +103,29 @@ klassenauswahl_nachschau() {
 		grep -vxFf "$klassenauswahl_arbeit/nachlauf" "$klassenauswahl_arbeit/bestand" \
 			>"$klassenauswahl_arbeit/uebernehmen" || [ "$?" -eq 1 ] || return 2
 	fi
+}
+
+# klassenauswahl_gruppen <ereignisse>...: je Testprozess eine Datei, je Zeile Art, Fall, Testklasse, Name und Zeit durch
+# Tabulator getrennt. Die Folge ihrer Zeilen `start` ist die Folge der Testklassen in dieser Gruppe; eine innere gehoert
+# zu der aeusseren, wenn der Bestand sie nicht selbst nennt.
+klassenauswahl_gruppen() {
+	local datei nummer
+	: >>"$klassenauswahl_arbeit/gruppen" || return 2
+	nummer="$(cut -f1 "$klassenauswahl_arbeit/gruppen" | sort -u | wc -l)" || return 2
+	for datei in "$@"; do
+		nummer=$((nummer + 1))
+		awk -F'\t' -v OFS='\t' -v gruppe="$nummer" '
+			FNR == NR { bestand[$0] = 1; next }
+			$1 == "start" {
+				klasse = $3
+				while (!(klasse in bestand) && sub(/\$[^$]*$/, "", klasse)) { }
+				if (!(klasse in bestand)) { print "unbekannte Testklasse " $3 > "/dev/stderr"; fehler = 1; exit }
+				if (!gesehen[klasse]++) print gruppe, klasse
+				zeilen++
+			}
+			END { exit fehler || !zeilen }' "$klassenauswahl_arbeit/bestand" "$datei" \
+			>>"$klassenauswahl_arbeit/gruppen" || { klassenauswahl_fehler "gruppen: $datei nennt keine Folge"; return 2; }
+	done
 }
 
 klassenauswahl_abschliessen() {

@@ -12,14 +12,15 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Die Freigabe der Übernahme, je Ziel eine Zeile: Ziel, Commit, Prüfsummen von Sonde, Auswertung und Liste einmaliger
- * Arbeit, Zeit mit Übernahme in Prozent der vollen Läufe, Anteil nicht bestimmbarer Gründe in Prozent.
+ * Die Freigabe der Übernahme, je Ziel eine Zeile: Ziel, Commit, Prüfsummen von Sonde, Auswertung, den Listen einmaliger
+ * Arbeit und der Liste erzeugter Dateien, Zeit mit Übernahme in Prozent der vollen Läufe, Anteil nicht bestimmbarer Gründe in Prozent.
  */
 final class Freigabe {
-    private static final int FELDER = 7;
+    private static final int FELDER = 8;
     static final double GRENZE_ANTEIL = 2;
     private static final int GEFAHREN = 3;
-    private static final List<String> TEILE = List.of("Sonde", "Auswertung", "Liste einmaliger Arbeit");
+    private static final List<String> TEILE = List.of("Sonde", "Auswertung", "Liste einmaliger Arbeit",
+        "Liste erzeugter Dateien");
 
     private Freigabe() {
     }
@@ -42,7 +43,7 @@ final class Freigabe {
                     return TEILE.get(i) + " geändert seit der Freigabe";
                 }
             }
-            return zahl(feld[5]) <= grenzeZeit && zahl(feld[6]) <= GRENZE_ANTEIL ? null
+            return zahl(feld[6]) <= grenzeZeit && zahl(feld[7]) <= GRENZE_ANTEIL ? null
                 : "die Messwerte der Freigabe liegen über den Grenzen";
         }
         return "keine Freigabe für " + ziel;

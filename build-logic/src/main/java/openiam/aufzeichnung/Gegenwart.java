@@ -22,6 +22,8 @@ final class Gegenwart {
     /** Die Aufrufe zur Einrichtung aus der Aufzeichnung dieses Laufs, oder null vor dem Lauf. */
     final Set<String> einrichtung;
     final boolean diensteFuerAlle;
+    /** Die Orte des Laufs und die erzeugten Dateien; ohne Angabe gibt es keine. */
+    Laufort laufort = Laufort.KEINER;
     private final Map<String, String> aufbau = new TreeMap<>();
 
     Gegenwart(Stand stand, Vorgabe vorgabe, Geheimnis geheimnis, String fassung, boolean diensteFuerAlle,
@@ -40,10 +42,14 @@ final class Gegenwart {
     }
 
     /**
-     * Die Prüfsummen von Sonde, Auswertung und Liste einmaliger Arbeit. Die Auswertung sind alle Einträge des eigenen
-     * Klassenpfads außer der Sonde, auch die Bibliothek, mit der sie Klassen umbaut.
+     * Die Prüfsummen von Sonde, Auswertung, den Listen einmaliger Arbeit und der Liste erzeugter Dateien. Die Auswertung
+     * sind alle Einträge des eigenen Klassenpfads außer der Sonde, auch die Bibliothek, mit der sie Klassen umbaut.
      */
-    static Map<String, String> teile(Path einmalig) throws IOException {
+    static Map<String, String> teile(Regelsatz regeln) throws IOException {
+        StringBuilder einmalig = new StringBuilder();
+        for (Path liste : regeln.einmalig()) {
+            einmalig.append(liste.getFileName()).append(' ').append(Text.summe(Files.readAllBytes(liste))).append('\n');
+        }
         StringBuilder sonde = new StringBuilder();
         StringBuilder auswertung = new StringBuilder();
         for (String eintrag : System.getProperty("java.class.path").split(java.io.File.pathSeparator)) {
@@ -65,7 +71,8 @@ final class Gegenwart {
             }
         }
         return Map.of("Sonde", Text.summe(sonde.toString()), "Auswertung", Text.summe(auswertung.toString()),
-            "Liste einmaliger Arbeit", Text.summe(Files.readAllBytes(einmalig)));
+            "Liste einmaliger Arbeit", Text.summe(einmalig.toString()),
+            "Liste erzeugter Dateien", regeln.erzeugt() == null ? "-" : Text.summe(Files.readAllBytes(regeln.erzeugt())));
     }
 
     static String fassung(Map<String, String> teile) {

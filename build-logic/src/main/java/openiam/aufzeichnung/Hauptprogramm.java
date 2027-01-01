@@ -4,7 +4,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -12,9 +11,9 @@ import java.util.List;
  * Auswertung der Aufzeichnung ohne Testlauf. Aufrufe:
  *
  * <ul>
- * <li>{@code stand <wurzel> <klassenpfad-datei> <compose|-> <aus> [<schema>...]}: der Stand eines übersetzten Baums
- * <li>{@code abschliessen <ablage> <wurzel> <compose|-> <einmalig> <lauf> <commit> <sauber|geaendert> <PASS|FAIL>}:
- * bildet den Stand und schreibt den Kopf
+ * <li>{@code stand <wurzel> <klassenpfad-datei> <compose[:...]|-> <aus> [<schema>...]}: der Stand eines übersetzten Baums
+ * <li>{@code abschliessen <ablage> <wurzel> <compose[:...]|-> <einmalig> <lauf> <commit> <sauber|geaendert>
+ * <PASS|FAIL>}: bildet den Stand und schreibt den Kopf; {@code compose} nennt auch Skripte, die Dienste starten
  * <li>{@code vorschau <aufzeichnung> <stand-vorher> <stand-nachher> <neue aufzeichnung|-> <ausnahmen> <planung> <ziel>}
  * </ul>
  *
@@ -30,11 +29,11 @@ public final class Hauptprogramm {
             if (args.length >= 5 && args[0].equals("stand")) {
                 Path wurzel = Path.of(args[1]);
                 List<Path> schemata = Arrays.stream(args, 5, args.length).map(Path::of).toList();
-                Stand stand = Stand.bilden(wurzel, klassenpfad(Path.of(args[2])), pfad(args[3]), schemata);
+                Stand stand = Stand.bilden(wurzel, klassenpfad(Path.of(args[2])), pfade(args[3]), schemata);
                 Text.schreiben(Path.of(args[4]), stand.zeilen());
             } else if (args.length == 9 && args[0].equals("abschliessen")) {
                 Path ablage = Path.of(args[1]);
-                Stand stand = Stand.bilden(Path.of(args[2]), klassenpfad(ablage.resolve("klassenpfad")), pfad(args[3]),
+                Stand stand = Stand.bilden(Path.of(args[2]), klassenpfad(ablage.resolve("klassenpfad")), pfade(args[3]),
                     List.of());
                 Aufzeichnung.abschliessen(ablage, stand, Path.of(args[2]), Path.of(args[4]), args[5], args[6], args[7], args[8]);
             } else if (args.length == 8 && args[0].equals("vorschau")) {
@@ -67,12 +66,12 @@ public final class Hauptprogramm {
         return argument.equals("-") ? null : Path.of(argument);
     }
 
+    private static List<Path> pfade(String argument) {
+        return argument.equals("-") ? List.of() : Arrays.stream(argument.split(File.pathSeparator)).map(Path::of).toList();
+    }
+
     /** Eine Datei mit dem Klassenpfad in einer Zeile. */
     private static List<Path> klassenpfad(Path datei) throws IOException {
-        List<Path> eintraege = new ArrayList<>();
-        for (String eintrag : Files.readString(datei).strip().split(File.pathSeparator)) {
-            eintraege.add(Path.of(eintrag));
-        }
-        return eintraege;
+        return pfade(Files.readString(datei).strip());
     }
 }

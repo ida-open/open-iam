@@ -11,10 +11,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import openiam.aufzeichnung.sonde.Wechselnd;
 
 /**
  * Einstieg der Auswahl je Testklasse. Aufruf: ein Befehl, dann Angaben {@code name=wert}; {@code -} steht für keinen
- * Wert, {@code :} trennt mehrere Pfade. Kopplung: tools/repo/klassenauswahl.sh.
+ * Wert, {@code :} trennt mehrere Pfade. {@code compose} nennt die Compose-Dateien und die Skripte, die Dienste starten.
+ * Kopplung: tools/repo/klassenauswahl.sh.
  *
  * <ul>
  * <li>{@code waehlen}: vor dem Lauf, mit {@code modus} und {@code freigabe}
@@ -79,7 +81,7 @@ public final class Klassenauswahl {
             return Reihenfolge.vergleichen(laeufe, allein, bericht);
         }
         Regelsatz regeln = Regelsatz.lesen(pfad("regelsatz"));
-        Map<String, String> teile = Gegenwart.teile(regeln.einmalig());
+        Map<String, String> teile = Gegenwart.teile(regeln);
         String ziel = angabe("ziel");
         if (befehl.equals("freigeben")) {
             Freigabe.schreiben(pfad("freigabe"), ziel, angabe("commit"), teile, regeln.grenzeZeit(), pfad("belege"));
@@ -92,8 +94,7 @@ public final class Klassenauswahl {
         for (String eintrag : Files.readString(arbeit.resolve("klassenpfad")).strip().split(File.pathSeparator)) {
             klassenpfad.add(Path.of(eintrag));
         }
-        Stand stand = Stand.bilden(wurzel, klassenpfad,
-            angabe("compose").equals("-") ? null : pfad("compose"), pfade("schemata"));
+        Stand stand = Stand.bilden(wurzel, klassenpfad, pfade("compose"), pfade("schemata"));
         List<Aufzeichnung> aufzeichnungen = new ArrayList<>();
         Set<String> einrichtung = null;
         if (!befehl.equals("waehlen")) {
@@ -101,6 +102,7 @@ public final class Klassenauswahl {
             for (Path ort : pfade("aufzeichnungen")) {
                 Aufzeichnung a = Aufzeichnung.lesen(ort);
                 aufzeichnungen.add(a);
+                umgebungGanz(stand, a);
                 for (String[] feld : a.gemeinsam) {
                     if (feld[0].equals("EINRICHTUNG")) {
                         einrichtung.add(feld[1] + "\t" + feld[2]);
@@ -110,6 +112,7 @@ public final class Klassenauswahl {
         }
         Gegenwart jetzt = new Gegenwart(stand, Vorgabe.lesen(arbeit.resolve("vorgabe")), Geheimnis.lesen(ablage),
             Gegenwart.fassung(teile), regeln.diensteFuerAlle(), einrichtung);
+        jetzt.laufort = Laufort.lesen(arbeit.resolve("orte"), regeln.erzeugt(), Wechselnd.lesen(regeln.wechselnd(), wurzel));
         Auswahl auswahl = new Auswahl(ziel, arbeit, wurzel, jetzt, regeln.vorgaenger());
         try (Eintraege eintraege = Eintraege.oeffnen(ablage, ziel)) {
             switch (befehl) {
@@ -128,6 +131,24 @@ public final class Klassenauswahl {
             }
         }
         return true;
+    }
+
+    /** Die Auswahl kennt jede Datei, die nach der Aufzeichnung die Dienste bestimmt; sonst bliebe ihre Änderung unbemerkt. */
+    private static void umgebungGanz(Stand stand, Aufzeichnung aufzeichnung) {
+        if (aufzeichnung.stand == null) {
+            return;
+        }
+        Set<String> fehlt = dateien(aufzeichnung.stand);
+        fehlt.removeAll(dateien(stand));
+        if (!fehlt.isEmpty()) {
+            throw new Befund("compose nennt nicht, was nach der Aufzeichnung die Dienste bestimmt: " + String.join(", ", fehlt));
+        }
+    }
+
+    private static Set<String> dateien(Stand stand) {
+        Set<String> dateien = new TreeSet<>();
+        stand.dienste.keySet().forEach(d -> dateien.add(d.substring(0, d.indexOf('\t'))));
+        return dateien;
     }
 
     private Auswahl.Modus modus() {

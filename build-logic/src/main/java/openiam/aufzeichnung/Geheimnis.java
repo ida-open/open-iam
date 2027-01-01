@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -83,13 +84,19 @@ final class Geheimnis {
 
     /** Der Inhalt einer Datei, die Namen eines Verzeichnisses, oder {@code -}, wenn beides nicht lesbar ist. */
     String inhalt(Path pfad) {
+        return inhalt(pfad, UnaryOperator.identity());
+    }
+
+    /** {@code zaehlt} macht aus dem Text einer Datei, je Byte ein Zeichen, was davon zählt. */
+    String inhalt(Path pfad, UnaryOperator<String> zaehlt) {
         try {
             if (Files.isDirectory(pfad)) {
                 try (Stream<Path> namen = Files.list(pfad)) {
                     return liste(namen.map(p -> p.getFileName().toString()));
                 }
             }
-            return Files.isRegularFile(pfad) ? summe(Files.readAllBytes(pfad)) : "-";
+            return Files.isRegularFile(pfad) ? summe(zaehlt.apply(new String(Files.readAllBytes(pfad),
+                StandardCharsets.ISO_8859_1)).getBytes(StandardCharsets.ISO_8859_1)) : "-";
         } catch (IOException e) {
             return "-";
         }

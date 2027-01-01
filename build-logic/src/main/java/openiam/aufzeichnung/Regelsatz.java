@@ -3,6 +3,8 @@ package openiam.aufzeichnung;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -16,16 +18,19 @@ import java.util.TreeMap;
  * {@code benutzt}, wenn er allein für die zählt, die ihn lasen oder suchten
  * <li>{@code vorgaenger}: {@code ja}, wenn nach einem roten Lauf die Testklassen mitfahren, die vor der roten liefen,
  * sonst {@code nein}
- * <li>{@code einmalig}: Liste einmaliger Arbeit, dieselbe, mit der die Sonde aufzeichnet
+ * <li>{@code einmalig}: Listen einmaliger Arbeit, durch Komma getrennt, dieselben, mit denen die Sonde aufzeichnet
  * <li>{@code wechselnd}: Liste der Werte, die je Lauf anders sind ({@link openiam.aufzeichnung.sonde.Wechselnd})
  * <li>{@code ausnahmen}: Liste der Testklassen, die immer fahren
+ * <li>{@code erzeugt}: Liste der Dateien, die ein gestartetes Programm im Test erzeugt ({@link Laufort}), oder
+ * {@code keine}
  * <li>{@code grenze-zeit}: Grenze der Zeit mit Übernahme in Prozent der vollen Läufe, oder {@code keine}; dann verlangt
  * die Freigabe auch keine gefahrenen Änderungen
  * </ul>
  */
-record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, Path einmalig, Path wechselnd, Path ausnahmen, double grenzeZeit) {
+record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, List<Path> einmalig, Path wechselnd, Path ausnahmen,
+    Path erzeugt, double grenzeZeit) {
     private static final Set<String> NAMEN =
-        Set.of("diensteintraege", "vorgaenger", "einmalig", "wechselnd", "ausnahmen", "grenze-zeit");
+        Set.of("diensteintraege", "vorgaenger", "einmalig", "wechselnd", "ausnahmen", "erzeugt", "grenze-zeit");
 
     static Regelsatz lesen(Path datei) throws IOException {
         Map<String, String> werte = new TreeMap<>();
@@ -50,10 +55,15 @@ record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, Path einmalig, Pat
         if (!vorgaenger.equals("ja") && !vorgaenger.equals("nein")) {
             throw new Befund(datei.getFileName() + ": vorgaenger ist ja oder nein");
         }
-        Path einmalig = neben(datei, werte.get("einmalig"));
+        List<Path> einmalig = new ArrayList<>();
+        for (String name : werte.get("einmalig").split(",", -1)) {
+            einmalig.add(neben(datei, name));
+        }
+        String erzeugt = werte.get("erzeugt");
         String grenze = werte.get("grenze-zeit");
-        return new Regelsatz(dienste.equals("alle"), vorgaenger.equals("ja"), einmalig, neben(datei, werte.get("wechselnd")),
-            neben(datei, werte.get("ausnahmen")),
+        return new Regelsatz(dienste.equals("alle"), vorgaenger.equals("ja"), List.copyOf(einmalig),
+            neben(datei, werte.get("wechselnd")), neben(datei, werte.get("ausnahmen")),
+            erzeugt.equals("keine") ? null : neben(datei, erzeugt),
             grenze.equals("keine") ? Double.POSITIVE_INFINITY : Double.parseDouble(grenze));
     }
 

@@ -203,7 +203,7 @@ public final class Wechselnd {
     }
 
     /** Der Inhalt einer Datei, wie er zählt; allein Regeln mit genau diesem Namen wirken auf ihn. */
-    String inhalt(String name, String text) {
+    public String inhalt(String name, String text) {
         String ergebnis = text;
         for (Regel regel : regeln) {
             if (regel.name().equals(name)) {

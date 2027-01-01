@@ -19,7 +19,11 @@ import openiam.aufzeichnung.Anlass.Ursache;
 final class Eingang {
     private static final String TAB = "\t";
     private static final String LAUF = "Ort erst im Lauf bekannt";
+    private static final String VERSCHIEDEN = "Inhalt je Gruppe verschieden";
+    /** Der Inhalt folgt aus Eingängen, die schon zählen; welche, nennt die Liste erzeugter Dateien. */
+    private static final String ERZEUGT = "erzeugt";
     private static final String ANDERS = "gelesener Inhalt nicht mehr da";
+    private static final String OHNE = "erzeugt ohne aufgezeichneten Eingang ";
     /** Kennzeichnet, was allein ein früherer bestandener Lauf benutzte. */
     private static final String FRUEHER = "FRUEHER" + TAB;
     private static final Set<String> SCHWANKEND = Set.of("METHODE", "AUFBAU", "METADATEN", "RESSOURCE", "AUSSEN",
@@ -70,18 +74,25 @@ final class Eingang {
         inhalt.aussen.forEach((n, gelesen) -> {
             String wert = aussen(n, jetzt, wurzel);
             // Hat die Testklasse einen anderen Inhalt gelesen, als nach dem Lauf da ist, belegt ihr PASS ihn nicht.
-            a.put("AUSSEN" + TAB + n, wert.equals(LAUF) || gelesen.equals(Set.of(aussen(n, sonde, jetzt, wurzel))) ? wert : ANDERS);
+            a.put("AUSSEN" + TAB + n, unbekannt(wert) || wert.equals(ERZEUGT) || gelesen.equals(Set.of(aussen(n, sonde, jetzt, wurzel))) ? wert : ANDERS);
         });
         if (inhalt.kindFehlt) {
             a.put("KIND" + TAB + "weitere JVM", "fehlt");
         }
         gemeinsam(a, aufzeichnung.ort.resolve(aufzeichnung.klassen.get(klasse)).resolve("gemeinsam.tsv"), jetzt, wurzel);
+        for (String n : inhalt.aussen.keySet()) {
+            String fehlt = a.get("AUSSEN" + TAB + n).equals(ERZEUGT) ? jetzt.laufort.fehlt(pfad(n), a) : null;
+            if (fehlt != null) {
+                a.put("AUSSEN" + TAB + n, OHNE + fehlt);
+            }
+        }
         return new Eingang(a);
     }
 
     /**
      * Der Inhalt einer Datei, die kein Stand nennt; {@code genannt} ist Art und Pfad. Die Art bestimmt wie in der Sonde,
-     * was vom Inhalt zählt. Steht im Pfad ein Ersatz für einen Wert des Laufs, ist der Ort vor dem Lauf nicht bekannt.
+     * was vom Inhalt zählt. Steht im Pfad ein Ersatz für einen Wert des Laufs, den er nicht vorher nannte, ist der Ort
+     * nicht bekannt. Nennt der Lauf mehrere Orte, zählt der Inhalt, wenn er an allen derselbe ist.
      */
     private static String aussen(String genannt, Gegenwart jetzt, Path wurzel) {
         return aussen(genannt, jetzt.geheimnis, jetzt, wurzel);
@@ -89,16 +100,32 @@ final class Eingang {
 
     private static String aussen(String genannt, Geheimnis schluessel, Gegenwart jetzt, Path wurzel) {
         String art = genannt.substring(0, genannt.indexOf(' '));
-        Path ort = jetzt.ort(genannt.substring(art.length() + 1), wurzel);
-        if (ort.toString().contains("<")) {
-            return LAUF;
+        if (jetzt.laufort.erzeugt(pfad(genannt))) {
+            return ERZEUGT;
         }
-        return switch (art) {
-            case "Datei", "Programm" -> schluessel.inhalt(ort);
-            case "Archiv" -> schluessel.archiv(ort);
-            case "Klassenpfad" -> schluessel.archiv(ort, true);
-            default -> throw new Befund("unbekannte Art einer gelesenen Datei: " + art);
-        };
+        Set<String> inhalte = new TreeSet<>();
+        for (String kandidat : jetzt.laufort.orte(pfad(genannt))) {
+            Path ort = jetzt.ort(kandidat, wurzel);
+            if (ort.toString().contains("<")) {
+                return LAUF;
+            }
+            inhalte.add(switch (art) {
+                case "Datei", "Programm" -> schluessel.inhalt(ort, text -> jetzt.laufort.zaehlt(pfad(genannt), text));
+                case "Archiv" -> schluessel.archiv(ort);
+                case "Klassenpfad" -> schluessel.archiv(ort, true);
+                default -> throw new Befund("unbekannte Art einer gelesenen Datei: " + art);
+            });
+        }
+        return inhalte.size() == 1 ? inhalte.iterator().next() : VERSCHIEDEN;
+    }
+
+    private static String pfad(String genannt) {
+        return genannt.substring(genannt.indexOf(' ') + 1);
+    }
+
+    /** Ob der Wert einer Datei sagt, dass ihr Inhalt nicht feststeht; eine solche Testklasse fährt immer. */
+    private static boolean unbekannt(String wert) {
+        return wert.equals(LAUF) || wert.equals(VERSCHIEDEN) || wert.equals(ANDERS) || wert.startsWith(OHNE);
     }
 
     /**
@@ -156,7 +183,8 @@ final class Eingang {
                         jetzt.stand.metadaten.getOrDefault(teil[1], "-"), "-");
                     case "RESSOURCE" -> melden(ursachen, Grund.RESSOURCE, teil[1], damals.ressource(teil[1]),
                         jetzt.ressource(teil[1]), jetzt.quelle(teil[1]));
-                    case "AUSSEN" -> melden(ursachen, Grund.RESSOURCE, teil[1], "unbekannt", "jetzt", "-");
+                    case "AUSSEN" -> melden(ursachen, Grund.RESSOURCE, teil[1], "unbekannt",
+                        aussen(teil[1], jetzt, wurzel).equals(ERZEUGT) ? "unbekannt" : "jetzt", "-");
                     case "BIBLIOTHEK" -> melden(ursachen, Grund.BIBLIOTHEK, teil[1], damals.bibliothek(teil[1]),
                         jetzt.bibliothek(teil[1]), rahmen(jetzt));
                     // Den früheren Wert kennt kein Stand; er stammt aus dem anderen Eintrag.
@@ -337,7 +365,7 @@ final class Eingang {
                 case "VARIABLE" ->
                     melden(ursachen, Grund.UMGEBUNG, gegenstand, wert, variable(gegenstand, jetzt), rahmen(jetzt));
                 case "AUSSEN" -> {
-                    if (wert.equals(LAUF) || wert.equals(ANDERS)) {
+                    if (unbekannt(wert)) {
                         ursachen.add(new Ursache(Grund.UNGUELTIG, gegenstand + ": " + wert, "-"));
                     } else {
                         melden(ursachen, Grund.RESSOURCE, gegenstand, wert, aussen(gegenstand, jetzt, wurzel), "-");

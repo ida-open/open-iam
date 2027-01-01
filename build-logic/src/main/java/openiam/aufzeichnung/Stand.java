@@ -69,10 +69,19 @@ final class Stand {
 
     /**
      * Der Stand unter {@code wurzel}: Verzeichnisse des Klassenpfads und Archive unter {@code build/} gehören den
-     * Projekten, jedes andere Archiv ist fremd; von ihm zählen Inhalt, Klassennamen und jede Ressource. {@code compose} ist die Compose-Datei der Einheit oder null,
-     * {@code schemata} sind erzeugte Schemas, die vor den Testprozessen entstehen.
+     * Projekten, jedes andere Archiv ist fremd; von ihm zählen Inhalt, Klassennamen und jede Ressource. {@code compose}
+     * ist die Compose-Datei der Einheit oder null, {@code schemata} sind erzeugte Schemas, die vor den Testprozessen
+     * entstehen.
      */
     static Stand bilden(Path wurzel, List<Path> eintraege, Path compose, List<Path> schemata) throws IOException {
+        return bilden(wurzel, eintraege, compose == null ? List.of() : List.of(compose), schemata);
+    }
+
+    /**
+     * {@code umgebung} nennt, was die Dienste bestimmt: Compose-Dateien ({@code .yaml}) und Skripte, die sie starten;
+     * ein Skript zählt mit seinem Inhalt. Die erste Compose-Datei gehört dem Projekt der Testklassen.
+     */
+    static Stand bilden(Path wurzel, List<Path> eintraege, List<Path> umgebung, List<Path> schemata) throws IOException {
         Stand stand = new Stand();
         Path verzeichnis = null;
         for (Path eintrag : eintraege) {
@@ -94,9 +103,15 @@ final class Stand {
                 stand.bibliotheken.put(frei, new Archiv(Text.summe(Files.readAllBytes(eintrag)), klassen));
             }
         }
-        if (compose != null) {
-            stand.compose(wurzel, compose);
-            verzeichnis = compose.getParent().getParent().getParent();
+        for (Path datei : umgebung) {
+            if (!datei.toString().endsWith(".yaml")) {
+                stand.dienste.put(relativ(wurzel, datei) + "\t(Datei)\tInhalt", Text.summe(Files.readAllBytes(datei)));
+                continue;
+            }
+            stand.compose(wurzel, datei);
+            if (verzeichnis == null) {
+                verzeichnis = datei.getParent().getParent().getParent();
+            }
         }
         for (Path datei : schemata) {
             stand.schema("(erzeugt) " + datei.getFileName(), Files.readString(datei));

@@ -176,6 +176,33 @@ aus, wenn frühere Testklassen Daten hinterließen, und allein nicht. Erwartung 
 | Die Methode wandert zu einer anderen Testklasse | Ungeklärt, auch mit einem Lauf ohne Vorgängerin | Wandern wird nicht geprüft |
 | Freigabelauf | Je genannter Testklasse ein Lauf mit ihr an erster Stelle, danach zweiter Vergleich | Andere Folge |
 
+**Nachgezogen im Kern: Laufverzeichnis und erzeugte Dateien.** Ohne diese Zellen führe jede E2E-Testklasse immer, weil
+sie Dateien aus dem Verzeichnis des Laufs liest. Was das Laufskript vor der Auswahl dort ablegt, zählt mit seinem Inhalt,
+wechselnde Teile nach der Liste. Was erst ein gestartetes Programm schreibt, steht in der Liste erzeugter Dateien.
+
+| Zelle | Erwartung | Rote Mutation |
+|---|---|---|
+| Anderer Ordner und Anschluss, gleicher Inhalt, eine oder zwei Gruppen | keine weitere Klasse fährt | Orte oder Regeln für den Inhalt nicht angewandt |
+| Anderer Inhalt | die lesende, `RESSOURCE` | wie A2 |
+| Inhalt je Gruppe verschieden | die lesende, `UNGUELTIG` | Eine Gruppe entscheidet |
+| Ungültige Zeile in `orte` | Exit 2 | Form nicht geprüft |
+| Erzeugte Datei ohne Liste | die lesende, `UNGUELTIG` | – |
+| Gelistet, Image mit Digest, Aufruf und Quelle aufgezeichnet | keine weitere; anderes Image: jede, `DIENST` | Liste nicht gelesen |
+| Gelistet, Image, Digest, Aufruf oder Quelle fehlt in der Aufzeichnung | die lesende, `UNGUELTIG`, der fehlende Eingang genannt | Eingänge nicht geprüft |
+| Eine Testklasse lässt erzeugen, eine andere liest; Aufruf und Quelle allein bei der ersten | die lesende, `UNGUELTIG`, der fehlende Eingang genannt | Die Zeile genügt ohne Blick in ihren Eingang |
+| Gate: Feld, Grund, Ersatz im Pfad, Digest, Dienst, Methode, Ressource, doppelte Zeile | Exit 2 mit Zeile | je Regel ihre Prüfung entfernt |
+
+**Nachgezogen im Kern: Dienste, Listen und Gruppen der E2E.** Erwartung je Zelle:
+
+| Zelle | Erwartung | Rote Mutation |
+|---|---|---|
+| Zweite Compose-Datei, von ihr eingebundene Datei, startendes Skript je geändert | jede Klasse, `DIENST` | Allein die erste Datei zählt |
+| Die Aufzeichnung nennt eine solche Datei, die Auswahl nicht | Exit 2 mit der Datei | Menge nicht verglichen |
+| Zwei Listen einmaliger Arbeit, Liste erzeugter Dateien: je eine geändert | Die Freigabe gilt nicht mehr | Allein die erste Liste zählt; Liste nicht verglichen |
+| Anderer Anschluss in Variable und Systemeigenschaft; andere Datenbank | keine weitere; jede | Regel nicht unter dem Namen der Eigenschaft gesucht |
+| Zwei Testprozesse eines Tasks, rote Klasse in einer Gruppe | Es fahren allein ihre Vorgängerinnen derselben Gruppe | Folge des Tasks statt der Ereignisse |
+| Ereignisse ohne Folge oder mit unbekannter Testklasse | Exit 2 | Fehler übergangen |
+
 **Nachgezogen im Kern: gemeinsamer Eingang bei Teilauswahl.** Variablen, Archive und Aufrufe der Einrichtung zählen für
 jede Testklasse, auch wenn eine weitere JVM sie benutzt. Fährt die Testklasse nicht mit, die diese JVM startet, fehlt
 ihr Anteil in der Aufzeichnung. Übernommene behalten ihren Eintrag; ein neuer führt die Angaben früherer bestandener

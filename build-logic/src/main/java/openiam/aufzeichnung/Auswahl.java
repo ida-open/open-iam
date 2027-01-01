@@ -411,11 +411,13 @@ final class Auswahl {
     }
 
     /**
-     * Die Testklassen, die in derselben Gruppe vor dieser liefen, nach {@code reihenfolge} (Gruppe, Testklasse, in der
-     * Folge des Laufs). Nennt die Datei die Testklasse nicht, gilt jede gelaufene als Vorgängerin.
+     * Die Testklassen, die in derselben Gruppe vor dieser liefen, nach {@code gruppen}, sonst nach {@code reihenfolge}
+     * (Gruppe, Testklasse, in der Folge des Laufs). {@code gruppen} entsteht aus den Ereignissen der Testprozesse; der
+     * Build kennt allein den Task, und zwei Testprozesse eines Tasks sind zwei Gruppen. Nennt die Datei die Testklasse nicht, gilt jede gelaufene als Vorgängerin.
      */
     private List<String> vorher(String klasse, Ergebnisse ergebnisse) throws IOException {
-        Path datei = arbeit.resolve("reihenfolge");
+        Path gruppiert = arbeit.resolve("gruppen");
+        Path datei = Files.isRegularFile(gruppiert) ? gruppiert : arbeit.resolve("reihenfolge");
         Map<String, Set<String>> gruppen = new TreeMap<>();
         for (String zeile : Files.isRegularFile(datei) ? Files.readAllLines(datei) : List.<String>of()) {
             String[] feld = zeile.split(TAB, -1);

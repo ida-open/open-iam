@@ -7,9 +7,9 @@ bestimmbar ist, und übernimmt für jede andere das gespeicherte Ergebnis mit La
 Gründe es gibt und wann ein Eintrag entsteht, legt `SPEC-542` Anm. 10 Nr. 13 fest, die Entscheidung trägt
 [ADR-0249](../../docs/plan/adr/0249-ergebnisse-je-testklasse-uebernehmen.md).
 
-Übernommen wird allein, was eine Freigabezeile in
-[`freigabe.tsv`](../../tools/repo/aufzeichnung/freigabe.tsv) nennt. Ohne sie, mit geänderter Sonde, Auswertung oder
-Liste einmaliger Arbeit fährt jede Testklasse, und der Lauf nennt den Grund.
+Übernommen wird allein, was eine Freigabezeile in [`freigabe.tsv`](../../tools/repo/aufzeichnung/freigabe.tsv) nennt.
+Ohne sie, mit geänderter Sonde, Auswertung, Liste einmaliger Arbeit oder Liste erzeugter Dateien fährt jede Testklasse,
+und der Lauf nennt den Grund.
 
 Der Kern kennt weder Integration noch E2E. Ein Laufskript bindet
 [`klassenauswahl.sh`](../../tools/repo/klassenauswahl.sh) ein; die Reihenfolge der Aufrufe steht in seinem Kopf. Ein
@@ -17,11 +17,29 @@ Ziel bringt mit:
 
 | Was | Wo |
 |---|---|
-| Regelsatz: Geltung der Diensteinträge, Vorgängerinnen, Grenze der Zeit, Namen der drei Listen | `<name>.regelsatz` neben den Listen |
-| Liste einmaliger Arbeit | wie in der [Aufzeichnung](aufzeichnung.md) |
+| Regelsatz: Geltung der Diensteinträge, Vorgängerinnen, Grenze der Zeit, Namen der Listen | `<name>.regelsatz` neben den Listen |
+| Listen einmaliger Arbeit | wie in der [Aufzeichnung](aufzeichnung.md), vom Regelsatz durch Komma getrennt genannt |
 | Werte, die je Lauf wechseln: Name, Regel, Grund | vom Regelsatz genannt |
 | Testklassen, die immer fahren: Testklasse, Kennung, Ursache, offener Slice | vom Regelsatz genannt |
+| Dateien, die ein gestartetes Programm im Test erzeugt: Pfad, Image, Aufruf, Quelle, Grund | vom Regelsatz genannt, oder `keine` |
+| Jede Compose-Datei und jedes Skript, das Dienste startet | erstes Argument von `klassenauswahl_waehlen` |
+| Ort des Laufverzeichnisses | `orte` im Arbeitsverzeichnis, vor der Auswahl |
 | Arbeitsverzeichnis des Laufs mit `klassenpfad`, `testklassen`, `werkzeug` und `vorgabe` | Gradle-Task `klassenauswahlVorgabe` |
+
+Nennt die Aufzeichnung eines Laufs eine Datei, die die Dienste bestimmt, und `klassenauswahl_waehlen` nicht, endet die
+Auswahl mit Exit 2.
+
+## Dateien im Laufverzeichnis
+
+Das Laufskript legt sein Verzeichnis samt Inhalt vor der Auswahl an und nennt in `orte` je Ersatz aus der Liste
+wechselnder Werte den Wert dieses Laufs. Eine dort gelesene Datei zählt dann mit ihrem Inhalt, und Regeln zur Datei
+ersetzen darin, was je Lauf wechselt. Steht ein Ersatz mehrfach, etwa je Gruppe, zählt der Inhalt, wenn er an jedem Ort
+derselbe ist; sonst fährt die Testklasse mit `UNGUELTIG`.
+
+Was ein gestartetes Programm erst während des Tests schreibt, hat vor dem Lauf keinen Ort. Sein Inhalt folgt aus Image,
+Aufruf und Eingabe des Programms. Nennt die Liste erzeugter Dateien Pfad und diese drei, zählen sie statt der Datei. Die
+Auswahl prüft an jeder Testklasse, dass ihre Aufzeichnung das Image mit Digest, den Aufruf und die Quelle nennt; fehlt
+eines, fährt sie mit `UNGUELTIG`, und der Grund nennt es. Jede andere Datei mit unbekanntem Ort ist `UNGUELTIG`.
 
 ## Schwankende Läufe und Vorgängerinnen
 
@@ -46,13 +64,16 @@ Mit `vorgaenger` auf `ja` hält ein roter Eintrag fest, welche Testklassen in de
 fahren mit dem Grund `VORGAENGER` mit, bis die rote einmal nach ihnen bestanden hat, auch wenn sich deren Eingang
 geändert hat; in einem anderen Arbeitsbaum allein bei gleichem Eingang. Besteht die rote ohne sie, entsteht kein
 Eintrag. Die Folge nennt `zusammen` im Arbeitsverzeichnis, die gelaufene Folge liest der Kern aus `reihenfolge`; das
-Gradle-Plugin schreibt sie.
+Gradle-Plugin schreibt sie je Task. Hat ein Task mehrere Testprozesse, nennt `klassenauswahl_gruppen` je Testprozess
+seine Ereignisse, und deren Folge gilt.
 
 ## `make klassenauswahl-listen`
 
-Das Gate liest je Regelsatz beide Listen. Exit 2 mit Liste und Zeile gibt es in der Liste der Ausnahmen bei fehlendem
-Feld, unbekannter Kennung, leerer Ursache, doppelter Zeile, unbekannter Testklasse und abgeschlossenem oder fehlendem
-Slice, in der Liste der Werte bei einem Namen, den weder ein Skript noch ein Quelltext nennt. Form, Regel und Muster der
+Das Gate liest je Regelsatz die Ausnahmen, die wechselnden Werte und die erzeugten Dateien. Exit 2 mit Liste und Zeile
+gibt es in der Liste der Ausnahmen bei fehlendem Feld, unbekannter Kennung, leerer Ursache, doppelter Zeile, unbekannter
+Testklasse und abgeschlossenem oder fehlendem Slice, in der Liste der Werte bei einem Namen, den weder ein Skript noch
+ein Quelltext nennt, in der Liste erzeugter Dateien bei fehlendem Feld, leerem Grund, doppelter Zeile, einem Pfad ohne
+Wert des Laufs, einem Dienst ohne Image mit Digest und unbekannter Methode oder Ressource. Form, Regel und Muster der
 Werte prüft `make aufzeichnung-werte-check`. `make docs-check-host` fährt `make klassenauswahl-listen` mit, weil ein
 reiner Doku-Stand einen Slice abschließen kann.
 
@@ -99,8 +120,10 @@ nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenf
 - Hat eine Testklasse eine Datei, die kein Stand nennt, mit anderem Inhalt gelesen, als nach dem Lauf da liegt, belegt
   ihr `PASS` den neuen Inhalt nicht; sie fährt im nächsten Lauf mit `UNGUELTIG`. Schreibt sie nach dem Lesen selbst
   dorthin oder ersetzt eine Regel Werte im Inhalt, fährt sie deshalb immer.
-- Liegt eine gelesene Datei in einem Verzeichnis, dessen Name je Lauf wechselt, ist ihr Ort vor dem Lauf nicht bekannt;
-  die Testklasse fährt dann immer.
+- Liegt eine gelesene Datei an einem Ort, den weder `orte` noch die Liste erzeugter Dateien nennt, fährt die Testklasse
+  immer.
+- Ob Image, Aufruf und Quelle einer Zeile den Inhalt der erzeugten Datei ganz bestimmen, hält das Review; die Auswahl
+  prüft, dass sie zählen.
 - Nennt der Regelsatz `grenze-zeit` als `keine`, hält die Freigabe keine Zeit gegen die vollen Läufe; der Anteil der
   nicht bestimmbaren Gründe zählt weiter.
 - Ein roter Lauf löscht das bestandene Ergebnis mit gleichem Eingang. Zeigte allein dieses, was die Testklasse nach

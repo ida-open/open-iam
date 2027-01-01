@@ -64,10 +64,11 @@ baum() {
 	cp "$root/tools/repo/klassenauswahl.sh" "$b/tools/repo/"
 	cp -R "$probe/quelle/." "$b/projekt/src/"
 	printf '%s\t%s\n' diensteintraege alle vorgaenger nein einmalig einmalig.tsv wechselnd wechselnd.tsv ausnahmen ausnahmen.tsv \
-		grenze-zeit 50 >"$b/tools/repo/aufzeichnung/probe.regelsatz"
+		erzeugt keine grenze-zeit 50 >"$b/tools/repo/aufzeichnung/probe.regelsatz"
 	: >"$b/tools/repo/aufzeichnung/einmalig.tsv"
 	: >"$b/tools/repo/aufzeichnung/ausnahmen.tsv"
-	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' $'PROBE_ADRESSE\tteil\t//probehost:[0-9]+\t<adresse>\tProbe' >"$b/tools/repo/aufzeichnung/wechselnd.tsv"
+	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' $'PROBE_ADRESSE\tteil\t//probehost:[0-9]+\t<adresse>\tProbe' \
+		$'probe.adresse\tteil\t//probehost:[0-9]+\t<adresse>\tProbe' >"$b/tools/repo/aufzeichnung/wechselnd.tsv"
 	printf 'eins\n' >"$b/liste.txt"
 	: >"$b/projekt/build.gradle.kts"
 	bauen "$1"
@@ -91,13 +92,14 @@ aendern() {
 }
 
 # lauf <baum>: ein Lauf nach klassenauswahl.sh. Einstellbar: MODUS, ABLAGE, ARGUMENTE, UMGEBUNG, JDK, DIENST, ABBAU,
-# IM_LAUF (Befehl vor dem Abschluss), OHNE_AGENT, COMPOSE, ARCHIV (fremdes Archiv im Klassenpfad), UMGEKEHRT.
+# VOR_AUSWAHL und IM_LAUF (Befehle vor der Auswahl und vor dem Abschluss), OHNE_AGENT, COMPOSE, COMPOSE_LAUF (was die
+# Aufzeichnung als Dienste kennt, sonst COMPOSE), ARCHIV (fremdes Archiv im Klassenpfad), UMGEKEHRT.
 # Ausgabe in $aus, Exit in $rc, Arbeitsverzeichnis in $w.
 zaehler=0
 FREIGABE="$arbeit/freigabe.tsv"
 zuruecksetzen() {
 	MODUS=freigabelauf ABLAGE="$arbeit/eintraege" DIENST=- ABBAU=- IM_LAUF='' ARGUMENTE=() UMGEBUNG=() JDK=jdk
-	OHNE_AGENT=0 COMPOSE=- ARCHIV='' UMGEKEHRT=0
+	OHNE_AGENT=0 COMPOSE=- COMPOSE_LAUF='' ARCHIV='' UMGEKEHRT=0 VOR_AUSWAHL=''
 }
 zuruecksetzen
 lauf() {
@@ -118,6 +120,7 @@ einlauf() {
 	printf 'java\t%s\nklassenpfad\t%s\n' "$java_home" "$arbeit/werkzeug:$asm" >"$w/werkzeug"
 	env "${UMGEBUNG[@]}" "$java_home/bin/java" -cp "$arbeit/laufklasse:$arbeit/werkzeug" probe.Vorgaben "$w/vorgabe" \
 		"$ABLAGE" "$b" "$OPENIAM_KLASSENAUSWAHL_WECHSELND" "$JDK" "${argumente[@]}" || exit 2
+	[ -z "$VOR_AUSWAHL" ] || eval "$VOR_AUSWAHL"
 	klassenauswahl_waehlen "$COMPOSE" || exit 2
 	mkdir "$w/ergebnisse" "$w/beigaben"
 	rm -f "$arbeit/schalter/daten"
@@ -143,7 +146,7 @@ einlauf() {
 			probe.Faelle "$w/ergebnisse" "${klassen[@]}") || [ "$?" -eq 1 ] || exit 2
 		if klassenauswahl_an && [ "$OHNE_AGENT" -eq 0 ]; then
 			"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Hauptprogramm abschliessen \
-				"$w/aufzeichnung-$runde" "$b" "$COMPOSE" "$b/tools/repo/aufzeichnung/einmalig.tsv" "lauf-$zaehler" probe sauber \
+				"$w/aufzeichnung-$runde" "$b" "${COMPOSE_LAUF:-$COMPOSE}" "$b/tools/repo/aufzeichnung/einmalig.tsv" "lauf-$zaehler" probe sauber \
 				PASS || exit 2
 		fi
 		: >"$w/fahren"
@@ -686,6 +689,141 @@ grund Fremdklasse EinsTest RESSOURCE "fremd/Neu.class neu"
 rm -r "$arbeit/a/projekt/src/java/fremd"
 bauen a
 
+# Laufverzeichnis: Das Skript legt es vor der Auswahl an und nennt seinen Ort; je Lauf ein anderer Ordner und Anschluss.
+cp "$arbeit/a/tools/repo/aufzeichnung/wechselnd.tsv" "$arbeit/wechselnd-alt"
+printf '%s\n' $'probe.lauf\tverzeichnis\t/.*/lv-[0-9]+\t<lauf>\tProbe' \
+	$'*\tteil\t(?<=<lauf>)/g[12](?=/|$)\t<gruppe>\tProbe' $'*\tteil\t(?<=<lauf>/tmp/)junit-[0-9]+\t<junit>\tProbe' \
+	$'Datei <lauf><gruppe>/url\tteil\t(?<=//probehost:)[0-9]+(?=/)\t<port>\tProbe' \
+	>>"$arbeit/a/tools/repo/aufzeichnung/wechselnd.tsv"
+# laufort <nummer> <datenbank> [<datenbank der zweiten Gruppe>]
+laufort() {
+	local ort="$arbeit/lv-$1"
+	ARGUMENTE=("-Djava.io.tmpdir=$arbeit/temp" "-Dprobe.lauf=$ort")
+	mkdir -p "$ort/g1" "$ort/tmp"
+	echo "x://probehost:$1/$2" >"$ort/g1/url"
+	VOR_AUSWAHL="printf '<lauf>\t$ort\n<gruppe>\t/g1\n' >\"\$w/orte\""
+	[ -n "${3:-}" ] || return 0
+	mkdir -p "$ort/g2"
+	echo "x://probehost:9/$3" >"$ort/g2/url"
+	VOR_AUSWAHL="$VOR_AUSWAHL; printf '<gruppe>\t/g2\n' >>\"\$w/orte\""
+}
+aendern a ZweiTest "s|Schalter.pruefen|${lesen}\"probe.lauf\"), \"g1/url\")); Schalter.pruefen|"
+laufort 1 a
+erster Laufort a
+laufort 2 a
+lauf a
+erwarte "Laufort gleich" 0 "$IMMER"
+laufort 3 a a
+lauf a
+erwarte "Laufort zwei Gruppen" 0 "$IMMER"
+laufort 4 b
+lauf a
+erwarte "Laufort Inhalt" 0 "$IMMER ZweiTest"
+grund "Laufort Inhalt" ZweiTest RESSOURCE "<lauf><gruppe>/url"
+laufort 5 b c
+lauf a
+erwarte "Laufort verschieden" 0 "$IMMER ZweiTest"
+lauf a
+erwarte "Laufort bleibt verschieden" 0 "$IMMER ZweiTest"
+grund "Laufort bleibt verschieden" ZweiTest UNGUELTIG "Inhalt je Gruppe verschieden"
+VOR_AUSWAHL="printf 'lauf\n' >\"\$w/orte\""
+lauf a
+abbruch "Laufort Form"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+# Erzeugte Dateien: Ein Programm schreibt sie im Test an einen Ort, den vorher niemand kennt. Die Liste nennt Image,
+# Aufruf und Quelle; nennt die Aufzeichnung eines davon nicht, faehrt die Testklasse weiter.
+aendern a ZweiTest 's|@Test||; s|^    void fall|    void erzeugen() throws Exception { java.nio.file.Path d = java.nio.file.Files.createTempDirectory( \
+java.nio.file.Path.of(System.getProperty("probe.lauf"), "tmp"), "junit-").resolve("schema.sql"); new ProcessBuilder("/bin/sh", "-c", "echo x >\\"$0\\"", d.toString()).start().waitFor(); \
+java.nio.file.Files.readString(d); }\n    @Test\n    void fall|; s|Schalter.pruefen|erzeugen(); Schalter.pruefen|'
+mkdir -p "$arbeit/a/projekt/src/integration"
+COMPOSE="$arbeit/a/projekt/src/integration/compose.yaml"
+digest="sha256:$(printf '%064d' 1)"
+compose() { printf '%s\n' 'services:' '  generator:' "    image: $1" >"$COMPOSE"; }
+# erzeugt <image> <aufruf> <quelle>: die eine Zeile der Liste
+erzeugt() {
+	printf '<lauf>/tmp/<junit>/schema.sql\tprojekt/src/integration/compose.yaml %s\t%s\t%s\tProbe\n' "$@" \
+		>"$arbeit/a/tools/repo/aufzeichnung/erzeugt.tsv"
+}
+compose "gen:1@$digest"
+laufort 6 a
+erster Erzeugt a
+lauf a
+erwarte "Erzeugt ohne Liste" 0 "$IMMER ZweiTest"
+grund "Erzeugt ohne Liste" ZweiTest UNGUELTIG "<lauf>/tmp/<junit>/schema.sql: Ort erst im Lauf bekannt"
+sed -i 's/^erzeugt.*/erzeugt\terzeugt.tsv/' "$satz"
+erzeugt generator "$P.ZweiTest.erzeugen" "$P.Hilfe.zwei"
+lauf a
+laufort 7 a
+lauf a
+erwarte "Erzeugt gelistet" 0 "$IMMER"
+for fall in "fehlt $P.ZweiTest.erzeugen $P.Hilfe.zwei:Image projekt/src/integration/compose.yaml fehlt" \
+	"generator $P.ZweiTest.anders $P.Hilfe.zwei:$P.ZweiTest.anders" "generator $P.ZweiTest.erzeugen $P.Hilfe.eins:$P.Hilfe.eins"; do
+	read -r -a teile <<<"${fall%%:*}"
+	erzeugt "${teile[@]}"
+	neu
+	lauf a
+	lauf a
+	erwarte "Erzeugt ohne ${fall#*:}" 0 "$IMMER ZweiTest"
+	grund "Erzeugt ohne ${fall#*:}" ZweiTest UNGUELTIG "erzeugt ohne aufgezeichneten Eingang ${fall#*:}"
+done
+erzeugt generator "$P.ZweiTest.erzeugen" "$P.Hilfe.zwei"
+# EinsTest laesst die Datei erzeugen, ZweiTest liest sie: Aufruf und Quelle stehen allein im Eingang von EinsTest.
+cp "$arbeit/a/projekt/src/java/$V/ZweiTest.java" "$arbeit/erzeugen"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+sed -i 's|@Test||; s|^    void fall|    void erzeugen() throws Exception { java.nio.file.Path d = java.nio.file.Files.createDirectories( \
+java.nio.file.Path.of(System.getProperty("probe.lauf"), "tmp/junit-1")).resolve("schema.sql"); new ProcessBuilder("/bin/sh", "-c", "echo x >\\"$0\\"", d.toString()).start().waitFor(); }\n    @Test\n    void fall|; s|Schalter.pruefen|erzeugen(); Schalter.pruefen|' \
+	"$arbeit/a/projekt/src/java/$V/EinsTest.java"
+aendern a ZweiTest "s|Schalter.pruefen|${lesen}\"probe.lauf\"), \"tmp/junit-1/schema.sql\")); Schalter.pruefen|"
+erzeugt generator "$P.EinsTest.erzeugen" "$P.Hilfe.eins"
+erster "Erzeugt von anderer" a
+lauf a
+erwarte "Erzeugt von anderer" 0 "$IMMER ZweiTest"
+grund "Erzeugt von anderer" ZweiTest UNGUELTIG "erzeugt ohne aufgezeichneten Eingang $P.EinsTest.erzeugen"
+cp "$probe/quelle/java/$V/EinsTest.java" "$arbeit/a/projekt/src/java/$V/"
+cp "$arbeit/erzeugen" "$arbeit/a/projekt/src/java/$V/ZweiTest.java"
+erzeugt generator "$P.ZweiTest.erzeugen" "$P.Hilfe.zwei"
+bauen a
+compose gen:1
+erster "Erzeugt ohne Digest" a
+lauf a
+grund "Erzeugt ohne Digest" ZweiTest UNGUELTIG "erzeugt ohne aufgezeichneten Eingang Image"
+compose "gen:1@$digest"
+erster "Erzeugt Image" a
+compose "gen:1@sha256:$(printf '%064d' 2)"
+lauf a
+erwarte "Erzeugt Image" 0 "$ALLE"
+grund "Erzeugt Image" ZweiTest DIENST "generator Image"
+sed -i 's/^erzeugt.*/erzeugt\tkeine/' "$satz"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+cp "$arbeit/wechselnd-alt" "$arbeit/a/tools/repo/aufzeichnung/wechselnd.tsv"
+bauen a
+zuruecksetzen
+
+# Mehrere Compose-Dateien und das Skript, das die Dienste startet: Eine Aenderung an jeder faehrt jede Testklasse.
+mkdir -p "$arbeit/a/projekt/src/integration"
+umgebung="$arbeit/a/projekt/src/integration"
+printf '%s\n' 'services:' '  datenbank:' '    image: db:1' >"$umgebung/compose.yaml"
+printf '%s\n' 'services:' '  anmeldung:' '    image: idp:1' '    volumes: ["./realm.json:/r"]' >"$umgebung/zweite.yaml"
+echo '{}' >"$umgebung/realm.json"
+echo 'docker compose up' >"$umgebung/start.sh"
+COMPOSE="$umgebung/compose.yaml:$umgebung/zweite.yaml:$umgebung/start.sh"
+erster "Dienste mehrere" a
+lauf a
+erwarte "Dienste gleich" 0 "$IMMER"
+for datei in zweite.yaml realm.json start.sh; do
+	case "$datei" in zweite.yaml) sed -i 's/idp:1/idp:2/' "$umgebung/$datei" ;; *) echo neu >>"$umgebung/$datei" ;; esac
+	lauf a
+	erwarte "Dienste $datei" 0 "$ALLE"
+	grund "Dienste $datei" EinsTest DIENST "$([ "$datei" = zweite.yaml ] && echo "anmeldung Image" || echo "(Datei) Inhalt")"
+done
+COMPOSE_LAUF="$COMPOSE" COMPOSE="$umgebung/compose.yaml:$umgebung/start.sh"
+neu
+lauf a
+abbruch "Dienste fehlt"
+sagt "Dienste fehlt" "projekt/src/integration/realm.json, projekt/src/integration/zweite.yaml"
+rm -r "$umgebung"
+zuruecksetzen
+
 # Angaben der Compose-Datei und die Variablen, die sie nennt.
 mkdir -p "$arbeit/a/projekt/src/integration"
 COMPOSE="$arbeit/a/projekt/src/integration/compose.yaml"
@@ -802,9 +940,9 @@ bauen a
 
 # Liste wechselnder Werte.
 aendern a UmgebungTest 's/PROBE_GELESEN/PROBE_ADRESSE/'
-UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:1/a)
+UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:1/a) ARGUMENTE=(-Dprobe.adresse=jdbc:x://probehost:1/a)
 erster Werte a
-UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:2/a)
+UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:2/a) ARGUMENTE=(-Dprobe.adresse=jdbc:x://probehost:2/a)
 lauf a
 erwarte "Werte Port" 0 "$IMMER"
 UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:2/b)
@@ -812,6 +950,10 @@ lauf a
 erwarte "Werte Datenbank" 0 "$ALLE"
 grund "Werte Datenbank" UmgebungTest UMGEBUNG "PROBE_ADRESSE"
 nirgends Werte "jdbc:x" "$w/vorgabe" "$w/auswahl.tsv"
+UMGEBUNG=(PROBE_ADRESSE=jdbc:x://probehost:2/a) ARGUMENTE=(-Dprobe.adresse=jdbc:x://probehost:2/b)
+lauf a
+erwarte "Werte Eigenschaft" 0 "$ALLE"
+grund "Werte Eigenschaft" EinsTest JVM "Systemeigenschaft probe.adresse"
 zuruecksetzen
 
 # A7, A8: roter Lauf, dann wechselnd, bis der Eingang sich aendert.
@@ -898,6 +1040,12 @@ erwarte "Zweige Stand danach" 0 "$IMMER"
 neu
 lauf a
 [ "$(ls "$ABLAGE/probe.staende" | wc -l)" -eq 1 ] || fehlt "Zweige Stand" "nicht ein Stand je Lauf"
+# Ein Stand, den kein Eintrag mehr nennt, faellt mit dem naechsten Lauf weg.
+rm -r "$ABLAGE/probe/$P."*
+aendern a Hilfe 's/return 21;/return 22;/'
+lauf a
+[ "$(ls "$ABLAGE/probe.staende" | wc -l)" -eq 1 ] || fehlt "Zweige Stand" "ein Stand ohne Eintrag steht noch"
+aendern a Hilfe 's/return 22;/return 21;/'
 cp "$probe/quelle/java/$V/EinsTest.java" "$arbeit/a/projekt/src/java/$V/"
 
 # Teilauswahl: StartTest startet eine weitere JVM, die eine Variable liest und den Aufruf der Einrichtung absetzt. Faehrt
@@ -1148,6 +1296,31 @@ erwarte "VORGAENGER behoben" 0 "$vorher_alle"
 grund "VORGAENGER behoben" VorTest METHODE "VorTest.fall"
 lauf a
 erwarte "VORGAENGER danach" 0 "$IMMER"
+# Zwei Testprozesse eines Tasks: Die Folge je Gruppe steht in ihren Ereignissen. In der Gruppe der roten Testklasse lief
+# vor ihr allein EinsTest; VorTest lief in der anderen.
+aendern a VorTest 's/.exists()/.createNewFile()/'
+neu
+ereignisse() {
+	local klasse
+	for klasse in "$@"; do printf '%s\tid\t%s\tfall\t1\n' register "$P.$klasse" start "$P.$klasse" pass "$P.$klasse"; done
+}
+ereignisse VorTest ZweiTest >"$arbeit/ereignisse-1"
+ereignisse 'EinsTest$Innen' ZuletztTest AufbauTest >"$arbeit/ereignisse-2"
+IM_LAUF='klassenauswahl_gruppen "$arbeit/ereignisse-1" "$arbeit/ereignisse-2" || exit 2'
+lauf a
+erwarte "Gruppen rot" 1 "$ALLE VorTest ZuletztTest"
+IM_LAUF=
+lauf a
+erwarte Gruppen 0 "$IMMER EinsTest ZuletztTest"
+ohne Gruppen VorTest VORGAENGER
+IM_LAUF='klassenauswahl_gruppen "$arbeit/leer" || exit 2'
+: >"$arbeit/leer"
+lauf a
+abbruch "Gruppen leer"
+ereignisse FehltTest >"$arbeit/leer"
+lauf a
+abbruch "Gruppen unbekannt"
+IM_LAUF=
 rm "$q/VorTest.java" "$q/ZuletztTest.java"
 bauen a
 sed -i 's/^vorgaenger.*/vorgaenger\tnein/' "$satz"
@@ -1307,6 +1480,23 @@ lauf a
 erwarte "A15 Liste" 0 "$ALLE"
 sagt "A15 Liste" "Liste einmaliger Arbeit geändert"
 : >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+# Zwei Listen einmaliger Arbeit und die Liste erzeugter Dateien: Jede traegt die Freigabe.
+: >"$arbeit/a/tools/repo/aufzeichnung/zweite.tsv"
+: >"$arbeit/a/tools/repo/aufzeichnung/erzeugt.tsv"
+sed -i -e 's/^einmalig.*/einmalig\teinmalig.tsv,zweite.tsv/' -e 's/^erzeugt.*/erzeugt\terzeugt.tsv/' "$satz"
+freigeben "$FREIGABE" "$satz" probe
+lauf a
+lauf a
+erwarte "A15 zwei Listen" 0 "$IMMER"
+for fall in "einmalig:einmaliger Arbeit" "zweite:einmaliger Arbeit" "erzeugt:erzeugter Dateien"; do
+	echo "# neu" >"$arbeit/a/tools/repo/aufzeichnung/${fall%%:*}.tsv"
+	lauf a
+	erwarte "A15 Liste ${fall%%:*}" 0 "$ALLE"
+	sagt "A15 Liste ${fall%%:*}" "Liste ${fall#*:} geändert"
+	: >"$arbeit/a/tools/repo/aufzeichnung/${fall%%:*}.tsv"
+done
+sed -i -e 's/^einmalig.*/einmalig\teinmalig.tsv/' -e 's/^erzeugt.*/erzeugt\tkeine/' "$satz"
+cp "$arbeit/frei" "$FREIGABE"
 MODUS=aus
 lauf a
 erwarte "A15 abgeschaltet" 0 "$ALLE"
@@ -1349,8 +1539,13 @@ mkdir -p "$g/tools" "$g/docs/plan/planning/"{open,next,in-progress,done} "$g/p/s
 cp "$probe/quelle/java/$V/EinsTest.java" "$g/p/src/test/java/$V/"
 echo 'echo "$PROBE_NAME"' >"$g/tools/x.sh"
 touch "$g/docs/plan/planning/open/slice-001-x.md" "$g/docs/plan/planning/done/slice-002-x.md"
-printf 'ausnahmen\tausnahmen.tsv\nwechselnd\twechselnd.tsv\n' >"$g/tools/x.regelsatz"
+printf 'ausnahmen\tausnahmen.tsv\nwechselnd\twechselnd.tsv\nerzeugt\terzeugt.tsv\n' >"$g/tools/x.regelsatz"
 : >"$g/tools/wechselnd.tsv"
+: >"$g/tools/erzeugt.tsv"
+: >"$g/tools/ausnahmen.tsv"
+mkdir -p "$g/p/src/test/resources"
+: >"$g/p/src/test/resources/quelle.yaml"
+printf '%s\n' 'services:' '  gut:' "    image: g:1@sha256:$(printf '%064d' 1)" '  offen:' '    image: g:1' >"$g/compose.yaml"
 # gate <zelle> <exit> <text> <liste> <zeile...>; die Felder einer Zeile trennt ein Schraegstrich.
 gate() {
 	rc=0 aus="$arbeit/gate.aus"
@@ -1371,6 +1566,16 @@ gate "A10 abgeschlossen" 2 "ist abgeschlossen" ausnahmen "$P.EinsTest/DATEI/U/sl
 gate "A9 gueltig" 0 "" ausnahmen "# x" "$P.EinsTest/WECHSELND/U/slice-001"
 gate "Werte verwaist" 2 "ist verwaist" wechselnd "PROBE_FEHLT/wert/m/<m>/G"
 gate "Werte gueltig" 0 "" wechselnd "PROBE_NAME/wert/m/<m>/G" "*/teil/m/<m>/G"
+gut="<lauf>:s.sql/compose.yaml gut/$P.EinsTest.fall/Ressource quelle.yaml/G"
+gate "Erzeugt gueltig" 0 "" erzeugt "$gut"
+gate "Erzeugt doppelt" 2 ":2: doppelte Zeile" erzeugt "$gut" "$gut"
+gate "Erzeugt Felder" 2 "erwartet Pfad" erzeugt "${gut%/G}"
+gate "Erzeugt Grund" 2 "ohne Grund" erzeugt "${gut%G} "
+gate "Erzeugt Pfad" 2 "keinen Wert des Laufs" erzeugt "${gut#<lauf>}"
+gate "Erzeugt Digest" 2 "kein Image mit Digest" erzeugt "${gut/gut/offen}"
+gate "Erzeugt Dienst" 2 "kein Image mit Digest" erzeugt "${gut/gut/fehlt}"
+gate "Erzeugt Methode" 2 "unbekannte Methode" erzeugt "${gut/.fall/.fehlt}"
+gate "Erzeugt Ressource" 2 "unbekannte Ressource" erzeugt "${gut/quelle.yaml/fehlt.yaml}"
 
 [ "$fehler" -eq 0 ] || exit 1
 echo "klassenauswahl-probe: $zaehler Laeufe, jede Erwartung trifft zu"
