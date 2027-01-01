@@ -20,6 +20,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind [slice-842](slice-842-eingang-je-testklasse-aufzeichnen.md),
+[slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md),
 [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) und
 [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) in wave-004-kern.
 [slice-661](slice-661-eigene-datensaetze-externer-module.md) und

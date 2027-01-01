@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Klasseneinträge); `SPEC-540` Anm. 9 Nr. 1 und 3; `SPEC-513` Anm. 6 Nr. 1. Den Text schreibt der Architect mit der ADR
 zu Ergebnissen je Testklasse der Integration (§4).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-843`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -207,8 +207,9 @@ für Satz mit dem angenommenen Text ab.
 
 ## 4. Trigger
 
-**Freigabe:** Die Baufreigabe des Nutzers steht aus. Sie kann vor dem Ende von `slice-842` fallen und gilt dann, wenn
-dessen Messwerte die Grenzen aus C erwarten lassen.
+**Freigabe:** Der Nutzer hat am 2027-01-01 angeordnet, die Stempel sofort umzusetzen. Der Bau setzt auf dem Zweig von
+`slice-842` auf, auch solange dieser offen ist, und geht erst nach ihm nach `main`. Eingeschaltet wird die Übernahme
+erst, wenn die Messwerte die Grenzen aus C erfüllen.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 

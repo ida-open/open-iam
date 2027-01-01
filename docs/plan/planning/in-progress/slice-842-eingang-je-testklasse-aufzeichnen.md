@@ -32,7 +32,8 @@ Ergebnis abhängt. Eine Vorschau sagt danach für eine Änderung, welche Klassen
 
 **Anlass.** Jede Änderung an einer beteiligten Datei lässt heute die ganze Integrationseinheit laufen. Wie viel davon
 nötig ist, ist nur hochgerechnet: in der Persistenz 24 bis 28 % der Klassenlaufzeit. Dieser Slice misst es und liefert
-das Werkzeug, auf dem [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) unmittelbar aufsetzt.
+das Werkzeug, auf dem [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) unmittelbar
+aufsetzt.
 
 **Kein allgemeiner Zweifel.** Eine Klasse gilt nur als betroffen, wenn ein benannter Eingang sich geändert hat oder ein
 Grund der geschlossenen Liste in §3 zutrifft. Alles andere ist ein Fehler des Werkzeugs und endet mit Exit 2.
