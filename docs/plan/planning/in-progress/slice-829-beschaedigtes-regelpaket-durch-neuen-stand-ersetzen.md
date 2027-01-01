@@ -110,9 +110,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt` | update | `affectedTypes`, `checkActivation`, `publishRegular`, `abortWitnesses`; mehrere Ereignisse je Abweisung |
+| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/PackageContentReader.kt`, `PackageApprovals.kt` | update | Die Abweisung des Inhalts durch `PackageLoad` trägt eine eigene Art (`ContentNotLoadable`); aus der Schlüsselquelle verliert sie sie |
+| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/ActivationJobAccess.kt` <!-- d-check:ignore (entsteht mit diesem Slice) --> | neu | Zugang des Katalogs zu den drei Operationen der Aktivierungsaufträge |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`Basiskomposition.kt`, `BlfModelComposition.kt`), `blf/testing/blf-testing/src/test/` (`KatalogWelt.kt`) | update | Zugang des Katalogs zu `openActivations` und `updateActivation` neben `insertActivation` |
-| `blf/core/blf-catalog/src/test/` (`RulePackageCatalogTest.kt`, `CatalogFixture.kt` oder eigene Testklasse) | update | RP-1 bis RP-6, RP-8 bis RP-14, RP-16, RP-17 |
-| `blf/testing/blf-testing/src/test/` (`RuleActivationWorkTest.kt` oder eigene Testklasse) | update | RP-7 |
+| `blf/core/blf-catalog/src/test/` (`CatalogFixture.kt`) | update | Zugang in der neuen Form |
+| `blf/testing/blf-testing/src/test/`, eigene Testklassen für Ablösung, Ausnahmen und Abbruchangaben | neu | RP-1 bis RP-14, RP-16, RP-17 an den gebundenen Doubles ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)) |
 | `referenzanwendung/src/durchstich/` | update | RP-15 (`REG-E2E-021`) |
 | `tools/repo/process-proof/soll.tsv`, bei geänderten Kanten `AuthorityRules.java` | update | Aufrufe des Katalogs stehen im Soll; neu abgeleitet, nicht von Hand |
 | `docs/user/regelpakete.md`, `docs/user/autorisierung-einrichten.md` | update | neuer Abschnitt zum Ersetzen eines nicht ladenden Pakets, Schritte unten; Abhilfe zu `RULE_PACKAGE_INTEGRITY_FAILED` |
@@ -156,7 +158,19 @@ behält ihren Code; jede übrige Ausnahme verlässt den Aufruf unverändert.
 | Frühere Stände: `content.historical` | `LoadCheckFailed`; `RULE_SNAPSHOT_UNAVAILABLE` des Aufbaus | belegt nichts; Ereignis nach i) allein beim ersten | RP-13, RP-14 |
 | Frühere Stände: Datenhaltung und Schlüsselquelle; Schlüssel oder `sequence` passt nicht zur Zeile (`unavailable`) | wie bei P1; `PERSISTENCE_UNAVAILABLE` | weiter | RP-16 |
 | `openActivations`, `updateActivation`, `insertActivation` | `TransactionFailed`; `BlfException`; `updateActivation` liefert `false` | weiter; `false` gilt als `CONFLICT` | RP-17 |
+| Zugang zu den Aufträgen nicht gebunden, P1 lädt nicht | `BlfException` mit `PORT_NOT_CONFIGURED` | `PORT_NOT_CONFIGURED`, nichts aktiviert | RP-17 |
 | Teilnehmer `activated`; `AuditWriter.append` mit beiden Ereignissen | `BlfException` des Teilnehmers; `TransactionFailed` beim Anhängen | Abweisung mit beiden Ereignissen; weiter | RP-9 |
+
+**Festlegungen des Baus zu dieser Tabelle:**
+
+- „Nichts ist geschrieben“ meint Stände, Aufträge und Abbruchfestlegungen. Eine `BlfException` aus der Prüfung des
+  Katalogs hinterlässt wie im Bestand das Ereignis nach h) mit ihrem Code; eine aus den drei Operationen der Aufträge
+  verlässt den Aufruf wie im Bestand ohne Ereignis.
+- Die offenen Aufträge früherer Stände liest der Katalog vor der Prüfung, sobald das Paket einen aktiven Stand hat. Ein
+  Auftrag eines anderen Mandanten in der Antwort zählt nicht (`SPEC-300` Nr. 5). Ohne gebundenen Zugang ist nicht
+  feststellbar, ob einer offen ist; der Katalog lädt P1 dann auch ohne Regel eines berechneten Attributs in P2.
+- Q wird vor dem Inhalt von P2 vollständig geprüft, auch gegen die Typen.
+- Belegen mehrere nicht lesbare frühere Stände eine `definitionId` nicht, gilt der Code des zuerst gelesenen.
 
 **Zustandsraum:** Paket des nicht ladenden Stands (dasselbe aktiv, dasselbe früher, ein anderes) mal Art, auf die er
 nicht lädt: Inhalt geändert, Entgegennahme fehlt, fremder Geltungsraum im Nachweis, `digest` nachgewiesen und Inhalt
@@ -180,7 +194,7 @@ nicht ladbar, nicht typprüfbar. P1 ist der aktive, P2 der spätere Stand des Pa
 | RP-14 | wie RP-13, je: allein P1 führte sie, sein Inhalt ist geändert, seine Entgegennahme fehlt bzw. sein Aufbau ist bei passendem `digest` nicht lesbar; keiner führte sie, alle sind lesbar; P2 führt sie ohne Angabe, P3 nennt sie | `RULE_PACKAGE_INTEGRITY_FAILED` mit einem Ereignis zu P1, ebenso ohne Entgegennahme; `RULE_SNAPSHOT_UNAVAILABLE` mit Ereignis nach h); `PROCESS_DEFINITION_INVALID`; P3 aktiv, Abbruch festgehalten | Unbelegte Angabe wird angenommen; Code stets `PROCESS_DEFINITION_INVALID`; fehlende Entgegennahme bleibt unvermerkt | Unit |
 | RP-15 | `REG-E2E-021` | wie dort | je eine zu RP-1 und RP-10 | E2E |
 | RP-16 | Lesen der Zustände, von Q und der früheren Stände samt ihren Schlüsseln, mit den Arten aus RP-5; unvollständige Seite | weiter nach der Tabelle; kein Ereignis mit `LOADED` | Fehler der Datenhaltung gilt als nicht ladender Stand bzw. als nicht belegend | Unit |
-| RP-17 | P1 nicht ladend, sein Auftrag offen; `openActivations`, `updateActivation` und `insertActivation` werfen je `TransactionFailed` mit `CONFLICT` und `UNAVAILABLE` und `BlfException`; `updateActivation` liefert einmal `false` | weiter nach der Tabelle; nach `false` gelingt der zweite Versuch, Auftrag genau einmal abgeschlossen | `false` wird übergangen; Fehler beim Abschluss wird geduldet | Unit |
+| RP-17 | P1 nicht ladend, sein Auftrag offen; `openActivations`, `updateActivation` und `insertActivation` werfen je `TransactionFailed` mit `CONFLICT` und `UNAVAILABLE` und `BlfException`; `updateActivation` liefert einmal `false`; und: P1 nicht ladend, der Zugang zu den Aufträgen ist nicht gebunden, P2 ohne Regel eines berechneten Attributs | weiter nach der Tabelle; nach `false` gelingt der zweite Versuch, Auftrag genau einmal abgeschlossen; ohne Zugang `PORT_NOT_CONFIGURED`, P1 aktiv | `false` wird übergangen; Fehler beim Abschluss wird geduldet; fehlender Zugang wird übergangen | Unit |
 
 **Satztabelle:**
 
