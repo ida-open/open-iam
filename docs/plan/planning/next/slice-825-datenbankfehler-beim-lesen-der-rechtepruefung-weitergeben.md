@@ -178,14 +178,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Kein Slice in `in-progress/` nennt in §3 eine der hier geänderten Dateien.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) beginnt; danach folgt
-[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) beginnt; danach folgt
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
 
 **Bindung nach außen:** Auf diesen Slice folgt
-[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), danach
-[slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dann
-[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+[slice-833](../open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), danach
+[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dann
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
 
 **Rückführungen:**
 
