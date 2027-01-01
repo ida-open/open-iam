@@ -21,7 +21,7 @@ import io.github.pt9912.openiam.blf.testing.ConnectorCheck.CREDENTIAL_ERROR_READ
 import io.github.pt9912.openiam.blf.testing.ConnectorCheck.CREDENTIAL_LIST
 import io.github.pt9912.openiam.blf.testing.ConnectorCheck.CREDENTIAL_READ
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTimeout
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
@@ -89,41 +89,42 @@ class TargetConnectorWaysTest {
             .map { (page, locking) ->
                 dynamicTest("Seite=$page, Sperre=$locking") {
                     val world = FakeConnectorWorld(page = page, locking = locking, shared = true)
-                    assertTimeout(Duration.ofSeconds(60)) { world.run().report.assertPassed() }
+                    assertTimeoutPreemptively(Duration.ofSeconds(60)) { world.run().report.assertPassed() }
                 }
             }
 
+    /** Sucht ein Objekt mit einem Zielaufruf je Objekt der Klasse, auch vor dem Schreiben. */
+    private fun searching(world: FakeConnectorWorld, real: TargetConnector): TargetConnector =
+        object : TargetConnector by real {
+            private fun searched(session: TargetSession, resource: ResourceRef) =
+                (1..world.stock(resource.resourceClass)).all {
+                    real.read(session, resource.copy(externalKey = "ohne-objekt")) is ReadResult.Absent
+                }
+
+            override fun read(session: TargetSession, resource: ResourceRef): ReadResult =
+                if (searched(session, resource)) real.read(session, resource)
+                else ReadResult.Unreadable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+
+            override fun apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard) =
+                if (operation.op !in described(operation) || searched(session, operation.resource)) {
+                    real.apply(session, operation, guard)
+                } else WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+
+            private fun described(operation: WriteOperation) = world.descriptor.classes
+                .single { it.resourceClass == operation.resource.resourceClass }.operations
+        }
+
     /**
-     * Der Connector sucht ein Objekt mit einem Zielaufruf je Objekt der Klasse, auch vor dem Schreiben.
+     * Die Folgen der Abweisungen enden auch an einem Connector, dessen Zahl der Zielaufrufe mit dem Bestand wächst.
      *
      * @spec SPEC-682 Nr. 2 g)
      */
     @Test
     fun `ein Connector, der den ganzen Bestand durchsucht, besteht an einem gemeinsamen Ziel`() {
         val world = FakeConnectorWorld(shared = true)
-        val run = world.run {
-            world.subject { real ->
-                object : TargetConnector by real {
-                    private fun searched(session: TargetSession, resource: ResourceRef) =
-                        (1..world.stock(resource.resourceClass)).all {
-                            real.read(session, resource.copy(externalKey = "ohne-objekt")) is ReadResult.Absent
-                        }
-
-                    override fun read(session: TargetSession, resource: ResourceRef): ReadResult =
-                        if (searched(session, resource)) real.read(session, resource)
-                        else ReadResult.Unreadable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
-
-                    override fun apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard) =
-                        if (operation.op !in described(operation) || searched(session, operation.resource)) {
-                            real.apply(session, operation, guard)
-                        } else WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
-
-                    private fun described(operation: WriteOperation) = world.descriptor.classes
-                        .single { it.resourceClass == operation.resource.resourceClass }.operations
-                }
-            }
+        assertTimeoutPreemptively(Duration.ofSeconds(60)) {
+            world.run { world.subject { searching(world, it) } }.report.assertPassed()
         }
-        run.report.assertPassed()
     }
 
     /**
