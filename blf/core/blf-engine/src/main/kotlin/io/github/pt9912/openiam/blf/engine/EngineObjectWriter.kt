@@ -442,7 +442,7 @@ class EngineObjectWriter(
         val validated by lazy(LazyThreadSafetyMode.NONE) { owner.validated(this) }
         val proposed by lazy(LazyThreadSafetyMode.NONE) { owner.proposed(this) }
 
-        /** Die Formen der gesetzten Werte, sobald eine der beiden Stufen sie gebildet hat. */
+        /** Die Formen der gesetzten Werte, gebildet von [proposeVersion]; sonst `null`. */
         var formed: FormedVersion? = null
 
         /** Die vorgesehenen Formen, die das Schreiben noch in den Tresor überträgt. */
