@@ -153,7 +153,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Bindung nach außen:** Dieser Slice geht jedem weiteren Wächter voraus:
 [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) (Zugriffsschranke) und dem Wächter der
-Provisionierung. Dieser Slice liegt vor dem ersten Release in `done/`
+Provisionierung. Er geht auch
+[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) voraus, der an
+derselben Stelle Folge und Fehler von `addRef` belegt. Dieser Slice liegt vor dem ersten Release in `done/`
 ([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
 
 **Rückführungen:**

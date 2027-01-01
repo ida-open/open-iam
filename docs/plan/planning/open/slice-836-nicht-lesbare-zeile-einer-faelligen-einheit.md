@@ -43,11 +43,11 @@ Aufträge, dass keiner einen später fälligen aufhält.
 
 **Warum ein eigener Slice:** `SPEC-486` Nr. 5 f) beendet eine Einheit nur, wenn ihre `leaseVersion` und ihr Zustand
 unverändert sind. Beide fehlen, wenn die Zeile nicht lesbar ist. Der Ausgang von
-[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) passt deshalb nicht.
+[slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) passt deshalb nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Ausnahmen nach dem Lesen der Zeile — slice-833.
+- Ausnahmen nach dem Lesen der Zeile — slice-833 und slice-837.
 - Ein Ausfall der Datenhaltung — er trifft nicht eine Zeile und bleibt ein Scheitern des Mandanten.
 - Das Reparieren der Zeile — dafür ist der Betreiber zuständig.
 
@@ -124,7 +124,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) liegt in `done/`.
+- [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) liegt in `done/`; er baut die
+  Prüfung auf demselben Übernahmeweg. Ihm gehen slice-833 und slice-774 voraus.
 - Der Architect hat den Ausgang festgelegt; die Sätze liegen gegengelesen auf `main`, und §3 trägt Zellen und
   Satztabelle danach.
 - `wave-014-nachtraege-am-kern` ist eröffnet.

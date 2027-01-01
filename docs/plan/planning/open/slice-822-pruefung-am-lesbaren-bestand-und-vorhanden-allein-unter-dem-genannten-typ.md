@@ -344,6 +344,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `EngineObjectWriter.kt`; beide laufen nacheinander, die Folge ist frei. Neben
 [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
 [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md),
+[slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md),
 [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) kann er laufen, solange §3 beider Pläne
 keine Hauptdatei teilt.

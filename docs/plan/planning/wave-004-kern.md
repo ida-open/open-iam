@@ -255,9 +255,10 @@ vergessen wird.
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)                                    | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen                                | SPEC-236, SPEC-461, SPEC-460, SPEC-441                                                                                                                                                                                                         |
 | [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) | Leserecht des Moduls an ausgeschlossenen Relationsarten | SPEC-253, SPEC-383, SPEC-440, SPEC-456, [ADR-0246](../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md) und eine Folge-ADR |
 | [slice-832](open/slice-832-gespeicherte-form-am-waechter-des-objektports.md) | Gespeicherte Form am Wächter des Objektports | SPEC-366, SPEC-440, SPEC-235 |
-| [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) | Ausnahmen an den Ports des Kerns vollständig einordnen | SPEC-004, SPEC-124, SPEC-388, SPEC-454, SPEC-486 |
+| [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) | Ausnahmen an den Ports des Kerns vollständig einordnen | SPEC-004, SPEC-238, SPEC-388, SPEC-454, SPEC-486, SPEC-492 |
 | [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) | Freigabenachweis im Audit jedes Regelpakets führen | SPEC-041, SPEC-123, SPEC-442 |
 | [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) | Übernahmen, Arbeitsfäden und Start nach jeder Ausnahme geregelt beenden | SPEC-336, SPEC-357, SPEC-428, SPEC-486 |
+| [slice-837](open/slice-837-pruefung-nach-dem-letzten-versuch.md) | Prüfung nach dem letzten Versuch | SPEC-004, SPEC-124, SPEC-428, SPEC-454, SPEC-486, SPEC-998 |
 | [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md)                                                                | Fremde Zeilen in der Policy verwerfen                                                             | SPEC-300, SPEC-388, SPEC-441, SPEC-385                                                                                                                                                                                                         |
 | [slice-783](done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md)                                                         | Fremde Zeilen in der Neuberechnung verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
 | [slice-791](done/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)                                                 | Fremde Zeilen außerhalb der Engine verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
@@ -813,10 +814,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-825](in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) folgt auf
     568, 642 und die Prüfung durch den Architect (alle erfüllt). Danach folgt
     [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), der den Datenbankfehler
-    schon eingestuft braucht, dann
-    [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
-    slice-774, die nebeneinander laufen können, und zuletzt slice-569: 825 teilt `RelationExpressionReads.kt` mit 569
-    und die Speicher der Neuberechnung mit 774, 833 teilt `RecalculationRunner.kt` mit 774.
+    schon eingestuft braucht, dann slice-774, danach
+    [slice-837](open/slice-837-pruefung-nach-dem-letzten-versuch.md) und zuletzt slice-569. Nach 833 folgt auch
+    [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md), der neben 774
+    und 837 laufen kann und ebenfalls vor 569 liegt. 825 teilt `RelationExpressionReads.kt` mit 569
+    und die Speicher der Neuberechnung mit 774; 833, 774 und 837 teilen `RecalculationRunner.kt`.
     [slice-829](in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) ändert `blf-catalog`
     und wartet auf keinen Slice; 642, nach dem er schließt, ist abgeschlossen.
     Ihm folgt [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md), der dieselbe Datei
@@ -824,7 +826,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt auf
     568 und 642 (beide erfüllt), weil alle drei den Hauptquelltext von `blf-engine` ändern; er läuft nicht neben 569.
     Mit [slice-832](open/slice-832-gespeicherte-form-am-waechter-des-objektports.md) teilt er `ObjectComponent.kt`;
-    beide laufen nacheinander, die Folge ist frei.
+    beide laufen nacheinander, die Folge ist frei. Beide gehen vor 569.
     [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) folgt auf 822 und 569 und
     läuft neben keinem Slice, der `blf-engine` ändert. Er wartet auf eine Folge-ADR samt Spezifikation und auf die
     Freigabe zum Bau.
