@@ -157,6 +157,7 @@ mkdir -p "$basis/projekt/dateien/"{liste,stromliste} "$basis/.cache-gradle"
 for name in strom kanal raf scanner bibliothek variable; do echo "$name" >"$basis/projekt/dateien/$name"; done
 echo '<a/>' >"$basis/projekt/dateien/xml"
 "$java_home/bin/jar" cf "$basis/.cache-gradle/fremd-1.0.jar" -C "$arbeit/fremd" .
+echo daneben >"$basis/.cache-gradle/daneben"
 "$java_home/bin/jar" cf "$basis/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd" .
 mkdir -p "$basis/projekt/src/integration/einstellung" "$basis/tools/repo"
 printf '%s\n' services: '  datenbank:' "    image: postgres@sha256:$(printf 1%.0s {1..64})" '    volumes:' \
@@ -296,7 +297,7 @@ stand "$basis"
 stand "$anders"
 still=(TrennungEinsTest RumpfTest RumpfGleichTest KonstTest InlineTest AufbauFeldTest AufbauOberTest AufbauSignaturTest
 	AufbauAnnotationTest AufbauZugriffTest AufbauSchnittstelleTest UeberschreiberTest SpiegelLiteralTest SpiegelNameTest
-	KetteTest MetadatenTest RessourceEinsTest RessourceZweiTest RessourceFehltTest NameFehltTest)
+	KetteTest MetadatenTest RessourceEinsTest RessourceZweiTest RessourceFehltTest NameFehltTest AngebotTest)
 lauf "$basis" "$arbeit/still" "${still[@]}"
 ist A8 "$rc" 0
 abschliessen "$basis" "$arbeit/still"
@@ -472,7 +473,8 @@ vorschau "$arbeit/v-reflexion" "$arbeit/reflexion" "$basis.stand" "$meta.stand"
 ist "A16 Metadaten mit Reflexion" "$(betroffen "$arbeit/v-reflexion")" "Metadaten Reflexion"
 
 # --- B3, B8: Diensteintraege der Projekte -----------------------------------------------------------------------------
-for name in META-INF/services/org.junit.platform.launcher.LauncherSessionListener junit-platform.properties; do
+for name in META-INF/services/org.junit.platform.launcher.LauncherSessionListener junit-platform.properties \
+	"META-INF/services/$P.AngebotTest\$Angebot"; do
 	dienst="$arbeit/dienst-${name##*/}"
 	kopie "$basis" "$dienst"
 	for ort in "$r" projekt/build/resources/test; do

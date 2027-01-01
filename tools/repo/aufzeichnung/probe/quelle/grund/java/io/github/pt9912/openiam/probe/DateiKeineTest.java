@@ -10,5 +10,7 @@ class DateiKeineTest {
         java.nio.file.Files.delete(temporaer);
         new java.util.jar.JarFile(System.getProperty("probe.cache")).close();
         java.nio.file.Files.readAllBytes(java.nio.file.Path.of("build/ausgabe"));
+        // Liegt im Cache der Archive, aber nicht auf dem Klassenpfad.
+        java.nio.file.Files.readAllBytes(java.nio.file.Path.of("../.cache-gradle/daneben"));
     }
 }
