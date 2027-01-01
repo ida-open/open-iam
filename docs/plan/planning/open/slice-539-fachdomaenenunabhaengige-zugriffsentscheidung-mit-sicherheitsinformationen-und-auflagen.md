@@ -70,6 +70,11 @@ gilt für beide.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- `AccessDecisionPort`, `EnforcementPort` und `EnforcementPointNotifier` mit ihren Typen und Fehlercodes und der
+  Einstieg
+  `access-decision` — [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
+  Hier laufen seine Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu die dort
+  ausgelassenen Teile von `DEC-CT-08` und `DEC-CT-09` und die Ergebnisse und Ausnahmen nach `SPEC-647` Nr. 6.
 - Register der Quellen, Signale und Entscheidungen, Neubewertung, Invalidierung, Enforcement Points, Sperre externer
   Freigaben nach einem Restore und Schutzoperation —
   [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md). Dieser Slice nimmt
@@ -169,7 +174,7 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md`, `spec/architecture.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Verträge der Entscheidung, der Sicherheitsinformationen und der Auflagen) | neu | öffentliche Verträge nach [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Verträge der Auswertung und der Sicherheitsinformationen, die Verträge der Komposition; die der Entscheidung und der Auflagen liegen aus slice-828 vor) | neu | öffentliche Verträge nach [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `blf/core/blf-decision/` | neu | Auswertung ohne IAM-Fachtypen (`SPEC-646`) |
 | `blf/types/blf-decision-types/` | neu | Typmodul `decision_delegation`, Paket `io.github.pt9912.openiam.blf.decision.types`, allein auf `blf-api` (`SPEC-646` Nr. 1 e)), mit Beschreibungen nach `SPEC-253` Nr. 13 und dem Test des Typartefakts; Ort neben `blf/core/`, wie `iam/types/`, weil a-check die Regeln der Typmodule je Pfad anwendet |
@@ -228,11 +233,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
 liegt flach unter `docs/plan/planning/` auf `main`), [wave-004-kern](../wave-004-kern.md) liegt in `done/`
-(mit vollständigen Closure-Belegen), und kein Slice in `in-progress/` nennt in seiner §3 ein Modul unter
+(mit vollständigen Closure-Belegen),
+[slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) liegt in `done/`, und
+kein Slice in `in-progress/` nennt in seiner §3 ein Modul unter
 `blf/core/blf-policy/` (`grep -l 'blf-policy' docs/plan/planning/in-progress/*.md` ohne Treffer).
 
 Der eigenständige Harness-Träger
-[slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`;
+[slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)
+liegt ebenfalls in `done/` (erfüllt);
 seine belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

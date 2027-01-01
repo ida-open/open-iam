@@ -478,6 +478,7 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `ActorSubjects` | `blf-api` | `blf-decision`, `open-iam-identity` | `blf-decision` |
 | `ModuleWorkspace` | `blf-api` | BLF-Kern | externe Fachdomänen, für eigene Datensätze und Einträge zu ihren Einschränkungen in der Ablage |
 | `AuditRecovery` | `blf-api` | `blf-security` | Initialisierung ([`ARC-103`](#arc-103)) |
+| `RestoreRecorder` | `blf-api` | `blf-engine` | `blf-security` beim Erfassen eines Restores |
 
 ## Hexagonale Struktur — Abbildung von LH-QA-04
 

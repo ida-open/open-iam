@@ -2660,8 +2660,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | `blf_pseudonym_seal_state` (erfasster Siegelschlüssel, SPEC-236 Nr. 7) | `blf-security` | `state_key` (eine Zeile je Mandant) | — |
    | `blf_pseudonymization_run` | `blf-security` | `run_id` | Index `(status, next_run_at)` |
    | `blf_reidentification_grant` | `blf-security` | `grant_id` | Index `(status, expires_at)` |
-   | `blf_restore` (erfasste Restores je Mandant, je mit `position`: der höchsten vorhandenen + 1, ab 1, vergeben unter der Sperre des Kettenkopfs; geschrieben in der Transaktion des Ereignisses `AUDIT_RESTORE`, auch wenn der Prüfpunkt nach SPEC-222 Nr. 5 (g) aussteht; keine Zeile für einen Mandanten in `DELETED`) | `blf-engine` | `restore_id` | Index `position` |
-   | `blf_installation_restore` | `blf-engine` | `restore_id` | — |
+   | `blf_restore` (erfasste Restores je Mandant, je mit `position`: der höchsten vorhandenen + 1, ab 1, vergeben unter der Sperre des Kettenkopfs; geschrieben über `RestoreRecorder` (SPEC-482 Nr. 6) in der Transaktion des Ereignisses `AUDIT_RESTORE`, auch wenn der Prüfpunkt nach SPEC-222 Nr. 5 (g) aussteht; keine Zeile für einen Mandanten in `DELETED`) | `blf-engine` | `restore_id` | Index `position` |
+   | `blf_installation_restore` (erfasste Restores der Installation, geschrieben wie `blf_restore`, ohne `position`) | `blf-engine` | `restore_id` | — |
    | `blf_domain_restriction` (Einträge externer Fachdomänen mit `PENDING` oder `ARCHIVED`, SPEC-1013 Nr. 2) | `blf-engine` | `domain_id`, `entry_id` | Index `(state, occurred_at)` |
    | `blf_installation_module` (Modulverzeichnis mit `keeps_restriction_log`, SPEC-428 Nr. 8 a)) | `blf-engine` | `module_name` | — |
    | `blf_installation_module_lock` (gemeinsamer Verzeichnissperrpunkt, SPEC-428 Nr. 8 c)) | `blf-engine` | `lock_key` (eine Zeile) | — |
@@ -4321,7 +4321,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      `toSequence` gleich r, ist der Bereich leer: Kein Prüfpunkt ging verloren, und `from` und `to` weisen allein den
      Zeitraum aus. `lastKnownSequence` nimmt der Betreiber aus der Metrik oder dem Logeintrag nach Nr. 2.
    - (c) Es fügt das Ereignis `AUDIT_RESTORE` an (`restoreId`, Bereichsgrenzen der Lücke nach (b), wiederhergestellter
-     Kopf `headAuditId`, keine Inhalte; ohne Kopf fehlt `headAuditId`).
+     Kopf `headAuditId`, keine Inhalte; ohne Kopf fehlt `headAuditId`). In derselben Transaktion hält es den Restore
+     über `RestoreRecorder` fest (SPEC-482 Nr. 6).
    - (d) Es erzeugt sofort einen neuen Prüfpunkt mit `sequence` n und dem Feld
      `gap { fromSequence, toSequence, from, to }`; er wird signiert wie jeder Prüfpunkt. Ereignis und Prüfpunkt
      entstehen in einer Transaktion, außer nach (g).
@@ -4673,7 +4674,34 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
    Betreiber wertet ihn aus. Zu jedem Befund `MANIPULATION` und zu jedem Ergebnis `NOT_EXECUTED` entsteht ein Logeintrag
    der Stufe `ERROR` mit Code und `tenant_id`, für die Kette der Installation `scope` gleich `installation` (SPEC-128).
 6. **Restore-Erfassung:** `AuditRecovery` (SPEC-222 Nr. 5, SPEC-352 Nr. 4) ist kein Driving Port, sondern ein Vertrag in
-   `blf-api` (Umsetzung `blf-security`), den allein die Initialisierung ruft.
+   `blf-api` (Umsetzung `blf-security`), den allein die Initialisierung ruft. Den Restore hält sie in der Datenhaltung
+   über den Vertrag `RestoreRecorder` in `blf-api` fest, umgesetzt von `blf-engine` (Tabellen `blf_restore` und
+   `blf_installation_restore`, SPEC-446 Nr. 5) und gerufen allein von `blf-security`; er ist ebenso kein Port:
+
+   ```text
+   RestoreRecorder {
+     recordRestore(tx: Transaction, tenantId: TenantId, restoreId: Text)
+     recordInstallationRestore(tx: Transaction, restoreId: Text)
+   }
+   ```
+
+   - a) **Zeitpunkt:** Gerufen wird er genau einmal je angefügtem `AUDIT_RESTORE`, in derselben Transaktion, unter der
+     Sperre des Kettenkopfs, nach dem Ereignis und vor dem Prüfpunkt: `recordRestore` für die Kette eines Mandanten,
+     `recordInstallationRestore` für die der Installation. Entsteht kein Ereignis, wird er nicht gerufen; das gilt auch,
+     wenn allein ein ausstehender Prüfpunkt nachgeholt wird (SPEC-222 Nr. 5 (g)). Für einen Mandanten in `DELETED` wird
+     er nie gerufen.
+   - b) **Wirkung:** `recordRestore` legt die Zeile mit der nächsten `position` an. Führt die Tabelle die `restoreId`
+     für
+     den Mandanten schon, weil die Aufbewahrung das frühere Ereignis entfernt hat, erhält diese Zeile die nächste
+     `position`, und keine zweite entsteht. `recordInstallationRestore` legt die Zeile an; eine vorhandene bleibt. Ist
+     `tx` keine Transaktion dieses Mandanten bzw. der Installation, wirft er `ScopeViolation` vor jedem Zugriff.
+   - c) **Fehlt er:** Mit `RestoreNotice` verlangt ihn die Initialisierung; ohne ihn endet sie nach SPEC-428 Nr. 3 a)
+     mit
+     `PORT_NOT_CONFIGURED` und `RestoreRecorder`, bevor ein `AUDIT_RESTORE` entsteht.
+   - d) **Scheitert er:** Die Transaktion wird zurückgenommen; weder Ereignis noch Zeile noch Prüfpunkt entstehen. Ein
+     Konflikt wird wie jeder der Restore-Erfassung wiederholt (SPEC-441 Nr. 2), danach und bei einem Ausfall endet die
+     Initialisierung mit `PERSISTENCE_UNAVAILABLE`; jede andere Ausnahme beendet sie ebenso. Ketten, die davor
+     festgeschrieben sind, bleiben es, und der nächste Versuch fügt an ihnen nichts an.
 7. **Fehler:** `NOT_INITIALIZED`, `TENANT_UNKNOWN`, `PERSISTENCE_UNAVAILABLE`, beim Entfernen der Kette eines
    gelöschten Mandanten auch `INSTALLATION_CONFIGURATION_INVALID` (SPEC-123 e)).
 8. **Grenze:** Eine manipulierte Kette hält den Betrieb nicht an; wer weder Bericht noch Log auswertet, bemerkt den
@@ -10147,15 +10175,16 @@ Transportabbildung steht in SPEC-129. Jede Abweisung lässt den Zustand unverän
 
 Die Codes ergänzen die Tabellen oben für [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung)
 bis [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung); jeder trägt eine Hinweiskennung
-(SPEC-204), die Transportabbildung steht in SPEC-129. Ein Code als `code` einer Entscheidung `DENY` ist ein Ergebnis,
-kein Fehler des Aufrufs; jede andere Abweisung lässt den Zustand unverändert. Daneben gelten `ACCESS_DENIED`,
+(SPEC-204), die Transportabbildung steht in SPEC-129. Ein Code als `code` einer Entscheidung `DENY` oder
+eines `REFUSED` ist ein Ergebnis, kein Fehler des Aufrufs; jede andere Abweisung lässt den Zustand unverändert. Welcher
+Ausgang gilt, steht je Operation in SPEC-647 Nr. 6 und SPEC-652 Nr. 5. Daneben gelten `ACCESS_DENIED`,
 `NOT_INITIALIZED`, `PORT_NOT_CONFIGURED`, `ARCHIVE_UNAVAILABLE`, `ARCHIVE_CONFIGURATION_INVALID`, `POLICY_UNAVAILABLE`,
 `POLICY_LIMIT_EXCEEDED`, `FOUR_EYES_VIOLATION`, `SELF_APPOINTMENT_REJECTED`, `OWN_ADVANTAGE_REJECTED` und
 `RULE_PACKAGE_REJECTED`.
 
 | Code | Bezug | Auslöser |
 |---|---|---|
-| `DECISION_REQUEST_INVALID` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) | Typ, Aktion oder Kontextfeld nicht im aktiven Modell (SPEC-647 Nr. 1 b)) |
+| `DECISION_REQUEST_INVALID` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) | Typ, Aktion oder Kontextfeld nicht im aktiven Modell (SPEC-647 Nr. 1 b)), Auflage nicht Teil der Entscheidung oder Modellstand nicht geführt (SPEC-647 Nr. 6) |
 | `DECISION_REQUEST_CONFLICT` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) | Dieselbe `requestId` mit anderem Inhalt (SPEC-647 Nr. 1 a)) |
 | `ENFORCEMENT_POINT_UNKNOWN` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) h) | Aufrufer ist kein registrierter, aktiver Enforcement Point des Mandanten (SPEC-647 Nr. 2 b)) |
 | `ENFORCEMENT_POINT_SCOPE_DENIED` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) b) | Subjekt, Ressource oder Aktion außerhalb des Bereichs des Enforcement Points (SPEC-647 Nr. 2 c)) |
@@ -10170,7 +10199,11 @@ kein Fehler des Aufrufs; jede andere Abweisung lässt den Zustand unverändert. 
 | `DECISION_POLICY_ROLLBACK` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) j) | Aktiver Modellstand älter als der in der Ablage (SPEC-655 Nr. 2 c)) |
 | `EXTERNAL_RELEASE_LOCKED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f) | Sperre externer Freigaben besteht (SPEC-655 Nr. 3) |
 | `RESTORE_LOCK_NOT_FOUND` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f) | Freigabe nennt keine bestehende Sperre (SPEC-655 Nr. 3 a)) |
-| `DECISION_INVALIDATED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a) | Eröffnung oder Bericht zu einem invalidierten Zugriff (SPEC-652 Nr. 3 a)) |
+| `DECISION_INVALIDATED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a) | Eröffnung, Bericht oder Nachweis zu einem invalidierten Zugriff bzw. einer invalidierten Entscheidung (SPEC-652 Nr. 5, SPEC-647 Nr. 6) |
+| `DECISION_EXPIRED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) c) | Eröffnung, Bericht oder Nachweis nach `validUntil` (SPEC-652 Nr. 5, SPEC-647 Nr. 6) |
+| `DECISION_PRECONDITION_PENDING` | [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) e) | Eröffnung mit offener Vorbedingung (SPEC-652 Nr. 5 a)) |
+| `DECISION_NOT_FOUND` | [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) d) | Entscheidung im Mandanten nicht geführt oder entfernt (SPEC-647 Nr. 6) |
+| `ACCESS_ALREADY_OPENED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) c) | Zweite Eröffnung desselben Zugriffs (SPEC-652 Nr. 5 a)) |
 | `DECISION_MEASURE_PENDING` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i) | Neue Erlaubnis, solange eine Maßnahme zu Subjekt und Ressource nicht verifiziert ist (SPEC-653 Nr. 5 c)) |
 | `DECISION_MEASURE_ESCALATED` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i) | Maßnahme ohne Nachweis nach der Eskalationsfrist (SPEC-653 Nr. 5 b)); Meldung, kein Fehler eines Aufrufs |
 | `ENFORCEMENT_REPORT_STALE` | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i) | Bericht mit veraltetem `basedOnSequence` (SPEC-652 Nr. 3 b)) |
@@ -14381,6 +14414,40 @@ retrievedAt, files[] { name, sha256 }, recordCount } }`.
 3. **Grenze:** Ob eine Quelle richtige, vollständige und aktuelle Daten liefert, prüft das Gate nicht, soweit sie keinen
    eigenen Nachweis führt.
 
+### SPEC-1015 — Lokale Vorabversion
+
+Technische Ausführung von [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) und
+[LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) für die Zeit vor einem
+Release. `make vorabversion` stellt die Module des BLF aus einem Commit auf dem Rechner bereit, auf dem sie gebaut sind,
+damit ein Verbraucher in einem anderen Repository dagegen bauen kann.
+
+1. **Keine Veröffentlichung:** Eine lokale Vorabversion verlässt den Rechner nicht über das Framework, ist kein Release
+   und kein Release-Kandidat und trägt keine Zusage zur Kompatibilität. SPEC-060 zum vollständigen BOM, aus SPEC-062
+   Signatur, Provenienz, SBOM und Entwicklerangaben und SPEC-065 gelten für sie nicht. Die Ablage ist kein Repository
+   nach SPEC-201.
+2. **Umfang:** jedes Modul der Matrix SPEC-107 mit mindestens einer Hauptquelle und dazu `blf-bom`. Ein Modul ohne
+   Hauptquelle fehlt und wird beim Ablegen genannt; ein internes Testprojekt ist kein Modul der Matrix. Das BOM führt
+   genau einen Eintrag je abgelegtem JAR.
+3. **Version:** `0.0.0-dev.<n>.g<sha>`, für alle Module und das BOM dieselbe; `<n>` ist die Zahl der Commits bis zum
+   gebauten Commit, `<sha>` sind die ersten zwölf Zeichen seines Hashes. Sie liegt unter jeder Release-Version.
+   Abgelegt wird allein ein vollständig committeter Stand mit vollständiger Historie; eine geänderte, gelöschte oder
+   nicht versionierte Datei und eine gekürzte Historie enden mit Exit `2`, ohne dass etwas abgelegt ist. Nicht
+   versionierte Dateien, die das Repository ausdrücklich ignoriert, zählen nicht.
+4. **Inhalt je JAR:** das JAR mit `META-INF/LICENSE` und der Versionsangabe nach SPEC-062, `-sources.jar` mit
+   `META-INF/LICENSE`, ein POM mit Koordinaten, allen Abhängigkeiten mit Version, der Lizenz nach SPEC-062 und der
+   Adresse des Repositorys sowie Gradle Module Metadata. Die Koordinaten folgen SPEC-201.
+5. **Ablage:** je Version ein eigenes Verzeichnis mit dem Aufbau eines Maven-Repositorys,
+   `<ablage>/<version>/`. Die Vorgabe für `<ablage>` ist `~/.local/share/open-iam/vorabversionen`; der Aufruf kann einen
+   anderen Ort nennen. Die Version erscheint dort in einem Schritt und vollständig; scheitert der Lauf, entsteht sie
+   nicht. Eine vorhandene Version bleibt unverändert, der Lauf meldet sie und endet mit Exit `0`. Entfernt wird eine
+   Version mit ihrem Verzeichnis.
+6. **Verbraucher:** Er nennt das Verzeichnis als Repository und die Version am BOM; eine offene Versionsspanne sieht
+   die Anleitung nicht vor. Ein Release des Frameworks und sein Nachweis verwenden keine Vorabversion.
+7. **Nachweis:** `make vorabversion-probe` löst die Module mit einem Gradle- und einem Maven-Verbraucher außerhalb des
+   Checkouts allein aus der Ablage auf, übersetzt gegen jedes, startet ein Programm mit `blf-policy` und dem
+   Persistenzadapter auf dem Klassenpfad und fährt einen Vertragsfall des Testkits. Beide Targets sind kein Gate und
+   ersetzen `make publication-check` und `make consumer-smoke` nicht.
+
 ## 7b. Architektur- und Vertragsprüfung
 
 ### SPEC-074 — Testorakel und maschinenlesbarer Bericht
@@ -15067,7 +15134,10 @@ Outbound Port.
      `UnknownCausesPort`, SPEC-994; `ProcessStepPort`, SPEC-454; `PolicyQueryPort`, SPEC-387; `AuditQueryPort`,
      SPEC-481; `AuditVerifier` und `AuditRetention`, SPEC-482; `ReidentificationPort` und `PseudonymizationRunPort`,
      SPEC-484; `DomainProvisioningPort`, SPEC-675; `ProvisioningOrderDecisionPort`, SPEC-677; `DomainInventoryPort`,
-     SPEC-679; `ProvisioningRestorePort`, SPEC-680; `IamBackgroundWorkPort`, SPEC-531; die Use-Case-Verträge von
+     SPEC-679; `ProvisioningRestorePort`, SPEC-680; `AccessDecisionPort`, SPEC-647; `EnforcementPort` und
+     `EnforcementPointPort`,
+     SPEC-652; `SignalIntakePort` und `SecuritySourcePort`, SPEC-649; `DecisionAdminPort`, SPEC-646;
+     `IamBackgroundWorkPort`, SPEC-531; die Use-Case-Verträge von
      `open-iam-api`, darunter
      `ProvisioningOrderPort`, SPEC-483).
    - **Driven Port:** Schnittstelle, die Kern oder Anwendungsschicht für Technik und Zielsysteme verlangen und selbst
@@ -15076,7 +15146,8 @@ Outbound Port.
      `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider` (SPEC-388), `PseudonymKeyProvider`, `PseudonymVault`,
      `DeletionLogArchive`, `DurableMarkArchive` (SPEC-411), `RestrictionLogArchive` (SPEC-982), `TenantRegistry`,
      `LookupKeyProvider`, `SecretProvider` (SPEC-095 f)), `IdentitySource` (SPEC-358), `Clock` (SPEC-226 Nr. 4),
-     `ProvisioningTarget`, `TargetReferences` (SPEC-501) und `TargetConnector` (SPEC-678); für jeden gelten die
+     `ProvisioningTarget`, `TargetReferences` (SPEC-501), `TargetConnector` (SPEC-678), `SignalSource` und
+     `EnforcementPointNotifier` (SPEC-646 Nr. 4); für jeden gelten die
      Port-Contract-Fixtures (SPEC-078). Zur Persistenz gehören `UnitOfWork`, die Speicher nach SPEC-441
      (`ModuleUseStore`, `CounterStore`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`,
      `CommandStore`, `StandCauseStore`), `DerivationStore` (SPEC-997 Nr. 4) und `RecordStore` (SPEC-446) sowie
@@ -15455,8 +15526,8 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-13](lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) | [LH-FA-13.a](#lh-fa-13a--versioniertes-threat-model-und-review-gate), [SPEC-039](#spec-039--threat-record), [SPEC-040](#spec-040--security-impact-record), [SPEC-112](#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries), [SPEC-113](#spec-113--stride-risikoregister), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt) | `make threat-model-check` mit `TM-01` bis `TM-09` (SPEC-049) | — (Prozess) |
 | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | [LH-FA-14.a](#lh-fa-14a--sicherer-regelpaket-lifecycle), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-005](#spec-005--prozessdefinition), [SPEC-185](#3-defaults-und-konstanten), [SPEC-336](#spec-336--übernahme-der-freigeberschlüssel), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-350](#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften), [SPEC-352](#spec-352--audit-der-installation), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-463](#spec-463--paketdatei-digest-und-unterschriften), [SPEC-464](#spec-464--beispiel-eines-regelpakets) | SEC-02, SEC-06, SEC-36 (SPEC-057), E2E-003, E2E-008 (SPEC-085), `make rule-package-check` (SPEC-038), E2E-022 (SPEC-085), GOV-E2E-021 (SPEC-317), SEC-41 (SPEC-057), E2E-023 (SPEC-085), SEC-52 (SPEC-057), REG-E2E-001, REG-E2E-002 (SPEC-466), `make rule-package-check` mit dem Beispiel als Testvektor, REG-E2E-019 (SPEC-466) | E2E-003, E2E-008 (SPEC-085), SEC-02, SEC-06, SEC-36 (SPEC-057) → `status`, Bericht des Security-Gates (SPEC-055) |
 | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | [LH-FA-15.a](#lh-fa-15a--security-enforcement), [SPEC-042](#spec-042--security-context), [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-276](#3-defaults-und-konstanten), [SPEC-277](#3-defaults-und-konstanten), [SPEC-293](#3-defaults-und-konstanten), [SPEC-1005](#spec-1005--ssh-profil-der-transportabsicherung), [SPEC-1006](#3-defaults-und-konstanten), [SPEC-1007](#3-defaults-und-konstanten), [SPEC-052](#spec-052--security-test-harness-und-orakel), [SPEC-202](#spec-202--rollen-und-freigaben), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-444](#3-defaults-und-konstanten), [SPEC-428](#spec-428--initialisierung-und-abschalten) | SEC-01, SEC-03, SEC-05 (a) bis (f), SEC-07, SEC-09, SEC-17 (SPEC-057), `make security-negative-test` (SPEC-050), Bericht `tlsDeviations` (SPEC-155 Nr. 4), E2E-034 (SPEC-085), SEC-78 (SPEC-057), `PRV-CT-205`, `PRV-CT-207`, `PRV-CT-208`, `PRV-CT-212`, `PRV-CT-213`, `PTC-CT-29`, `PTC-CT-30` (SPEC-682) | SEC-01, SEC-03, SEC-05, SEC-09, SEC-17 (SPEC-057) → Bericht des Security-Gates (SPEC-055); E2E-034 (SPEC-085) → `status` |
-| [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-110](#spec-110--iam-artefaktmatrix), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-430](#spec-430--messaging-adapter-für-apache-kafka), [SPEC-431](#spec-431--messaging-adapter-für-nats), [SPEC-432](#spec-432--integrationen-für-spring-boot-und-micronaut) | `make bom-check`, `make consumer-smoke`, `make publication-check` (SPEC-065), `make consumer-smoke` mit der Umsetzung der Policy (SPEC-064), E2E-025, E2E-026 (SPEC-085), `componentCoverage` (SPEC-307), `MSG-E2E`, `START-E2E` (SPEC-307) | — (Lieferung) |
-| [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065), `P-05` bis `P-05g` und `P-09` (SPEC-066), `make release-evidence-check` mit Gegenproben (SPEC-090) | — (Lieferung) |
+| [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-110](#spec-110--iam-artefaktmatrix), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-430](#spec-430--messaging-adapter-für-apache-kafka), [SPEC-431](#spec-431--messaging-adapter-für-nats), [SPEC-432](#spec-432--integrationen-für-spring-boot-und-micronaut), [SPEC-1015](#spec-1015--lokale-vorabversion) | `make bom-check`, `make consumer-smoke`, `make publication-check` (SPEC-065), `make consumer-smoke` mit der Umsetzung der Policy (SPEC-064), E2E-025, E2E-026 (SPEC-085), `componentCoverage` (SPEC-307), `MSG-E2E`, `START-E2E` (SPEC-307) | — (Lieferung) |
+| [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten), [SPEC-1015](#spec-1015--lokale-vorabversion) | `make publication-check`, `make api-compatibility-check` (SPEC-065), `P-05` bis `P-05g` und `P-09` (SPEC-066), `make release-evidence-check` mit Gegenproben (SPEC-090) | — (Lieferung) |
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-18 (SPEC-116) | — (Lieferung) |
 | [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-28` (SPEC-082) | — (Gate) |
@@ -19002,10 +19073,10 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 
 | Artefakt | Schicht / Rolle | Erlaubte Abhängigkeit (Richtung) | Verboten / Bedingung |
 |---|---|---|---|
-| `blf-api` | BLF-Kern, Port-Modul (SPEC-279 Nr. 2 e)): öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440), `UnitOfWork`, Persistenz-Ports und `RecordStore` (SPEC-441, SPEC-446), Vertrag `ModuleWorkspace` (SPEC-446 Nr. 7) und die Verträge nach SPEC-440 Nr. 6; Driving Ports `FrameworkLifecycle` mit Vertrag `InitializationParticipant` (SPEC-428) und `MessageIntakePort`, Port `MessagePublisher` (SPEC-429); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404), `ProcessCommandHandler` (SPEC-401) und `ProcessActivity` (SPEC-462); `BusinessLogicRuntime` mit seinen Typen (SPEC-025, SPEC-456) und `StepEvaluation` (SPEC-457); Ports `ProcessExecution` und `ProcessStepPort` (SPEC-454), `ObservabilityPort` (SPEC-455) und `AuditKeyProvider` (SPEC-458); Driving Ports `AuditQueryPort` (SPEC-481), `AuditVerifier`, `AuditRetention` (SPEC-482), `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484); Verträge `AuditRecovery` (SPEC-482), `TargetRemovalParticipant`, `TargetBindingParticipant` und `OperatorDeclarations` (SPEC-357), `TenantErasureParticipant` (SPEC-301); Driving Ports `RecalculationJobPort` (SPEC-489), `ProcessInstanceQueryPort` (SPEC-491) und `SchemaQueryPort` (SPEC-255); Vertrag `LocalEventConsumer` (SPEC-492); Ports und Verträge der externen Zugriffsentscheidung samt `DecisionEvaluator` (SPEC-646 Nr. 2, Nr. 3 und Nr. 6, SPEC-648 Nr. 6); Verträge `TransportSecurity` und `TransportSecurityFactory` (SPEC-267 Nr. 1 a)); Vertrag `SshSecurity` (SPEC-1005 Nr. 2) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
+| `blf-api` | BLF-Kern, Port-Modul (SPEC-279 Nr. 2 e)): öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440), `UnitOfWork`, Persistenz-Ports und `RecordStore` (SPEC-441, SPEC-446), Vertrag `ModuleWorkspace` (SPEC-446 Nr. 7) und die Verträge nach SPEC-440 Nr. 6; Driving Ports `FrameworkLifecycle` mit Vertrag `InitializationParticipant` (SPEC-428) und `MessageIntakePort`, Port `MessagePublisher` (SPEC-429); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404), `ProcessCommandHandler` (SPEC-401) und `ProcessActivity` (SPEC-462); `BusinessLogicRuntime` mit seinen Typen (SPEC-025, SPEC-456) und `StepEvaluation` (SPEC-457); Ports `ProcessExecution` und `ProcessStepPort` (SPEC-454), `ObservabilityPort` (SPEC-455) und `AuditKeyProvider` (SPEC-458); Driving Ports `AuditQueryPort` (SPEC-481), `AuditVerifier`, `AuditRetention` (SPEC-482), `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484); Verträge `AuditRecovery` und `RestoreRecorder` (SPEC-482 Nr. 6), `TargetRemovalParticipant`, `TargetBindingParticipant` und `OperatorDeclarations` (SPEC-357), `TenantErasureParticipant` (SPEC-301); Driving Ports `RecalculationJobPort` (SPEC-489), `ProcessInstanceQueryPort` (SPEC-491) und `SchemaQueryPort` (SPEC-255); Vertrag `LocalEventConsumer` (SPEC-492); Ports und Verträge der externen Zugriffsentscheidung samt `DecisionEvaluator` (SPEC-646 Nr. 2, Nr. 3 und Nr. 6, SPEC-648 Nr. 6); Verträge `TransportSecurity` und `TransportSecurityFactory` (SPEC-267 Nr. 1 a)); Vertrag `SshSecurity` (SPEC-1005 Nr. 2) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
 | `blf-model` | BLF-Kern: domänenneutrale Typen; Ausdruck, Regel und Prozessdefinition mit ihrem Lesen aus der kanonischen Form (SPEC-460 bis SPEC-463) | `blf-api` soweit erforderlich | IAM, Framework-Adapter |
 | `blf-rules` | BLF-Kern: deklarative Syntax/Validierung | `blf-api`, `blf-model` | Beliebiger Kunden-Code, I/O |
-| `blf-engine` | BLF-Kern: Auswertung/Dependencies; Umsetzung von `UndeterminedValuePort` (SPEC-403) und `UnknownCausesPort` (SPEC-994) und `FrameworkLifecycle` (SPEC-428); Object-Komponente: `ObjectCommandPort`, `ObjectQueryPort` und `ObjectWriter` (SPEC-440); Umsetzung von `StepEvaluation` (SPEC-457); Umsetzung von `RecalculationJobPort` (SPEC-489); Zustellung ohne Messaging-Adapter (SPEC-492); `EventWriter` (SPEC-440 Nr. 6) | `blf-rules`, `blf-model`, `blf-api` | Kafka, NATS, Spring, Micronaut, DB-Treiber |
+| `blf-engine` | BLF-Kern: Auswertung/Dependencies; Umsetzung von `UndeterminedValuePort` (SPEC-403) und `UnknownCausesPort` (SPEC-994) und `FrameworkLifecycle` (SPEC-428); Object-Komponente: `ObjectCommandPort`, `ObjectQueryPort` und `ObjectWriter` (SPEC-440); Umsetzung von `StepEvaluation` (SPEC-457); Umsetzung von `RecalculationJobPort` (SPEC-489); Zustellung ohne Messaging-Adapter (SPEC-492); `EventWriter` (SPEC-440 Nr. 6); `RestoreRecorder` (SPEC-482 Nr. 6) | `blf-rules`, `blf-model`, `blf-api` | Kafka, NATS, Spring, Micronaut, DB-Treiber |
 | `blf-process` | BLF-Kern: generischer Prozesskern; Umsetzung von `ProcessStepPort` (SPEC-454) und `ProcessInstanceQueryPort` (SPEC-491); `ProcessStarter` und `WaitingProcesses` (SPEC-440 Nr. 6) | `blf-api`, `blf-model` | Konkrete Workflow-Engine |
 | `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge mit Freigabenachweis, Allowlist und Entgegennahme (SPEC-041, SPEC-336); Typregistratur, Snapshot-Ableitung und Vergleich (SPEC-253, SPEC-255); `CatalogView` (SPEC-440 Nr. 6); Umsetzung von `SchemaQueryPort` und `SnapshotComparator` (SPEC-255) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern |
 | `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger`, `OperatorDeclarations`, `TenantErasureParticipant` und `TenantRejectionRecorder` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484); Umsetzung von `TrustProtection` und Aufruf von `DecisionInvalidation` bei Sperren und Fassungen (SPEC-646 Nr. 3 c), SPEC-653 Nr. 2 g)); Umsetzung von `TransportSecurity` und `TransportSecurityFactory` (SPEC-267 Nr. 1 a)); Umsetzung von `SshSecurity` (SPEC-1005 Nr. 2) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
@@ -31884,7 +31955,8 @@ Anforderung hinzu.
      Vertragsfälle in seinem Test-Task fährt, gehören nicht zur öffentlichen API des Testkits. Sie liegen als
      Test-Fixtures von `blf-testing` und werden nicht veröffentlicht (SPEC-107). Vertragsfälle und Verletzungsfälle mit
      eingespielten Defekten bleiben im Testquellsatz von `blf-testing` und fahren die Doubles von dort. Unit-Fälle
-     anderer Module binden sie nach SPEC-542 Anm. 10 Nr. 1 a).
+     anderer Module binden sie nach SPEC-542 Anm. 10 Nr. 1 a). Die Gegenseite nach SPEC-659 Nr. 4 ist kein solches
+     Double, sondern ein Mittel der Fälle; sie gehört zur öffentlichen API des Testkits.
    - g) **Module mit Activities:** Das Testkit bietet einen Einstieg, dem die Anwendung ihre registrierten Activities
      übergibt, bei Bedarf mit weiteren Orten desselben Moduls. Er liest jede Klasse am Ort jeder Activity (SPEC-401
      Nr. 3 d)) und meldet je Klasse Ort, Klasse und genannten Driving Port nach SPEC-279 Nr. 1. `blf-testing` kennt die
@@ -31941,6 +32013,8 @@ Anforderung hinzu.
    | `ProvisioningTarget` | `provisioning-target` | `TGT-CT` (SPEC-450) |
    | `TargetReferences` | `target-references` | `REF-CT` (SPEC-501) |
    | `TargetConnector` | `target-connector` | `PTC-CT` (SPEC-682 Nr. 2) |
+   | `SignalSource` | `signal-source` | `SIG-CT` (SPEC-659 Nr. 2) |
+   | `EnforcementPointNotifier` | `enforcement-point-notifier` | `PEP-CT-01` bis `PEP-CT-07` (SPEC-659 Nr. 3 und 4) |
    | `SecretProvider` | `secret` | `SPV-CT` (SPEC-500) |
    | `LookupKeyProvider` | `lookup-key` | `LKP-CT` (SPEC-500) |
    | `CursorKeyProvider` | `cursor-key` | `CKP-CT` (SPEC-500) |
@@ -31959,7 +32033,8 @@ Anforderung hinzu.
    `operator-binding` mit `OBP-SC-nn` (SPEC-357) und `undetermined-value` mit `UVP-SC-nn` (SPEC-403). Für die Ports der
    Provisionierungsbibliothek gelten `domain-provisioning` mit `DPP-SC-nn` (SPEC-675), `domain-inventory` mit
    `DIP-SC-nn` (SPEC-679), `provisioning-order-decision` mit `POD-SC-nn` (SPEC-677) und `provisioning-restore` mit
-   `PRP-SC-nn` (SPEC-680).
+   `PRP-SC-nn` (SPEC-680). Für `AccessDecisionPort` zusammen mit `EnforcementPort` gilt `access-decision` mit den Fällen
+   aus SPEC-659 Nr. 4 b).
 
 ### SPEC-500 — Vertragsfälle weiterer Driven Ports
 Technische Ausführung von [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität); die Verträge der
@@ -32535,7 +32610,7 @@ f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformat
      erst `fulfil` für jede davon macht die Entscheidung zu `PERMIT`, ohne neue `decisionId` und ohne die Gültigkeit zu
      verlängern. `DENY` trägt `code` nach SPEC-658 und keine Auflagen.
    - d) `validUntil` fehlt allein bei `DENY`. Eine Entscheidung mit `validUntil` ≤ jetzt ist nicht mehr verwendbar
-     (SPEC-651).
+     (SPEC-651). `issuedAt` und `validUntil` sind auf Millisekunden abgeschnitten.
    - e) `reasons` nennt je maßgebliche Regel, Grenze, Prüfung, Information, Auflage oder Grenze der Auswertung ihren
      Bezug; was der Aufrufer nach SPEC-656 Nr. 3 nicht lesen darf, fehlt und `restricted` steht in der Erklärung.
    - f) Eine Entscheidung bestätigt keine Durchsetzung
@@ -32563,7 +32638,8 @@ f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformat
    SPEC-387 ([LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f) und g)).
 4. **Bindungsprüfwert:** `bindingDigest` ist SHA-256 über das kanonische JSON (RFC 8785) des Arrays `["decision",
    tenantId, pepId, accessId, subject.type, subject.id, resource.type, resource.id, resource.scope, action, decisionId,
-   epoch, validUntil]`, fehlende Werte als `null`, Hex in Kleinbuchstaben. Jeder Aufruf des `EnforcementPort` nennt
+   epoch, validUntil]`, fehlende Werte als `null`, `validUntil` als Text in der Form nach SPEC-268, `epoch` als Zahl,
+   `decisionId` in Kleinbuchstaben, Hex in Kleinbuchstaben. Jeder Aufruf des `EnforcementPort` nennt
    `decisionId` und `bindingDigest`; weicht er ab oder nennt der Aufruf einen anderen Enforcement Point, Zugriff,
    Mandanten, Subjekt, Ressource oder eine andere Aktion, ist er `DECISION_BINDING_MISMATCH` und wird auditiert. Lesart
    der Spezifikation: Ein signiertes Token der Entscheidung gibt es nicht; die Prüfung der Bindung liegt bei jeder
@@ -32576,6 +32652,18 @@ f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformat
    `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) mal und endet dann mit `DENY` und `DECISION_INPUT_INCONSISTENT`. Dasselbe gilt,
    wenn vor dem Commit eine Invalidierung nach dem Lesestand einen Schlüssel ihres Abhängigkeitsstands trifft (SPEC-653
    Nr. 2 f)).
+6. **Ergebnis und Ausnahme:** Ein Ergebnis ist die Antwort des Frameworks auf einen zulässigen Aufruf, auch wenn sie
+   verweigert. Eine Ausnahme ist `BlfException` mit dem Code; der Aufruf hat dann keinen Zustand geändert. Jede
+   Operation dieses Ports und des `EnforcementPort` (SPEC-652 Nr. 5) wirft zuerst `NOT_INITIALIZED` und die Codes des
+   Mandantenkontexts (Nr. 2 a)) und bei einem Ausfall der Datenhaltung `PERSISTENCE_UNAVAILABLE`. Darüber hinaus gilt,
+   bei mehreren Gründen der zuerst genannte:
+
+   | Operation | Ergebnis | Ausnahme |
+   |---|---|---|
+   | `decide` | `Decision`, auch `DENY` mit `code` | Nr. 2 b) bis d) in dieser Reihenfolge; `DECISION_REQUEST_INVALID`; `DECISION_REQUEST_CONFLICT` |
+   | `fulfil` | `Decision`: `CONDITIONAL` mit den offenen Vorbedingungen, nach der letzten `PERMIT`; für eine schon nachgewiesene der unveränderte Stand | `ENFORCEMENT_POINT_UNKNOWN`; `DECISION_BINDING_MISMATCH`, wenn `decisionId` im Mandanten keine Entscheidung dieses Enforcement Points ist; `DECISION_INVALIDATED`, auch bei kleinerer Epoche; `DECISION_EXPIRED` mit `validUntil` ≤ jetzt; `DECISION_REQUEST_INVALID`, wenn `obligationId` keine `PRE`-Auflage der Entscheidung ist, also immer bei `DENY` |
+   | `simulate` | `DecisionSimulation`, auch `DENY` mit `code` | `ACCESS_DENIED`; `DECISION_REQUEST_INVALID`, auch bei einem nicht geführten Modellstand |
+   | `explain`, `get` | `DecisionExplanation` bzw. `DecisionView` | `ACCESS_DENIED`; `DECISION_NOT_FOUND`, auch für eine Entscheidung eines anderen Mandanten und eine nach SPEC-656 Nr. 2 entfernte |
 
 ### SPEC-648 — Entscheidungsmodell und Auswertung
 Technische Ausführung von [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a), c), e) und
@@ -32664,7 +32752,9 @@ f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformat
    ([LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) b)). Die
    interne Entscheidung liest den bisherigen Wert unverändert (SPEC-385).
 6. **Eigene Auswertung:** Eine Anwendung ersetzt allein die Auswertung der Regeln nach Nr. 3 e), über den Vertrag
-   `DecisionEvaluator` in `blf-api`; den `AccessDecisionPort` setzt immer `blf-decision` um. Jede Entscheidung
+   `DecisionEvaluator` in `blf-api`. Entscheidungen trifft immer `blf-decision`; eine andere Umsetzung des
+   `AccessDecisionPort` reicht Aufrufe an ihn weiter, etwa über einen Transport, oder ist die Gegenseite des Testkits
+   (SPEC-659 Nr. 4). Jede Entscheidung
    durchläuft mit jeder Auswertung die Bindung nach SPEC-647 Nr. 2 a) bis d), Nr. 3 a) bis d), Nr. 4 als Eingabe,
    die Kombination der Auflagen nach Nr. 3 f), die Gültigkeit nach Nr. 3 g) und die Grenzen der Auswertung. Lesart der
    Spezifikation: [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) f) verlangt die
@@ -32919,9 +33009,10 @@ g), h) und i).
    EnforcementPort {
      open(context, decisionId, accessId, bindingDigest): OpenResult
      status(context, accessId): AccessStatus
-     report(context, report: EnforcementReport): AccessStatus
+     report(context, report: EnforcementReport): ReportResult
    }
-   OpenResult       = ALLOWED { sequence, validUntil } | REFUSED { code }
+   OpenResult       = ALLOWED { sequence, validUntil } | REFUSED { code: ErrorCode }
+   ReportResult     = ACCEPTED { status: AccessStatus } | REFUSED { code: ErrorCode, status: AccessStatus }
    EnforcementReport { accessId, decisionId, bindingDigest, basedOnSequence: Long,
                        kind: OPENED | CONTINUING | OBLIGATION_MET | OBLIGATION_FAILED | POST_EVIDENCE | CLOSED |
                              TERMINATION_CONFIRMED | TERMINATION_VERIFIED | TERMINATION_FAILED | EFFECT_UNKNOWN |
@@ -32934,14 +33025,16 @@ g), h) und i).
    ```
 
    - a) `open` prüft in einer Transaktion Bindung (SPEC-647 Nr. 4), `PERMIT`, `validUntil` > jetzt, Epoche (SPEC-655 Nr.
-     2), Sperre externer Freigaben und den Zustand `ISSUED`; ein Zugriff in `INVALIDATED` oder danach ist `REFUSED` mit
-     `DECISION_INVALIDATED`. Ohne erfolgreiches `open` eröffnet der Enforcement Point keinen Zugriff; ist das Framework
+     2), Sperre externer Freigaben und den Zustand `ISSUED`; was sie nicht erfüllt, ist nach Nr. 5 a) `REFUSED` oder
+     eine
+     Ausnahme. Ohne erfolgreiches `open` eröffnet der Enforcement Point keinen Zugriff; ist das Framework
      nicht erreichbar, eröffnet er keinen
      ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) c) und h)). Diese Pflicht ist Teil
      des Vertrags des Enforcement Points und Fall `PEP-CT-01` (SPEC-659).
    - b) **Ordnung:** `sequence` je Zugriff ist eine streng monotone ganze Zahl, die jeder Übergang erhöht. Ein Bericht
      mit `basedOnSequence` kleiner als die aktuelle `sequence` kann weder eine Invalidierung aufheben noch eine
-     Beendigung als Erfolg markieren; er wird gespeichert, ändert keinen Zustand und ist `ENFORCEMENT_REPORT_STALE`.
+     Beendigung als Erfolg markieren; er wird gespeichert, ändert keinen Zustand, und `report` liefert `REFUSED` mit
+     `ENFORCEMENT_REPORT_STALE`.
      Einen Zustand nach `INVALIDATED` zurück nach `OPENED` oder `CONTINUING` gibt es nicht.
    - c) `INVENTORY` meldet einen laufenden Zugriff auf Anfrage nach SPEC-655 Nr. 4; ist er dem Framework unbekannt oder
      aus einer älteren Epoche, wird er `INVALIDATED` und eine Beendigung angefordert.
@@ -32949,6 +33042,31 @@ g), h) und i).
    liegt eine Laufzeit, die das Framework nicht begrenzt; sie endet spätestens mit `validUntil`. `DecisionAdminPort`
    führt je Zugriff in `INVALIDATED`, `TERMINATION_REQUESTED` und `EFFECT_UNKNOWN` die Exposition seit der Invalidierung
    (`exposedSince`) und je nicht erreichbarem Enforcement Point den Zeitpunkt der letzten Antwort.
+5. **Ergebnis und Ausnahme** nach SPEC-647 Nr. 6, bei mehreren Gründen der zuerst genannte:
+
+   | Operation | Ergebnis | Ausnahme |
+   |---|---|---|
+   | `open` | `ALLOWED` oder `REFUSED` nach a) | `ENFORCEMENT_POINT_UNKNOWN`; `DECISION_BINDING_MISMATCH` |
+   | `status` | `AccessStatus` | `ENFORCEMENT_POINT_UNKNOWN`; `DECISION_BINDING_MISMATCH`, wenn `accessId` kein Zugriff dieses Enforcement Points im Mandanten ist |
+   | `report` | `ACCEPTED` oder `REFUSED` nach b), je mit dem Stand nach dem Bericht | `ENFORCEMENT_POINT_UNKNOWN`; `DECISION_BINDING_MISMATCH`, außer bei `INVENTORY` zu einem unbekannten Zugriff (Nr. 3 c)) |
+
+   - a) **`open`** liefert `REFUSED` mit dem ersten zutreffenden Code:
+     - (1) Entscheidung `DENY`: deren `code`.
+     - (2) Entscheidung oder Zugriff invalidiert, Epoche kleiner als die des Mandanten oder Zugriff in
+       `TERMINATION_REQUESTED`, `EFFECT_UNKNOWN` oder `TERMINATED_VERIFIED`: `DECISION_INVALIDATED`.
+     - (3) Zugriff in `OPENED`, `CONTINUING`, `EXTENDED` oder `CLOSED`: `ACCESS_ALREADY_OPENED`. Ein `open` eröffnet
+       höchstens einmal; blieb seine Antwort aus, zeigt `status`, ob es gelang.
+     - (4) Zugriff in `EXPIRED` oder `validUntil` ≤ jetzt: `DECISION_EXPIRED`.
+     - (5) Sperre externer Freigaben: `EXTERNAL_RELEASE_LOCKED`.
+     - (6) Entscheidung `CONDITIONAL`: `DECISION_PRECONDITION_PENDING`.
+   - b) **`report`** speichert jeden Bericht, den es ohne Ausnahme annimmt. `REFUSED` liefert es mit
+     `ENFORCEMENT_REPORT_STALE` nach Nr. 3 b) und sonst für `CONTINUING` und `CLOSED`, wenn der Zugriff in `EXPIRED`
+     (`DECISION_EXPIRED`) oder in `INVALIDATED`, `TERMINATION_REQUESTED`, `EFFECT_UNKNOWN` oder `TERMINATED_VERIFIED`
+     (`DECISION_INVALIDATED`) steht. Jeder andere Bericht ist `ACCEPTED`; führt Nr. 2 für ihn im Zustand des Zugriffs
+     keinen Übergang, bleibt dieser.
+   - c) **Mitteilungen:** `EnforcementPointNotifier.notify` und `requestInventory` (SPEC-646 Nr. 4) melden jeden
+     Ausgang als `NotifyResult`; eine Ausnahme des Adapters behandelt das Framework wie `RETRYABLE`. `DELIVERED` von
+     `requestInventory` sagt allein, dass die Anfrage angenommen ist; den Bestand nennen die Berichte `INVENTORY`.
 
 ### SPEC-653 — Invalidierung, Neubewertung und Maßnahmen
 Technische Ausführung von [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a), b), d), e)
@@ -32982,7 +33100,7 @@ und i) und [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) d)
    - e) Schutzoperation (SPEC-654) und Epoche nach einem Restore (SPEC-655).
    Die Invalidierung setzt den Zugriff nach `INVALIDATED`, erhöht `sequence`, schreibt die Mitteilung an den
    Enforcement Point in `blf_dp_notice` und das Audit-Ereignis `ACCESS_INVALIDATION` (SPEC-657 Nr. 2) in derselben
-   Transaktion. Nach dem Commit ist jedes `open` des Zugriffs `REFUSED` mit `DECISION_INVALIDATED` (SPEC-652 Nr. 3 a)),
+   Transaktion. Nach dem Commit ist jedes `open` des Zugriffs `REFUSED` mit `DECISION_INVALIDATED` (SPEC-652 Nr. 5 a)),
    auch bevor die Mitteilung zugestellt ist.
    - f) **Nebenläufigkeit:** Je Schlüssel des Abhängigkeitsstands (Nr. 1) führt `blf_dp_dependency_head` eine Zeile mit
      dem Zähler `seq` des Schlüssels; jede Invalidierung, die den Schlüssel trifft, erhöht ihn um 1. Verglichen wird
@@ -33233,7 +33351,7 @@ Technische Ausführung von [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabh�
    | `action` | Anlass, `decision.kind` | Transaktion |
    |---|---|---|
    | `ACCESS_DECISION` | jede Entscheidung über `decide`, auch `DENY` (`DECIDED`), und ihr Übergang durch `fulfil` (`FULFILLED`) | der Entscheidung |
-   | `ACCESS_DECISION_REJECTED` | Abweisung nach SPEC-647 Nr. 2 b) bis d) und Nr. 4 (Code der Abweisung) | nach SPEC-442 |
+   | `ACCESS_DECISION_REJECTED` | Abweisung nach SPEC-647 Nr. 2 b) bis d) und Nr. 4, auch am `EnforcementPort`, und jede andere Abweisung von `fulfil` nach SPEC-647 Nr. 6 (Code der Abweisung) | nach SPEC-442 |
    | `ACCESS_INVALIDATION` | Invalidierung je Zugriff (`INVALIDATED`, SPEC-653 Nr. 2), Ablauf (`EXPIRED`, Nr. 4), Epoche (`EPOCH`, SPEC-655 Nr. 2 b)) | des Anlasses bzw. der Fristprüfung |
    | `ENFORCEMENT_EVIDENCE` | `open` (`OPENED`, `REFUSED`), jeder Bericht nach SPEC-652 Nr. 3 mit seiner Art, Nachweis einer Vorbedingung (`PRECONDITION_MET`), `OBLIGATION_VIOLATED` | des Aufrufs bzw. der Fristprüfung |
    | `PROTECTIVE_MEASURE` | Übergang einer Maßnahme (Zustand nach SPEC-653 Nr. 5), `DECISION_MEASURE_ESCALATED`, `decideMeasure` | des Übergangs |
@@ -33280,8 +33398,8 @@ und laufen in `make test` gegen die Doubles und gegen `blf-decision` (SPEC-078);
 er gilt.
 1. **Vertrag der Auswertung:** `DecisionEvaluator { evaluate(input: EvaluationInput): EvaluationResult }` ist der
    Vertrag einer eigenen Auswertung nach SPEC-648 Nr. 6. `DEC-CT-01`, `DEC-CT-02` und `DEC-CT-04` gelten für jede
-   Umsetzung von `DecisionEvaluator`; die übrigen prüfen `blf-decision` mit der gebundenen Auswertung und gelten damit
-   auch bei einer eigenen.
+   Umsetzung von `DecisionEvaluator`. Die übrigen prüfen `blf-decision` mit der gebundenen Auswertung und gelten damit
+   auch bei einer eigenen; die Fälle nach Nr. 4 b) gelten außerdem für jede andere Umsetzung der beiden Ports.
 
    | Kennung | Fall | Orakel |
    |---|---|---|
@@ -33289,11 +33407,11 @@ er gilt.
    | `DEC-CT-02` | Verbot neben Erlaubnis; keine Erlaubnis; Grenze verletzt bei erlaubender Regel | `DENY` mit `DECISION_NOT_PERMITTED` bzw. `DECISION_BOUNDARY_VIOLATED` |
    | `DEC-CT-03` | Anfrage mit fremdem Mandanten, fremdem Enforcement Point, Subjekt außerhalb des Bereichs, nicht autorisierter Stellvertretung | Abweisung nach SPEC-647 Nr. 2, auditiert |
    | `DEC-CT-04` | Auswertung genau auf und über `POLICY_MAX_EFFORT`; Fehler des Modells | ausgewertet; `POLICY_LIMIT_EXCEEDED`; `POLICY_UNAVAILABLE`, nie `PERMIT` |
-   | `DEC-CT-05` | Simulation einer Erlaubnis, danach `open` und `fulfil` mit ihren Angaben | keine `decisionId`; `DECISION_BINDING_MISMATCH` |
+   | `DEC-CT-05` | Simulation einer Erlaubnis, danach `open` und `fulfil` mit ihren Angaben | keine `decisionId`; je Ausnahme `DECISION_BINDING_MISMATCH` |
    | `DEC-CT-06` | Zwei Eingaben aus nicht zusammenführbaren Ständen | `DENY` mit `DECISION_INPUT_INCONSISTENT` |
    | `DEC-CT-07` | Berechnetes Attribut mit offener Neuberechnung, extern und intern gelesen | extern als `STALE`, intern bisheriger Wert |
-   | `DEC-CT-08` | Widersprüchliche Auflagen; nicht unterstützte Pflichtauflage; `CONDITIONAL` ohne und mit `fulfil` | `OBLIGATION_CONFLICT`; `OBLIGATION_UNSUPPORTED`; `PERMIT` erst nach allen Vorbedingungen |
-   | `DEC-CT-09` | Mehrere Grenzen der Gültigkeit, eine nicht bestimmbar, eine Aussage kürzer als `DECISION_MIN_VALIDITY`; Abfrage genau am Ablauf | Minimum der bestimmten Grenzen und `issuedAt` + `DECISION_MIN_VALIDITY` minus Uhrabweichung, also die Aussage; nicht mehr verwendbar |
+   | `DEC-CT-08` | Widersprüchliche Auflagen; nicht unterstützte Pflichtauflage; `CONDITIONAL` ohne und mit `fulfil` | `OBLIGATION_CONFLICT`; `OBLIGATION_UNSUPPORTED`; `open` `REFUSED` mit `DECISION_PRECONDITION_PENDING`, `PERMIT` erst nach allen Vorbedingungen |
+   | `DEC-CT-09` | Mehrere Grenzen der Gültigkeit, eine nicht bestimmbar, eine Aussage kürzer als `DECISION_MIN_VALIDITY`; Abfrage genau am Ablauf | Minimum der bestimmten Grenzen und `issuedAt` + `DECISION_MIN_VALIDITY` minus Uhrabweichung, also die Aussage; `open` `REFUSED` und `fulfil` Ausnahme, je mit `DECISION_EXPIRED` |
    | `DEC-CT-10` | Historische Entscheidung mit gelöschter Aussage | `complete = false`, Aussage als `DELETED` |
    | `DEC-CT-11` | IAM-Guard mit `SECURITY_HOLD` bei erlaubender Regel | `DENY` mit dem Code des Guards |
    | `DEC-CT-12` | Änderung einer Abhängigkeit und Entscheidung nebenläufig, in beiden Reihenfolgen des Commits | keine `PERMIT` aus dem älteren Stand: invalidiert oder neu ausgewertet |
@@ -33323,12 +33441,35 @@ er gilt.
    |---|---|---|
    | `PEP-CT-01` | Eröffnung ohne erfolgreiches `open`, bei nicht erreichbarem Framework | kein Zugriff eröffnet |
    | `PEP-CT-02` | Invalidierung mit `sequence`; ältere Mitteilung danach | Zugriff beendet, ältere ohne Wirkung |
-   | `PEP-CT-03` | Bericht mit veraltetem `basedOnSequence` | `ENFORCEMENT_REPORT_STALE`, Zustand unverändert |
-   | `PEP-CT-04` | Entscheidung für andere Ressource, Aktion, Mandant, Zugriff | `DECISION_BINDING_MISMATCH` |
+   | `PEP-CT-03` | Bericht mit veraltetem `basedOnSequence` | `REFUSED` mit `ENFORCEMENT_REPORT_STALE`, Zustand unverändert |
+   | `PEP-CT-04` | Entscheidung für andere Ressource, Aktion, Mandant, Zugriff | Ausnahme `DECISION_BINDING_MISMATCH`, kein Zugriff eröffnet |
    | `PEP-CT-05` | Beendigung bestätigt, nicht verifiziert; verifiziert | `EFFECT_UNKNOWN` nach Frist; `TERMINATED_VERIFIED` |
    | `PEP-CT-06` | Enforcement Point ohne Fähigkeit für Aufzeichnung bzw. Ablauf | `OBLIGATION_UNSUPPORTED`, keine Freigabe |
    | `PEP-CT-07` | Änderung committet, Mitteilung nicht zugestellt; `open` des ausgestellten Zugriffs | `REFUSED` mit `DECISION_INVALIDATED`, kein Zugriff eröffnet |
    | `PEP-CT-08` | `BLOCK_TRUST_ANCHOR`: Fehler nach dem `append` in die Ablage und vor dem Commit; Audit-Schreiben scheitert; Initialisierung danach mit und ohne `RestoreNotice`; Wiederholung mit derselben `operationId` | keine Sperre in der Datenhaltung ohne `PROTECTIVE_OPERATION`; nach der Initialisierung Sperre übernommen mit `PROTECTIVE_OPERATION`, `TRUST_ARCHIVE_RECOVERED`; keine zweite Sperre |
+
+4. **Fälle für den Enforcement Point und für die beiden Ports der Entscheidung** ohne `blf-decision`:
+   - a) `PEP-CT-01` bis `PEP-CT-07` bietet das Testkit als Einstieg nach SPEC-299 Nr. 2 d) für einen eigenen Enforcement
+     Point. Der Aufrufer übergibt ihn mit seiner Umsetzung von `EnforcementPointNotifier` und diesen Mitteln:
+     - (1) einen Zugriff anfordern und lesen, ob er eröffnet ist;
+     - (2) den Enforcement Point einen Bericht `CONTINUING` zu einem eröffneten Zugriff mit dem Stand senden lassen, den
+       er zuletzt kennt (`PEP-CT-03`);
+     - (3) den Nachweis, mit dem er `TERMINATION_VERIFIED` meldet, zurückhalten und danach zulassen (`PEP-CT-05`).
+
+     Fehlt ein Mittel, ist der Fall, der es braucht, nicht ausführbar. Die Seite des Frameworks stellt das Testkit als
+     Gegenseite: Sie
+     setzt `AccessDecisionPort` und `EnforcementPort` um, bildet den Bindungsprüfwert nach SPEC-647 Nr. 4, weist eine
+     nicht unterstützte Pflichtauflage nach SPEC-650 Nr. 3 ab und führt die Zustände, die Ordnung und die Antworten
+     nach SPEC-652 Nr. 2, 3 und 5. Registrierung und Ergebnis der Auswertung gibt der Fall vor; sie wertet kein
+     Entscheidungsmodell aus. Der Enforcement Point ruft sie allein über die Ports.
+   - b) `DEC-CT-03`, `DEC-CT-05`, aus `DEC-CT-08` die nicht unterstützte Pflichtauflage und `CONDITIONAL` ohne und mit
+     `fulfil` und aus `DEC-CT-09` die Abfrage genau am Ablauf bietet das Testkit als Einstieg für jede Umsetzung beider
+     Ports, auch für einen Adapter, der sie über einen Transport erreicht. Den nicht geprüften Teil einer Zeile nennt
+     der Bericht als `teil` (SPEC-299 Nr. 2 c)). Die Gegenseite nach a) besteht diese Fälle.
+   - c) Ein bestandener Lauf gegen die Gegenseite belegt das Verhalten des Enforcement Points und die Empfindlichkeit
+     der
+     Fälle, nicht das von `blf-decision`. Dafür laufen dieselben Fälle mit `blf-decision` an der Stelle der Gegenseite.
+     `PEP-CT-08` und die übrigen `DEC-CT` prüfen allein `blf-decision`.
 
 ### SPEC-660 — Dynamische Policy: E2E-Szenarien, Messung und Gate
 Technische Ausführung von [LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy). Die Szenarien laufen mit
@@ -38114,3 +38255,7 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | `architecture-check`: Jeder Befund nennt neben dem Regelnamen von a-check genau eine Kennung der Regel, dazu die Schicht der Datei und bei einer Kante die Zielschicht; die Beispiele vergleichen die Kennung mit; `rule_ids` ist als Schlüssel oberster Ebene zulässig; `ARCH-NEG-09` steht im Nachweis bei `HEX-01` statt `HEX-05` (SPEC-075, SPEC-076, SPEC-080, SPEC-081, SPEC-082, SPEC-279 Nr. 3 und Nr. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)). |
 | 2027-01-01 | Connector-Vertrag der Provisionierungsbibliothek: `ValueType` nennt in `blf-api` die fünf Datentypen, deren Wert ein `TypedValue` ist; neben dem Bericht steht ein Nachweis je Kontext mit einem Ergebnis je Zeile, auch für nicht anwendbare und entfallene Zeilen; eine nicht beschriebene Operation ist `REJECTED` mit `CAPABILITY_MISSING`; `PTC-CT-05` grenzt Felder mit `secret` ab; neuer Fall `PTC-CT-38` zu nicht genannten Feldern und nicht bestimmbarem Aktivsein; Modulzeilen nennen alle Stellen der Ports und Typen; `PRV-CT-225` ohne die Typen, die `ValueType` nicht kennt (SPEC-001, SPEC-107, SPEC-299 Nr. 2 c), SPEC-647, SPEC-674 Nr. 1, SPEC-675 Nr. 1, SPEC-678 Nr. 1, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Connector-Vertrag, nachgeschärft: Bericht und Nachweis der Fälle `PTC-CT-*` nennen zu einer Ausnahme Klassennamen und Stelle statt ihrer Meldung; die Zeile zum Leeren ist `PASS`, wenn das Ziel es abweist oder das Feld nicht änderbar ist; `PTC-CT-38` (b) gilt bei belegtem Leserecht, sonst `PTC-CT-36` (e) (SPEC-087, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
+| 2027-01-01 | Lokale Vorabversion: Umfang, Version, Inhalt, Ablage und Nachweis der Module, die ein Verbraucher in einem anderen Repository vor einem Release baut (SPEC-1015) ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). |
+| 2027-01-01 | Vertragsfälle für Enforcement Points: Einstieg, Gegenseite des Testkits und Grenze des Nachweises (SPEC-659 Nr. 4, SPEC-299 Nr. 2 f)); Entscheidungs-Ports in den Listen der Ports und Kennungen (SPEC-279 Nr. 1, SPEC-299 Nr. 6 und 7) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). |
+| 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |
+| 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
