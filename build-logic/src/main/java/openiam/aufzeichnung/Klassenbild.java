@@ -97,6 +97,24 @@ final class Klassenbild {
             nennen(verweise, unterklasse);
         }
 
+        /** JUnit und Spiegelung finden eine innere Klasse über ihre äußere und umgekehrt. */
+        @Override
+        public void visitInnerClass(String innere, String aeussere, String kurz, int zugriff) {
+            if (name.equals(aeussere)) {
+                angabe("Innere Klasse " + innere + " " + zugriff);
+                nennen(verweise, innere);
+            } else if (name.equals(innere)) {
+                angabe("In Klasse " + aeussere + " " + zugriff);
+                nennen(verweise, aeussere);
+            }
+        }
+
+        @Override
+        public void visitOuterClass(String aeussere, String m, String d) {
+            angabe("In Methode " + aeussere + "." + m + d);
+            nennen(verweise, aeussere);
+        }
+
         @Override
         public AnnotationVisitor visitAnnotation(String typ, boolean sichtbar) {
             return annotation("Klasse", typ);
