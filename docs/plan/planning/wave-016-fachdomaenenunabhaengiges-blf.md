@@ -285,8 +285,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Zurückhalten nach dem Löschprotokoll. Bis 672 in `done/` liegt, bindet keine Hauptquelle eine andere Fachdomäne als
   `iam` an die Bibliothek (G-5). 670 geht in W017 dem
   [slice-662](open/slice-662-eigene-typen-fuer-erweiterungen-freigeben.md) voraus.
-- **827:** Der Slice stellt die BLF-Module als lokale Vorabversion für andere Repositorys bereit. Er wartet auf keinen
-  anderen Slice und nicht auf die W4-Closure; spätere Module nimmt er ohne Änderung auf.
+- **827:** Der Slice ist abgeschlossen: `make vorabversion` stellt die BLF-Module als lokale Vorabversion für andere
+  Repositorys bereit. Spätere Module kommen ohne Änderung daran hinzu.
 - **661 → 541, 824 → zweiter Teil von 661:** 661 baut den Arbeitsbereich für eigene Datensätze externer Module, 541 den
   gemeinsamen Commit mit Bedarf und Auftrag. 661 kann neben 824 beginnen; der Arbeitsbereich braucht `PrincipalRef` aus
   824. Der Teil von `E2E-067` zum Anwenden der Ablage liegt bei

@@ -21,8 +21,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 In Arbeit ist
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) in wave-004-kern.
-[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und
-[slice-827](slice-827-module-als-lokale-vorabversion-bereitstellen.md) gehören zu
+[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) gehört zu
 wave-016-fachdomaenenunabhaengiges-blf.
 
 
