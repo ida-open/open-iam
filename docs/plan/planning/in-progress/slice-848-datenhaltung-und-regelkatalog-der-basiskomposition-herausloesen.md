@@ -276,8 +276,10 @@ und §7 hält den Lerneintrag fest.
 | S4 | Vorrat vor dem Modulverzeichnis | `KompositionsStartTest`, Folge des Endes | `[1, 2]` statt `[2, 1]` |
 | S6 | kein Teilnehmer übergeben | `GeschuetzteBerechnungTest`, Regel und Befehlsfeld | `$.processes: Aktivierungsteilnehmer fehlt` |
 | K1 | Klassenlader über `Basiskomposition` | `KatalogAusschnittTest`, geladene Klassen | `[…Basiskomposition]` statt `[]` |
+| K1 | `referenceModuleInventory` über `Basiskomposition` | `KatalogAusschnittTest`, geladene Klassen | `[…Basiskomposition]` statt `[]` |
 | K1 | Feld vom Typ `IdentityPort` im Regelkatalog | `KatalogAusschnittTest`, Klassendateien | `[…/iam/api/]` statt `[]` |
 | K2 | Bereitschaft fest auf wahr | `KatalogAusschnittTest`, Lebenslauf | `PERSISTENCE_UNAVAILABLE` statt `NOT_INITIALIZED` |
+| K2 | Schemaabfrage ohne Blick auf die Bereitschaft | `KatalogAusschnittTest`, Lebenslauf und geladene Klassen | `PERSISTENCE_UNAVAILABLE` statt `NOT_INITIALIZED` |
 
 **Fall je Eingang zu V1.** Die Mutation setzt die Vorgabe statt des übergebenen Werts ein; jeder genannte Fall wurde
 rot.
@@ -309,13 +311,20 @@ je einen Befund, wenn der Lesestand der Rechte aus einem zweiten `PostgresUnitOf
 **Fälle je umgestellter Klasse.** Vorher und nachher gleich: `TenantAllowlistPostgresTest` 7,
 `TenantAllowlistInstallationPostgresTest` 5, `SchemaRestartDurchstichTest` 2, mit unveränderter Zahl der Prüfungen.
 
-Offen bis zur Closure sind die Läufe und Mutationen mit Testumgebung und die Zahlen zu M1:
+**Geladene Hauptklassen (M1).** Je Testklasse eine eigene Test-JVM, vorher auf `5228ca2a4`, nachher auf `4e28b65f5`.
+Seither ändert sich an den Kotlin-Quellen allein `KatalogAusschnittTest`.
 
-| Testklasse | geladene Hauptklassen vorher | nachher |
-|---|---|---|
-| `TenantAllowlistPostgresTest` | offen | offen |
-| `TenantAllowlistInstallationPostgresTest` | offen | offen |
-| `SchemaRestartDurchstichTest` | offen | offen |
+| Testklasse | gesamt vorher | nachher | beim Ausführen vorher | nachher | davon fremde Teile vorher | nachher |
+|---|---|---|---|---|---|---|
+| `TenantAllowlistPostgresTest` | 1171 | 721 | 866 | 416 | 209 | 0 |
+| `TenantAllowlistInstallationPostgresTest` | 1049 | 609 | 744 | 304 | 198 | 0 |
+| `SchemaRestartDurchstichTest` | 1029 | 571 | 724 | 266 | 199 | 0 |
+
+Fremde Teile sind `Basiskomposition` mit ihren inneren Klassen und die Pakete aus Zelle K1, dazu `iam.api` und
+`iam.connector`. In jeder JVM lädt JUnit vor dem ersten Fall alle Testklassen des Quellsatzes und damit 305
+Hauptklassen, darunter 28 fremder Teile. Diese Zahl ist vorher und nachher gleich; sie hängt an den Signaturen der
+übrigen Testklassen. Die Ausführung beginnt im Protokoll mit `JupiterEngineExecutionContext`. Die Tabellenzuordnung
+für die Bereitstellung (`referenceModuleInventory`) läuft in keiner der drei Klassen; sie prüft K1.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
