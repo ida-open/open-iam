@@ -32,7 +32,7 @@ Ergebnis abhängt. Eine Vorschau sagt danach für eine Änderung, welche Klassen
 
 **Anlass.** Jede Änderung an einer beteiligten Datei lässt heute die ganze Integrationseinheit laufen. Wie viel davon
 nötig ist, ist nur hochgerechnet: in der Persistenz 24 bis 28 % der Klassenlaufzeit. Dieser Slice misst es und liefert
-das Werkzeug, auf dem [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md) unmittelbar aufsetzt.
+das Werkzeug, auf dem [slice-843](../open/slice-843-unveraenderte-testklassen-uebernehmen.md) unmittelbar aufsetzt.
 
 **Kein allgemeiner Zweifel.** Eine Klasse gilt nur als betroffen, wenn ein benannter Eingang sich geändert hat oder ein
 Grund der geschlossenen Liste in §3 zutrifft. Alles andere ist ein Fehler des Werkzeugs und endet mit Exit 2.
@@ -45,7 +45,7 @@ Schwelle sinkt. Aufgezeichnet wird in zusätzlichen Läufen.
 - Kein Test wird übersprungen, und die Aufzeichnung läuft nicht in jedem Lauf mit. Beides baut `slice-843` nach einer
   eigenen ADR; bis dahin lässt [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 5 einen Lauf mit
   Agent nicht als Pflichtlauf gelten.
-- Kein E2E-Target. Das liefert [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md), damit `slice-843` nicht
+- Kein E2E-Target. Das liefert [slice-845](../open/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md), damit `slice-843` nicht
   auf die langen Läufe wartet. Was die Sonde dafür können muss, entsteht schon hier und ist ohne Docker geprüft: Agent
   im Kindprozess, getrennte Ablage je Testprozess und benannter Abschnitt. Sonst höbe `slice-845` mit jeder Änderung
   der Sonde die Freigabe aus `slice-843` auf.
