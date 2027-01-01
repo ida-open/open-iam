@@ -272,6 +272,27 @@ gesperrte Stand):
 | W8 d) | ein eigenes `UPDATE_OBJECT` schreibt mehrere Felder aus verschiedenen Positionen, auf O ist eine davon offen und eine bekannt, je in beiden Reihenfolgen der Felder; die bekannte Position trägt eine Angabe von U, in der Gegenprobe die offene; ein späterer Befehl liest a) das Feld aus der bekannten, b) das aus der offenen Position, c) ein daraus berechnetes Attribut | Der Eintrag jedes Felds trägt die Urheber aller direkt gelesenen Positionen, auch wenn eine davon offen ist; U erhält keine Rolle | Unit | bei einer offenen Position die Urheber der übrigen Felder auslassen; die der offenen auslassen; Urheber allein des eigenen Felds eintragen |
 | W9 | wie W8, N liest dasselbe Attribut; auch nach Durchläufen ohne Antwort (V4) | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
 
+**Rote Mutationen zu Teil B am 2027-01-01,** in einem eigenen Klon des committeten Stands; vor und nach jeder Mutation
+sind Commit und Menge der geänderten Dateien geprüft. Die Kontrollen ohne Mutation sind grün. Stand ist `b988530a5`,
+für V5, W8 mit offener Position und die mit 1 bezeichneten `93079e8a6`, für die mit 2 bezeichnete der Merge
+`c37f1f4e4`. slice-568 ändert keine Datei, an der eine Mutation liegt.
+
+| Zelle | Mutationen, je mit mindestens einem roten Fall der Zelle |
+|---|---|
+| V1 | allein `attributeIds`; Eingänge des ersten Stands festhalten (1); Typ vertauscht; Mandant vertauscht |
+| V2 | nicht ladbaren Stand auslassen; allein die gelesenen Attribute |
+| V3 | bei jedem Schritt fragen; bei jedem ungelesenen Eintrag fragen; ohne Lesung fragen; allein bekannte Personen vergleichen; jeder Fehler wie ein Ladefehler |
+| V4 | allein die Ladeabweisung fangen; als Versuch zählen; endgültig abweisen; als Auswertungsfehler von O; mit allen Einträgen weiterlaufen; Entzug ausnehmen; Ereignis fehlt (1); Ereignis doppelt; Zähler fehlt; jeden Ladefehler so behandeln |
+| V5 | Menge aller Einträge behalten; gescheiterte Frage merken |
+| W7 | Ausnahme des Ports erreicht den Lauf; ohne Port kein Logeintrag; Signal fehlt am Fehlerweg, nach dem Vergleich und nach der Prüfung der Lease; jeder Fehler zählt; Signal vor dem Commit; zählt ohne Buchung; Code der Ladeabweisung am Zähler |
+| W8 | nur die direkte Position; allein Befehlsfelder; allein Regeln; bei offener Position nur direkt: Feld, bekannte und offene Regel am Entzug, Feld, bekannte und offene Regel am Eintrag; nur eine Stufe (1) und Zwischentyp übergangen (1), beide am Vertrag in `blf-engine` |
+| W8 d) | Auswertung endet am ersten offenen Feld; übrige Eingänge fehlen; Stände des offenen Befehls fehlen; nur Einträge der offenen Position; Einträge der offenen Position fehlen; Urheber allein des eigenen Felds (2) |
+| W9 | N zählt Einträge |
+
+Auf `b988530a5` überlebten vier Mutationen zu W8 mit offener Position: die offene Regel am Entzug und die drei lesenden
+Stellen am Eintrag. `93079e8a6` ergänzt die Fälle, dort sind alle vier rot. Der Prozesskern bekommt die Antwort der
+Abfrage im Unit-Test gestellt; die Stufen belegen deshalb die Fälle am Vertrag, den ganzen Weg der E2E-Fall.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
