@@ -98,12 +98,41 @@ class RegelpaketAbloesungAbbruchTest {
         )
     }
 
+    /**
+     * Zwei frühere Stände laden mit verschiedenen Codes nicht, keiner belegt die Definition: Die Aktivierung endet mit
+     * dem Code des zuerst gelesenen, und die Kette führt zu jedem ein Ereignis in der Folge des Lesens.
+     *
+     * @spec SPEC-005 Nr. 4 unbelegt bei nicht lesbarem früheren Stand
+     * @spec SPEC-041 i) je Stand ein Ereignis
+     */
+    @Test
+    fun `bei zwei nicht ladenden frueheren Staenden gilt der Code des zuerst gelesenen`() {
+        val codes = listOf(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
+        for (folge in listOf(codes, codes.reversed())) {
+            val w = AbloesungsWelt()
+            val instanz = w.Instanz()
+            val staende = listOf("0", "1").map { instanz.aktiv(paket("p", it, prozesse = warten)) }
+            val spaeter = instanz.submit(paket("p", "2", abbrueche = listOf("warten")))
+            staende.zip(folge).forEach { (stand, code) ->
+                if (code == ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) w.beschaedige(stand)
+                else w.welt.changeReceipt(w.scope, stand, "signatures") {
+                    it.replace(KatalogWelt.INSTALLATION, "andere")
+                }
+            }
+            pruefeAbweisung(
+                w, instanz, spaeter, folge.first(), "LOADED REJECTED p/0 ${folge[0]}",
+                "LOADED REJECTED p/1 ${folge[1]}",
+            )
+        }
+    }
+
     private fun pruefeAbweisung(
-        w: AbloesungsWelt, instanz: AbloesungsWelt.Instanz, stand: RuleStand, code: ErrorCode, ereignis: String,
+        w: AbloesungsWelt, instanz: AbloesungsWelt.Instanz, stand: RuleStand, code: ErrorCode,
+        vararg ereignisse: String,
     ) {
         val ab = w.stand()
         assertCode(code) { instanz.activate(stand) }
-        assertEquals(listOf(ereignis), w.folge(ab))
+        assertEquals(ereignisse.toList(), w.folge(ab))
         assertEquals(mapOf("p" to "1"), w.aktive())
         assertEquals(emptyList<String>(), w.abbrueche())
     }

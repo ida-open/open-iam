@@ -186,7 +186,7 @@ Prüfung beim Laden nicht bestanden, steht sein Ereignis mit `LOADED` im Audit v
 
 | Fehlerkennung | Ursache | Abhilfe |
 |---|---|---|
-| `RULE_PACKAGE_INTEGRITY_FAILED`, `RULE_PACKAGE_SCOPE_MISMATCH` oder `RULE_SNAPSHOT_UNAVAILABLE` | Ein anderes Paket lädt nicht, oder allein ein nicht lesbarer früherer Stand führte eine Definition aus `processAborts` | Schritt 1; zum Abbruch zuerst eine `version` aktivieren, die die Definition führt, ohne sie abzubrechen, und mit der nächsten abbrechen |
+| `RULE_PACKAGE_INTEGRITY_FAILED`, `RULE_PACKAGE_SCOPE_MISMATCH` oder `RULE_SNAPSHOT_UNAVAILABLE` | Ein anderes Paket lädt nicht, oder allein ein nicht lesbarer früherer Stand führte eine Definition aus `processAborts` | Schritt 1; zum Abbruch zuerst eine `version` aktivieren, die die Definition führt, ohne sie abzubrechen, und mit der nächsten abbrechen. Fehlt die Entgegennahme des früheren Stands, sie zuerst wiederherstellen |
 | `PORT_NOT_CONFIGURED` | Der Regelkatalog hat keinen Zugang zu den Aktivierungsaufträgen | Zugang in der Anwendung einbinden |
 | `PERSISTENCE_UNAVAILABLE` | Datenhaltung nicht lesbar; der aktive Stand bleibt | Datenhaltung prüfen, erneut aktivieren |
 

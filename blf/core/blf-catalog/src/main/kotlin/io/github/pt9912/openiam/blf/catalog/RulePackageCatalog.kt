@@ -450,7 +450,7 @@ class RulePackageCatalog private constructor(
                 listOf(successEvent(tx, caller, stand, true, RuleApprovalTransition.ACTIVATED, activatedAt)))
             return stand
         }
-        publishRegular(checked.publication, state, caller, failure, checked.superseded)
+        failure.keepTolerated { publishRegular(checked.publication, state, caller, failure, checked.superseded) }
         return checked.publication.stand.stand
     }
 
@@ -733,6 +733,17 @@ class RulePackageCatalog private constructor(
             } catch (failure: BlfException) {
                 throw loaded(failure) ?: of(failure.code, failure.message)
             }
+        }
+
+        /**
+         * [work] nach bestandener Prüfung. Steht ein Ereignis zu einem geduldeten Stand an, ist eine [BlfException]
+         * daraus eine Abweisung, die es mit dem eigenen erfasst (SPEC-041 i)); sonst verlässt sie den Aufruf
+         * unverändert.
+         */
+        fun <T> keepTolerated(work: () -> T): T = try {
+            work()
+        } catch (failure: BlfException) {
+            throw if (tolerated.isEmpty()) failure else of(failure.code, failure.message)
         }
 
         private fun loaded(failure: BlfException): AuditedRejection? {

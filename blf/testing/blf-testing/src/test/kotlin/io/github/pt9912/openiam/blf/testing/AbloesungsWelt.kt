@@ -53,6 +53,13 @@ internal class AbloesungsWelt {
     var vorLesen: ((Lesen) -> Unit)? = null
     var nachFind: ((String, RecordPage) -> RecordPage)? = null
 
+    /** Ersetzt den gelesenen Satz einer Entgegennahme, benannt als `<packageId>/<version>`. */
+    var nachEntgegennahme: ((String, Record) -> Record)? = null
+
+    /** Die Transaktion, in der zuletzt ein Satz gelesen ist. */
+    var transaktion: Transaction? = null
+        private set
+
     /** Erhält die Version des Stands, dessen Entgegennahme zuletzt gelesen ist, als `<packageId>/<version>`. */
     var vorSchluessel: ((String) -> Unit)? = null
     var vorAuftrag: ((String) -> Unit)? = null
@@ -68,8 +75,11 @@ internal class AbloesungsWelt {
             tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode,
         ): Record? {
             vorLesen?.invoke(Lesen("get", table, key))
-            if (table == RulePackageCatalog.RECEIPT) zuletzt = name(key)
-            return welt.welt.records.get(tx, tenantId, table, key, lock)
+            transaktion = tx
+            val row = welt.welt.records.get(tx, tenantId, table, key, lock)
+            if (table != RulePackageCatalog.RECEIPT) return row
+            zuletzt = name(key)
+            return row?.let { nachEntgegennahme?.invoke(zuletzt, it) ?: it }
         }
 
         override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {

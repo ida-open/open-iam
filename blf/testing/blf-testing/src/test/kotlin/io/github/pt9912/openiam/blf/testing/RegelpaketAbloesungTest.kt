@@ -84,7 +84,11 @@ class RegelpaketAbloesungTest {
             Triple("unlesbar", nachweis { "kein json" }, integritaet),
             Triple("Schlüssel", nachweis { it.replace("\"${Freigabe.ERSTELLER}\",\"princ", "\"fremd\",\"princ")
                 .replace("\"keyId\":\"${Freigabe.ERSTELLER}\"", "\"keyId\":\"fremd\"") }, integritaet),
+            Triple("Unterschrift", nachweis { FALSCH.replace(it) { treffer -> treffer.value.dropLast(1) + "!" } },
+                integritaet),
             Triple("Installation", nachweis { it.replace(KatalogWelt.INSTALLATION, "andere") },
+                ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH),
+            Triple("Mandant", nachweis { text -> text.replace(MANDANT, "\"tenantId\":\"anderer\"") },
                 ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH),
         )
         for ((name, beschaedige, code) in faelle) {
@@ -108,15 +112,16 @@ class RegelpaketAbloesungTest {
         val ab = w.stand()
         instanz.activate(spaeter)
         assertEquals(mapOf("p" to "2"), w.aktive(), name)
-        assertTrue(w.offen().containsAll(listOf(T1, T2).map { "p/${spaeter.sequence}/$it" }), name)
+        assertEquals(listOf(T1, T2).map { "p/${spaeter.sequence}/$it" }.toSet(), w.offen(), name)
         assertEquals(vorher.toList() + "EXECUTED p/${spaeter.sequence}", w.folge(ab), name)
     }
 
     /**
      * Stand 1 besteht die Prüfung beim Laden, führt aber einen nicht mehr deklarierten Ereignistyp bzw. eine Regel an
-     * einem nicht mehr registrierten Typ. Er wird ohne Ereignis abgelöst.
+     * einem nicht mehr registrierten Typ. Er wird ohne Ereignis abgelöst, seine offenen Aufträge enden, und die Arbeit
+     * läuft danach bis ohne Rest.
      *
-     * @spec SPEC-041 f) (4) Inhalt nicht ladbar und nicht typprüfbar
+     * @spec SPEC-041 f) (4) Inhalt nicht ladbar und nicht typprüfbar, offene Aktivierungsaufträge
      * @spec SPEC-463 Nr. 5
      */
     @Test
@@ -129,8 +134,31 @@ class RegelpaketAbloesungTest {
             val w = AbloesungsWelt()
             w.Instanz(listOf(T1, T2, T3), listOf(SIGNAL, ALT)).aktiv(file)
             val instanz = w.Instanz()
+            val alte = w.offen()
             pruefeAbloesung(name, w, instanz, instanz.submit(paket("p", "2", neu)))
+            assertEquals(alte, w.ersetzt.filter { it.completed }.map(w::kurz).toSet(), name)
+            arbeite(w, instanz)
+            assertEquals(emptySet<String>(), w.offen(), name)
         }
+    }
+
+    /**
+     * Führt Stand 2 keine Regel eines berechneten Attributs und ist kein Auftrag früherer Stände offen, wird Stand 1
+     * nicht geladen: Die Kette führt allein die Aktivierung.
+     *
+     * @spec SPEC-041 f) (4) wann der abgelöste Stand geladen wird
+     */
+    @Test
+    fun `ohne Regel und offenen Auftrag wird der abgeloeste Stand nicht geladen`() {
+        val w = AbloesungsWelt()
+        val instanz = w.Instanz()
+        val alt = instanz.aktiv(paket("p", "1", prozesse = mapOf("warten" to SIGNAL)))
+        val spaeter = instanz.submit(paket("p", "2"))
+        w.beschaedige(alt)
+        val ab = w.stand()
+        instanz.activate(spaeter)
+        assertEquals(mapOf("p" to "2"), w.aktive())
+        assertEquals(listOf("EXECUTED p/${spaeter.sequence}"), w.folge(ab))
     }
 
     /**
@@ -160,26 +188,31 @@ class RegelpaketAbloesungTest {
     }
 
     /**
-     * Stand 1 lädt nicht, und Stand 2 ist selbst fehlerhaft: geänderter Inhalt, Zyklus über Q, fehlende Freigabe. Die
-     * Aktivierung endet mit dem Code zu Stand 2, Stand 1 bleibt aktiv.
+     * Stand 1 lädt nicht, und Stand 2 ist selbst fehlerhaft: geänderter Inhalt, Zyklus über Q, fehlende Freigabe, eine
+     * Prozessdefinition, die Q schon führt. Die Aktivierung endet mit dem Code zu Stand 2, Stand 1 bleibt aktiv.
      *
      * @spec SPEC-041 f) (4) Prüfungen des neuen Stands bleiben
      */
     @Test
     fun `ein fehlerhafter neuer Stand loest keinen nicht ladenden ab`() {
-        for (fall in listOf("Inhalt", "Zyklus", "Freigabe")) {
+        for (fall in listOf("Inhalt", "Zyklus", "Freigabe", "Definition")) {
             val w = AbloesungsWelt()
             val instanz = w.Instanz()
             val alt = instanz.aktiv(paket("p", "1", beide))
-            instanz.aktiv(paket("q", "1", mapOf(T1 to attribut("label")), ziel = "marke"))
+            val prozess = mapOf("warten" to SIGNAL)
+            instanz.aktiv(paket("q", "1", mapOf(T1 to attribut("label")), ziel = "marke", prozesse = prozess))
             val werte = if (fall == "Zyklus") mapOf(T1 to attribut("marke")) else neu
-            val spaeter = instanz.submit(paket("p", "2", werte), freigabe = fall != "Freigabe")
+            val spaeter = instanz.submit(
+                paket("p", "2", werte, prozesse = if (fall == "Definition") prozess else emptyMap()),
+                freigabe = fall != "Freigabe",
+            )
             w.beschaedige(alt)
             if (fall == "Inhalt") w.beschaedige(spaeter)
             val offen = w.offen()
             val code = when (fall) {
                 "Inhalt" -> ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
                 "Zyklus" -> ErrorCode.RULE_CYCLE_DETECTED
+                "Definition" -> ErrorCode.PROCESS_DEFINITION_INVALID
                 else -> ErrorCode.RULE_PACKAGE_NOT_APPROVED
             }
             assertCode(code) { instanz.activate(spaeter) }
@@ -339,6 +372,41 @@ class RegelpaketAbloesungTest {
     }
 
     /**
+     * Ist der Nachweis von Q der einer anderen Installation oder fehlt seine Entgegennahme, endet die Aktivierung von P
+     * mit dem Code dazu. Ist Q nicht typprüfbar und Stand 2 selbst geändert, gilt der Code zu Q.
+     *
+     * @spec SPEC-041 f) (5) aktiver Stand eines anderen Pakets lädt nicht
+     */
+    @Test
+    fun `der Code zum anderen Paket steht vor dem zum neuen Stand`() {
+        val marke = mapOf(T1 to wert("q"))
+        for (fall in listOf("Installation", "Entgegennahme", "Typ")) {
+            val w = AbloesungsWelt()
+            val q = w.Instanz(listOf(T1, T2, T3)).aktiv(
+                paket("q", "1", if (fall == "Typ") marke + (T3 to wert("q")) else marke, "marke"),
+            )
+            val instanz = w.Instanz()
+            val spaeter = instanz.submit(paket("p", "1", neu))
+            val code = when (fall) {
+                "Installation" -> ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH
+                "Entgegennahme" -> ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
+                else -> ErrorCode.RULE_SNAPSHOT_UNAVAILABLE
+            }
+            when (fall) {
+                "Installation" ->
+                    w.welt.changeReceipt(w.scope, q, "signatures") { it.replace(KatalogWelt.INSTALLATION, "andere") }
+                "Entgegennahme" -> w.entferneEntgegennahme(q)
+                else -> w.beschaedige(spaeter)
+            }
+            val ab = w.stand()
+            assertCode(code) { instanz.activate(spaeter) }
+            val ereignis = if (fall == "Typ") "REJECTED p/${spaeter.sequence} $code" else "LOADED REJECTED q/1 $code"
+            assertEquals(listOf(ereignis), w.folge(ab), fall)
+            assertEquals(mapOf("q" to "1"), w.aktive(), fall)
+        }
+    }
+
+    /**
      * Lädt allein Q nicht, löst der spätere Stand von Q ihn ab, danach gelingt die Aktivierung von P. Laden beide
      * nicht, wird jede Aktivierung mit dem Ereignis zum jeweils anderen Paket abgewiesen.
      *
@@ -370,5 +438,10 @@ class RegelpaketAbloesungTest {
                 listOf("q", "p").map { "LOADED REJECTED $it/1 RULE_PACKAGE_INTEGRITY_FAILED" }, w.folge(ab),
             )
         }
+    }
+
+    private companion object {
+        val FALSCH = Regex("\"signature\":\"[^\"]+")
+        val MANDANT = Regex("\"tenantId\":\"[^\"]+\"")
     }
 }

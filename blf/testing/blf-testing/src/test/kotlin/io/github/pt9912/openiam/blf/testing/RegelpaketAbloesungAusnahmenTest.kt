@@ -4,12 +4,14 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.testing.AbloesungsWelt.Companion.ALT
 import io.github.pt9912.openiam.blf.testing.AbloesungsWelt.Companion.SIGNAL
 import io.github.pt9912.openiam.blf.testing.AbloesungsWelt.Companion.T1
 import io.github.pt9912.openiam.blf.testing.AbloesungsWelt.Companion.T2
@@ -43,6 +45,9 @@ class RegelpaketAbloesungAusnahmenTest {
         Art("fremder Stand", ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
             RejectedRulePackageLoad(RejectedStand("x", "9", "sha256:x"), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         },
+        Art("fremdes Modell", ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
+            RejectedModelLoad(RejectedStand("x", "9", "sha256:x"), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        },
         Art("Zustand", null) { IllegalStateException("Quelle") },
     )
 
@@ -54,7 +59,7 @@ class RegelpaketAbloesungAusnahmenTest {
         val w = AbloesungsWelt()
         private val bereit = w.Instanz()
         val instanz = w.Instanz(zugang = zugang)
-        private val frueher = bereit.aktiv(paket("p", "0", prozesse = mapOf("warten" to SIGNAL)))
+        val frueher = bereit.aktiv(paket("p", "0", prozesse = mapOf("warten" to SIGNAL)))
         val alt = bereit.aktiv(
             paket(
                 "p", "1", mapOf(T1 to wert("alt"), T2 to wert("bleibt")),
@@ -65,14 +70,22 @@ class RegelpaketAbloesungAusnahmenTest {
         val spaeter: RuleStand = bereit.submit(
             paket("p", "2", if (regeln) mapOf(T1 to wert("neu")) else emptyMap(), abbrueche = listOf("warten")),
         )
-        private val offen = w.offen()
+        private val offen = auftraege()
 
         init {
             check(offen.size == 3 && frueher.sequence < q.sequence)
         }
 
-        /** Der Aufruf endet wie [art]; [treffer] zählt die Störungen. */
-        fun pruefe(art: Art, stelle: String, treffer: () -> Int) {
+        private fun auftraege() = w.read { w.welt.jobs.openActivations(it, w.tenant) }.toSet()
+
+        /** Die Kette nach einer Abweisung mit [code], während zu [geduldet] ein Ereignis ansteht. */
+        fun mitGeduldetem(geduldet: RuleStand, code: ErrorCode) = listOf(
+            "LOADED REJECTED p/${geduldet.version} RULE_PACKAGE_INTEGRITY_FAILED",
+            "REJECTED p/${spaeter.sequence} $code",
+        )
+
+        /** Der Aufruf endet wie [art]; [treffer] zählt die Störungen, [folge] sind die Ereignisse danach. */
+        fun pruefe(art: Art, stelle: String, folge: List<String>? = null, treffer: () -> Int) {
             val name = "$stelle ${art.name}"
             val ab = w.stand()
             val code = art.code
@@ -84,13 +97,16 @@ class RegelpaketAbloesungAusnahmenTest {
             }
             val versuche = if (art.name == "Konflikt") RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS else 1
             assertEquals(versuche, treffer(), name)
-            unveraendert(ab, name)
+            unveraendert(ab, name, folge)
         }
 
-        fun unveraendert(ab: Int, name: String) {
-            assertTrue(w.folge(ab).none { it.startsWith("LOADED") }, name)
+        /** Nichts ist aktiviert oder abgeschlossen; ohne [folge] führt die Kette kein Ereignis zu einem Stand. */
+        fun unveraendert(ab: Int, name: String, folge: List<String>? = null) {
+            if (folge == null) assertTrue(w.folge(ab).none { it.startsWith("LOADED") }, name)
+            else assertEquals(folge, w.folge(ab), name)
             assertEquals(mapOf("p" to "1", "q" to "1"), w.aktive(), name)
-            assertEquals(offen, w.offen(), name)
+            assertEquals(listOf("PUBLISHED", "DRAFT"), listOf(alt, spaeter).map(w::status), name)
+            assertEquals(offen, auftraege(), name)
             assertEquals(emptyList<String>(), w.abbrueche(), name)
         }
     }
@@ -168,9 +184,12 @@ class RegelpaketAbloesungAusnahmenTest {
         row.fields["version"] == TypedValue.Text("0")
 
     /**
-     * Der aktive Stand lädt nicht. Scheitert eine der drei Operationen der Aktivierungsaufträge, ist nichts aktiviert.
+     * Der aktive Stand lädt nicht. Scheitert eine der drei Operationen der Aktivierungsaufträge, ist nichts aktiviert
+     * und kein Auftrag ersetzt. Weisen Abschluss oder Anlage mit einem Code ab, führt die Kette je ein Ereignis zum
+     * aktiven Stand und zur Abweisung; bei einem Ausfall der Transaktion und vor dem Lesen des Stands keines zu ihm.
      *
      * @spec SPEC-041 f) (4) offene Aktivierungsaufträge
+     * @spec SPEC-041 i) Ereignis auch bei abgewiesener Aktivierung
      */
     @Test
     fun `ein Fehler an den Aktivierungsauftraegen beendet die Abloesung`() {
@@ -185,8 +204,108 @@ class RegelpaketAbloesungAusnahmenTest {
                         throw art.fehler()
                     }
                 }
-                aufbau.pruefe(art, operation) { treffer }
+                val vermerkt = operation != "open" && art.name == "Code"
+                val folge = if (vermerkt) aufbau.mitGeduldetem(aufbau.alt, nichtVerfuegbar) else null
+                aufbau.pruefe(art, operation, folge) { treffer }
             }
+        }
+    }
+
+    /**
+     * Der aktive Stand lädt, der früheste nicht, und der aktive belegt den Abbruch. Weist die Anlage des Auftrags ab,
+     * führt die Kette das Ereignis zum frühesten Stand vor dem der Abweisung.
+     *
+     * @spec SPEC-041 i) Ereignis auch bei abgewiesener Aktivierung
+     */
+    @Test
+    fun `das Ereignis zu einem frueheren Stand uebersteht eine abgewiesene Anlage`() {
+        val aufbau = Aufbau(belegt = true)
+        aufbau.w.beschaedige(aufbau.frueher)
+        var treffer = 0
+        aufbau.w.vorAuftrag = {
+            if (it == "insert") {
+                treffer++
+                throw BlfException(nichtVerfuegbar)
+            }
+        }
+        val code = datenhaltung.single { it.name == "Code" }
+        aufbau.pruefe(code, "insert", aufbau.mitGeduldetem(aufbau.frueher, nichtVerfuegbar)) { treffer }
+    }
+
+    /**
+     * Alle Stände laden. Weist die Anlage eines Auftrags mit einem Code ab, endet die Aktivierung mit ihm ohne Ereignis,
+     * und nichts ist aktiviert.
+     *
+     * @spec SPEC-041 i) Ereignis allein zu einem nicht ladenden Stand
+     */
+    @Test
+    fun `ohne nicht ladenden Stand hinterlaesst eine abgewiesene Anlage kein Ereignis`() {
+        val aufbau = Aufbau()
+        var treffer = 0
+        aufbau.w.vorAuftrag = {
+            if (it == "insert") {
+                treffer++
+                throw BlfException(nichtVerfuegbar)
+            }
+        }
+        aufbau.pruefe(datenhaltung.single { it.name == "Code" }, "insert", emptyList()) { treffer }
+    }
+
+    /**
+     * Die Schlüsselquelle liest beim Laden des aktiven Stands einen abgelösten Stand von `q`, der nicht ladbar bzw.
+     * geändert ist. Der aktive Stand gilt deshalb nicht als nicht ladend: Die Aktivierung endet mit dem Code.
+     *
+     * @spec SPEC-041 f) (4) Fehler beim Lesen ist keine gescheiterte Prüfung
+     */
+    @Test
+    fun `ein nicht ladender Stand aus der Schluesselquelle loest den aktiven nicht ab`() {
+        val codes = listOf(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        for (code in codes) {
+            val w = AbloesungsWelt()
+            val frueher = w.Instanz(ereignisse = listOf(SIGNAL, ALT))
+            val gelesen = frueher.aktiv(paket("q", "0", prozesse = mapOf("anderes" to ALT)))
+            frueher.aktiv(paket("q", "1"))
+            frueher.aktiv(paket("p", "1", mapOf(T1 to wert("alt"))))
+            val instanz = w.Instanz()
+            val spaeter = instanz.submit(paket("p", "2", mapOf(T1 to wert("neu"))))
+            if (code == ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) w.beschaedige(gelesen)
+            val offen = w.offen()
+            val ab = w.stand()
+            var treffer = 0
+            w.vorSchluessel = {
+                if (it == "p/1") {
+                    w.vorSchluessel = null
+                    treffer++
+                    instanz.catalog.activationStand(checkNotNull(w.transaktion), w.tenant, "q", gelesen.sequence)
+                }
+            }
+            assertCode(code) { instanz.activate(spaeter) }
+            assertEquals(1, treffer)
+            assertEquals(listOf("REJECTED p/${spaeter.sequence} $code"), w.folge(ab))
+            assertEquals(mapOf("p" to "1", "q" to "1"), w.aktive())
+            assertEquals(offen, w.offen())
+        }
+    }
+
+    /**
+     * Der Satz der Entgegennahme eines früheren Stands nennt einen anderen Stand oder eine `sequence` über der des
+     * neuen: Das Lesen ist unvollständig, der Stand gilt nicht als nicht ladend.
+     *
+     * @spec SPEC-005 Nr. 4 Fehler der Datenhaltung
+     */
+    @Test
+    fun `ein unpassender Satz eines frueheren Stands beendet die Aktivierung`() {
+        val saetze = mapOf(
+            "version" to TypedValue.Text("anders"), "sequence" to TypedValue.Integer(99),
+        )
+        for ((spalte, wert) in saetze) {
+            val aufbau = Aufbau(belegt = true)
+            aufbau.w.nachEntgegennahme = { name, row ->
+                if (name == "p/0") Record(row.fields + (spalte to wert)) else row
+            }
+            val ab = aufbau.w.stand()
+            assertCode(nichtVerfuegbar) { aufbau.instanz.activate(aufbau.spaeter) }
+            aufbau.unveraendert(ab, spalte)
         }
     }
 
@@ -213,17 +332,22 @@ class RegelpaketAbloesungAusnahmenTest {
 
     /**
      * Ohne gebundenen Zugang zu den Aufträgen ist ein nicht ladender Stand nicht ablösbar, auch nicht durch einen Stand
-     * ohne Regel eines berechneten Attributs; ein ladender ist es.
+     * ohne Regel eines berechneten Attributs; ein ladender ist es. Die Kette führt das Ereignis zum nicht ladenden
+     * Stand vor dem der Abweisung.
      *
      * @spec SPEC-041 f) (4) offene Aktivierungsaufträge
+     * @spec SPEC-041 i) Ereignis auch bei abgewiesener Aktivierung
      */
     @Test
     fun `ohne Zugang zu den Auftraegen bleibt ein nicht ladender Stand aktiv`() {
-        val kaputt = Aufbau(zugang = false, regeln = false)
-        kaputt.w.beschaedige(kaputt.alt)
-        val ab = kaputt.w.stand()
-        assertCode(ErrorCode.PORT_NOT_CONFIGURED) { kaputt.instanz.activate(kaputt.spaeter) }
-        kaputt.unveraendert(ab, "Zugang")
+        val code = ErrorCode.PORT_NOT_CONFIGURED
+        for (regeln in listOf(false, true)) {
+            val kaputt = Aufbau(zugang = false, regeln = regeln)
+            kaputt.w.beschaedige(kaputt.alt)
+            val ab = kaputt.w.stand()
+            assertCode(code) { kaputt.instanz.activate(kaputt.spaeter) }
+            kaputt.unveraendert(ab, "$regeln", kaputt.mitGeduldetem(kaputt.alt, code))
+        }
         val heil = Aufbau(zugang = false, regeln = false)
         heil.instanz.activate(heil.spaeter)
         assertEquals("2", heil.w.aktive()["p"])
