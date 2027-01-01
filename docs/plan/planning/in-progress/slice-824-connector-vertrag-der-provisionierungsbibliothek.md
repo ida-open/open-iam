@@ -135,7 +135,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ersten Code-Commit vor; ein Review einer übernommenen ADR zählt für deren Stellen. Die Antworten auf F-1 bis F-3
       (§6) gehören zu seinem Gegenstand.
 - [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
@@ -143,7 +143,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
 - [x] Untergrenze der Abdeckung von `blf-provisioning-api` aus dem ersten Lauf, gleich in `SPEC-539` und in
       `tools/repo/coverage/untergrenzen.txt` (`SPEC-674` Nr. 5).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). `settings.gradle.kts` und `build-logic/`
       sind Eingang jeder Einheit, der Lauf ist also zu erwarten.
@@ -628,13 +628,10 @@ starten nach der Übernahme von slice-829 auf dem Stand für `main`.
 
 ### Weitere Belege
 
-- **Läufe auf `a9c8811fe`**, alle Exit 0: `make test`, `make contract-test` mit 649 Fällen, `make integration-test` mit
-  fünf Einheiten, `make spec-abdeckung` ohne Befund, `make stempel-check`. Der Stand enthält `main` bis `d12e9fbc2` mit
-  slice-642 und slice-827. Danach ändern sich bis zur Closure Stempel, Matrix, Dokumente und die Frist in
-  `TargetConnectorWaysTest`.
-- **Läufe auf dem Stand für `main`:** stehen aus (`make gates`, `make contract-test`, `make integration-test`,
-  `make spec-abdeckung`, `make stempel-check`). Die Frist in `TargetConnectorWaysTest` macht drei Integrationsstempel
-  ungültig.
+- **Läufe auf `b35e4d137`**, alle Exit 0: `make test`, `make contract-test` mit 649 Fällen, `make integration-test` mit
+  fünf Einheiten, `make spec-abdeckung` ohne Befund, `make stempel-check`. Der Stand enthält den Code von slice-642,
+  slice-827 und slice-829. Danach ändern sich allein Stempel, Matrix und Markdown-Dateien.
+- **Gates:** `make gates` auf dem Stand für `main`, nach der Übernahme von `810848008`.
 - **Mutationen:** 59 Mutationen des Testkits auf `460deaa7b` in einer Wegwerfkopie, jede rot, ohne Mutation 381 Fälle
   grün. Die Mutation „`list` legt je Aufbau neu an“ endete erst mit einer Frist, die den Lauf abbricht; die Fälle am
   gemeinsamen Ziel tragen sie jetzt. Gleichwertig bleiben drei (§3).

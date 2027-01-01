@@ -93,7 +93,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
@@ -358,10 +358,10 @@ Anm. 10 Nr. 6.
 
 ### Weitere Belege
 
-- **Gates:** `make gates` Exit 0 auf `40e6249c0`. Danach ändern sich Dokumentation, Spezifikation und Pläne; auf dem
-  letzten Stand des Zweigs läuft es vor dem Übergang nach `main` noch einmal.
+- **Gates:** `make gates` Exit 0 auf `fb72815a6`, dem Stand mit `main` bis `1e2af2346`. Danach ändert sich allein
+  Dokumentation.
 - **Verträge und Integration:** `make contract-test` Exit 0 auf `1ce453386`. `make integration-test` dort mit fünf
-  Einheiten `PASS`, davon drei gefahren und zwei übernommen; `make stempel-check` Exit 0 auf `40e6249c0`.
+  Einheiten `PASS`, davon drei gefahren und zwei übernommen; `make stempel-check` Exit 0 auf `fb72815a6`.
 - **Mutationen:** Jede Zelle hat ihre roten Mutationen (§3), RP-15 oben. Von den übrigen 60 Mutationen bleibt allein M13
   grün; sie ist gleichwertig, M13b an derselben Stelle ist rot. Die Verifikation fuhr zwölf eigene; grün blieb allein A7
   (V-1), und A7 ist mit dem Fall aus `9b6a61156` rot.
