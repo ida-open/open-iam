@@ -72,7 +72,7 @@ gilt für beide.
 
 - `AccessDecisionPort`, `EnforcementPort` und `EnforcementPointNotifier` mit ihren Typen und Fehlercodes und der
   Einstieg
-  `access-decision` — [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
+  `access-decision` — [slice-828](../next/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
   Hier laufen seine Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu die dort
   ausgelassenen Teile von `DEC-CT-08` und `DEC-CT-09` und die Ergebnisse und Ausnahmen nach `SPEC-647` Nr. 6.
 - Register der Quellen, Signale und Entscheidungen, Neubewertung, Invalidierung, Enforcement Points, Sperre externer
@@ -233,7 +233,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
 liegt flach unter `docs/plan/planning/` auf `main`),
-[slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) liegt in `done/`, und
+[slice-828](../next/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) liegt in `done/`, und
 kein Slice in `in-progress/` nennt in seiner §3 ein Modul unter
 `blf/core/blf-policy/` (`grep -l 'blf-policy' docs/plan/planning/in-progress/*.md` ohne Treffer).
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine

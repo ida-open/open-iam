@@ -527,7 +527,7 @@ Teilung](../../../reviews/2027-01-01-slice-541-839-840-plan-review.md); dessen B
 - Kein Slice in `in-progress/` ändert `.a-check.yml` oder den Signaturstand der Ports; das betrifft
   [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md),
   [slice-823](slice-823-regel-kennungen-im-befund-von-architecture-check.md) und
-  [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
+  [slice-828](../next/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
 - Erfüllt: Der Nutzer hat den Bau dieses Slice am 2027-01-01 freigegeben; die Freigabe umfasst auch slice-839 und
   slice-840.
 

@@ -35,9 +35,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Vertragsfällen des Testkits, ohne `blf-decision`, ohne `blf-policy` und ohne IAM.
 
 **Herkunft:** Der Slice nimmt aus
-[slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) die
+[slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) die
 Ports und Typen der Entscheidung und aus
-[slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) den Port zur Mitteilung, die
+[slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) den Port zur Mitteilung, die
 Typen der Durchsetzung und die Vertragsfälle eines Enforcement Points. Beide bauen darauf die Umsetzung.
 
 **Umfang der Ports:** `AccessDecisionPort`, `EnforcementPort` und `EnforcementPointNotifier`, je mit allen Operationen
@@ -48,7 +48,7 @@ weil `EnforcementPointNotifier.notify` ihn nennt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `EnforcementPointPort` mit `EnforcementPointDraft` und `DEC-CT-14` —
-  [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md). Registrieren und Freigeben ist
+  [slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md). Registrieren und Freigeben ist
   Sache der
   Verwaltung. Kein Typ der drei Ports nennt ihn, und die Fälle hier geben die Registrierung vor.
 - `SignalSource`, `SignalIntakePort`, `SecuritySourcePort`, `DecisionAdminPort`, `RevocationHandler`,
@@ -189,8 +189,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
   wartet er nicht
   (Entscheidung des Nutzers vom 2027-01-01).
 - Kein Slice in `in-progress/` ändert `.a-check.yml`. Das betrifft 824, 541, 839,
-  [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) und
-  [slice-823](slice-823-regel-kennungen-im-befund-von-architecture-check.md).
+  [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) und
+  [slice-823](../open/slice-823-regel-kennungen-im-befund-von-architecture-check.md).
 - In höchstens drei anderen Arbeitsbäumen wird gearbeitet.
 
 Der Nutzer hat Planung und Bau am 2027-01-01 freigegeben. Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine
