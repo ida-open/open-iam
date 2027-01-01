@@ -46,7 +46,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -68,7 +68,8 @@ außerhalb von `iam` allein die betroffene Bindung an.
 - Zeiten eines Auftrags und `orders` für abgeschlossene Aufträge (`PRV-CT-228`) —
   [slice-810](slice-810-zeiten-eines-auftrags-in-der-lesesicht.md), direkt danach.
 - Schreibzugriff einer Fachdomäne außer `iam`: Die Grenze aus
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3 gilt weiter (G-1 bis G-3),
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und
+  [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md), je §3, gilt weiter (G-1 bis G-3),
   ebenso U-1 aus [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 
 ## 2. Definition of Done
@@ -97,7 +98,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: `PRV-CT-28`, `PRV-CT-29`, `PRV-CT-31`, `PRV-CT-33` und `PRV-CT-35` bleiben grün, ebenso `PRV-CT-98` bis
-      `PRV-CT-102`, G-1 bis G-3 aus slice-541 und U-1 aus slice-660. Den Übergangsfall „Fehlende Umsetzung“ aus
+      `PRV-CT-102`, G-1 bis G-3 aus slice-541 und 839 und U-1 aus slice-660. Den Übergangsfall „Fehlende Umsetzung“ aus
       slice-541 ersetzt `PRV-CT-72`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -128,8 +129,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 

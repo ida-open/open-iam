@@ -133,6 +133,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Die geplante Welle 007 ist eröffnet. §7 von Slice 431 enthält den
 tatsächlichen Berichtsnachweis für die betroffenen Teilbelege. Der Wellenplan benennt die vorhandenen
 Kompositionen und den Runner für ihre gemeinsamen Fixtures sowie die Produktpfade aus Welle 005 und 006.
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (`wave-014-nachtraege-am-kern`) liegt in `done/`;
+E2E-024 führt seine Ergebnisse zusammen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

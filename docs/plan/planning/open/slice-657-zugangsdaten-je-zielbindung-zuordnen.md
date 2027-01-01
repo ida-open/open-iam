@@ -35,7 +35,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Der Betreiber ordnet jeder Zielbindung ihre Zugangsdaten zu; erst damit kann eine Fachdomäne außer `iam` in
 ein Zielsystem schreiben, und ohne passende Zuordnung greift die Bibliothek weder auf Ziel noch auf Zugangsdaten zu.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -76,11 +76,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Zuordnung:** `DOMAIN_TARGET` in der Übergabe des Betreibers mit Prüfung, Belegung über Mandanten, Audit und
       Zugangskennung; die Zellen zu `PRV-CT-83`, `PRV-CT-85` und `PRV-CT-139` sind grün, ihre Mutationen rot.
-- [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart;
-      die Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87`, `PRV-CT-102`, `PRV-CT-144`, `PRV-CT-153`, `PRV-CT-158`, den
+- [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart; die
+      Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87`, `PRV-CT-102`, `PRV-CT-144`, `PRV-CT-153`, `PRV-CT-158`, den
       verschwiegenen Inhalten aus `PRV-CT-220` und der `accessId` aus `PRV-CT-105` und `PRV-CT-109` sind grün, ihre
       Mutationen rot. Sie lösen G-1 bis G-3 aus
-      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und U-1 aus
+      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und
+      [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) und U-1 aus
       [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) ab: Testquelle und Beispiel entfallen,
       die Vertragsfälle nutzen die Zuordnung.
 - [ ] **Connector-Vertrag:** `PTC-CT-09` und `PTC-CT-10` laufen gegen den Fake-Connector und jeden gebauten Connector.
@@ -122,8 +123,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 

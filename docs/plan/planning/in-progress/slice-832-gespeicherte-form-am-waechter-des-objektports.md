@@ -15,10 +15,10 @@ dem die Welle schließt.
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
 
-**Berührte Spec-Stellen:** `SPEC-366` Nr. 1 a) · `SPEC-440` Nr. 5 i) und j) · `SPEC-235` Nr. 4 · `SPEC-356` Nr. 7. Den
-Satz zur Reihenfolge ergänzt der Architect vor dem Start; der Slice baut ihn.
+**Berührte Spec-Stellen:** `SPEC-366` Nr. 1 a) · `SPEC-440` Nr. 5 i), j) und l) · `SPEC-235` Nr. 4 · `SPEC-236` Nr. 1 ·
+`SPEC-356` Nr. 7. Die Texte liegen auf `main`; der Slice baut sie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-832`.
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -63,7 +63,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Form am Wächter:** Bei Anlage und Änderung über den Objektport trägt das Nachher für jedes pseudonymisierte
       Attribut eine gespeicherte Form nach `SPEC-366` Nr. 1 a), am Kern und im Double (WF-1 bis WF-5).
 - [ ] **Reihenfolge und Fehler:** Der Vorrang der Abweisungen folgt der ergänzten Spezifikation, und eine Abweisung des
-      Wächters hinterlässt weder Form noch Tresoreintrag (WF-6 bis WF-9).
+      Wächters hinterlässt weder Form noch Tresoreintrag (WF-6 bis WF-11).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -95,20 +95,22 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-440` Nr. 5, `SPEC-235` Nr. 4) | read | Constraint; der Satz liegt vor dem Start auf `main` |
+| `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze liegen auf `main` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` (`applyWrite`) | update | Formen vor den Wächtern bilden, Wächter mit `guardedPlan` rufen, Eindeutigkeit und MAC danach |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | gemeinsamer Weg für Objektport und Prozessbefehl; KDoc zu `plan` und `formVersion` |
-| `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectMutationCommandRightsTest.kt`) | update | WF-1 bis WF-9 am Kern |
+| `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectMutationCommandRightsTest.kt`) | update | WF-1 bis WF-11 am Kern |
 | `blf/testing/blf-testing/src/main/`, `src/testFixtures/`, `src/test/` (Szenarien, Double und Verletzungen der Objektbefehle) | update | Vertragsfall zu WF-1 und WF-2 mit gezielter Verletzung |
 | `tools/repo/process-proof/soll.tsv` | update, wenn nötig | Sollform neu abgeleitet, falls sich Aufrufe ändern |
 | `harness/README.md`, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Zeilen der geänderten Targets, Matrix und Stempel aus den Läufen |
 
-**Satz der Spezifikation** (Architect, vor dem Start): `SPEC-440` Nr. 5 nennt i) Wächter vor j) Pseudonymisierung; das
-passt nicht zu `SPEC-366` Nr. 1 a). Die Formen sind vor i) vorzusehen; Eindeutigkeit, MAC und Regeln bleiben danach.
-Festzulegen ist, welcher Ausgang gilt, wenn die Pseudonymisierung ausfällt und ein Wächter die Änderung abwiese.
+**Festlegung** (`SPEC-440` Nr. 5 i), j) und l)): `propose` vor den Wächtern, dann Wächter, MAC, Eindeutigkeit, Regeln;
+`record` beim Schreiben. Lässt sich eine Form nicht bilden, endet der Aufruf, bevor er einen Wächter ruft. Ein
+Platzhalter für den Wächter wäre falsch: `SPEC-366` Nr. 1 a) verlangt die gespeicherte oder neue Form, und der Wächter
+urteilte über einen Wert, der nie geschrieben wird.
 
 **Zustandsraum:** Befehl (Anlage, Änderung) mal Verfahren (`DETERMINISTIC`, `TOKENIZED`) mal Vergleich (gleich,
-abweichend, ohne Ergebnis, kein gespeicherter Wert).
+abweichend, ohne Ergebnis, kein gespeicherter Wert); dazu Pseudonymisierung verfügbar, ausgefallen bei `propose`,
+ausgefallen bei `record`.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
@@ -117,10 +119,12 @@ abweichend, ohne Ergebnis, kein gespeicherter Wert).
 | WF-3 | Änderung mit gleichem Klartext, je Verfahren | genannt, Nachher trägt die gespeicherte Form; geschrieben wird nach `SPEC-235` Nr. 7 a) | neue Form im Nachher | Unit |
 | WF-4 | Änderung ohne Ergebnis des Vergleichs | nicht genannt, Nachher trägt die neue Form | als verglichen genannt | Unit |
 | WF-5 | zwei gebundene Wächter; Aufruf ändert ein Attribut, ein anderes pseudonymisiertes bleibt ungenannt | beide erhalten dieselben Formen; das ungenannte steht mit seiner gespeicherten Form | allein der erste Wächter erhält Formen | Unit |
-| WF-6 | ein Wächter weist ab, je Befehl und Verfahren | nichts geschrieben, kein Tresoreintrag, Audit ohne Wert und Form | Tresoreintrag bleibt | Unit |
-| WF-7 | Pseudonymisierung nicht verfügbar; a) Wächter ließe zu, b) Wächter wiese ab | Ausgang nach dem ergänzten Satz, nichts geschrieben | Klartext an den Wächter statt Fehler | Unit |
+| WF-6 | ein Wächter weist ab, je Befehl und Verfahren; bei `TOKENIZED` mit und ohne vorhandenen Tresoreintrag | nichts geschrieben, kein neuer Tresoreintrag, kein Verweis und kein Zähler geändert, Audit ohne Wert und Form; eine zweite Transaktion erhält danach sofort die Zeile des Siegelschlüssels und den Tresoreintrag | a) Tresoreintrag bleibt; b) Transaktion bleibt nach der Abweisung offen | Unit |
+| WF-7 | Pseudonymisierung nicht verfügbar; a) Wächter ließe zu, b) Wächter wiese ab | a) und b) `PSEUDONYMIZATION_UNAVAILABLE`, kein Wächter gerufen, nichts geschrieben | Wächter vor der Formbildung | Unit |
 | WF-8 | Wert verletzt zugleich Wächter und Eindeutigkeit | Abweisung des Wächters, kein Hinweis auf den anderen Träger des Werts | Eindeutigkeit vor dem Wächter | Unit |
 | WF-9 | Gegenfälle: Attribut ohne Pseudonymisierung; Prozessbefehl; Löschen; Beziehungen | wie im Bestand | Klartextwert ohne Pseudonymisierung umgewandelt | Unit |
+| WF-10 | `propose` gelingt, `record` scheitert; a) Wächter lässt zu, b) Wächter weist ab | a) `PSEUDONYMIZATION_UNAVAILABLE`, nichts geschrieben; b) Abweisung des Wächters, `record` nicht gerufen | `record` vor den Wächtern | Unit |
+| WF-11 | Änderung, die allein ein Attribut ohne Pseudonymisierung setzt, Pseudonymisierung nicht verfügbar | gelingt wie im Bestand | Formbildung für nicht gesetzte Attribute | Unit |
 
 **Satztabelle:**
 
@@ -129,31 +133,40 @@ abweichend, ohne Ergebnis, kein gespeicherter Wert).
 | `SPEC-366` Nr. 1 a): gleich, abweichend, ohne Ergebnis | WF-3, WF-2, WF-4; Anlage: WF-1 |
 | `SPEC-366` Nr. 1 a): Vorher und Nachher tragen alle Attribute | WF-5 |
 | `SPEC-366` Nr. 1 a): die gespeicherte Form gilt allein für die Prüfung | WF-3 |
-| `SPEC-440` Nr. 5 i), j), ergänzt | WF-7, WF-8 |
+| `SPEC-440` Nr. 5 i): Formen vor den Wächtern, Ende vor dem ersten Wächter | WF-1, WF-2, WF-7 |
+| `SPEC-440` Nr. 5 i): nur Werte, die der Aufruf setzt | WF-11 |
+| `SPEC-440` Nr. 5 j): Eindeutigkeit nach den Wächtern | WF-8 |
+| `SPEC-356` Nr. 7: Ende vor der Prüfung geführter Attribute | WF-7 b) |
+| `SPEC-440` Nr. 5 l): `record` beim Schreiben | WF-6, WF-10 |
 | `SPEC-235` Nr. 4: fail-closed, kein Klartext-Fallback | WF-6, WF-7 |
 | Prozessbefehl, Löschen, Beziehungen | Bestand, WF-9 |
-| DoD Form am Wächter / Reihenfolge und Fehler | WF-1 bis WF-5 / WF-6 bis WF-9 |
+| DoD Form am Wächter / Reihenfolge und Fehler | WF-1 bis WF-5 / WF-6 bis WF-11 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Nutzer hat Planung und Bau am 2027-01-01 freigegeben.
+**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 erlaubt.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`
   (erfüllt).
-- Der ergänzte Satz in `SPEC-440` Nr. 5 liegt gegengelesen auf `main`.
-- Ein unabhängiges Planreview ist eingearbeitet.
+- Die Sätze zu den Spec-Stellen im Kopf liegen gegengelesen auf `main` (erfüllt).
+- Das unabhängige Planreview ist bestanden ([Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md),
+  erfüllt).
 - Kein Slice in `in-progress/` nennt in §3 `ObjectComponent.kt` oder `EngineObjectWriter.kt`. Das betrifft
-  [slice-822](slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md); die Folge beider
+  [slice-822](../open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md);
+  die Folge beider
   ist frei.
 
 **Bindung nach außen:** Dieser Slice geht jedem weiteren Wächter voraus:
-[slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) (Zugriffsschranke) und dem Wächter der
-Provisionierung. Dieser Slice liegt vor dem ersten Release in `done/`
+[slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md)
+(Zugriffsschranke) und dem Wächter der
+Provisionierung. Er geht auch
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) voraus, der an
+derselben Stelle Folge und Fehler von `addRef` belegt. Dieser Slice liegt vor dem ersten Release in `done/`
 ([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
 
 **Rückführungen:**

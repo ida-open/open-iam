@@ -42,12 +42,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Zielbindung umfasst mehrere benannte Teile eines Ziels und eine freigegebene Konfiguration ihres
 Connectors; beides ändert sich erst mit der Freigabe durch eine zweite Person, während die geltende Fassung weiterläuft.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil die
 angenommenen ADRs ihn zu groß gemacht hätten.
 
 **Reihenfolge:** vor [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md). Er überträgt die Ziele
 von `iam` als Teile, und ihre Prüfung auf Überschneidung vergleicht Teile.
+
+**Nachweis eines Nachfolgers:** Die Übergabe der Nachweise aus slice-541 erhält hier `ConnectorProof.successions` mit
+`ProvenSuccession`, weil der erste Lauf von `PTC-CT-08` und die erste Regel, die ihn verlangt, hier entstehen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -102,10 +105,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682, 691, 695
-      und 667 bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme für den Quellsatz `durchstich`. Den Übergangsfall
-      „Umfang und Konfiguration bis slice-663“ ersetzen `PRV-CT-105`, `PRV-CT-106` und `PRV-CT-109`; „Fall → Ziel“ nennt
-      ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682,
+      691, 695 und 667 bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme für den Quellsatz `durchstich`. Den
+      Übergangsfall „Umfang und Konfiguration bis slice-663“ aus slice-541 ersetzen `PRV-CT-105`, `PRV-CT-106` und
+      `PRV-CT-109`, den Lauf `unguardedClasses` aus „Listen des Aufrufers“ (slice-541) `PRV-CT-141`; „Fall → Ziel“ nennt
+      beide (`make umzugsbilanz`). Aus „Übrige Nachweise bis zu ihrem Slice“ (slice-839) entfällt der Teil zu
+      `PTC-CT-14`.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -135,16 +140,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Vergleich der Teile, Fassungen, Nachweis je `configurationDigest`, Kennzeichen nach einem Restore |
-| `blf/ports/blf-provisioning-api/` | update | Beschreibung der Angaben; die Datentypen stehen seit slice-824 und slice-541 |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14`, `PTC-CT-16`, Klasse in `unguardedClasses` aus `PTC-CT-17`, Kopie in einem anderen Teil aus `PTC-CT-20` |
+| `blf/ports/blf-provisioning-api/` | update | `ConnectorProof.successions` mit `ProvenSuccession`; sonst die Beschreibung der Angaben, deren Datentypen seit slice-824 und slice-541 stehen |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14`, `PTC-CT-16`, Klasse in `unguardedClasses` aus `PTC-CT-17`, Kopie in einem anderen Teil aus `PTC-CT-20`; Bildung von `successions` aus `PTC-CT-08` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111` und `PRV-CT-141` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135`, `PRV-CT-137`, `PRV-CT-153`, `PRV-CT-157` und `PRV-CT-209` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |

@@ -6,6 +6,7 @@
 #         gradle.sh ddl-ableitung <projekt> <ausgabe>
 #         gradle.sh gestellt <verzeichnis>
 #         gradle.sh process-proof-inputs
+#         gradle.sh vorabversion <version> <ablage> <matrix> <ausgelassen>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
 # Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt. Das Gradle-User-Home ist .cache-gradle/.
@@ -43,6 +44,8 @@
 # Testumgebung entfernt.
 # `gestellt` konfiguriert den gestellten Build unter <verzeichnis> (Task help) ohne Netz mit strenger Pruefung der
 # Pruefsummen; Aufrufer ist tools/repo/integration-probe.sh.
+# `vorabversion` faehrt den gleichnamigen Task (openiam.vorabversion) mit seinen vier Angaben als Eigenschaften, ohne
+# Netz; Aufrufer ist tools/repo/vorabversion.sh.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
 # die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt.
 # Exit 2: die Verknuepfung, eine JDK oder die Gradle-Distribution fehlt, oder das Wrapper-JAR passt nicht zu seiner
@@ -87,6 +90,7 @@ ohne_docker() {
 command="${1:-}"
 case "$command" in
 integration) [ $# -eq 4 ] || die "Aufruf: gradle.sh integration <projekt> <compose-projekt> <bericht>" ;;
+vorabversion) [ $# -eq 5 ] || die "Aufruf: gradle.sh vorabversion <version> <ablage> <matrix> <ausgelassen>" ;;
 ddl-ableitung) [ $# -eq 3 ] || die "Aufruf: gradle.sh ddl-ableitung <projekt> <ausgabe>" ;;
 gestellt) [ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh gestellt <verzeichnis>" ;;
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify | process-proof-inputs) ;;
@@ -152,7 +156,7 @@ if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstic
 	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] ||
 	[ "$command" = schema ] || [ "$command" = solid ] || [ "$command" = audit-chain-verify ] ||
 	[ "$command" = integration ] || [ "$command" = gestellt ] || [ "$command" = ddl-ableitung ] ||
-	[ "$command" = process-proof-inputs ]; then
+	[ "$command" = process-proof-inputs ] || [ "$command" = vorabversion ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -169,6 +173,10 @@ args=(-p "$root" --no-daemon --console=plain
 case "$command" in
 test) args+=(--offline --dependency-verification strict jvmMatrixTest) ;;
 process-proof-inputs) args+=(--offline --dependency-verification strict prozessStrukturEingang) ;;
+vorabversion)
+	args+=(--offline --dependency-verification strict :vorabversion "-Popeniam.vorabversion=$2"
+		"-Popeniam.vorabversion.ablage=$3" "-Popeniam.vorabversion.matrix=$4" "-Popeniam.vorabversion.ausgelassen=$5")
+	;;
 durchstich)
 	[ -n "${OPENIAM_DURCHSTICH_JDBC_URL:-}" ] || die "OPENIAM_DURCHSTICH_JDBC_URL fehlt — make e2e-embedded"
 	args+=(--offline --dependency-verification strict :referenzanwendung:durchstichTest

@@ -103,7 +103,8 @@ nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
 Den Arbeitsbereich legt [slice-661](slice-661-eigene-datensaetze-externer-module.md) an, die Bibliothek
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird die Tabelle gegen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839; vor
+`next/` wird die Tabelle gegen
 den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

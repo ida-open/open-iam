@@ -17,7 +17,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 3 · `SPEC-675` Nr. 5 c), d) · `SPEC-676` Nr. 3 b) · `SPEC-677` Nr. 1, Nr. 7
 f) · `SPEC-679` Nr. 2 bis Nr. 4 · `SPEC-681` · `SPEC-682` (`PRV-CT-177`, `PRV-CT-178`, `PRV-CT-179` ohne die Teilfälle
-späterer Slices, Teilfälle aus `PRV-CT-211` und `PRV-CT-220`)
+späterer Slices, Teilfälle aus `PRV-CT-211` und `PRV-CT-220`, `PRV-CT-229` (3))
 
 **Verantwortlich:** —
 
@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Übernahme gelingt als Ganzes oder endet als Ganzes. Nach einem Abbruch schreibt kein Auftrag mehr am
 fremden Objekt, und eine Meldung nennt das unvollständige Ende.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) angelegt. Er liegt direkt nach slice-691, der andere
 Aufträge bei der Aufnahme überholt; dort hätte er keinen Raum. Der Operator hat Schnitte als Planung
@@ -65,7 +65,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Aufnahme und Abschluss:** Eine Absicht, je Art ein Auftrag, Reihenfolge und gemeinsames `ADOPTED`; EA-1
-      bis EA-16 und EA-30 bis EA-40 sind grün, ihre Mutationen rot.
+      bis EA-16, EA-30 bis EA-40 und NP-8 sind grün, ihre Mutationen rot.
 - [ ] **Ende ohne Übernahme:** Abbruch, Meldung, Stand des Objekts und neue Ableitung; EA-17 bis EA-29 sind grün, ihre
       Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, dass Entzüge zuerst wirken und nach einem Abbruch bestehen
@@ -80,9 +80,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682 und 691
-      bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Abbruch einer Übernahme bis slice-695“ aus slice-673 ersetzen
-      EA-17, EA-19 und EA-20; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682
+      und 691 bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Abbruch einer Übernahme bis slice-695“ aus slice-673
+      ersetzen EA-17, EA-19 und EA-20; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -108,15 +108,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Zuordnung der Aufträge zur Absicht, `adoption`, an der Absicht festgehaltenes Eigentum und bisheriger Umfang, Entzug mit `ADOPTED`, Reihenfolge des Markers, Abschluss, Abbruch mit neuer Ableitung, Angabe zum Ende ohne `ADOPTED`, Zähler je Inhalt, Vorschau |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-177` bis `PRV-CT-179` nach den Zellen unten |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-177` bis `PRV-CT-179` und `PRV-CT-229` (3) nach den Zellen unten |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector; ihr `OrderStore` vergleicht allein Aufträge mit `adoption` mit der Freigabe |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -157,6 +157,7 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | EA-38 Nicht deklarierter Inhalt | B, `PRV-CT-211`, Übernahme | Klasse mit `fullyManaged`, das Objekt meldet `PRESENT`: `ADOPTED`, danach Vorlage mit `undeclaredContent` wahr. Teilweise übernommen: slice-656 | `PRESENT` hindert `ADOPTED`; nach der Übernahme keine Vorlage |
 | EA-39 Verschwiegener Inhalt | B, `PRV-CT-220`, Übernahme | Das Ziel verschweigt am zu übernehmenden Objekt ein Mitglied, eigener Lauf ein Feld; der Connector meldet `UNREADABLE`: kein Schreibaufruf, kein `ADOPTED` | Übernahme schreibt trotz `UNREADABLE`; sie endet `ADOPTED` |
 | EA-40 Später Aufruf neben einer Übernahme | B, Zusatz nach `SPEC-677` Nr. 9 a) mit Nr. 7 f) | Während einer offenen Übernahmeabsicht kehrt ein Aufruf aus der Zeit davor ohne `PROCEED` mit `UNKNOWN` zurück; er sollte z hinzufügen, gegen das eine lebende Schutzmaßnahme steht: Der Aufruf steht in `calls`, vor `ADOPTED` entsteht kein Auftrag für z, danach ein Entzug | Rückkehr legt den Auftrag während der Übernahme an; offener Aufruf fehlt |
+| NP-8, Teil Übernahme: nicht lesbarer Auftrag | B, `PRV-CT-229` (3), Herkunft [slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) | Ein Auftrag der Übernahme ist nicht lesbar: Keiner ihrer Aufträge sendet, kein `ADOPTED` | Ein Teil der Übernahme wird gesendet |
 
 **Ende ohne Übernahme** (`SPEC-675` Nr. 5 d) (6)):
 
