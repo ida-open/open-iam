@@ -572,7 +572,8 @@ Closure von [wave-004-kern](../wave-004-kern.md). Die übrigen wieder aufgetrete
 **Folge-Slices:** [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), danach
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und
 [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
-[slice-825](../open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) wartet noch auf die Prüfung
+[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+wartet noch auf die Prüfung
 durch den Architect.
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) kann beginnen,
 solange kein Slice in `in-progress/` den Hauptquelltext von `blf-engine` ändert; slice-774 ändert ihn ebenfalls.
