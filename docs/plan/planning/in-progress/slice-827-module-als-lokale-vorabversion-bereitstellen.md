@@ -136,11 +136,11 @@ Die Mutationen zu V-10 bis V-13 ändern die Ablage, nicht den Code; die Probe f�
 
 | Zelle | Träger, Fall | Erwartung | Rote Mutation |
 |---|---|---|---|
-| V-1 | Modulliste, Nr. 2 | abgelegt ist jedes Projekt unter `blf/` mit Hauptquellen, ohne `blf-model-tests`; ein gestelltes neues Projekt mit Quelle kommt ohne Änderung einer Liste hinzu | feste Liste; `blf-model-tests` abgelegt |
+| V-1 | Modulliste, Nr. 2 | abgelegt ist jedes Modul der Matrix mit Hauptquellen, ohne `blf-model-tests`; ein gestelltes neues Projekt mit Quelle kommt mit seiner Zeile der Matrix hinzu, ohne sie endet der Lauf mit Exit 1, nichts abgelegt | feste Liste; `blf-model-tests` abgelegt; Prüfung gegen die Matrix entfernt |
 | V-2 | Modul ohne Hauptquellen, Nr. 2 | weder abgelegt noch im BOM | leeres JAR abgelegt |
 | V-3 | BOM, Nr. 2 | genau ein Eintrag je abgelegtem JAR, alle mit derselben Version | Eintrag für ein fehlendes Modul; fehlender Eintrag |
 | V-4 | Version, Nr. 3 | `0.0.0-dev.<Commitzahl>.g<zwölf Hex-Zeichen>`; die eines Nachfolgers ordnen Gradle und Maven höher ein, beide unter `0.1.0` | Kennung ohne Commitzahl; `-SNAPSHOT` |
-| V-5 | geänderte, neue oder gelöschte Datei im Arbeitsbaum, unvollständige Historie, Nr. 3 | Exit 2, nichts abgelegt | Prüfung auf Änderungen entfernt; neue Dateien übersehen |
+| V-5 | geänderte, neue oder gelöschte Datei im Arbeitsbaum, auch eine, die allein `core.excludesFile` oder `.git/info/exclude` nennt; unvollständige Historie, Nr. 3 | Exit 2, nichts abgelegt | Prüfung auf Änderungen entfernt; neue Dateien übersehen; persönliche Ignore-Quellen beachtet |
 | V-6 | dieselbe Version erneut, Nr. 5 | Meldung, Exit 0, jede Datei byteweise und im Zeitstempel unverändert | erneut geschrieben |
 | V-7 | Abbruch beim Bauen, Nr. 5 | kein Verzeichnis der Version; der nächste Lauf gelingt | unmittelbar in die Ablage geschrieben |
 | V-8 | POM, Nr. 4 | Abhängigkeiten eines Moduls mit Version, MIT-Lizenz nach `SPEC-062`, kein Verweis auf eine andere Version oder auf `0-vertrag` | transitive Projektkante fehlt; Lizenz fehlt |

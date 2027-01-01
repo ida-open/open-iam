@@ -293,9 +293,9 @@ Der Lauf arbeitet ohne Netz und nennt die Version, etwa `0.0.0-dev.<n>.g<sha>`, 
 `make vorabversion VORABVERSION_ABLAGE=<verzeichnis>`. Abgelegt sind `blf-bom` und jedes BLF-Modul mit Hauptquellen; die
 übrigen Module nennt die Ausgabe. Eine vorhandene Version bleibt unverändert.
 
-**Voraussetzungen des Verbrauchers:** eine JDK ab dem Übersetzungsziel der Module (`default` in
-`gradle/jvm-targets.properties`) und für Kotlin mindestens die Version, mit der sie übersetzt sind (`kotlin` in
-`gradle/libs.versions.toml`).
+**Voraussetzungen des Verbrauchers:** eine JDK ab dem Übersetzungsziel der Module und für Kotlin mindestens die Version,
+mit der sie übersetzt sind (`kotlin` in `gradle/libs.versions.toml`). Das Ziel steht in `gradle/jvm-targets.properties`:
+`default` gilt für jedes Modul ohne eigene Zeile; ein einzelnes Modul kann dort ein höheres haben.
 
 **Einbinden mit Gradle.** In `gradle.properties` steht die Version, `openIamVersion=<version>`, in
 `settings.gradle.kts` das Repository, auf diese Gruppe beschränkt:

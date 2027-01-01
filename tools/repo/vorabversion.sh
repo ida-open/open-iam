@@ -27,13 +27,14 @@ fi
 ablage="$(realpath -m -- "$ablage")"
 case "$ablage/" in "$root"/*) die "die Ablage $ablage liegt im Checkout" ;; esac
 
-# stand_pruefen: der Arbeitsbaum ist HEAD; von git ignorierte Dateien zaehlen nicht. Die Optionen gehen einer
-# Konfiguration des Benutzers vor, die neue Dateien ausblendet.
+# stand_pruefen: der Arbeitsbaum ist HEAD. Von den nicht versionierten Dateien zaehlen allein die nicht, die eine
+# .gitignore des Repositorys nennt; core.excludesFile und .git/info/exclude nimmt die Abfrage nicht zur Kenntnis.
 stand_pruefen() {
-	local stand
-	stand="$(git -C "$root" status --porcelain --untracked-files=all --ignore-submodules=none)" ||
+	local stand neu
+	stand="$(git -C "$root" status --porcelain --untracked-files=no --ignore-submodules=none)" ||
 		die "git status scheitert"
-	[ -z "$stand" ] || die "der Arbeitsbaum weicht vom Commit ab:"$'\n'"$stand"
+	neu="$(git -C "$root" ls-files --others --exclude-per-directory=.gitignore)" || die "git ls-files scheitert"
+	[ -z "$stand$neu" ] || die "der Arbeitsbaum weicht vom Commit ab:"$'\n'"$stand${neu:+$'\n'nicht versioniert: $neu}"
 }
 
 stand_pruefen

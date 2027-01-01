@@ -69,6 +69,7 @@ if [ ! -d "$klon/.git" ]; then
 fi
 git -C "$klon" fetch -q "$root" "$commit" || die "git fetch scheitert"
 git -C "$klon" checkout -qf --detach "$commit" || die "git checkout scheitert"
+: >"$klon/.git/info/exclude"
 git -C "$klon" clean -qfd || die "git clean scheitert"
 if [ ! -d "$klon/.cache-gradle" ]; then
 	(cd "$klon" && bash tools/repo/bind-worktree-tools.sh "$werkzeuge" "$root/.cache-gradle") >/dev/null ||
@@ -116,6 +117,21 @@ git -C "$klon" config status.showUntrackedFiles no
 abgewiesen "neue Datei, auch wenn git status sie ausblendet" "$klon" "blf/neu.txt"
 git -C "$klon" config --unset status.showUntrackedFiles
 rm "$klon/blf/neu.txt"
+quelle=blf/core/blf-engine/src/main/resources/fremd.orig
+mkdir -p "$klon/${quelle%/*}"
+echo fremd >"$klon/$quelle"
+echo '*.orig' >"$lauf/ignoriert"
+git config --file "$lauf/gitconfig" core.excludesFile "$lauf/ignoriert"
+(
+	export GIT_CONFIG_GLOBAL="$lauf/gitconfig"
+	[ -z "$(git -C "$klon" status --porcelain)" ] || exit 1
+) || die "core.excludesFile blendet die Datei nicht aus"
+GIT_CONFIG_GLOBAL="$lauf/gitconfig" abgewiesen "Hauptquelle, die allein core.excludesFile nennt" "$klon" "$quelle"
+echo '*.orig' >"$klon/.git/info/exclude"
+[ -z "$(git -C "$klon" status --porcelain)" ] || die ".git/info/exclude blendet die Datei nicht aus"
+abgewiesen "Hauptquelle, die allein .git/info/exclude nennt" "$klon" "$quelle"
+: >"$klon/.git/info/exclude"
+rm "$klon/$quelle"
 rm -rf "$arbeit/gekuerzt"
 git -c advice.detachedHead=false clone -q --depth 1 "file://$klon" "$arbeit/gekuerzt" || die "der gekuerzte Klon scheitert"
 abgewiesen "gekuerzte Historie" "$arbeit/gekuerzt" "Historie ist gekuerzt"
@@ -183,17 +199,29 @@ grep -q "^Schon vorhanden" "$lauf/erneut" || befund="$befund ohne Meldung"
 zustand "$lauf/home-vorgabe/$vorgabe" | cmp -s - "$lauf/vorher" || befund="$befund Dateien geaendert"
 ergebnis V-6 "erneutes Ablegen" "$befund"
 
-# (7) Ein Nachfolger mit einem weiteren Modul der Matrix; an der Auswahl aendert der Commit nichts
-neu="$klon/blf/core/blf-decision-types"
-[ -z "$(git -C "$klon" ls-files -- "$neu")" ] || die "blf-decision-types gibt es schon; die Probe braucht ein Modul der Matrix ohne Projekt"
+# (7) Ein Nachfolger mit einem gestellten Modul: ohne Zeile in der Matrix bricht der Lauf ab, mit ihr ist es abgelegt;
+# an der Auswahl aendert der Commit nichts.
+gestellt=blf-probe-gestellt
+neu="$klon/blf/core/$gestellt"
+commit_im_klon() {
+	git -C "$klon" add -A
+	git -C "$klon" -c user.name=probe -c user.email=probe@example.invalid commit -qm "$1" --no-verify
+}
 rm -rf "$neu"
 mkdir -p "$neu/src/main/kotlin"
 printf 'plugins {\n    id("openiam.library")\n}\n\ndependencies {\n    api(project(":blf-api"))\n}\n' >"$neu/build.gradle.kts"
-printf 'package io.github.pt9912.openiam.blf.decision.types\n\nclass Gestellt\n' >"$neu/src/main/kotlin/Gestellt.kt"
-printf '\nartifacts("blf/core", "blf-decision-types")\n' >>"$klon/settings.gradle.kts"
-git -C "$klon" add -A
-git -C "$klon" -c user.name=probe -c user.email=probe@example.invalid commit -qm "gestelltes Modul" --no-verify
-nachfolger="0.0.0-dev.$((anzahl + 1)).g$(git -C "$klon" rev-parse HEAD | cut -c1-12)"
+printf 'package io.github.pt9912.openiam.blf.probe\n\nclass Gestellt\n' >"$neu/src/main/kotlin/Gestellt.kt"
+printf '\nartifacts("blf/core", "%s")\n' "$gestellt" >>"$klon/settings.gradle.kts"
+commit_im_klon "gestelltes Modul"
+ablegen "$lauf/home-ort" "$lauf/ohne-zeile" "$lauf/ohne-zeile.ablage"
+befund=""
+[ "$rc" -eq 1 ] || befund="Exit $rc"
+grep -q "fehlen in der Matrix.*$gestellt" "$lauf/ohne-zeile.err" || befund="$befund ohne Meldung zu $gestellt"
+[ -z "$(inhalt "$lauf/ohne-zeile.ablage")" ] || befund="$befund es bleibt $(inhalt "$lauf/ohne-zeile.ablage")"
+ergebnis V-1 "Projekt mit Hauptquelle ohne Zeile in der Matrix" "$befund"
+sed -i "s/^| \`blf-api\` |.*/&\n| \`$gestellt\` | Modul der Probe | \`blf-api\` | IAM |/" "$klon/spec/specification.md"
+commit_im_klon "Zeile in der Matrix"
+nachfolger="0.0.0-dev.$((anzahl + 2)).g$(git -C "$klon" rev-parse HEAD | cut -c1-12)"
 ablegen "$lauf/home-ort" "$lauf/nachfolger" "$ort"
 if [ "$rc" -eq 0 ] && [ -d "$ort/$nachfolger" ]; then
 	pruefen "$klon" "$ort/$nachfolger" "$nachfolger" "$lauf/nachfolger" "Nachfolger mit gestelltem Modul"

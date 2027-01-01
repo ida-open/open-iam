@@ -19,6 +19,8 @@ Kotlin aus Maven Central. Die Gates laufen ohne Netz, deshalb gehört die Probe 
    Permanent.
 3. **Änderungen im Arbeitsbaum** — Gegenstand ist der Commit; die Probe meldet Änderungen, prüft sie aber nicht.
    Permanent.
+4. **Plugins des Maven-Verbrauchers** — Ihre Version ist gepinnt, eine Prüfsumme trägt das Repository nicht. Sie gehören
+   allein zum Verbraucher der Probe, nicht zum Build, und kein Artefakt enthält sie. Permanent.
 
 ## Ausgabe und Ausgänge
 
@@ -38,7 +40,9 @@ Arbeitsverzeichnis außerhalb des Checkouts, das liegen bleibt; ein späterer La
 
 ## Sperren
 
-- `der Arbeitsbaum weicht vom Commit ab` — eine geänderte, gelöschte oder neue Datei → committen oder entfernen
+- `der Arbeitsbaum weicht vom Commit ab` — eine geänderte, gelöschte oder neue Datei → committen oder entfernen; eine
+  Datei, die allein `core.excludesFile` oder `.git/info/exclude` nennt, zählt als neu
+- `Module mit Hauptquellen fehlen in der Matrix` — ein Projekt unter `blf/` ohne Zeile in `SPEC-107` → Zeile ergänzen
 - `die Historie ist gekuerzt` — der Klon kennt nicht jeden Commit → `git fetch --unshallow`
 - `Gradle-Distribution … fehlt` → `make build-fetch`
 - Maven findet ein Plugin nicht → ein Lauf der Probe mit Netz; danach liegt es unter `build/vorabversion-probe/m2`
