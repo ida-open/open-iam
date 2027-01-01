@@ -74,7 +74,7 @@ gilt für beide.
   Einstieg
   `access-decision` — [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
   Hier laufen seine Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu die dort
-  ausgelassenen Teile von `DEC-CT-08` und `DEC-CT-09`.
+  ausgelassenen Teile von `DEC-CT-08` und `DEC-CT-09` und die Ergebnisse und Ausnahmen nach `SPEC-647` Nr. 6.
 - Register der Quellen, Signale und Entscheidungen, Neubewertung, Invalidierung, Enforcement Points, Sperre externer
   Freigaben nach einem Restore und Schutzoperation —
   [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md). Dieser Slice nimmt

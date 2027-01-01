@@ -71,7 +71,8 @@ Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
   `PEP-CT-01` bis `PEP-CT-07` —
   [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md). Hier laufen diese
   Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu
-  `PEP-CT-08`, `DEC-CT-12` und mit `EnforcementPointPort` `DEC-CT-14`.
+  `PEP-CT-08`, `DEC-CT-12`, mit `EnforcementPointPort` `DEC-CT-14` und die Ergebnisse und Ausnahmen nach `SPEC-652`
+  Nr. 5.
 - Die generische Entscheidung, Sicherheitsinformationen und Auflagen —
   [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
 - Der Notfallentzug ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h))

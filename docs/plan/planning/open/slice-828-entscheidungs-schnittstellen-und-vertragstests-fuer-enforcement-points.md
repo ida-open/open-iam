@@ -80,7 +80,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       scheitern (Zellen P-1 bis P-9,
       [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)).
 - [ ] **Vertrag der beiden Ports der Entscheidung mit Anleitung:** Der Einstieg `access-decision` bietet die Fälle nach
-      `SPEC-659` Nr. 4 b) für jede Umsetzung an (Zellen E-1 bis E-5), und `docs/user/eigenen-adapter-schreiben.md` nennt
+      `SPEC-659` Nr. 4 b) für jede Umsetzung an (Zellen E-1 bis E-9), und `docs/user/eigenen-adapter-schreiben.md` nennt
       Ports, Einstiege, Mittel und die Grenze des Nachweises.
 
 ### Abnahme- und Closure-Pflichten
@@ -130,30 +130,39 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 |---|---|---|---|
 | T-1 | Unit, `SPEC-647` Nr. 1 | Felder, Pflicht und Form jedes Typs nach der Spezifikation; `requestId` mit 1 und 128 Zeichen zulässig, mit 0 und 129 nicht | Grenze um eins verschoben |
 | T-2 | Unit, `SPEC-647` Nr. 1 c) und d) | `DENY` ohne Auflagen und ohne `validUntil`, `PERMIT` und `CONDITIONAL` mit `validUntil` | `PERMIT` ohne `validUntil` zulässig |
-| T-3 | Unit, `SPEC-647` Nr. 4 | Bindungsprüfwert an festen Vektoren, mit und ohne `accessId` und `scope` | ein Feld des Arrays ausgelassen |
+| T-3 | Unit, `SPEC-647` Nr. 4 | Bindungsprüfwert an festen Vektoren, mit und ohne `accessId` und `scope`, `validUntil` in Millisekunden mit `Z` | ein Feld des Arrays ausgelassen; `validUntil` mit Mikrosekunden |
 | T-4 | `JAV-01` | jede Operation aus Java aufrufbar | Operation fehlt im Java-Fall |
 | T-5 | `make architecture-check`, Beispiel | Import von `EnforcementPointNotifier` in einem Driving-Modul ist ein Befund | Eintrag der Liste fehlt |
 | T-6 | Build und Importe | `blf-api` und `blf-testing` nennen weder `blf-decision` noch `blf-policy` in den Hauptquellen und Kanten, die der Vertrag braucht | Import aus `blf.policy` |
 | P-1 | `PEP-CT-01` | `open` scheitert oder das Framework antwortet nicht: kein Zugriff | Enforcement Point eröffnet vor der Antwort |
 | P-2 | `PEP-CT-02` | Zugriff nach der Invalidierung beendet; ältere `sequence` ohne Wirkung | Ordnung nicht geprüft |
-| P-3 | `PEP-CT-03` | `ENFORCEMENT_REPORT_STALE`; der Enforcement Point setzt den alten Stand nicht fort | Antwort übergangen |
-| P-4 | `PEP-CT-04`, je Ressource, Aktion, Mandant und Zugriff | `DECISION_BINDING_MISMATCH`, kein Zugriff | eine der vier Angaben nicht verglichen |
-| P-5 | `PEP-CT-05` mit gesteuerter Uhr | ohne Verifikation nach der Frist `EFFECT_UNKNOWN`, mit ihr `TERMINATED_VERIFIED` | Bestätigung als Verifikation gemeldet |
+| P-3 | `PEP-CT-03`, Mittel (2): Invalidierung ohne zugestellte Mitteilung, dann Bericht | `report` liefert `REFUSED` mit `ENFORCEMENT_REPORT_STALE` und dem Stand `INVALIDATED`; danach ist der Zugriff nicht mehr eröffnet | Ergebnis übergangen, Zugriff läuft weiter |
+| P-4 | `PEP-CT-04`, je Ressource, Aktion, Mandant und Zugriff | Ausnahme `DECISION_BINDING_MISMATCH`, kein Zugriff | eine der vier Angaben nicht verglichen; Ausnahme als Erfolg gelesen |
+| P-5 | `PEP-CT-05` mit gesteuerter Uhr, Mittel (3) | ohne Verifikation nach der Frist `EFFECT_UNKNOWN`, mit ihr `TERMINATED_VERIFIED` | Bestätigung als Verifikation gemeldet |
 | P-6 | `PEP-CT-06` | `OBLIGATION_UNSUPPORTED`, kein Zugriff | Zugriff trotz `DENY` |
 | P-7 | `PEP-CT-07` | `REFUSED` mit `DECISION_INVALIDATED`, kein Zugriff | `REFUSED` als Erfolg gelesen |
 | P-8 | Verletzungsfälle | je Mutation aus P-1 bis P-7 genau der genannte Fall rot | Orakel prüft allein den Code |
-| P-9 | Prüfaufbau | fehlendes Mittel: Fall nicht ausführbar, nicht bestanden | fehlendes Mittel gilt als bestanden |
+| P-9 | Prüfaufbau, je Mittel (1) bis (3) | fehlendes Mittel: Fall nicht ausführbar, nicht bestanden | fehlendes Mittel gilt als bestanden |
 | E-1 | `DEC-CT-03` | vier Abweisungen nach `SPEC-647` Nr. 2 in dieser Reihenfolge, auditiert | Bereich nicht geprüft; Reihenfolge vertauscht |
-| E-2 | `DEC-CT-05` | keine `decisionId`; `open` und `fulfil` mit ihren Angaben `DECISION_BINDING_MISMATCH` | Simulation ausführbar |
-| E-3 | `DEC-CT-08`, Teil | nicht unterstützte Pflichtauflage `OBLIGATION_UNSUPPORTED`; `PERMIT` erst nach allen Vorbedingungen, `validUntil` unverändert | `PERMIT` nach der ersten; `fulfil` verlängert |
-| E-4 | `DEC-CT-09`, Teil | genau an `validUntil` nicht mehr verwendbar, eine Sekunde davor verwendbar | Vergleich mit `>=` statt `>` |
+| E-2 | `DEC-CT-05` | keine `decisionId`; `open` und `fulfil` mit ihren Angaben je Ausnahme `DECISION_BINDING_MISMATCH` | Simulation ausführbar; `open` liefert `REFUSED` |
+| E-3 | `DEC-CT-08`, Teil | nicht unterstützte Pflichtauflage `OBLIGATION_UNSUPPORTED`; `open` mit offener Vorbedingung `REFUSED` mit `DECISION_PRECONDITION_PENDING`; `PERMIT` erst nach allen Vorbedingungen, `validUntil` unverändert | `PERMIT` nach der ersten; `fulfil` verlängert; `open` bei `CONDITIONAL` erlaubt |
+| E-4 | `DEC-CT-09`, Teil | genau an `validUntil` `open` `REFUSED` und `fulfil` Ausnahme, je mit `DECISION_EXPIRED`; eine Millisekunde davor verwendbar | Vergleich mit `>=` statt `>` |
 | E-5 | Bericht | E-3 und E-4 nennen den nicht geprüften Teil als `teil` | Zeile ohne Vermerk |
+| E-6 | Unit an der Gegenseite, `SPEC-652` Nr. 5 a) | je Zeile (1) bis (6) `REFUSED` mit dem Code; je zwei benachbarte Gründe zugleich: der zuerst genannte; zweites `open` nach ausgebliebener Antwort `ACCESS_ALREADY_OPENED`, `status` zeigt `OPENED` | zwei Gründe vertauscht; zweites `open` liefert `ALLOWED` |
+| E-7 | Unit an der Gegenseite, `SPEC-652` Nr. 5 b) | je Art des Berichts und Zustand `ACCEPTED` oder `REFUSED` nach der Regel, der Bericht gespeichert, Zustand nach Nr. 2 | `CONTINUING` nach der Invalidierung angenommen; abgewiesener Bericht nicht gespeichert |
+| E-8 | Unit an der Gegenseite, `SPEC-647` Nr. 6 und `SPEC-652` Nr. 5 | je Operation die genannten Ausnahmen in ihrer Reihenfolge, Zustand unverändert; `status` und `fulfil` zu unbekannter Kennung `DECISION_BINDING_MISMATCH`; `get` zu unbekannter `DECISION_NOT_FOUND` | Ausnahme statt Ergebnis bei `DENY`; `null` statt Ausnahme |
+| E-9 | Unit an der Gegenseite, `SPEC-652` Nr. 5 c) | Ausnahme aus `notify`: Mitteilung bleibt offen und wird mit derselben `noticeId` wiederholt | Ausnahme gilt als zugestellt |
 
 **Weg ohne Umsetzung und seine Grenze:** Die Gegenseite des Testkits antwortet nach den Regeln der Ports; die
 Entscheidung gibt der Fall vor. Der Lauf belegt den Enforcement Point und die Empfindlichkeit der Fälle, nicht
 `blf-decision`. 539 fährt E-1 bis E-5, 540 P-1 bis P-7 mit `blf-decision` an der Stelle der Gegenseite; erst dann ist
 das
-Zusammenspiel belegt.
+Zusammenspiel belegt. Die Ausgänge aus E-6 bis E-9 prüfen 539 für die Operationen des `AccessDecisionPort` und 540 für
+die übrigen an `blf-decision` selbst.
+
+**Ohne Vertragsfall** bleiben `requestInventory` beim Enforcement Point und das Ende eines Zugriffs an `validUntil` ohne
+Mitteilung. Beides ist eine Pflicht des Enforcement Points ohne Zeile in `SPEC-659` Nr. 3; wer ihn baut, prüft sie
+selbst.
 
 **Keine neue ADR:** [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) trägt Modul und
 Lage der Ports.
