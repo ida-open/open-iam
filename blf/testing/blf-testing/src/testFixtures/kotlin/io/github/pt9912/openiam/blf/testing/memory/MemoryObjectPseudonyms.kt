@@ -222,6 +222,12 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
     fun commandMac(tenantId: TenantId, typeId: String, attributeId: String, keyId: String, plain: String): String =
         encoding("command", AttributeContext(tenantId, typeId, attributeId), keyId, plain)
 
+    /** Ob [stored] die stabile Form von [plain] unter dem Schlüssel ist, den sie nennt. */
+    fun isStableForm(context: AttributeContext, stored: PseudonymizedValue, plain: String): Boolean {
+        val (method, keyId) = stored.form.split('.')
+        return method == "D1" && stored.form == "D1.$keyId.${encoding("D", context, keyId, normalize(plain))}"
+    }
+
     fun checkEarlyCommandMac(tenantId: TenantId, typeId: String, properties: Map<String, ObjectValue>) {
         if (d(CMD_PSEUDO_COMMAND_MAC_BEFORE_CHECKS) && properties.keys.any { it in modes(typeId) }) {
             requireMac(stock(tenantId), ::unavailableWithoutPayload)

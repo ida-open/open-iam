@@ -559,7 +559,7 @@ internal class ObjectProcessObjectCommandsTest : ObjectCommandsFixture() {
 
     /**
      * Der Prozessbefehl ruft allein `propose`, und zwar in `prepare`; `apply` ruft einmal `record` und schreibt die
-     * vorgesehene Form in Objekt und Beleg. `form` des Objektports ruft er nie.
+     * vorgesehene Form in Objekt und Beleg.
      *
      * @spec SPEC-401 Nr. 3 b) · `propose` in der Vorbereitung, `record` in `apply`
      * @spec SPEC-401 Nr. 1 e) (2)
@@ -568,8 +568,6 @@ internal class ObjectProcessObjectCommandsTest : ObjectCommandsFixture() {
     fun `ein Prozessbefehl schreibt mit gebundener Formbildung die vorgesehene Form`() {
         val calls = mutableListOf<String>()
         val forms = object : PseudonymVersionForms {
-            override fun form(tx: Transaction, version: PseudonymVersion) = error("allein der Objektport")
-
             override fun propose(tx: Transaction, version: PseudonymVersion): ProposedVersionForms {
                 calls += "propose"
                 return object : ProposedVersionForms {

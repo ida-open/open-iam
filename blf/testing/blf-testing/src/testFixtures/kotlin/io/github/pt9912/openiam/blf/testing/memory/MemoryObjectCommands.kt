@@ -81,6 +81,8 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
             w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version, kept)
             write(tenantId, id, added)
         }
+        w.guards.check(null, w.instance(tenantId, StoredObject(id, command.typeId, version, properties)),
+            command.properties)
         val bumped = if (d(CMD_CREATE_RELATIONS_BUMP_VERSION) && added.isNotEmpty()) 1 else 0
         w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version + bumped, properties)
         val written = if (d(CMD_CREATE_IGNORES_RELATIONS)) emptyList() else write(tenantId, id, added)
@@ -104,6 +106,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         retained: (Map<String, ObjectValue>) -> Map<String, ObjectValue> = { emptyMap() },
         partial: () -> Unit,
     ): Map<String, ObjectValue> = try {
+        w.guards.checkUnformed()
         w.pseudonyms.pseudonymize(tenantId, typeId, properties, retained)
     } catch (failure: BlfException) {
         if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE && d(CMD_PSEUDO_FAILURE_KEEPS_PARTIAL_STATE)) {
@@ -340,6 +343,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val right = updateRight(grants, command)
         if (right) early(CMD_PSEUDO_BEFORE_VERSION, tenantId, command.typeId, command.properties)
         val stored = locate(tenantId, command.typeId, command.objectId, right, command.expectedVersion)
+        val before = w.instance(tenantId, stored)
         early(CMD_PSEUDO_BEFORE_SCHEMA, tenantId, command.typeId, command.properties)
         checkSchema(command.typeId, command.properties.keys, command.schemaVersion)
         val kept = merge(stored.properties, unnamed(command.typeId, command.properties))
@@ -359,6 +363,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
             write(tenantId, stored.id, added)
         }
         val merged = merge(stored.properties, command.properties + formed)
+        w.guards.check(before, before.copy(version = before.version + 1, properties = merged), command.properties)
         if (!bumpsEarly) apply(stored, merged, changed(stored, merged, command))
         removed.forEach { w.relationsOf(tenantId).remove(it.relationId) }
         val written = write(tenantId, stored.id, added)

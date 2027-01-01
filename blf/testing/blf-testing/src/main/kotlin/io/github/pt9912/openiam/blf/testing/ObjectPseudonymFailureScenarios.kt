@@ -23,6 +23,7 @@ import java.util.UUID
 /** Ausfall, Siegelzeile, erneuter Versuch bei einem doppelten Suchschlüssel und gespeicherter MAC am Objekt-Port. */
 internal object ObjectPseudonymFailureScenarios {
     private const val PRODUCT = "ohne Produktbeleg für persistierten Tresor, Ereignis, Audit und Log (PSEUDO-E2E-011)"
+    private const val GUARDED = "$PRODUCT, ohne Abweisung durch einen `MutationGuard`"
     private const val SEALING = "$PRODUCT, ohne produktive Zeilensperren oder Zählung der Siegelungen"
     private const val CONFLICT = "$PRODUCT, ohne produktive Konkurrenz und Kollision der zufälligen Tokenkennung"
     private const val PROVIDER_DETAIL = "fixture-internal-provider-detail-6200"
@@ -39,10 +40,10 @@ internal object ObjectPseudonymFailureScenarios {
     )
 
     private fun providerFailureCoverage(subject: ObjectPortsSubject) =
-        subject.faultCoverage(PRODUCT, "Ausfall des MAC-Aufrufs")
+        subject.faultCoverage(GUARDED, "Ausfall des MAC-Aufrufs und beobachtete Wächter")
 
     private fun vaultFailureCoverage(subject: ObjectPortsSubject) =
-        subject.faultCoverage(PRODUCT, "Ausfall von find, insert und addRef des Tresors")
+        subject.faultCoverage(GUARDED, "Ausfall von find, insert und addRef des Tresors und beobachtete Wächter")
 
     private fun sealRowCoverage(subject: ObjectPortsSubject): String =
         if (subject.fixture is ObjectPseudonymFixture) SEALING
@@ -64,6 +65,9 @@ internal object ObjectPseudonymFailureScenarios {
         setup.failPseudonymization(A, PseudonymOperation.MAC, attempts = 2, message = PROVIDER_DETAIL)
         probe.refuses("Fehler des MAC-Aufrufs bei verwendbarem MAC", adapterMessage = PROVIDER_DETAIL)
         probe.succeeds("Provider wieder erreichbar")
+        val guards = ObjectPseudonymGuardProbe(subject, setup, context, EMAIL)
+        guards.endsBeforeGuards(PseudonymOperation.MAC, PROVIDER_DETAIL)
+        guards.seesForms()
     }
 
     private fun vaultFailure(subject: ObjectPortsSubject) {
@@ -75,6 +79,9 @@ internal object ObjectPseudonymFailureScenarios {
             probe.refuses("Fehler von $operation bei gültiger Siegelzeile", adapterMessage = VAULT_DETAIL)
             probe.succeeds("$operation wieder erreichbar")
         }
+        val guards = ObjectPseudonymGuardProbe(subject, setup, context, PHONE)
+        guards.endsBeforeGuards(VAULT_FIND, VAULT_DETAIL)
+        guards.seesForms()
         retainsWhenVaultIsAvailable(subject, context, setup)
     }
 

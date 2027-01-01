@@ -498,6 +498,27 @@ enum class ObjectPortDefect {
     /** Eine Relation mit nicht lesbarem anderem Ende begründet einen Folgecursor. */
     QRY_RELATIONS_CURSOR_FOR_UNREADABLE,
 
+    /** Jeder Wächter erhält den Klartext der gesetzten pseudonymisierten Attribute. */
+    CMD_GUARD_SEES_CLEAR_TEXT,
+
+    /** Allein der erste Wächter erhält die Formen. */
+    CMD_GUARD_SECOND_SEES_CLEAR_TEXT,
+
+    /** Ein Wächter wird vor der Formbildung gerufen, auch wenn sie scheitert. */
+    CMD_GUARD_BEFORE_PSEUDONYMIZATION,
+
+    /** Bei gleichem Klartext erhält der Wächter die neue statt der gespeicherten Form. */
+    CMD_GUARD_SEES_NEW_FORM_FOR_EQUAL,
+
+    /** Ein Attribut ohne Ergebnis des Vergleichs ist als verglichen genannt. */
+    CMD_GUARD_NAMES_UNCOMPARED,
+
+    /** Ein abweichender Klartext ist nicht als verglichen genannt. */
+    CMD_GUARD_OMITS_DIFFERENT,
+
+    /** Dem Nachher fehlen die pseudonymisierten Attribute, die der Aufruf nicht nennt. */
+    CMD_GUARD_OMITS_UNNAMED,
+
     /** Ohne verfügbaren Schlüsselstand speichert die Mutation den Klartext statt zu scheitern. */
     CMD_PSEUDO_PROVIDER_FAILURE_UNMAPPED,
     CMD_PSEUDO_VAULT_FAILURE_UNMAPPED,

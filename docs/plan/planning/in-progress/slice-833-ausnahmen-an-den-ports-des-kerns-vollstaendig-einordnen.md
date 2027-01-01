@@ -22,7 +22,7 @@ gehören zum gemeinsamen Stand des Kerns, mit dem die Welle schließt.
 Nr. 3 e) · `SPEC-382` Nr. 7 · `SPEC-462` Nr. 5 d) · `SPEC-454` Nr. 4 · `SPEC-492` Nr. 3 d) und e) · `SPEC-429` Nr. 6 ·
 `SPEC-041` i) · `SPEC-442` Nr. 3 · `SPEC-486` Nr. 1 b). Der Slice ändert keinen dieser Texte und braucht keinen neuen.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-833`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -50,11 +50,12 @@ dann `POLICY_UNAVAILABLE`, und ein Auftrag, ein Schritt und ein Ereignis buchen 
 - Die Einstufung eines SQL-Fehlers an der Lesung —
   [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
   hat sie im Adapter gebaut. `TransactionFailed` behält hier an jeder Stelle seinen bisherigen Weg (§3).
-- Der Ausgang der Prüfung nach dem letzten Versuch — [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) baut
+- Der Ausgang der Prüfung nach dem letzten Versuch —
+  [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) baut
   ihn nach diesem Slice; er ist allein lieferbar und trägt die neuen Sätze der Spezifikation.
-- `lastCode` am Auftrag — [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
+- `lastCode` am Auftrag — [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
 - Übernahme der Freigeberschlüssel und der Betreiberbindungen, Schleifen der Worker, Start der Komposition —
-  [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md).
+  [slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md).
 - `java.lang.Error` im Worker — `SPEC-486` Nr. 5 ist gebaut.
 - Stellen, an denen eine Ausnahme schon jede Wirkung verhindert und den Aufruf beendet: Entscheidung der Policy,
   Freigabe von Tresoreinträgen, Schreiben der Formen. Ihr Ausgang ändert keine Freigabe und keinen Auftrag.
@@ -134,13 +135,14 @@ Für `ScopeViolation` heißt das: Am Wächter erreicht sie den Aufrufer, `proces
 | `RecalculationRunner.processJob`: Vorbereiten, Schreiben | `SPEC-004` d) und h) | `PENDING` mit Backoff, ein Versuch; aus der Prüfung auf Vorteile ohne Versuch | verlässt den Lauf, nichts gebucht | AE-7, AE-8, AE-14 |
 | `ProcessKernel.step`: Definition, Wirkung | `SPEC-462` Nr. 5 d), `SPEC-401` Nr. 3 e), `SPEC-382` Nr. 7 | ein gescheiterter Versuch; aus der Prüfung auf Vorteile ohne Versuch | verlässt den Lauf, nichts gebucht | AE-9, AE-14 |
 | `EventProcessing.attempt` | `SPEC-492` Nr. 3 e) | Zeile bleibt ohne `handledAt`, Backoff, Zähler und Logeintrag | verlässt den Lauf, nichts gebucht | AE-10, AE-14 |
-| `RecalculationPreparation`: `rights.current` in `prepare`, `checkReloads` und `current` | `SPEC-004` d) und j) | `BlfException(POLICY_UNAVAILABLE)`, ebenso nach jeder `RuntimeException` ohne Einordnung | ebenso, Unterbrechungszeichen gesetzt; der Ablauf prüft es vor dem Buchen | AE-7 d); `checkReloads` in der Prüfung nach dem letzten Versuch: AE-23 9) in [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) |
+| `RecalculationPreparation`: `rights.current` in `prepare`, `checkReloads` und `current` | `SPEC-004` d) und j) | `BlfException(POLICY_UNAVAILABLE)`, ebenso nach jeder `RuntimeException` ohne Einordnung | ebenso, Unterbrechungszeichen gesetzt; der Ablauf prüft es vor dem Buchen | AE-7 d); `checkReloads` in der Prüfung nach dem letzten Versuch: AE-23 9) in [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) |
 | `ProcessDispatch.invoke`: `wake`, `cancel` | `SPEC-454` Nr. 4 | Aufruf bleibt offen mit Backoff | verlässt den Lauf, nichts gebucht | AE-11, AE-14 |
 | `BrokerMessageIntake`: Empfang im Kern, Verbraucher | `SPEC-429` Nr. 6, `SPEC-492` Nr. 3 d) und e) | `RETRY`; übrige Verbraucher erhalten die Nachricht | `RETRY`, Unterbrechungszeichen gesetzt | AE-12 |
 | Prüfung auf Vorteile innerhalb eines Auftrags oder Schritts | `SPEC-486` Nr. 1 b) | siehe `processJob` und `step` | Der Wächter antwortet `POLICY_UNAVAILABLE` mit gesetztem Zeichen; der Ablauf prüft das Zeichen vor dem Buchen und verlässt den Lauf, nichts gebucht | AE-3, AE-14 |
 | Buchen eines Ausgangs und Erfassen einer Ladeabweisung (`fail`, `finishStepFailure`, `recordClaimRejection`, `auditRejection` in `EventProcessing` und `RuleActivationWork`, `ProcessClaimBooking.append`) | `SPEC-041` i), `SPEC-442` Nr. 3 | wie der Ausfall der Datenhaltung: nichts geändert, Meldung ohne Inhalt | verlässt den Lauf | AE-13 |
 
-**Zwischenstand bis [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md):** `checkReloads` meldet eine Ausnahme
+**Zwischenstand bis [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md):** `checkReloads` meldet eine
+Ausnahme
 beim Laden des Modells als `POLICY_UNAVAILABLE`, und der Auftrag bleibt wie heute bei diesem Code unverändert fällig.
 
 **Zellen:**
@@ -183,7 +185,7 @@ beim Laden des Modells als `POLICY_UNAVAILABLE`, und der Auftrag bleibt wie heut
 | `SPEC-454` Nr. 4: Wiederholung des offenen Aufrufs | AE-11 |
 | `SPEC-429` Nr. 6, `SPEC-492` Nr. 3 d): erneute Zustellung, übrige Verbraucher | AE-12 |
 | `SPEC-041` i), `SPEC-442` Nr. 3: Ereignis nicht schreibbar | AE-13 |
-| `SPEC-486` Nr. 1 b): Abbruch des Fadens verlässt den Lauf | AE-14; Scheitern eines Mandanten: Bestand in `TenantRun`; Faden und Wartezeit: [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) |
+| `SPEC-486` Nr. 1 b): Abbruch des Fadens verlässt den Lauf | AE-14; Scheitern eines Mandanten: Bestand in `TenantRun`; Faden und Wartezeit: [slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) |
 | DoD Prüfung auf Vorteile / Abläufe | AE-1 bis AE-6 / AE-7 bis AE-14 |
 
 ## 4. Trigger
@@ -206,18 +208,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Platz:** der zweite Platz von `wave-004-kern`, sobald er frei ist, neben der Folge
 [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md),
-[slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md),
-[slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
+[slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md),
+[slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
 Keiner von ihnen ändert eine Hauptdatei aus §3; gemeinsam sind `harness/README.md`, Matrix und Stempel. Wer
 später nach `main` geht, übernimmt `main` und fährt, was danach ohne gültigen Stempel ist. Während der Messläufe jener
 Slices fährt dieser keinen schweren Lauf.
 
 **Bindung nach außen:** Die Folge ist 825, dieser Slice,
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), danach
-[slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) und
-[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). 774 und 837 ändern
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), danach
+[slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) und
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). 774 und 837 ändern
 ebenfalls `RecalculationRunner.kt`. Nach diesem Slice folgt auch
-[slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md); er setzt ihn fachlich nicht
+[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md); er setzt ihn
+fachlich nicht
 voraus und teilt keine Hauptdatei, gemeinsam sind `soll.tsv`, Matrix und Stempel. Dieser Slice liegt vor dem ersten
 Release in `done/` ([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
 

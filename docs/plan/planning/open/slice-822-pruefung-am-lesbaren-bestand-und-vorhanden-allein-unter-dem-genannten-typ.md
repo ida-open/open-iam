@@ -340,10 +340,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Reihenfolge:** Dieser Slice geht vor
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) und
 [slice-826](slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md). Mit
-[slice-832](../in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md) teilt er `ObjectComponent.kt` und
+[slice-832](../done/slice-832-gespeicherte-form-am-waechter-des-objektports.md) teilt er `ObjectComponent.kt` und
 `EngineObjectWriter.kt`; beide laufen nacheinander, die Folge ist frei. Neben
 [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
-[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md),
+[slice-833](../in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md),
 [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md),
 [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) kann er laufen, solange §3 beider Pläne

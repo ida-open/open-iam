@@ -124,6 +124,11 @@ am Speicher-Double. `ObjectPortKernelContractTest` führt denselben Fall in `mak
 `OCP-SC-17` bis `OCP-SC-26` laufen gegen das Speicher-Double und gegen den Kern mit der Formbildung aus `blf-security`:
 Werte setzen und entfernen, Wiederholung, Eindeutigkeit und Ausfälle der Schlüsselverwaltung und des Tresors.
 · seit slice-317
+`OCP-SC-20` (stabil) und `OCP-SC-21` (rückführbar) beobachten dazu zwei Wächter am Port: Bei Anlage und bei Änderung mit
+abweichendem, gleichem und nicht verglichenem Klartext erhalten beide dieselbe gespeicherte Form, und fällt die
+Formbildung aus, erhält keiner die Änderung. Grenze: Die Wächter lassen jede Änderung zu, und das Speicher-Double nennt
+ihnen allein die Objektänderung; Abweisungen prüft `ObjectPseudonymGuardTest` in `make test` am Kern.
+· seit slice-832
 `OBP-SC-07` und `OBP-SC-08` entfernen Ziele ohne `changedBy` und beobachten Code, Ereignis, Stand, Belegungen und
 Entfernungen, danach dieselbe Übergabe mit Principal. Sie laufen gegen das Speicher-Double und gegen
 `AdoptOperatorBindings`. · seit slice-602

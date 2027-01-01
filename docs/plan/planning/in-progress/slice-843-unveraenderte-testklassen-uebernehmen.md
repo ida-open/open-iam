@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Klasseneinträge); `SPEC-540` Anm. 9 Nr. 1 und 3; `SPEC-513` Anm. 6 Nr. 1. Den Text schreibt der Architect mit der ADR
 zu Ergebnissen je Testklasse der Integration (§4).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-843`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -42,8 +42,8 @@ schaltet dieser Slice beides zugleich ein, und eine Grenze auf die gesamte Zeit 
 - Welle-Closure, Release-Kandidat, Release und Messläufe fahren jede Klasse. Dort sichert ein voller Lauf ab, was die
   Auswahl übersehen könnte.
 - Kein E2E-Target. Die Ersparnis ist dort kleiner und noch nicht gemessen; das entscheidet der Nutzer für
-  [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) nach den Zahlen aus
-  [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md).
+  [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) nach den Zahlen aus
+  [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md).
 - `make test` bleibt, wie es ist; der Unit-Lauf ist je Projekt gestempelt.
 - Keine Übernahme von einem anderen Rechner. Die Einträge nennen Umgebung und Werkzeuge dieses Rechners.
 - Kein allgemeiner Zweifel als Grund für einen Lauf. Es gilt die geschlossene Liste aus
@@ -207,8 +207,9 @@ für Satz mit dem angenommenen Text ab.
 
 ## 4. Trigger
 
-**Freigabe:** Die Baufreigabe des Nutzers steht aus. Sie kann vor dem Ende von `slice-842` fallen und gilt dann, wenn
-dessen Messwerte die Grenzen aus C erwarten lassen.
+**Freigabe:** Der Nutzer hat am 2027-01-01 angeordnet, die Stempel sofort umzusetzen. Der Bau setzt auf dem Zweig von
+`slice-842` auf, auch solange dieser offen ist, und geht erst nach ihm nach `main`. Eingeschaltet wird die Übernahme
+erst, wenn die Messwerte die Grenzen aus C erfüllen.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -224,7 +225,7 @@ dessen Messwerte die Grenzen aus C erwarten lassen.
 - Kein Slice in `in-progress/` ändert `tools/repo/stempel.sh` oder `tools/repo/integration-test.sh`.
 
 **Reihenfolge:** unmittelbar nach `slice-842` auf demselben Platz von `wave-004-kern`, nach Entscheidung des Nutzers vom
-2027-01-01 vor [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
+2027-01-01 vor [slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
 Er wartet weder auf `slice-845` noch auf `slice-844` noch auf `slice-841`.
 
 **Hinderungsgründe, Stand 2027-01-01:** Es fehlen die Annahme der ADR, ihr Text der Spezifikation, die Entscheidungen

@@ -194,7 +194,7 @@ einchecken, `qualify`, danach die Abschlussläufe. Ändert sich bis dahin ein Ei
 ## 4. Trigger
 
 **Freigabe:** Der Nutzer hat den Bau am 2027-01-01 freigegeben. Am selben Tag hat er
-[slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md) davor gesetzt.
+[slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) davor gesetzt.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -208,7 +208,8 @@ einchecken, `qualify`, danach die Abschlussläufe. Ändert sich bis dahin ein Ei
 dieser spart bis dahin bei jedem E2E-Lauf. Hängt `slice-843` an der ADR oder der Baufreigabe, rückt er nicht von selbst
 vor; das entscheidet der Nutzer.
 
-**Zu [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md):** Beide ändern den Runner und laufen nicht
+**Zu [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md):** Beide ändern den Runner und
+laufen nicht
 zugleich. Liegt `slice-845` beim Start in `done/`, gilt der Freigabelauf für beide. Ist er noch in `in-progress/`,
 wartet dieser Slice auf dessen Abschluss. Hat er noch nicht begonnen, entfallen hier B8 und die Zeile
 `einmalig-e2e.tsv` in §3; `slice-845` übernimmt beides.
