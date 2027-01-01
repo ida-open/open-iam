@@ -135,6 +135,10 @@ class TargetConnectorViolationTest {
             CREDENTIAL_LIST, CREDENTIAL_ERROR_LIST, IDENTITY, VERSION, TARGET_KIND, CONTEXT, CHANGE_BETWEEN,
         ),
         SENDS_NOTHING to updating + creation + membership + withoutMembers + applying,
+        APPLIES_NOTHING to updating + creation + membership + withoutMembers + applying,
+        UNKNOWN_WITHOUT_SENDING to creation + OPERATION,
+        SHOWS_REJECTED_SET to setOf(ENTRY_LIMIT),
+        SECRET_IN_APPLY to setOf(SECRET_WRITTEN),
         READS_INSTEAD_OF_WRITING to
             updating + membership + withoutMembers + setOf(CREDENTIAL_APPLY, CREATE_BETWEEN, CREATE_LATE),
     )
@@ -163,6 +167,8 @@ class TargetConnectorViolationTest {
         READS_NOTHING to Operation.entries.toSet(),
         SENDS_NOTHING to Operation.entries.toSet(),
         READS_INSTEAD_OF_WRITING to Operation.entries.toSet(),
+        APPLIES_NOTHING to Operation.entries.toSet(),
+        UNKNOWN_WITHOUT_SENDING to setOf(Operation.CREATE),
         CLEARS_UNNAMED_FIELD to update,
         UPDATE_CLEARS_MEMBERS to update,
         CLEARS_FIELD_WITH_OTHER_OPERATION to ConnectorCase.MEMBER_OPERATIONS + switching,

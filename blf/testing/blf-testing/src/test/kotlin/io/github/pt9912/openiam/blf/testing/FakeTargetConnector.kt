@@ -46,7 +46,7 @@ internal enum class ConnectorDefect {
     CREATES_DRAFT, UPDATES_DRAFT, ADDS_IN_DRAFT, REMOVES_IN_DRAFT, DISABLES_DRAFT, ENABLES_DRAFT, DELETES_DRAFT,
     FIXED_VALUE_CLEARING_APPLIED, FIXED_VALUE_CHANGE_APPLIED, FIXED_VALUE_CHANGED_DESPITE_REJECTION,
     CREDENTIAL_IN_LIST_REASON, REFUSED_READ_AS_ABSENT, REFUSAL_AS_APPLIED, READS_NOTHING, SENDS_NOTHING,
-    READS_INSTEAD_OF_WRITING,
+    READS_INSTEAD_OF_WRITING, APPLIES_NOTHING, UNKNOWN_WITHOUT_SENDING, SHOWS_REJECTED_SET, SECRET_IN_APPLY,
 }
 
 /** Wie der Connector eine Änderung zwischen Lesen und Schreiben behandelt; beide Wege sind zulässig. */
@@ -245,6 +245,7 @@ internal class FakeTargetConnector(
         if (readsOnly || broken(ConnectorDefect.SENDS_NOTHING)) {
             return WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
         }
+        if (broken(ConnectorDefect.APPLIES_NOTHING)) return WriteOutcome.Applied(null)
         if (operation.targetIdentity != identity(operation)) {
             return WriteOutcome.Rejected(ErrorCode.OWNERSHIP_MISSING, null)
         }
@@ -253,6 +254,7 @@ internal class FakeTargetConnector(
             if (broken(ConnectorDefect.SENDS_BEFORE_REJECTING_LIMIT)) {
                 target.change(resource.resourceClass, resource.externalKey, null) { it }
             }
+            if (broken(ConnectorDefect.SHOWS_REJECTED_SET)) stale[resource.externalKey] = operation.fields
             val other = broken(ConnectorDefect.OTHER_CODE_ABOVE_LIMIT)
             val code = if (other) ErrorCode.CAPABILITY_MISSING else ErrorCode.CONNECTOR_PERMANENT_FAILURE
             return WriteOutcome.Rejected(code, null)
@@ -327,6 +329,9 @@ internal class FakeTargetConnector(
     private fun create(operation: WriteOperation, guard: WriteGuard): WriteOutcome {
         if (guard.beforeWrite() == WritePermission.STOP) return WriteOutcome.Stopped(null, null)
         if (broken(ConnectorDefect.CREATE_WITHOUT_EFFECT)) return WriteOutcome.Applied(null)
+        if (broken(ConnectorDefect.UNKNOWN_WITHOUT_SENDING)) {
+            return WriteOutcome.Unknown(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+        }
         val (_, _, resourceClass, key) = operation.resource
         val content = ConnectorTargetObject(
             operation.fields.entries.drop(if (broken(ConnectorDefect.CREATE_DROPS_FIELD)) 1 else 0)
@@ -342,8 +347,11 @@ internal class FakeTargetConnector(
         else WriteOutcome.AlreadyPresent
     }
 
-    private fun note(answer: FakeAnswer): String? =
-        answer.note.takeIf { broken(ConnectorDefect.CREDENTIAL_IN_APPLY) } ?: "${answer.version}"
+    private fun note(answer: FakeAnswer): String {
+        val secret = answer.content.fields[FakeConnectorWorld.SECRET_FIELD]?.firstOrNull()?.let(::textOf)
+        return answer.note.takeIf { broken(ConnectorDefect.CREDENTIAL_IN_APPLY) }
+            ?: secret.takeIf { broken(ConnectorDefect.SECRET_IN_APPLY) } ?: "${answer.version}"
+    }
 
     private fun change(operation: WriteOperation, guard: WriteGuard): WriteOutcome {
         val (_, _, resourceClass, key) = operation.resource
