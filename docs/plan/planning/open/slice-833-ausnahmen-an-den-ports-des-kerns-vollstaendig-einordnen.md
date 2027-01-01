@@ -204,7 +204,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Kein anderer laufender Slice ändert eine der genannten Hauptdateien.
 
 **Platz:** Auf den Plätzen von `wave-004-kern` gehen ihm vor:
-[slice-842](../next/slice-842-eingang-je-testklasse-aufzeichnen.md),
+[slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md),
 [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md),
 [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md),
 [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md), soweit er nicht entfällt, und
