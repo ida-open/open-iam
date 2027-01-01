@@ -37281,8 +37281,11 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
    - d) **Leeren:** `whenEmpty` steht allein an den Zeilen zu `PTC-CT-01`, die feststellen, was ein leeres Feld oder,
      ohne `field`, eine leere Mitgliedermenge bewirkt. `OPENS` bei `NOT_UNRESTRICTED` ist `FAIL`; mit jedem anderen
      Wert ist `NOT_UNRESTRICTED` belegt (SPEC-678 Nr. 2). Weist das Ziel das Leeren ab oder ist das Feld nicht
-     änderbar, ist diese Zeile `PASS` mit `EMPTYING_REJECTED` bzw. `IMMUTABLE`, nicht `OMITTED`. Die Zeile zum Lesen
-     desselben Felds ist eine eigene und bleibt davon unberührt.
+     änderbar, ist diese Zeile `PASS` mit `EMPTYING_REJECTED` bzw. `IMMUTABLE`, nicht `OMITTED`. Beides belegt ein
+     Versuch: Bei `EMPTYING_REJECTED` leert der Fall das Feld bzw. die Mitgliedermenge, bei `IMMUTABLE` leert er das
+     Feld und setzt einen anderen Eintrag; das Ergebnis ist nie `APPLIED`, und der Inhalt am Ziel bleibt. Nennt die
+     Klasse die Operation dafür nicht, ist die Zeile `OMITTED`. Die Zeile zum Lesen desselben Felds ist eine eigene
+     und bleibt davon unberührt.
    - e) **Fall im Bericht:** Er ist `ERROR`, wenn eine seiner Zeilen nicht ausführbar war, sonst `FAIL`, wenn eine
      `FAIL` ist, sonst `PASS`. Außer bei `ERROR` nennt `teil` jede Zeile mit `NOT_APPLICABLE` oder `OMITTED` und ihren
      Grund. Trifft das auf alle zu, steht der Fall dennoch im Bericht, und `teil` nennt den ganzen Fall.
@@ -37294,6 +37297,20 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
      Aufrufers, in dem sie auftrat, und für die Ausnahme und jede ihrer Ursachen der einfache Klassenname mit dem
      obersten Eintrag ihres Stack-Trace (Klasse, Methode, Zeile), soweit es ihn gibt. Entsteht die Ausnahme erst beim
      Auswerten einer Antwort, steht statt der Operation oder des Mittels `Prüfaufbau`.
+   - g) **Beleg am Ziel:** `PASS` ist eine Zeile allein, wenn der geprüfte Vorgang lief. Was ein `apply` bewirkt,
+     vergleicht der Fall mit dem folgenden `read` und mit dem wirksamen Inhalt des Ziels, den ein Mittel des Aufrufers
+     am Connector vorbei liest: Felder des Deskriptors, Mitglieder und Aktivsein, auch wo nichts zu ändern war; nach
+     `DELETE` führt das Ziel das Objekt nicht. Setzt ein Mittel den verlangten Stand nicht, zählt es einen Zielaufruf
+     nicht oder bleibt eine Störung, die es herstellt, erkennbar ohne Wirkung, ist die Zeile `ERROR`. Ruft der
+     Connector das Ziel nicht auf, wo der Fall eine Antwort des Ziels prüft, ist sie `FAIL`. Jedes `apply` folgt auf
+     ein Lesen und nennt außer bei `CREATE` und für `iam` dessen Kennung unter `identityField` als `targetIdentity`
+     (SPEC-678 Nr. 1 „Stabile Kennung“). `OMITTED` mit Grund ist außerdem:
+     - eine Zeile zum Seitenwechsel, wenn `list` den Bestand auf einer Seite nennt oder das Lesen vieler Einträge nicht
+       mehr Zielaufrufe braucht als das Lesen eines einzelnen;
+     - die Zeile zum unvollständigen Bestand, wenn `list` den Bestand auch ohne Störung nicht vollständig nennt und der
+       Deskriptor das mit `PARTIAL` angibt;
+     - eine Zeile, die ein `apply` prüft, wenn die Klasse keine Operation nennt, die am Objekt möglich ist;
+     - die Zeile zum Feld mit `secret`, wenn die Klasse keines führt.
 
    | Kennung | Fall | Orakel |
    |---|---|---|
@@ -38267,3 +38284,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Untergrenze der Zeilenabdeckung für `blf-provisioning-api` nach der Regel: 95 (SPEC-539) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Connector-Vertrag: Eine Ausnahme, die erst beim Auswerten einer schon gelieferten Antwort entsteht, macht die Zeile `ERROR` mit der Stelle `Prüfaufbau` (SPEC-087, SPEC-682 Nr. 2 f)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2027-01-01 | Connector-Vertrag: Eine Zeile ist allein `PASS`, wenn der Vorgang lief; die Wirkung eines `apply` vergleicht der Fall auch mit dem Inhalt des Ziels am Connector vorbei. `targetIdentity` aus dem letzten Lesen; `EMPTYING_REJECTED` und `IMMUTABLE` belegt ein Versuch; weitere Gründe für `OMITTED` (SPEC-682 Nr. 2 d) und g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
