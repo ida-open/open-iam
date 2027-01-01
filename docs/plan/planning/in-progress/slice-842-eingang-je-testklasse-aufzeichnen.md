@@ -96,9 +96,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `build-logic/src/main/java/openiam/aufzeichnung/sonde/` | create | A: Sonde und Listener, auch im Kindprozess und je Testprozess, ohne fremde Abhängigkeit außer JUnit; die Liste einmaliger Arbeit ist ein Argument |
 | `build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts`, `openiam.integration.gradle.kts` daneben | create, update | A: baut das Agent-JAR; hängt es mit `OPENIAM_AUFZEICHNUNG` in der Umgebung an `integrationTest` |
 | `tools/repo/integration-test.sh` | update | A: Dienste und Einrichtung festhalten, Ablage abschließen; zusammen mit `OPENIAM_DURCHSTICH_ABDECKUNG` Exit 2; B: Vorschau rufen |
-| `tools/repo/aufzeichnung/einmalig.tsv` | create | A: Methoden, deren Arbeit je JVM einmal geschieht, je mit Grund; der Agent öffnet und schließt dort den Abschnitt. Beim Anlegen: Aufbau von `PersistenzTestumgebung` und `ArchiveTestumgebung` |
+| `tools/repo/aufzeichnung/einmalig.tsv` | create | A: Methoden, deren Arbeit je JVM einmal geschieht, je mit Grund; der Agent öffnet und schließt dort den Abschnitt. Beim Anlegen: Aufbau von `PersistenzTestumgebung` und `ArchiveTestumgebung`, dazu nach A5 dessen Aufruf in `MitPersistenzUmgebung` und der `ClassValue` in `JdbcTransaction`. Eine Zeile ohne ihre Methode ist Exit 2 |
 | `tools/repo/stempel.sh` | update | A: `integration` fährt mit Schalter jede Einheit und schreibt keinen Stempel |
-| `gradle/libs.versions.toml`, `build-logic/build.gradle.kts` | update | A: ASM in der schon geprüften Version 9.10.1 und die Launcher-Schnittstelle von JUnit ausdrücklich erklärt; `verification-metadata.xml` bleibt unverändert |
+| `tools/repo/aufzeichnung/probe/quelle/` | create | Probeklassen in Java und Kotlin |
+| `tools/repo/integration-probe.sh` | update | A13 und A15: Agent allein mit Schalter, Probelauf lässt `stempel/` byte-gleich |
+| `gradle/libs.versions.toml`, `build-logic/build.gradle.kts` | update | A: ASM in der schon geprüften Version 9.10.1 und die Launcher-Schnittstelle von JUnit 6.1.3 ausdrücklich erklärt; beide aus `mavenCentral`, `asm`, `asm-tree` und `asm-commons` schon über `org.jacoco.core` mit Prüfsumme eingetragen. `verification-metadata.xml` bleibt unverändert; eine Signatur prüft der Build nicht |
 | `tools/repo/aufzeichnung-probe.sh`, `repo.mk` | create, update | Proben ohne Docker, eigenes Target |
 | `tools/repo/aufzeichnung/ausnahmen.tsv` | create | B: dauerhafte Ausnahmen, beim Anlegen leer |
 | `messbericht.md` in einem eigenen Ordner unter `docs/plan/adr/belege/` | create | C: Messwerte und Auswertung je Slice |
@@ -147,8 +149,12 @@ Typen, bis keine Projektklasse hinzukommt; gelesene und vergeblich gesuchte Ress
 Diensteinträge der Projekte zählen gemeinsam. Aufbau sind Oberklasse,
 Schnittstellen, Felder, Signaturen, Zugriff und Annotationen; `kotlin.Metadata` zählt nur, wenn die JVM eine Klasse
 der Kotlin-Reflexion geladen hat. Genannt ist eine Klasse auch als Klassenliteral und in `invokedynamic`. Klassen, die
-in `init` oder `einmalig` geladen oder genannt sind, zählen für jede Testklasse der JVM. Einen Zugriff über den Namen
-hält die Sonde am Aufruf fest. Konstanten und `inline`-Funktionen stehen im Rumpf des Aufrufers.
+in `init` oder `einmalig` geladen oder genannt sind, zählen für jede Testklasse der JVM. Ausgenommen sind Klassen, die
+allein die Suche nach Testklassen vor dem ersten Test lädt: JUnit und der Prüfer der JVM laden dabei jede Testklasse
+und Klassen aus ihren Rümpfen. Ihr Aufbau zählt bei jeder Testklasse, die sie ist, lädt, sucht oder in einem
+ausgeführten Rumpf nennt, samt der Kette der Typen. Ein dabei vergeblich gesuchter Name zählt für jede. Ohne diese
+Ausnahme sind A8, B3 und B5 nicht erfüllbar, denn jede neue Testmethode träfe alle Testklassen. Einen Zugriff über den
+Namen hält die Sonde am Aufruf fest. Konstanten und `inline`-Funktionen stehen im Rumpf des Aufrufers.
 
 **Gemeinsamer Eingang**, so eng wie bestimmbar:
 
