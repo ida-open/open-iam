@@ -136,9 +136,10 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
 - Liest Code die Umgebung über `ProcessBuilder.environment()`, sieht die Sonde das nicht; die Methode dient sonst dem
   Setzen von Variablen eines gestarteten Programms.
 - Was die lesende Testklasse samt ihrer weiteren JVM oder einmalige Arbeit in diesem Lauf selbst erzeugt hat, zählt
-  nicht, auch nicht als Name in einem Verzeichnis. Schrieb es eine andere Testklasse, eine Initialisierung oder ein
-  Programm, zählt der Inhalt. Füllt ein Programm eine Datei, die die Testklasse schon angelegt hat, gilt die Testklasse
-  als Erzeugerin.
+  nicht, auch nicht als Name in einem Verzeichnis. Kommt eine andere Testklasse, eine Initialisierung oder ein Programm
+  als Schreiber in Frage, zählt der Inhalt. Füllt ein Programm eine Datei, die die Testklasse schon angelegt hat, gilt
+  die Testklasse als Erzeugerin. Als Schreiber gilt, wer eine Datei öffnet: Schreibt eine Testklasse durch einen Strom,
+  den einmalige Arbeit oder eine andere geöffnet hat, sieht die Sonde das nicht.
 - Ein Kennwort in einem anderen Wort eines Aufrufs, etwa hinter `-p`, steht im Klartext, wenn es keine Variable trägt.
 - Dateien im Ordner der JVM für temporäre Dateien zählen nicht, außer in einem Verzeichnis aus der Liste wechselnder
   Werte.

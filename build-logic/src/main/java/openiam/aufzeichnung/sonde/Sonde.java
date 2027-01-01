@@ -91,6 +91,9 @@ public final class Sonde {
     private static final int SCHREIBEND = 1;
     private static final int ANLEGEN = 0x40;
     private static final int LEEREN = 0x200;
+    private static final int LESEND_SCHREIBEND = 2;
+    /** {@code RandomAccessFile.O_RDWR}. */
+    private static final int RAF_SCHREIBEN = 2;
     /** Arten eines {@link Schreiben}: Danach steht allein darin, was der Schreibende schrieb; es kam hinzu; es hieß anders. */
     private static final char NEU = 'e';
     private static final char WEITER = 'w';
@@ -130,6 +133,9 @@ public final class Sonde {
     /** Die Treffer des laufenden Abschnitts; leer, solange ein Faden sie nicht allein dorthin meldet. */
     private static volatile byte[] zustand = LEER;
     private static volatile Abschnitt aktuell = EINMALIG;
+    /** Ab wann welcher Abschnitt galt; eine weitere JVM kennt ihn nicht. */
+    private static final java.util.concurrent.ConcurrentSkipListMap<Long, Abschnitt> VERLAUF =
+        new java.util.concurrent.ConcurrentSkipListMap<>();
     private static volatile boolean bereit;
     private static volatile boolean faedenZaehlen;
     private static volatile boolean kotlinReflexion;
@@ -158,7 +164,8 @@ public final class Sonde {
     private record Lebend(WeakReference<Thread> faden, Abschnitt[] herkunft) {
     }
 
-    private record Schreiben(Set<Abschnitt> wer, long zeit, char art, String von) {
+    /** {@code wer}: jeder Abschnitt, der beteiligt sein kann. {@code datei}: woran das System die Datei erkennt. */
+    private record Schreiben(Set<Abschnitt> wer, long zeit, char art, String von, String datei) {
     }
 
     private record Klasse(Abschnitt abschnitt, String ergebnis, int faelle, long dauer) {
@@ -431,6 +438,7 @@ public final class Sonde {
     }
 
     private static void abschnittWechseln(Abschnitt neu) {
+        VERLAUF.put(System.nanoTime(), neu);
         aktuell = neu;
         fremdeFaeden = false;
         for (var i = LEBEND.iterator(); i.hasNext();) {
@@ -700,8 +708,17 @@ public final class Sonde {
         schreiben(nach, von, false, true);
     }
 
+    /** {@code RandomAccessFile}: Vorhandener Inhalt bleibt und ist lesbar. */
+    public static void wahlfrei(Object pfad, int schalter) {
+        kanal(pfad, (schalter & RAF_SCHREIBEN) != 0 ? LESEND_SCHREIBEND | ANLEGEN : 0);
+    }
+
     /** {@code open} des Systems mit seinen Schaltern. */
     public static void kanal(Object pfad, int schalter) {
+        Faden faden = FADEN.get();
+        if (!faden.arbeitet) {
+            faden.schreibt = null;
+        }
         boolean leer = (schalter & LEEREN) != 0
             || (schalter & ANLEGEN) != 0 && bereit && !Files.exists(Path.of(absolut(pfad)), LinkOption.NOFOLLOW_LINKS);
         if ((schalter & ZUGRIFF) != SCHREIBEND && !((schalter & ZUGRIFF) != 0 && leer)) {
@@ -721,6 +738,7 @@ public final class Sonde {
         if (faden.arbeitet) {
             return;
         }
+        faden.schreibt = null;
         faden.arbeitet = true;
         try {
             String pfad = absolut(genannt);
@@ -730,15 +748,49 @@ public final class Sonde {
                 return;
             }
             char art = von != null ? UMBENANNT : leer || !da ? NEU : WEITER;
-            Schreiben neu = new Schreiben(Set.of(ziele(faden)), System.nanoTime(), art, von == null ? "-" : absolut(von));
-            merken(GESCHRIEBEN, pfad, neu);
+            faden.schreibt = new String[] {pfad, String.valueOf(art), von == null ? "-" : absolut(von)};
+        } catch (RuntimeException e) {
+            eigenerFehler("Datei", e);
+        } finally {
+            faden.arbeitet = false;
+        }
+    }
+
+    /** Nach der Stelle: Erst wenn sie gelang, hat der Faden geschrieben. */
+    public static void gelungen(boolean ja) {
+        if (!bereit) {
+            return;
+        }
+        Faden faden = FADEN.get();
+        String[] offen = faden.schreibt;
+        if (faden.arbeitet || offen == null) {
+            return;
+        }
+        faden.schreibt = null;
+        if (!ja) {
+            return;
+        }
+        faden.arbeitet = true;
+        try {
+            Schreiben neu = new Schreiben(Set.of(ziele(faden)), System.nanoTime(), offen[1].charAt(0), offen[2],
+                erkennung(offen[0]));
+            merken(GESCHRIEBEN, offen[0], neu);
             if (kinddatei != null) {
-                kinddatei.zeile("w\t" + pfad + "\t" + neu.zeit() + "\t" + art + "\t" + neu.von());
+                kinddatei.zeile(String.join("\t", "w", offen[0], "" + neu.zeit(), offen[1], offen[2], neu.datei()));
             }
         } catch (RuntimeException e) {
             eigenerFehler("Datei", e);
         } finally {
             faden.arbeitet = false;
+        }
+    }
+
+    /** Gerät und Nummer der Datei, auf die der Pfad führt; eine andere Datei oder ein Verweis auf sie hat andere. */
+    private static String erkennung(String pfad) {
+        try {
+            return String.valueOf(Files.readAttributes(Path.of(pfad), java.nio.file.attribute.BasicFileAttributes.class).fileKey());
+        } catch (IOException e) {
+            return "-";
         }
     }
 
@@ -840,7 +892,8 @@ public final class Sonde {
     private static void aussen(String art, String pfad, Abschnitt[] ziele) {
         int geschrieben = GESCHRIEBEN.getOrDefault(pfad, List.of()).size();
         long zeit = System.nanoTime();
-        String angabe = art + "\t" + pfad + "\t" + jetzt(art, pfad, geschrieben) + "\t" + geschrieben;
+        String angabe = art + "\t" + pfad + "\t" + jetzt(art, pfad, geschrieben) + "\t" + geschrieben
+            + "\t" + erkennung(pfad);
         for (Abschnitt ziel : ziele) {
             if (ziel.aussen.putIfAbsent(angabe, zeit) == null && kinddatei != null) {
                 kinddatei.zeile("a\t" + angabe + "\t" + zeit);
@@ -877,25 +930,33 @@ public final class Sonde {
     }
 
     /**
-     * Ob am Ende allein {@code leser} oder einmalige Arbeit bestimmt hat, was zu dieser Zeit unter dem Pfad stand: Der
-     * Inhalt folgt dann aus Eingängen, die für ihn schon zählen. Ohne bekannten Erzeuger ist es falsch, ebenso in einer
-     * Initialisierung, deren Code allein für die Benutzer ihrer Klasse zählt.
+     * Ob feststeht, dass allein {@code leser} und einmalige Arbeit bestimmt haben, was zu dieser Zeit unter dem Pfad
+     * stand: Der Inhalt folgt dann aus Eingängen, die für ihn schon zählen. Kommt bei einem Schreiben ein anderer
+     * Abschnitt in Frage, ist es falsch, ebenso ohne bekannten Erzeuger, bei einer anderen {@code datei} als der
+     * zuletzt geschriebenen und in einer Initialisierung, deren Code allein für die Benutzer ihrer Klasse zählt.
+     * {@code datei} ist null, wenn allein der Name zählt.
      */
-    private static boolean selbst(String pfad, Abschnitt leser, long zeit) {
+    private static boolean selbst(String pfad, Abschnitt leser, long zeit, String datei) {
         List<Schreiben> bisher = geschriebenAlle.getOrDefault(pfad, List.of()).stream().filter(s -> s.zeit() < zeit)
             .sorted(java.util.Comparator.comparingLong(Schreiben::zeit).reversed()).toList();
+        if (datei != null && !bisher.isEmpty() && !bisher.get(0).datei().equals(datei)) {
+            return false;
+        }
         for (Schreiben s : bisher) {
-            if (!s.wer().contains(EINMALIG) && (leser == INIT || !s.wer().contains(leser))) {
+            if (!s.wer().stream().allMatch(w -> w == EINMALIG || w == leser && w != INIT)) {
                 return false;
             }
             if (s.art() != WEITER) {
-                return s.art() == NEU || selbst(s.von(), leser, s.zeit());
+                return s.art() == NEU || selbst(s.von(), leser, s.zeit(), null);
             }
         }
         return false;
     }
 
-    /** Was diese und alle weiteren JVMs schrieben; eine weitere zählt zu den Abschnitten, die sie gestartet haben. */
+    /**
+     * Was diese und alle weiteren JVMs schrieben. Eine weitere zählt zu den Abschnitten, die sie gestartet haben, und zu
+     * dem, der lief, als sie schrieb: Er kann sie beauftragt haben.
+     */
     private static Map<String, List<Schreiben>> alleSchreiben() {
         Map<String, List<Schreiben>> alle = new TreeMap<>();
         GESCHRIEBEN.forEach((pfad, liste) -> alle.put(pfad, new ArrayList<>(liste)));
@@ -912,7 +973,11 @@ public final class Sonde {
         for (String zeile : inhalt == null ? List.<String>of() : inhalt) {
             String[] feld = zeile.split("\t", -1);
             if (feld[0].equals("w")) {
-                merken(alle, feld[1], new Schreiben(wer, Long.parseLong(feld[2]), feld[3].charAt(0), feld[4]));
+                long zeit = Long.parseLong(feld[2]);
+                Set<Abschnitt> beteiligt = new java.util.HashSet<>(wer);
+                Map.Entry<Long, Abschnitt> damals = VERLAUF.floorEntry(zeit);
+                beteiligt.add(damals == null ? EINMALIG : damals.getValue());
+                merken(alle, feld[1], new Schreiben(beteiligt, zeit, feld[3].charAt(0), feld[4], feld[5]));
             } else if (feld[0].equals("k")) {
                 kindSchreiben(alle, Path.of(feld[1]), wer);
             }
@@ -1247,10 +1312,10 @@ public final class Sonde {
         String[] feld = angabe.split("\t", -1);
         String pfad = feld[1];
         String inhalt = feld[2];
-        boolean selbst = selbst(pfad, leser, zeit);
+        boolean selbst = selbst(pfad, leser, zeit, feld[4]);
         if (inhalt.startsWith(LISTE)) {
             List<String> namen = Stream.of(inhalt.substring(LISTE.length()).split("/"))
-                .filter(n -> !n.isEmpty() && !selbst(pfad + "/" + n, leser, zeit)).toList();
+                .filter(n -> !n.isEmpty() && !selbst(pfad + "/" + n, leser, zeit, null)).toList();
             selbst &= namen.isEmpty();
             inhalt = geheim("Datei " + einzeilig(pfad), String.join("\n", namen));
         }
