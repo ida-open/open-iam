@@ -132,6 +132,9 @@ Versuch. Der Auftrag bleibt `PENDING` und kommt deshalb nicht in `QUARANTINED`; 
 - **Beheben:** Gehen Sie nach [Wenn die Policy ausfällt](autorisierung-einrichten.md#wenn-die-policy-ausfällt) vor.
   `POLICY_UNAVAILABLE` steht auch dann, wenn das Berechtigungsmodell nicht lädt.
 - **Danach** ist nichts zu tun: Der Auftrag läuft spätestens nach 5 Minuten weiter.
+- **Ausnahme:** Ist die Lease des letzten Versuchs abgelaufen, bleibt der Auftrag bei einem Ausfall der Policy
+  unverändert und zählt hier nicht. Antwortet die Policy wieder, geht er in `QUARANTINED`; nehmen Sie ihn dann wieder
+  auf.
 
 **Wenn es scheitert:** [Gescheiterte Neuberechnungen wiederaufnehmen oder
 verwerfen](komposition.md#gescheiterte-neuberechnungen-wiederaufnehmen-oder-verwerfen). Der Abschnitt nennt auch die

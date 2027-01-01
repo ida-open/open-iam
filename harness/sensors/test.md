@@ -67,11 +67,14 @@ Stufen prüfen die Fälle in `blf-engine`. `CalculationInputsUnavailableTest` f�
 Schreibung und Regelschritt ohne Antwort über die Höchstzahl der Versuche: Wartezeit, Zähler, Logeintrag,
 Audit-Ereignis und unveränderte Instanz, danach die Wirkung mit der genauen Menge. `OpenCommandCausesTest` hält die
 Urheber aller Felder eines Befehls mit einem offenen Feld; `ProcessStepReadCausesTest` in `blf-testing` fährt sie mit
-der echten Auswertung.
+der echten Auswertung, auch wenn ein anderer Ausdruck des Schritts an Aufwand, Zeit, Wert oder unbestimmtem Attribut
+scheitert, und hält die Folge eines Fehlers der Datenhaltung. `ProcessOpenPrecedenceTest` in `blf-testing` fährt
+denselben Vorrang der offenen Position über Kern und Auswertung bis zum Entzug, im Zweifel und ohne offene Position.
 
 `RecalculationDeferralSignalsTest` in `blf-engine` hält Zähler und Logeintrag je Durchlauf einer Neuberechnung ohne
 Versuch, auch mit unbestimmt gesetztem Attribut und bei der Prüfung einer abgelaufenen letzten Lease, erst nach dem
-Commit. Gezählte Versuche, verlorene Lease, gesperrter Mandant und gescheiterte Buchung zählen nicht; ein werfender
+Commit. Die Wartezeit wächst über solche Durchläufe bis zur Höchstwartezeit, nach einem gezählten Versuch folgt sie
+`attempts`. Gezählte Versuche, verlorene Lease, gesperrter Mandant und gescheiterte Buchung zählen nicht; ein werfender
 oder fehlender Port ändert den Ausgang nicht.
 
 `ForeignCommandRecordTest` prüft das Verwerfen fremder Kommandoaufzeichnungen vor Frist und Digest,

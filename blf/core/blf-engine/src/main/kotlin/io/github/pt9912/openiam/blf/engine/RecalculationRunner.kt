@@ -59,9 +59,9 @@ enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
  * eigene `leaseVersion`. Scheitert das Compare-and-Set, rollt das Zurückschreiben mit zurück, und das Ergebnis ist
  * verworfen. Ein Fehler setzt den Auftrag nach `PENDING` mit Backoff nach `PROVISIONING_BACKOFF` bzw. ab [maxAttempts]
  * nach `QUARANTINED`. `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` stellen den Versuchszähler wieder her
- * (SPEC-382 Nr. 7); jeden so gebuchten Durchlauf melden nach dem Commit die [RecalculationDeferralSignals]. In einem
- * Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-301 Nr. 6 a)): Übernahme,
- * Verarbeitung und Fehlerpfad sperren zuerst den Rechtezähler, dann den Mandantensatz. Die Verarbeitung gleicht
+ * (SPEC-382 Nr. 7), ihre Wartezeit folgt der `leaseVersion`; jeden so gebuchten Durchlauf melden nach dem Commit die
+ * [RecalculationDeferralSignals]. In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-301 Nr. 6 a)):
+ * Übernahme, Verarbeitung und Fehlerpfad sperren zuerst den Rechtezähler, dann den Mandantensatz. Die Verarbeitung gleicht
  * den vorbereiteten Stand nach den Sperren ab. Ein Konflikt beginnt mit frischer Vorbereitung. Jede Operation
  * versucht ihre Transaktion höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)).
  *
@@ -522,7 +522,7 @@ class RecalculationRunner(
                 status = RecalculationStatus.PENDING,
                 attempts = if (result.countsAttempt) current.attempts else current.attempts - 1,
                 leaseUntil = null,
-                nextRunAt = clock.now().plus(backoff(current.attempts)),
+                nextRunAt = clock.now().plus(backoff(if (result.countsAttempt) current.attempts else takeovers(current))),
             )
         }
         if (!jobs.update(tx, current.tenantId, next, expectedLeaseVersion = current.leaseVersion)) {
@@ -532,7 +532,10 @@ class RecalculationRunner(
         return if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
     }
 
-    /** Wartezeit nach dem Versuch [attempt] ([provisioningBackoff]). */
+    /** Die Zahl der Übernahmen von [job]; sie wächst auch, wenn der Durchlauf nicht als Versuch zählt (SPEC-004 h)). */
+    private fun takeovers(job: RecalculationJob): Int = job.leaseVersion.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+    /** Wartezeit nach dem Versuch [attempt] bzw. der so vielten Übernahme ([provisioningBackoff]). */
     internal fun backoff(attempt: Int): Duration = provisioningBackoff(attempt, random)
 
     /** Der Mandant ist `ACTIVE`; sein Satz bleibt bis zum Ende der Transaktion geteilt gesperrt. */

@@ -37,10 +37,12 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.LoadRejections
+import java.time.Duration
 import java.util.UUID
 import java.util.logging.Handler
 import java.util.logging.LogRecord
 import java.util.logging.Logger
+import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -116,12 +118,12 @@ internal class RecalculationDeferralSignalsTest : RecalculationFixture() {
     private fun worker(
         port: ObservabilityPort?, rights: RecalculationRightsSource = noRights, guard: RightsChangeGuard? = null,
         jobStore: RecalculationStore = jobs, maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
-        counter: CounterStore = SharedCounter,
+        counter: CounterStore = SharedCounter, random: Random = Random.Default,
     ) = RecalculationRunner(
         observed, InMemoryTenants(tenantStates) { beforeBooking?.also { beforeBooking = null }?.invoke() },
         jobStore, objects,
         RuleStands(catalog, ProcessDeclarations(emptyList())), component, clock, counter, rights,
-        maxAttempts = maxAttempts, guard = guard, observability = port,
+        maxAttempts = maxAttempts, random = random, guard = guard, observability = port,
     )
 
     private fun failing(failure: RuntimeException) = RecalculationRightsSource { _, _ ->
@@ -171,20 +173,82 @@ internal class RecalculationDeferralSignalsTest : RecalculationFixture() {
         }
     }
 
+    /** Ohne Streuung des Backoffs. */
+    private object Steady : Random() {
+        override fun nextBits(bitCount: Int) = 0
+        override fun nextDouble(from: Double, until: Double) = 0.0
+    }
+
+    /** Sekunden bis zum nächsten Lauf; danach ist der Auftrag wieder fällig. */
+    private fun waited(): Long = Duration.between(now, single().nextRunAt).seconds.also { now = single().nextRunAt }
+
+    private val growing = listOf(2L, 4L, 8L, 16L, 32L, 64L, 128L, 256L, 300L, 300L, 300L, 300L)
+
+    /** @spec SPEC-004 h) Wartezeit des Durchlaufs ohne Versuch aus `leaseVersion`, des gezählten aus `attempts` */
+    @Test
+    fun `die Wartezeit waechst ueber Durchlaeufe ohne Versuch bis zur Hoechstwartezeit`() {
+        catalog.activate(a, anzeige)
+        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
+            create(commandId = code.name)
+            val deferring = worker(Port(), failing(BlfException(code)), random = Steady)
+            assertEquals(growing, growing.map {
+                assertEquals(1, deferring.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)).processed)
+                assertEquals(RecalculationStatus.PENDING to 0, single().status to single().attempts)
+                waited()
+            })
+            assertSignals(single(), code.name, times = growing.size)
+            val counting = worker(Port(), failing(BlfException(ErrorCode.EVALUATION_ERROR)), random = Steady)
+            assertEquals(listOf(2L, 4L), (1..2).map { attempt ->
+                assertEquals(JobOutcome.RETRY, counting.process(checkNotNull(counting.claim(a)).single()))
+                assertEquals(attempt, single().attempts)
+                waited()
+            })
+            clear()
+            state.jobs.clear()
+        }
+    }
+
+    /** @spec SPEC-004 h) Wartezeit aus `leaseVersion` auch im Commit, der das Attribut unbestimmt setzt */
+    @Test
+    fun `die Wartezeit waechst auch nach dem Vergleich mit dem bisherigen Wert`() {
+        catalog.activate(a, anzeige)
+        create()
+        val worker = worker(Port(), modelRights, limiting, noted, counter = AnyMode, random = Steady)
+        assertEquals(growing, growing.map {
+            assertEquals(JobOutcome.RETRY, worker.process(checkNotNull(worker.claim(a)).single()))
+            assertEquals(RecalculationStatus.PENDING to 0, single().status to single().attempts)
+            waited()
+        })
+        assertSignals(single(), "POLICY_LIMIT_EXCEEDED", times = growing.size)
+    }
+
+    /** @spec SPEC-004 h), j) Wartezeit nach der Prüfung des letzten Versuchs */
+    @Test
+    fun `die Wartezeit waechst auch nach der Pruefung der letzten Lease`() {
+        catalog.activate(a, anzeige)
+        create()
+        val failing = worker(Port(), failing(rejectedModel), maxAttempts = 1, random = Steady)
+        assertEquals(growing, growing.map {
+            now = checkNotNull(checkNotNull(worker(Port(), maxAttempts = 1).claim(a)).single().leaseUntil)
+            assertEquals(emptyList<RecalculationJob>(), failing.claim(a))
+            assertEquals(RecalculationStatus.PENDING to 0, single().status to single().attempts)
+            waited()
+        })
+        assertSignals(single(), "POLICY_UNAVAILABLE", times = growing.size)
+    }
+
+    private val modelRights = RecalculationRightsSource { _, _ ->
+        RecalculationRights(
+            ModelRecalculationRights(ModelStand("modell", "1", 1), mapOf("identity" to setOf("display_name"))), emptyMap(),
+        )
+    }
+
     /** @spec SPEC-386 Nr. 9 a) (3) Vermerk und Wiederholung nach POLICY_LIMIT_EXCEEDED in einem Commit */
     @Test
     fun `auch der Durchlauf mit unbestimmt gesetztem Attribut zaehlt`() {
         catalog.activate(a, anzeige)
         val created = create()
-        val rights = RecalculationRightsSource { _, _ ->
-            RecalculationRights(
-                ModelRecalculationRights(
-                    ModelStand("modell", "1", 1), mapOf("identity" to setOf("display_name")),
-                ),
-                emptyMap(),
-            )
-        }
-        val worker = worker(Port(), rights, limiting, noted, counter = AnyMode)
+        val worker = worker(Port(), modelRights, limiting, noted, counter = AnyMode)
         val job = checkNotNull(worker.claim(a)).single()
         assertEquals(JobOutcome.RETRY, worker.process(job))
         assertEquals(UndeterminedValue, stored(created).properties["display_name"])
