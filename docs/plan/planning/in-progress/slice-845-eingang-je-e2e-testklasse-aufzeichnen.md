@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** keine geänderte. Der Slice hält `SPEC-540` Anm. 9, `SPEC-542` Anm. 10 und `SPEC-513` Anm. 6
 ein.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-845`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -32,7 +32,8 @@ ein.
 abhängt, auch im Kindprozess. Der Messbericht sagt danach, ob sich das Überspringen bei E2E lohnt.
 
 **Anlass.** Hochgerechnet blieben bei E2E 65 bis 67 % der Laufzeit, aus 15 bis 18 von 99 Klassen und 24 Slices. Ob
-[slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) gebaut wird, entscheidet der Nutzer auf gemessenen
+[slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) gebaut wird, entscheidet der Nutzer auf
+gemessenen
 Zahlen. Werkzeug, Gründe und Vorschau kommen aus
 [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md).
 
@@ -133,7 +134,8 @@ Auswertung der 24 Slices wie in `slice-842` §3.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- `slice-842` liegt in `done/`.
+- `slice-842` liegt in `done/`. Der Nutzer hat am 2027-01-01 den sofortigen Beginn angeordnet: Der Bau setzt auf dem
+  Zweig von `slice-842` auf und geht erst nach ihm nach `main`. Planreview und Bau laufen nebeneinander.
 - Ein unabhängiges Planreview ist ohne offenen blockierenden Befund.
 - Kein Slice in `in-progress/` ändert `tools/repo/durchstich*.sh`, den Runner oder die Sonde.
 

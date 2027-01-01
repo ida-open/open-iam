@@ -19,7 +19,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
-In Arbeit sind [slice-842](slice-842-eingang-je-testklasse-aufzeichnen.md) und
+In Arbeit sind [slice-842](slice-842-eingang-je-testklasse-aufzeichnen.md),
+[slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) und
 [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) in wave-004-kern.
 [slice-661](slice-661-eigene-datensaetze-externer-module.md) und
 [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) gehören zu
@@ -214,7 +215,8 @@ Parallele Sessions:
   und [slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md). Den zweiten
   Platz nimmt [slice-833](../in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md),
   sobald er frei ist; er teilt mit jenen keine Hauptdatei.
-  [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) folgt auf einem Platz, der dort frei ist,
+  [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) folgt auf einem Platz, der dort frei
+  ist,
   nie zugleich mit `slice-841`, weil beide den Runner ändern.
   [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) folgt zuletzt, soweit er nicht entfällt.
   Danach gilt die Aufteilung wieder.
