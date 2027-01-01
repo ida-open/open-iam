@@ -1,6 +1,6 @@
 # ADR-0245: Regel-Kennungen im Befund von `architecture-check` aus a-check
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-31
 
@@ -154,5 +154,6 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-31 | Proposed. Anlass: der erste Re-Evaluierungs-Trigger von [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md) ist mit a-check v0.28.0 und v0.29.0 eingetreten | [`belege/0245/`](belege/0245/README.md) |
+| 2027-01-01 | Accepted | Entscheidung des Auftraggebers samt den zugehörigen Spezifikationstexten; Reviews `2026-12-31-adr-0245-review` und `2026-12-31-adr-0245-review-r2` ohne offenen Befund |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
