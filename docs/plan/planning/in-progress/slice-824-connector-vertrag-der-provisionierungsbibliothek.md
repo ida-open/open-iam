@@ -632,7 +632,9 @@ starten nach der Übernahme von slice-829 auf dem Stand für `main`.
   fünf Einheiten, `make spec-abdeckung` ohne Befund, `make stempel-check`. Der Stand enthält `main` bis `d12e9fbc2` mit
   slice-642 und slice-827. Danach ändern sich bis zur Closure Stempel, Matrix, Dokumente und die Frist in
   `TargetConnectorWaysTest`.
-- **Läufe auf dem Stand für `main`:** stehen aus (`make gates`, `make spec-abdeckung`, `make stempel-check`).
+- **Läufe auf dem Stand für `main`:** stehen aus (`make gates`, `make contract-test`, `make integration-test`,
+  `make spec-abdeckung`, `make stempel-check`). Die Frist in `TargetConnectorWaysTest` macht drei Integrationsstempel
+  ungültig.
 - **Mutationen:** 59 Mutationen des Testkits auf `460deaa7b` in einer Wegwerfkopie, jede rot, ohne Mutation 381 Fälle
   grün. Die Mutation „`list` legt je Aufbau neu an“ endete erst mit einer Frist, die den Lauf abbricht; die Fälle am
   gemeinsamen Ziel tragen sie jetzt. Gleichwertig bleiben drei (§3).
