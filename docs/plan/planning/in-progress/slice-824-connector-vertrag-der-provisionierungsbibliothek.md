@@ -369,9 +369,9 @@ Fünf Mutationen des Testkits färben keinen Fall rot; je Begründung:
   die Zeile davor.
 - **Vergleich mit dem Ziel ohne „das Ziel führt das Objekt nicht“:** Ohne Objekt fehlt auch das verlangte Aktivsein,
   und der Vergleich danach scheitert; verschieden ist nur die Meldung.
-- **Zugangsdaten bei `apply` ohne „apply ohne angenommenen Zielaufruf liefert Applied“:** Jede geprüfte Operation ändert
-  etwas. Wies das Ziel alles ab, führt es den verlangten Stand nicht, und der Vergleich danach scheitert; verschieden ist
-  nur die Meldung.
+- **Zugangsdaten bei `apply` ohne „apply ohne angenommenen Zielaufruf liefert Applied“:** Jede geprüfte Operation
+  ändert etwas. Wies das Ziel alles ab, führt es den verlangten Stand nicht, und der Vergleich danach scheitert;
+  verschieden ist nur die Meldung.
 
 Ohne die Höchstzahl der Seiten in `list` endet der Lauf mit `ENDLESS_LIST` nicht; die Mutation fällt daran auf, nicht
 an einer Zeile.
