@@ -37,11 +37,13 @@ Lease nennt dem Betreiber die Instanz, die er beenden muss.
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit eigenen Läufen je Ziel war er für ein
 Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu.
-Die Typen legt slice-541 an. Der Operator hat Schnitte als Planung freigegeben, nicht den Bau.
+Die Typen legt slice-824 an. Der Operator hat Schnitte als Planung freigegeben, nicht den Bau.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Neue Typen und die Werte in der Session (ZG-10) — geliefert mit
+- Neue Typen — geliefert mit
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md);
+  die Werte in der Session (ZG-10) — geliefert mit
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 - Verlängern der Lease und Ablauf ohne schreibenden Aufruf — geliefert mit slice-541; hängender Aufruf nach der
   Übernahme — geliefert mit [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) (ZL-4).

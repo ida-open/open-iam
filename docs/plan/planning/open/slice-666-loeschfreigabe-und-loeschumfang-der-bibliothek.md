@@ -66,7 +66,8 @@ hat den Schnitt als Planung freigegeben, nicht den Bau.
 - Angaben in eigenen Datensätzen einer Fachdomäne, einem eigenen `OrderStore` und eigenen Freigabedatensätzen — die
   Fachdomäne entfernt sie selbst ([ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)); die
   Anwenderdokumentation nennt die Grenze.
-- Neue Typen in `blf-api` oder `blf-provisioning-api`: Signatur und Datentypen stehen seit slice-541 (E-27).
+- Neue Typen in `blf-api` oder `blf-provisioning-api`: Signatur und Datentypen stehen seit slice-824 und
+  slice-541 (E-27).
 
 ## 2. Definition of Done
 
@@ -119,9 +120,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
-gegen den Bestand gelesen.
+Die Pfade in `blf-provisioning` legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+`blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
