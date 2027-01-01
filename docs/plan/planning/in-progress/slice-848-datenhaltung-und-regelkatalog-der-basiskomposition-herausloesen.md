@@ -312,7 +312,7 @@ je einen Befund, wenn der Lesestand der Rechte aus einem zweiten `PostgresUnitOf
 `TenantAllowlistInstallationPostgresTest` 5, `SchemaRestartDurchstichTest` 2, mit unveränderter Zahl der Prüfungen.
 
 **Geladene Hauptklassen (M1).** Je Testklasse eine eigene Test-JVM, vorher auf `5228ca2a4`, nachher auf `4e28b65f5`.
-Seither ändert sich an den Kotlin-Quellen allein `KatalogAusschnittTest`.
+Seither ändern sich an den Kotlin-Quellen allein `KatalogAusschnittTest` und `BausteinUebergabenTest`.
 
 | Testklasse | gesamt vorher | nachher | beim Ausführen vorher | nachher | davon fremde Teile vorher | nachher |
 |---|---|---|---|---|---|---|
