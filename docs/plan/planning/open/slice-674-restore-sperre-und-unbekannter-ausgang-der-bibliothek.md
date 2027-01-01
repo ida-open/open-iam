@@ -36,7 +36,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für einen Lauf und ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md),
 F-6).
@@ -57,8 +57,8 @@ F-6).
   [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) (O-19) an PostgreSQL; hier entsteht der
   Aufruf in der Transaktion, und die Anwenderdokumentation verlangt die Sperre.
 - Rückführung einer Abweichung unter der Restore-Sperre —
-  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-12). Bis dahin gilt die Zelle „Ohne
-  Vorlage“ aus slice-541.
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-12). Bis dahin gilt die Zelle „Ohne Vorlage“
+  aus slice-839.
 - `InitializationHoldCheck`, Teilfall aus `PRV-CT-10`, und die Sperre der Bindung nach `SPEC-677` Nr. 6 —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - Warten einer Bindung nach dem Restore wegen ihrer Konfiguration (`SPEC-675` Nr. 3 b)) —
@@ -66,9 +66,9 @@ F-6).
   abgewiesen (Übergangsfall „Umfang und Konfiguration“ aus slice-541).
 - Welches Ergebnis eines Zielaufrufs als unbekannt gilt, Zähler und Grund (`SPEC-677` Nr. 9) —
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md). Bis dahin gilt „Ausgang eines Zielaufrufs“ aus
-  slice-541. `UNKNOWN` ohne `PROCEED` nach einem stehen gebliebenen Entwurf (X-33) liegt in slice-734: Sperre und Frist
+  slice-839. `UNKNOWN` ohne `PROCEED` nach einem stehen gebliebenen Entwurf (X-33) liegt in slice-734: Sperre und Frist
   von hier gelten dann ab diesem Ergebnis, und ohne belegte Grenze bleibt die Ressource gesperrt.
-- Verlängern der Lease und Übernahme nach ihrem Ablauf (ZL-1 bis ZL-3, ZL-8) — geliefert mit slice-541; hier kommt
+- Verlängern der Lease und Übernahme nach ihrem Ablauf (ZL-1 bis ZL-3, ZL-8) — geliefert mit slice-839; hier kommt
   allein die Folge für den offenen Aufruf hinzu. Zu kurzer Rest der Lease und Zeitgrenze am Connector —
   [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md).
 - Wechsel des Zugangs — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); Ablösung —
@@ -95,10 +95,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle
-      „Unbekannter Ausgang bis slice-674“ und „Restore bis slice-674“ ersetzen die Zellen unten, „Maßnahme unter der
-      Schreibsperre bis slice-674“ aus slice-675 ersetzt Z-03; der Ausgang des Auftrags in ZL-2 folgt danach ZL-4;
-      „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle
+      „Unbekannter Ausgang bis slice-674“ aus slice-839 und „Restore bis slice-674“ aus slice-541 ersetzen die Zellen
+      unten, „Maßnahme unter der Schreibsperre bis slice-674“ aus slice-675 ersetzt Z-03; der Ausgang des Auftrags in
+      ZL-2 folgt danach ZL-4; „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -123,8 +123,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
@@ -221,7 +221,7 @@ ist 10 Minuten, die Uhr gestellt.
 
 | Stelle | Aussage | Zelle oder Ausnahme mit Grund |
 |---|---|---|
-| Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-541 (ZL-2, „Laufender Aufruf“), bleibt grün |
+| Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-839 (ZL-2, „Laufender Aufruf“), bleibt grün |
 | Satz 2 | Übernahme durch einen anderen Worker; der gesendete Aufruf folgt `SPEC-677` Nr. 3 | ZL-4, Z-14, „Worker endet ohne Ergebnis“ |
 | übrige Sätze | Senden nach dem Ende der Frist oder nach einem Stillstand; Auftrag bleibt `VERIFIED` | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek; slice-716 nennt sie dem Betreiber |
 

@@ -93,8 +93,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
@@ -130,7 +130,7 @@ und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 | W5 | `state` wirft dauernd bei zwei Aufträgen in `HELD` desselben Mandanten | beide `HELD`; je Höchstwartezeit ein Logeintrag `WARN` | Unit | kein Eintrag; je Arbeitslauf einer |
 | W6 | Connector nennt `DOMAIN_CHECK_FAILED` in `reasonCodes` (`SPEC-678` Nr. 1) | `CONNECTOR_CONFIGURATION_INVALID` | Unit | allein `NOT_PERSISTED` ist vorbehalten |
 
-**W2 mit ZL-13 aus [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).** Ein Auftrag
+**W2 mit ZL-13 aus [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md).** Ein Auftrag
 außerhalb von `iam` hat mehrere Operationen. In Lauf A unterbricht je eine Mandantensperre die Schreibversuche 8 und 9.
 In Lauf B bleibt nach einem Schreiben in Versuch 8 die Fachantwort aus. Nach der Antwort unterbricht eine
 Mandantensperre Versuch 9. In beiden Läufen hebt der Test die letzte Sperre auf, lässt das Lesen vorübergehend

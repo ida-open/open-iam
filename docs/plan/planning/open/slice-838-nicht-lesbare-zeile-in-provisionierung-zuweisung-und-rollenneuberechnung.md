@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md). Der erste Träger der
 Regel ist der Worker der Provisionierungsbibliothek
-([slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)).
+([slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md)).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
@@ -50,8 +50,9 @@ werden.
 [slice-836](slice-836-nicht-lesbare-zeile-einer-faelligen-einheit.md) baut es. Für Provisionierungsaufträge und die
 Arbeiten der IAM-Module, die ein Recht entziehen können, gilt es seit der Festlegung ebenso; gebaut ist es dort nicht.
 
-**Träger des Baus:** Den Worker der Aufträge baut
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), den Umzug von `iam`
+**Träger des Baus:** Den Speicher der Aufträge baut
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), ihren Worker
+[slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md), den Umzug von `iam`
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), die fälligen Zuweisungen
 [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md). Die Rollenneuberechnung baut
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md), Löschen und Leeren der Aufträge
@@ -118,16 +119,16 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/testing/blf-testing/src/main/` (`BackgroundWorkScenarios.kt`) | update | `BGW-SC-10` samt optionaler Schnittstelle der Fixture |
 | `iam/testing/open-iam-testing/src/main/` (`RoleRecalculationScenarios.kt`, `AccessDueScenarios.kt`, `GovernanceDue.kt`, `MemoryAccessWork.kt`) | update | NP-1 bis NP-4, NP-6 mit gezielter Verletzung |
-| `iam/testing/open-iam-testing/src/main/` (`ProvisioningOrderContract.kt`) | read | den Auftrag deckt `PRV-CT-229`, Träger slice-541 und slice-660 |
+| `iam/testing/open-iam-testing/src/main/` (`ProvisioningOrderContract.kt`) | read | den Auftrag deckt `PRV-CT-229`, Träger slice-839 und slice-660 |
 | `harness/README.md`, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Zeilen der geänderten Targets, Matrix und Stempel aus den Läufen |
 
 ### Festlegung
 
 Sie steht in der Spezifikation (Stellen im Kopf, [Review](../../../reviews/2027-01-01-slice-838-plan-review.md)).
 
-**Provisionierungsaufträge (Vorrang für slice-541).** Wie slice-836: Die Zeile bleibt, kein Worker übernimmt sie, die
-übrigen laufen, Zähler und Warnung nennen sie, nach der Heilung läuft sie nach ihrem gespeicherten Stand weiter.
-Angaben, die trotz des Defekts lesbar sind, gelten wie in jedem Auftrag.
+**Provisionierungsaufträge (Vorrang für slice-541 und slice-839).** Wie slice-836: Die Zeile bleibt, kein Worker
+übernimmt sie, die übrigen laufen, Zähler und Warnung nennen sie, nach der Heilung läuft sie nach ihrem gespeicherten
+Stand weiter. Angaben, die trotz des Defekts lesbar sind, gelten wie in jedem Auftrag.
 
 **Reihenfolge je Konto:** Andere Konten warten nie. Im selben Konto darf ein **späterer** Auftrag (größere
 `desiredVersion`) vorbei, sobald die Lease der nicht lesbaren Zeile abgelaufen ist.
@@ -205,14 +206,14 @@ Port baut slice-541; der Connector-Vertrag aus slice-824 enthält ihn nicht.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Träger, Stufe |
 |---|---|---|---|---|
-| NP-1 | `BGW-SC-10` je Arbeit: drei fällige Einheiten, Zeile der ersten nicht lesbar (bei `ASSIGNMENT_DUE` ein Beginn), eine übrige ist ein Entzug | `WorkResult(2, false)`, der Entzug wirkt genau einmal, die Zeile ist unverändert | a) Lesefehler beendet die Gruppe; b) Zeile zählt in `more` | 838 Vertrag; 541, 507, 508 an ihrer Umsetzung |
+| NP-1 | `BGW-SC-10` je Arbeit: drei fällige Einheiten, Zeile der ersten nicht lesbar (bei `ASSIGNMENT_DUE` ein Beginn), eine übrige ist ein Entzug | `WorkResult(2, false)`, der Entzug wirkt genau einmal, die Zeile ist unverändert | a) Lesefehler beendet die Gruppe; b) Zeile zählt in `more` | 838 Vertrag; 839, 507, 508 an ihrer Umsetzung |
 | NP-2 | NP-1 dreimal in 300 s, einmal danach | Zähler steigt je Aufruf um 1; zwei Warnungen mit `order_id` bzw. `table` und `record_id`, ohne Inhalt und Ausnahmetext | a) still übergangen; b) Warnung je Aufruf | wie NP-1, Unit |
 | NP-3 | NP-1, danach Zeile lesbar | nach gespeichertem Stand bearbeitet, genau einmal | Übergehen ändert Zustand, Versuche oder Lease | wie NP-1 |
 | NP-4 | `TransactionFailed` beim Lesen | Mandant gescheitert, `…row.unreadable` unverändert | Ausfall gilt als nicht lesbare Zeile | wie NP-1, Unit |
-| NP-5 | `claim`, `byResource`, `held` mit einer nicht lesbaren Zeile vor lesbaren, `limit` 1; `PRV-CT-229` (8): `TransactionFailed` beim Lesen | `claim` liefert sie ohne `order`, ohne Lease, und übernimmt die nächste lesbare; (8) Mandant gescheitert | a) Zeile fehlt; b) Zeile zählt in `limit`; c) Lease gesetzt; d) Ausfall gilt als nicht lesbare Zeile | 541, Vertrag und PostgreSQL; `held` 674 |
+| NP-5 | `claim`, `byResource`, `held` mit einer nicht lesbaren Zeile vor lesbaren, `limit` 1; `PRV-CT-229` (8): `TransactionFailed` beim Lesen | `claim` liefert sie ohne `order`, ohne Lease, und übernimmt die nächste lesbare; (8) Mandant gescheitert | a) Zeile fehlt; b) Zeile zählt in `limit`; c) Lease gesetzt; d) Ausfall gilt als nicht lesbare Zeile | 541, Vertrag und PostgreSQL; (8) an der Arbeit 839; `held` 674 |
 | NP-6 | fälliges Ende von Zuweisung und Zugriff, a) Urheber nicht lesbar, b) `validTo` lesbar, `version` nicht | a) beendet, Relation entfernt, genau ein `CAUSES_UNKNOWN`, gemeldet; b) bleibt, gemeldet | a) Ende wartet; b) Ende ohne Compare-and-Set | 838 Vertrag; 508 |
-| NP-7 | `PRV-CT-229` (1), (4), (5): alter Auftrag nicht lesbar, jüngerer entzieht R; danach alter lesbar | jüngerer `VERIFIED`, bei laufender Lease erst nach ihrem Ablauf; alter mit dessen Beginn `DISCARDED`, auch nach der Heilung ohne Schreibaufruf; R fehlt | a) jüngerer wartet auf die Heilung; b) Lease nicht beachtet; c) alter schreibt nach der Heilung; d) `endedAt` bleibt leer | 541, Unit; `HELD` und (5) 674; 660 für `iam` |
-| NP-8 | `PRV-CT-229` (2), (3): gleiche `desiredVersion`; Übernahme | Erweiterung wartet, Entzug läuft; bei der Übernahme sendet keiner | a) Erweiterung überholt den Entzug; b) Entzug wartet auf die Erweiterung; c) Teil der Übernahme gesendet | 541; (3) 695 |
+| NP-7 | `PRV-CT-229` (1), (4), (5): alter Auftrag nicht lesbar, jüngerer entzieht R; danach alter lesbar | jüngerer `VERIFIED`, bei laufender Lease erst nach ihrem Ablauf; alter mit dessen Beginn `DISCARDED`, auch nach der Heilung ohne Schreibaufruf; R fehlt | a) jüngerer wartet auf die Heilung; b) Lease nicht beachtet; c) alter schreibt nach der Heilung; d) `endedAt` bleibt leer | 839, Unit; `HELD` und (5) 674; 660 für `iam` |
+| NP-8 | `PRV-CT-229` (2), (3): gleiche `desiredVersion`; Übernahme | Erweiterung wartet, Entzug läuft; bei der Übernahme sendet keiner | a) Erweiterung überholt den Entzug; b) Entzug wartet auf die Erweiterung; c) Teil der Übernahme gesendet | 839; (3) 695 |
 | NP-9 | `PRV-CT-229` (6): Löschauftrag nicht lesbar, Reaktivierung | Konto wird aktiviert; die Heilung danach löscht nichts; Heilung davor: Löschauftrag läuft zuerst | alter bleibt beim Beginn des jüngeren offen | 660 |
 | NP-10 | `PRV-CT-229` (7), (14): Löschen des Quellobjekts mit offener und mit `VERIFIED` Zeile; Stilllegen mit Zeile in `IN_PROGRESS` | offene `DISCARDED`, `VERIFIED` bleibt, kein synthetischer Wert in der Tabelle; Stilllegen erst nach Ablauf der Lease möglich | a) Löschen scheitert an der Zeile; b) Wert bleibt in der abgeschlossenen; c) `VERIFIED` wird `DISCARDED`; d) `IN_PROGRESS` sperrt auf Dauer | 666, PostgreSQL; `iam` 660; (14) 697 |
 | NP-11 | `PRV-CT-229` (9): weiterer Bedarf bleibt, ältere Zeilen in `VERIFIED`, `HELD`, `IN_PROGRESS` | kein Wert mehr in den alten Zeilen, der jüngere entzieht | alte Zeile bleibt beim Entstehen des jüngeren unverändert | 666, PostgreSQL |
@@ -303,8 +304,8 @@ dasteht.
 - Eine übergangene Zeile trägt selbst einen Entzug, der dann ausbleibt.
   Festgelegt: Er bleibt bis zur Heilung oder bis zum nächsten jüngeren Auftrag aus, und die Zeile ist gemeldet (NP-2). —
   **Ausgang:** bei der Closure.
-- [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) baut den Worker, bevor die
-  Vertragsfälle vorliegen. Seine Startbedingung verlangt deshalb die Festlegung; die Fälle fährt, wer als Zweiter nach
+- [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) baut den Worker, bevor die
+  Vertragsfälle vorliegen. Die Festlegung steht deshalb vor slice-541; die Fälle fährt, wer als Zweiter nach
   `main` geht. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

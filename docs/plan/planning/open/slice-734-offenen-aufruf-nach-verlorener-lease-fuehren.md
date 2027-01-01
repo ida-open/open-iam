@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 den Auftrag inzwischen verloren hat. Ein Entzug gilt erst als bestätigt, wenn dieser Entwurf ihn nicht mehr zurücknehmen
 kann; war er es schon, ist er wieder geschuldet.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) herausgelöst: Vertragsfall am Connector und
 Folge in der Bibliothek waren zusammen für ein Review zu groß. X-33 behält seine Nummer. Grundlage ist die geprüfte
@@ -81,7 +81,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733 und 741 bleiben grün, auch G-1 bis G-4 und der
+- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673, 675, 674, 678, 733 und 741 bleiben grün, auch G-1 bis G-4 und der
       Übergangsfall „Rest der Lease und Startprüfung bis slice-716“.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`

@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne entzieht mit einer Schutzmaßnahme genau das, was sie nennt, auch gegen widersprechende
 Bedarfe, und verlangt mit einem Bedarf, dass eine Ressource deaktiviert ist.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 aus
 [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) abgetrennt: Mit den Formen aus
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) trüge er Klassifikation, Beleg und Schutzmaßnahme
@@ -47,7 +47,7 @@ zugleich.
   „Restore“ aus slice-541 und „Maßnahme unter der Schreibsperre“ aus §3.
 - Vorlage, `RESTORE` und Bestandsaufnahme (V-3, V-4, V-11, V-20) —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md). Bis dahin gilt die Zelle „Ohne Vorlage“ aus
-  slice-541.
+  slice-839.
 - Jeder Teilfall mit einer Löschfreigabe: L-17, L-19, L-20 und L-22 in
   [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md), neben einer allein lebenden
   Maßnahme [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md). Bis dahin
@@ -82,7 +82,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541 und slice-673 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
+- [ ] Bestand: Die Fälle aus slice-541, 839, 681 und 673 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
       „Schutzmaßnahme und Deaktivieren bis slice-675“ ersetzen M-1 bis M-4 und Z-29; „Fall → Ziel“ nennt ihn (`make
       umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -110,8 +110,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
@@ -128,7 +128,7 @@ und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`. Die Kennungen
-Z-01 bis Z-29 stammen aus slice-541 und sind unverändert.
+Z-01 bis Z-29 stammen aus dem bisherigen slice-541 und sind unverändert.
 
 **Schutzmaßnahme** (`SPEC-676` Nr. 3). Ihre Form ist `absentMembers`, `absentEntries`, `DISABLED` oder `ABSENT`
 (`SPEC-675` Nr. 2); „gegen X“ heißt `absentMembers = {X}`:

@@ -70,7 +70,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -162,8 +162,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Kein Vertrags-, Integrations- oder E2E-Fall der Provisionierung entfällt; umziehende Fälle stehen in
       „Fall → Ziel“ (`make umzugsbilanz`), darunter der Fall „ohne Rest der Lease …“ mit ZL-6 als Ziel.
-      `make port-signaturen-check` zeigt `open-iam-api` unverändert. G-1 bis G-3 aus slice-541 bleiben grün, G-2 mit
-      der Ausnahme für `iam`.
+      `make port-signaturen-check` zeigt `open-iam-api` unverändert. G-1 bis G-3 aus slice-541 und 839 bleiben grün, G-2
+      mit der Ausnahme für `iam`.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird, dazu `permitting`
       der Fachdomäne `iam` leer.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -227,7 +227,7 @@ gegen den Bestand gelesen.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 Träger I ist der IAM-Anschluss in `make test`, B die Bibliothek mit Beispiel-Fachdomäne, V eine Prüfung am Quelltext
-oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), slice-839,
 slice-673, slice-675 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
 
 Der Adapter gibt einen Wert als Menge mit einem Eintrag weiter und ein Entfernen als leere Menge; die Commands der
@@ -428,7 +428,7 @@ ist leer.
 | Früherer Bereich | keiner · nach Entfernen · Ersatz · Wechsel, je belegt ohne Ende; das Ende trägt slice-679 |
 | Bestehende Bindung in der Liste | genannt · unter neuer Kennung · Kennungen vertauscht · in `removedBindingIds` · nicht genannt |
 | Aufträge beim Umzug | keiner · `PENDING` · `RETRYABLE` · `IN_PROGRESS` ohne gesendeten Aufruf mit abgelaufener · mit laufender Lease · Ausgang unbekannt, je offen · in Quarantäne · verworfen · `QUARANTINED` |
-| Zeitgrenze und Lease | wie in slice-541, slice-674 und slice-716, je am Weg von `iam`; Ziel mit Vorgaben · mit eigenen Zeitgrenzen · ohne Einstellungen; TLS-Einstellung zweier Ziele derselben Gegenstelle gleich · verschieden |
+| Zeitgrenze und Lease | wie in slice-839, slice-674 und slice-716, je am Weg von `iam`; Ziel mit Vorgaben · mit eigenen Zeitgrenzen · ohne Einstellungen; TLS-Einstellung zweier Ziele derselben Gegenstelle gleich · verschieden |
 | `lateEffectBound` | gesetzt · fehlt · nachgetragen · verkleinert · entfernt; Ziel in der Liste · entfernt |
 | Vorgang am Vollständigkeitsbeleg | die zehn Zeilen der Tabelle in `SPEC-676` Nr. 1 g) für `iam` |
 | Initialisierung | erste mit der Bibliothek · zweite; mit Restore-Angabe · ohne |
@@ -484,8 +484,8 @@ in seine Matrix.
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein bestehender Vertrags- oder E2E-Fall der Provisionierung
   bleibt nur mit einer Änderung der Bibliothek grün, die den Vertrag aus
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) ändert; dann trägt ein eigener
-  Slice diese Änderung.
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) oder slice-839 ändert; dann trägt
+  ein eigener Slice diese Änderung.
 - `in-progress` → `open` (blockiert): Die Migration der API nach
   [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt
   eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach

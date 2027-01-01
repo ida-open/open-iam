@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 was unbekannt ist, warum das Ziel ablehnte und wann es wieder gefragt werden darf. Ein Feld, das das Ziel nicht zeigt,
 wird nicht freigegeben.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-824 an. Das Verhalten
 steht hier, weil slice-541 schon zu groß war und die Tabelle der Ausgänge die Klassifikation (slice-673) und den
@@ -86,9 +86,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675 und 674 bleiben grün, auch G-1 bis G-4 und der
-      Übergangsfall „Rest der Lease und Startprüfung bis slice-716“. Den Übergangsfall „Ausgang eines Zielaufrufs bis
-      slice-678“ ersetzen X-1 bis X-18; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673, 675 und 674 bleiben grün, auch G-1 bis G-4 und der Übergangsfall
+      „Rest der Lease und Startprüfung bis slice-716“. Die Übergangsfälle „Ausgang eines Zielaufrufs bis slice-678“ aus
+      slice-839 und „Gründe und Felder des Deskriptors bis slice-678“ aus slice-541 ersetzen X-1 bis X-18; „Fall → Ziel“
+      nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -118,7 +119,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 Das Port-Modul `blf-provisioning-api` mit `TargetConnector` und den Connector-Vertrag legt
 [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade in
 `blf-provisioning` und `blf-provisioning-api`
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird die Tabelle
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839; vor
+`next/` wird die Tabelle
 gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

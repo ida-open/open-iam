@@ -37,27 +37,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek ordnet jede Ressource vor dem Schreiben genau einer von sechs Situationen zu, erzwingt deren
 Mindestaktion und entfernt nur, was nach vollständig ermitteltem Bedarf niemand mehr verlangt.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für einen Lauf und ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md),
 F-6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Bindung, Auftrag, Verifikation und Konfliktsperre —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+- Bindung, Auftrag und Konfliktsperre —
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); Ausführung und Verifikation —
+  [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md).
 - Schutzmaßnahme, Erweiterungssperre und Bedarf mit `DISABLED` (`PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156`, Z-01 bis Z-09,
   Z-26, Z-28, Z-29) — [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md). Bis dahin gilt dessen
   Übergangsfall aus slice-541.
 - Jeder Teilfall mit einem Restore oder einem unbekannten Ausgang, auch `PRV-CT-52` bis `PRV-CT-57` und Z-22 —
-  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md). Bis dahin gelten dessen
-  Übergangsfälle aus slice-541.
+  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md). Bis dahin gelten „Restore“ aus
+  slice-541 und „Unbekannter Ausgang“ aus slice-839.
 - `RESTORE` einer Abweichung und Bestandslauf (`PRV-CT-47`) —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md). Bis dahin gilt die Zelle „Ohne Vorlage“ aus
-  slice-541.
+  slice-839.
 - Löschen mit Freigabe (`PRV-CT-50`, `PRV-CT-51`, Z-19, Z-24, L-22, L-23) —
   [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Bis dahin gelten die Übergangsfälle
-  „Löschfreigabe“ und „Gelöschtes Quellobjekt“ aus slice-541.
+  „Löschfreigabe“ aus slice-541 und „Kein Löschen im Ziel“ und „Gelöschtes Quellobjekt“ aus slice-839.
 - Beleg eines ersetzten Objekts aufgeben (`PRV-CT-164` bis `PRV-CT-166`) —
   [slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md). Bis dahin bleibt ein ersetztes Objekt
   mehrdeutig und gesperrt.
@@ -86,9 +87,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541 und 681 bleiben grün, auch G-1 bis G-4; ihre Beispiel-Fachdomäne beginnt mit
-      einem Aufbau nach `SPEC-676` Nr. 1 a). Die Übergangsfälle „Klassifikation bis slice-673“ und „Aktivsein bis
-      slice-673“ ersetzen die Zellen unten; „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839 und 681 bleiben grün, auch G-1 bis G-4; ihre Beispiel-Fachdomäne beginnt mit
+      einem Aufbau nach `SPEC-676` Nr. 1 a). Die Übergangsfälle „Übernahme bis slice-673“ aus slice-541, „Klassifikation
+      bis slice-673“ und „Aktivsein bis slice-673“ aus slice-839 ersetzen die Zellen unten; „Fall → Ziel“ nennt sie
+      (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -113,8 +115,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 

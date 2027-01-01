@@ -138,6 +138,7 @@ Closure von W4; ihre Baufreigabe gibt allein der Nutzer, sie steht aus. Ebenso w
 freigegeben, und er liegt vor `slice-541`. Auch
 [slice-661](../open/slice-661-eigene-datensaetze-externer-module.md) und
 [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+[slice-839](../open/slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md),
 [slice-827](../done/slice-827-module-als-lokale-vorabversion-bereitstellen.md) und
 [slice-828](../open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) warten nicht
 auf sie und sind für den Bau freigegeben. Nicht auf sie warten außerdem
@@ -171,15 +172,14 @@ Für 508 und 755 ist der Abschluss von Welle 18 keine Startbedingung.
 
 Zwischen den Slices entsteht daraus kein Ring.
 
-[slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) gehört zu
-`wave-004-kern` und startet nach `slice-315`. Er liegt vor `slice-534`, `slice-535` und dem Teil von `slice-510` mit der
-Bestandsaufnahme (W5), `slice-538`, `slice-540`, `slice-661`, `slice-718` und `slice-541` samt den folgenden Teilen
+[slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) gehört zu `wave-004-kern` und
+startet nach `slice-315`. Er liegt vor `slice-534`, `slice-535` und dem Teil von `slice-510` mit der Bestandsaufnahme
+(W5), `slice-538`, `slice-540`, `slice-661`, `slice-718` und `slice-541` samt den folgenden Teilen `slice-839`,
 `slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734`, `slice-716`, `slice-671`,
 `slice-666`, `slice-676`, `slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und `slice-522`
-(W14); die Bedingung steht in deren Start-Trigger. Eine eigene Kante braucht sie nicht, weil
-`slice-578` in `done/` liegt. Der wellenlose
-[slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) wartet auf keine Welle und liegt vor
-`slice-660`; ebenso der wellenlose
+(W14); die Bedingung steht in deren Start-Trigger. Eine eigene Kante braucht sie nicht, weil `slice-578` in `done/`
+liegt. Der wellenlose [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) wartet auf
+keine Welle und liegt vor `slice-660`; ebenso der wellenlose
 [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), der nach `slice-680`
 startet. Nach `slice-714` folgt der wellenlose
 [slice-732](../done/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md), der auf nichts wartet, dann
@@ -189,7 +189,8 @@ Parallele Sessions:
 
 - Ab M2 läuft `wave-006-adapter` neben `wave-003-persistenz` bis `wave-005-iam`.
 - Die vorgezogene Eröffnung von `wave-016-fachdomaenenunabhaengiges-blf` ermöglicht die genehmigte technische
-  Vorabfestlegung. `slice-824`, `slice-661`, `slice-541`, `slice-827` und `slice-828` laufen neben `wave-004-kern`,
+  Vorabfestlegung. `slice-824`, `slice-661`, `slice-541`, `slice-839`, `slice-827` und `slice-828` laufen neben
+  `wave-004-kern`,
   ebenso `slice-681`, `slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734` und
   `slice-716` sowie `slice-539` und `slice-540`, aber nie neben einem Slice, der dieselbe Hauptcode-Datei ändert. Die
   übrigen W16-Produktstränge und `wave-005-iam` laufen nach `wave-004-kern` nebeneinander; die Slices
@@ -199,8 +200,8 @@ Parallele Sessions:
   [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
   [slice-788](../done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) (`wave-004-kern`)
   laufen davor. BLF hängt von keinem IAM-Modul ab (`SPEC-674` Nr. 1).
-- Gearbeitet wird in höchstens vier Arbeitsbäumen zugleich. Zwei Plätze gehören der Kette `slice-824`, dann
-  `slice-828` und `slice-661`, `slice-541`, danach `slice-681` bis `slice-716` in der Folge aus §5 der Welle 016 sowie
+- Gearbeitet wird in höchstens vier Arbeitsbäumen zugleich. Zwei Plätze gehören der Kette `slice-824`, dann `slice-828`
+  und `slice-661`, `slice-541`, `slice-839`, danach `slice-681` bis `slice-716` in der Folge aus §5 der Welle 016 sowie
   `slice-539` und `slice-540`. Die zwei anderen gehören `wave-004-kern`; die Slices aus `wave-014-nachtraege-am-kern`,
   die nicht auf diese Welle warten, nutzen sie nur, wenn dort kein Slice der `wave-004-kern` starten kann. Ein Slice in
   `in-progress/` behält seinen Platz.
@@ -654,3 +655,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2027-01-01 | Zwei der vier Plätze gehören der Kette ab `slice-824` in `wave-016-fachdomaenenunabhaengiges-blf`, zwei `wave-004-kern`. | Entscheidung des Nutzers: Beide Wellen kommen zugleich voran. |
 | 2027-01-01 | `wave-008-release` verlangt auch [slice-838](../open/slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) in `done/`. Er liegt zusätzlich vor `slice-507` und `slice-623`; `slice-507` trägt die Rollenneuberechnung und die Neuableitung nach einer Zielfreigabe, `slice-623` die fälligen Übergänge des Lebenszyklus. | Entscheidung des Nutzers: Ein nicht lesbarer Auftrag und eine nicht lesbare Zuweisung halten sonst die Entzüge der übrigen Einheiten auf. Für diese Arbeiten nannte kein Plan einen Träger. |
 | 2027-01-01 | Der Bau von `slice-681`, `slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734`, `slice-716` und `slice-838` ist freigegeben. Die ersten neun warten nicht auf die Closure von `wave-004-kern`, `slice-838` beginnt nach ihr. | Entscheidung des Nutzers: Andere Repositorys brauchen die Provisionierungsbibliothek zuerst. |
+| 2027-01-01 | [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) ist ein weiteres Mal geteilt: Er behält Bindung, Bedarf und Auftrag ohne Zielaufruf; `wave-016-fachdomaenenunabhaengiges-blf` erhält direkt danach [slice-839](../open/slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) mit der Ausführung der Aufträge. `slice-681` startet nach `slice-839`. | Zu groß für ein Review ([Plan-Review](../../../reviews/2027-01-01-slice-541-plan-review.md), F-2). Die Baufreigabe des Nutzers vom selben Tag umfasst beide Teile. |

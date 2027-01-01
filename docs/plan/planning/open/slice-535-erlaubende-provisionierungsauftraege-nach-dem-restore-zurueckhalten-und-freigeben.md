@@ -66,9 +66,8 @@ und Port stehen jetzt in `SPEC-119` Nr. 3 und `SPEC-988`. N-1 (gemischter Auftra
 
 Bestand am Basis-Commit `6fbf9d408`: `ProvisioningOrderState` in `ProvisioningOrders.kt` (`open-iam-api`) und
 `OrderState` in `ProvisioningOrder.kt` (`open-iam-provisioning`) kennen den Zustand nicht; ein neuer Wert ändert den
-Signaturstand nach `SPEC-532`. Nach
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegen `OrderState` mit `HELD`,
+Signaturstand nach `SPEC-532`. Nach [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+slice-839 und [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegen `OrderState` mit `HELD`,
 der Vertrag `RestoreHold` und der Worker in der Bibliothek (`SPEC-674` Nr. 2 und Nr. 3 d)), und `open-iam-provisioning`
 setzt `RestoreHold` für `iam` minimal um: `state` liefert `NONE`, `split` teilt nach `SPEC-674` Nr. 3 d). Dieser Slice
 baut sie zur vollen Umsetzung aus; der Bestand wird beim Start neu gemessen.
@@ -283,11 +282,10 @@ Spec-Review, Code-Review und Verifikation.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
 **jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
 
-- [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) legt Zustandsmaschine, Vertrag
-  `RestoreHold` und Worker in der Bibliothek an, slice-674 die Prüfung dazu,
-  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
-  bindet `iam` daran; weichen Form oder Pfade dort vom Stand nach `SPEC-674` Nr. 3 d) und
-  von dieser §3 ab, zieht der Planner §3 vor dem Übergang nach `next/` nach.
+- [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) legt den Vertrag `RestoreHold` in
+  der Bibliothek an, slice-839 Zustandsmaschine und Worker, slice-674 die Prüfung dazu,
+  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) bindet `iam` daran; weichen Form oder Pfade
+  dort vom Stand nach `SPEC-674` Nr. 3 d) und von dieser §3 ab, zieht der Planner §3 vor dem Übergang nach `next/` nach.
 - Ob ein Connector ein Feld als erlaubend erkennt, hängt an der Abbildung je Ziel; ein falsch eingestuftes Feld öffnet
   eine Anmeldung vor der Freigabe. Träger der Einstufung ist die Abbildung (`SPEC-988` Nr. 3 und Nr. 7); ein nicht als
   Feld geführtes Attribut bleibt eine hingenommene Grenze

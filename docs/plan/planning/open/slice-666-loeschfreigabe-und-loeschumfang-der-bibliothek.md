@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von neununddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -53,7 +53,7 @@ hat den Schnitt als Planung freigegeben, nicht den Bau.
   `DISCARD` bei bestehendem Quellobjekt (`PRV-CT-156`, `PRV-CT-158`) —
   [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md). Bis dahin bleibt eine
   Ressource, an der allein eine Schutzmaßnahme lebt, nach dem Löschen des Quellobjekts geführt, und der Entzug der
-  Maßnahme läuft weiter (Übergangsfall in §3). „Verworfener Entzug“ aus slice-541 gilt bei bestehendem Quellobjekt
+  Maßnahme läuft weiter (Übergangsfall in §3). „Verworfener Entzug“ aus slice-839 gilt bei bestehendem Quellobjekt
   fort; das gelöschte regelt E-13.
 - `releaseRemoval` für ein nicht geführtes, nachweislich eigenes Objekt (`SPEC-675` Nr. 4 d)) —
   [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md). Bis dahin gilt „Merkmalsbefund“ aus
@@ -90,9 +90,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716 und 671 bleiben grün, auch G-1 bis
-      G-4. Den Übergangsfall „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`, „Gelöschtes
-      Quellobjekt bis slice-666“ ersetzt `PRV-CT-121`; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673, 675, 674, 678, 733, 741, 734, 716 und 671 bleiben grün, auch G-1
+      bis G-4. Die Übergangsfälle „Löschfreigabe bis slice-666“ aus slice-541 und „Kein Löschen im Ziel bis slice-666“
+      aus slice-839 ersetzen `PRV-CT-115` und `PRV-CT-116`, „Gelöschtes Quellobjekt bis slice-666“ aus slice-839 ersetzt
+      `PRV-CT-121`; „Fall → Ziel“ nennt alle drei (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -120,8 +121,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
