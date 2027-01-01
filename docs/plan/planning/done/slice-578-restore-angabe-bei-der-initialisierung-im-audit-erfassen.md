@@ -84,7 +84,7 @@ Restore-Angabe und brauchen eine Initialisierung, die sie entgegennimmt.
 - `AuditKeyProvider` ist hier nur mit Restore-Angabe Pflicht des Starts (R-22) — ohne sie signiert bis slice-514
   nichts; die Pflicht für jeden Start nach `SPEC-458` Nr. 4 kommt dort mit dem Worker.
 - Kein Festhalten des Restores in `blf_restore` — Tabelle und `lastRestoreId` baut
-  [slice-661](../next/slice-661-eigene-datensaetze-externer-module.md), der die Zeile nach
+  [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md), der die Zeile nach
   [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) in die Transaktion des
   Ereignisses legt.
 - Kein Nachweis, dass eine Kette verfahrensgemäß entfernt wurde — entfernen kann sie erst slice-514; bis dahin meldet

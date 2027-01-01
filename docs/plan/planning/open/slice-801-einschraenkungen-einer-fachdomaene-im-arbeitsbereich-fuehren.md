@@ -102,7 +102,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-Den Arbeitsbereich legt [slice-661](../next/slice-661-eigene-datensaetze-externer-module.md) an, die Bibliothek
+Den Arbeitsbereich legt [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md) an, die Bibliothek
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839; vor
 `next/` wird die Tabelle gegen
 den Bestand gelesen.
@@ -174,7 +174,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-800](slice-800-eintraege-einer-fachdomaene-in-der-ablage.md) und
 [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) liegen in `done/`; mit
 [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) liegen
-[slice-661](../next/slice-661-eigene-datensaetze-externer-module.md),
+[slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md),
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und
 [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) dort. Kein Zweig eines Slice in
 `in-progress/` ändert gegenüber `main` `blf-provisioning` oder `blf-archive-postgresql`
@@ -187,7 +187,7 @@ Voraussetzung.
 
 **Löschlauf:** Liegt [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) beim Start
 nicht auf `main`, ruft der Test zu D-1 das Entfernen des Mandanten wie in
-[slice-661](../next/slice-661-eigene-datensaetze-externer-module.md), und D-2 und D-3 gehen an
+[slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md), und D-2 und D-3 gehen an
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); §7 nennt das. Sonst belegt dieser
 Slice beide am Löschlauf der Zeitsteuerung.
 

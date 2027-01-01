@@ -98,7 +98,7 @@ keinen Driven Port aufrufen: den Zuständen und Übergängen eines Auftrags (`Or
 Zusammenführung der Bedarfe je Feld (`SPEC-675` Nr. 1 und Nr. 5). Beide sind reine Logik mit Unit-Fällen. Worker,
 Speichern, Audit und Schleife gehören nicht dazu: Sie rufen Driven Ports auf, brauchen die Regel aus
 [slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)
-und den Arbeitsbereich aus [slice-661](../next/slice-661-eigene-datensaetze-externer-module.md).
+und den Arbeitsbereich aus [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md).
 Dieser Schnitt hat keinen Plan und keine Freigabe; slice-824 setzt ihn nicht voraus.
 
 Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:

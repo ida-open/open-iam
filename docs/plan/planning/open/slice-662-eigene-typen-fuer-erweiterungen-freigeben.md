@@ -41,7 +41,7 @@ entsteht. `wave-017-natives-image` liegt vor dem ersten Release.
 
 - Schutz eines Typs, Wächter und Genehmigung — [slice-670](slice-670-geschuetzte-typen-einer-externen-fachdomaene.md);
   hier kommt hinzu, dass der Wächter auch Attribute einer Erweiterung sieht.
-- Eigene Datensätze eines Moduls — [slice-661](../next/slice-661-eigene-datensaetze-externer-module.md); sie sind keine Typen
+- Eigene Datensätze eines Moduls — [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md); sie sind keine Typen
   und nicht erweiterbar.
 - Relationen in einer Erweiterung — die Spezifikation lässt allein Attribute zu.
 
