@@ -146,15 +146,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Beide Punkte aus §3 „Vorab zu klären“ sind entschieden, und §3 trägt die Zellen.
 - Der Nutzer hat die Folge-ADR und die Texte der Spezifikation angenommen; zuvor hat ein Review beide gemeinsam gelesen.
 - Der Nutzer hat den Bau freigegeben. Bisher ist allein die Planung freigegeben (2027-01-01).
-- Kein anderer Lauf ändert den Hauptquelltext von `blf-engine`. Das betrifft Teil B von
-  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+- Kein anderer Lauf ändert den Hauptquelltext von `blf-engine`. Das betrifft vor allem
   [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
 
 **Reihenfolge:** nach slice-569, damit die Klärung keinen dieser Slices aufhält. Ist sie früher fertig, darf die
 Koordination ihn vorziehen.
 
-**Ort des Plans.** Der Plan beschreibt eine Auskunft, die auf `main` offen ist. Er bleibt deshalb mit slice-822 auf dem
-lokalen Zweig und geht mit dessen Übernahme auf `main`.
+**Bindung nach außen:** Dieser Slice liegt vor dem ersten Release in `done/`
+([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

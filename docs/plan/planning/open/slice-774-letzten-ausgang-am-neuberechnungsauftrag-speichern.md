@@ -133,8 +133,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; die ersten drei
 ändern `blf-engine`, slice-280 erzeugt DDL-Stände. Auch
 [slice-825](slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) liegt in `done/`; er
-ändert die Speicher der Neuberechnung und legt den Ausgang fest, auf dem W18 aufsetzt. Kein Slice in
-`in-progress/` nennt in §3 `RecalculationRunner.kt`
+ändert die Speicher der Neuberechnung und legt den Ausgang fest, auf dem W18 aufsetzt. Danach liegt
+[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) in `done/`; er ändert
+`RecalculationRunner.kt` und die Ausgänge der Durchläufe, deren Code `lastCode` nennt. Neben
+[slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) kann dieser Slice laufen. Kein
+Slice in `in-progress/` nennt in §3 `RecalculationRunner.kt`
 (Ort: die Pläne in `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) umfasst W18
 und W22; ihre Wortlaute sind eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25
 freigegeben, nach slice-642, slice-434, slice-280 und slice-775.

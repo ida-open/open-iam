@@ -188,6 +188,8 @@ allein aus Bedingungen über Aufrufer und Aufruf.
 [slice-743](../done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) liegt in `done/`; er übernimmt
 die Freigeberschlüssel der Installation und führt die Sperre nach einem Fehlschlag, die K11 und K12 an der Aktivierung
 belegen.
+[slice-834](slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) liegt in `done/`; beide
+ändern `RulePackageCatalog.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor der Teil von
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Mandantenverwaltung

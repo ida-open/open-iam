@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-126` (Existenzaussagen) · `SPEC-235` Nr. 4 · `SPEC-383` Nr. 4 b) und f) · `SPEC-440`
 Nr. 2 b) und Nr. 4 c) · `SPEC-456` Nr. 1, Nr. 2 a), Nr. 3 und Nr. 6 a) und d) bis g) · `SPEC-010` · `SPEC-025` ·
 `SPEC-057` (`SEC-133`, `SEC-134`) ·
-`REG-E2E-012` · THR-048. Die Texte liegen auf dem Zweig `folge-820`; der Slice baut sie und ändert sie nicht.
+`REG-E2E-012` · THR-048. Der Slice baut die Texte und ändert sie nicht.
 
 **Verantwortlich:** —
 
@@ -96,7 +96,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `ValidationResult`.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel, sonst fährt die
       Closure `make integration-test`. Jedes E2E-Target läuft einmal auf dem Stand, der nach `main` geht.
-- [ ] Spezifikation, ADR, Plan und Code gehen mit einer Übernahme gemeinsam auf `main`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -334,26 +333,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - Erfüllt am 2027-01-01: Der Nutzer hat die ADR (Kopf) und die Texte der Spezifikation angenommen; zuvor hat ein Review
   beide gemeinsam gelesen.
-- [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in
-  `done/`, und der Zweig enthält diesen Stand samt slice-776.
-- Die Koordination hat `ObjectComponent.kt` und die Doubles der Objektbefehle übergeben.
+- [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`
+  (erfüllt), ebenso [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt).
+- Kein Slice in `in-progress/` nennt in §3 eine Datei, die dieser Slice ändert.
 
-**Reihenfolge zu laufenden Slices:** slice-568, dann dieser Slice, dann Teil B von slice-642, dann slice-569.
+**Reihenfolge:** Dieser Slice geht vor
+[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) und
+[slice-826](slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md). Mit
+[slice-832](slice-832-gespeicherte-form-am-waechter-des-objektports.md) teilt er `ObjectComponent.kt` und
+`EngineObjectWriter.kt`; beide laufen nacheinander, die Folge ist frei. Neben
+[slice-825](slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
+[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md),
+[slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
+[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) kann er laufen, solange §3 beider Pläne
+keine Hauptdatei teilt.
 
-- **slice-568 zuerst.** Teil B ist in Arbeit und schließt bis `done/` jeden anderen Lauf am Hauptquelltext von
-  `blf-engine` aus.
-- **Dieser vor Teil B von slice-642 und vor slice-569.** Beide verlangen denselben Ausschluss und können nicht daneben
-  laufen. Dieser Slice geht vor, weil die Lücken im veröffentlichten Stand offen sind. Teil A von slice-642 berührt
-  keine Datei dieses Slice außer `tools/repo/ports/signaturstand.txt`; wer später integriert, schreibt ihn neu.
-
-**Ort des Anspruchs.** Der Zweig bleibt bis zur Übernahme lokal, weil das Repo öffentlich ist und die Lücken auf `main`
-offen sind. Roadmap und Wellenplan nennen den Slice allein auf dem Zweig; den Anspruch gibt die Koordination den
-laufenden Slices bekannt. Mit dem gemeinsamen Push endet die Abweichung.
+**Bindung nach außen:** Dieser Slice liegt vor dem ersten Release in `done/`
+([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next`: Der Diff ist nicht mehr in einem Review lesbar. Geteilt wird auf demselben lokalen Zweig nach
-  den beiden ersten Liefer-Punkten.
+- `in-progress` → `next`: Der Diff ist nicht mehr in einem Review lesbar. Geteilt wird nach den beiden ersten
+  Liefer-Punkten.
 - `in-progress` → `open`: Die Spezifikation trägt eine Zelle nicht. Der Slice wartet auf den Architect.
 
 ## 5. Closure-Trigger
