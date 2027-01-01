@@ -54,7 +54,7 @@ unverändert sind. Beide fehlen, wenn die Zeile nicht lesbar ist. Der Ausgang vo
 - Ein Ausfall der Datenhaltung — er trifft nicht eine Zeile und bleibt ein Scheitern des Mandanten.
 - Das Reparieren der Zeile — dafür ist der Betreiber zuständig.
 - Die Anlage neuer Instanzen aus einem aktiven Stand, der nicht lädt — das Ersetzen des Stands liefert
-  [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md).
+  [slice-829](../done/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md).
 - Dieselbe Regel für Provisionierungsaufträge, fällige Zuweisungen und die Rollenneuberechnung — sie braucht eine eigene
   Festlegung; [slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md).
 
@@ -275,8 +275,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) liegt in `done/`; er baut die
   Prüfung auf demselben Übernahmeweg. Ihm gehen slice-833 und slice-774 voraus.
-- [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`; beide
-  ändern `tools/repo/process-proof/soll.tsv`.
+- [slice-829](../done/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`
+  (erfüllt); beide ändern `tools/repo/process-proof/soll.tsv`.
 - Die Sätze zu den Spec-Stellen im Kopf liegen gegengelesen auf `main` (erfüllt).
 - Das unabhängige Planreview ist bestanden ([Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md),
   erfüllt).

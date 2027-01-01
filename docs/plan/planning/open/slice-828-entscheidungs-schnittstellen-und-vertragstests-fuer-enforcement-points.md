@@ -58,6 +58,9 @@ weil `EnforcementPointNotifier.notify` ihn nennt.
 - `PEP-CT-08`, `DEC-CT-12`, `OBLIGATION_CONFLICT` aus `DEC-CT-08`, das Minimum der Grenzen aus `DEC-CT-09` und alle
   übrigen `DEC-CT` und `SIG-CT` — 539 und 540. Sie prüfen Auswertung, Ablage oder Commit des Frameworks; gegen eine
   Gegenseite des Testkits belegten sie nur diese.
+- Antworten an einen gesperrten Enforcement Point (`SPEC-652` Nr. 5 d)) und die Untergrenze der `sequence` nach einer
+  Erhöhung der Epoche (`SPEC-652` Nr. 3 b)) — 540. Die Registrierung im Testkit ist stets freigegeben; den Sprung der
+  `sequence` gibt der Fall vor.
 - Transport zwischen einem Enforcement Point in einem anderen Prozess und den Ports — kein Gegenstand der Spezifikation;
   der Slice legt dazu nichts fest.
 - Ein Enforcement Point als Produkt —
@@ -136,7 +139,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | T-6 | Build und Importe | `blf-api` und `blf-testing` nennen weder `blf-decision` noch `blf-policy` in den Hauptquellen und Kanten, die der Vertrag braucht | Import aus `blf.policy` |
 | T-7 | Unit, `SPEC-652` Nr. 6 a), b) und f) | `RESTRICTION_VERIFIED` ohne `evidenceRef`, `TERMINATION_VERIFIED` ohne `evidenceRef`, ohne `residualExposure` und `residualExposure` an jeder anderen Art lassen sich nicht bilden | je Angabe: Prüfung fehlt |
 | P-1 | `PEP-CT-01` | `open` scheitert oder das Framework antwortet nicht: kein Zugriff | Enforcement Point eröffnet vor der Antwort |
-| P-2 | `PEP-CT-02` | Zugriff nach der Invalidierung beendet; ältere `sequence` ohne Wirkung; nach `RESTRICT` eingeschränkt mit `RESTRICTION_VERIFIED` oder beendet | Ordnung nicht geprüft; Zugriff nach `RESTRICT` unverändert fortgesetzt |
+| P-2 | `PEP-CT-02` | Zugriff nach der Invalidierung beendet, auch wenn `sequence` von mindestens 4 auf 2^32 springt; ältere `sequence` ohne Wirkung; nach `RESTRICT` eingeschränkt mit `RESTRICTION_VERIFIED` oder beendet | Ordnung nicht geprüft; allein die nächste Zahl angenommen; `sequence` mit 32 Bit verglichen; Zugriff nach `RESTRICT` unverändert fortgesetzt |
 | P-3 | `PEP-CT-03`, Mittel (2): Invalidierung ohne zugestellte Mitteilung, dann Bericht | `report` liefert `REFUSED` mit `ENFORCEMENT_REPORT_STALE` und dem Stand `INVALIDATED`; danach ist der Zugriff nicht mehr eröffnet | Ergebnis übergangen, Zugriff läuft weiter |
 | P-4 | `PEP-CT-04`, je Ressource, Aktion, Mandant und Zugriff | Ausnahme `DECISION_BINDING_MISMATCH`, kein Zugriff | eine der vier Angaben nicht verglichen; Ausnahme als Erfolg gelesen |
 | P-5 | `PEP-CT-05` mit gesteuerter Uhr, Mittel (3) | ohne Verifikation nach der Frist `EFFECT_UNKNOWN`, mit ihr `TERMINATED_VERIFIED` | Bestätigung als Verifikation gemeldet |
@@ -182,7 +185,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`):
 
 - [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) (legt `PrincipalRef` in
-  diesem Paket an) liegt in `done/`. Auf [slice-661](slice-661-eigene-datensaetze-externer-module.md) wartet er nicht
+  diesem Paket an) liegt in `done/`. Auf [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md)
+  wartet er nicht
   (Entscheidung des Nutzers vom 2027-01-01).
 - Kein Slice in `in-progress/` ändert `.a-check.yml`. Das betrifft 824, 541, 839,
   [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) und

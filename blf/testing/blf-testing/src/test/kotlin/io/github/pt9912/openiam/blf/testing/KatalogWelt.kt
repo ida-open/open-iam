@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -36,6 +37,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.ActivationJobAccess
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.model.ApprovalRole
@@ -113,7 +115,7 @@ internal class KatalogWelt(val clock: Clock = Clock { NOW }) {
         }
         val catalog = RulePackageCatalog(
             unit, records, Berechtigung, audit, snapshots, participant, clock, INSTALLATION, allowlist,
-            welt.counters, legacyKeys = { legacyKeys }, activationJobs = jobs::insertActivation,
+            welt.counters, legacyKeys = { legacyKeys }, activationJobs = zugang(jobs),
         )
         val view: CatalogView get() = catalog
 
@@ -164,7 +166,7 @@ internal class KatalogWelt(val clock: Clock = Clock { NOW }) {
     }
 
     /** Erlaubt jede Frage eines Mandanten; der Aufrufer ist der Principal des Kontexts. */
-    private object Berechtigung : AuthorizationStep {
+    object Berechtigung : AuthorizationStep {
         override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode) = Caller(
             TenantId(checkNotNull(context.tenantId)),
             Principal(context.issuer, context.principalId, context.principalType),
@@ -211,6 +213,10 @@ internal class KatalogWelt(val clock: Clock = Clock { NOW }) {
                "rules": [{"ruleId": "r", "typeId": "identity", "effect": {"kind": "SET_CALCULATED_ATTRIBUTE",
                  "attributeId": "display_name", "value": {"op": "trim", "args": [{"op": "attr", "source": "resource",
                  "name": "$source"}]}}}]}""".toByteArray()
+
+        /** Zugang der Aktivierung zu den Aufträgen in [jobs]. */
+        fun zugang(jobs: RecalculationStoreInputs) =
+            ActivationJobAccess(jobs::insertActivation, jobs::openActivations, jobs::updateActivation)
 
         fun assertCode(code: ErrorCode, work: () -> Any?) {
             assertEquals(code, assertThrows<BlfException> { work() }.code)

@@ -20,7 +20,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 Nr. 6 · `SPEC-222` Nr. 5 (a), (c) und (g) · `SPEC-428` Nr. 2 und Nr. 8 b) · `SPEC-441` Nr. 9 · `SPEC-061`, `SPEC-085`,
 `SPEC-123` · `SPEC-482` Nr. 6 (`RestoreRecorder`) · `SPEC-682` (`PRV-CT-104`)
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-661`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -35,32 +35,35 @@ Transaktion und erkennt nach einem Restore, dass eine früher erteilte Genehmigu
 
 **Herkunft:** [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md), vom Operator am 2026-12-23 angenommen.
 Der Vertrag braucht die Provisionierungsbibliothek nicht; deshalb liegt er vor
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) statt darin.
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) statt darin.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Datensatz und Bedarf in einer Transaktion und der Bezug zur Freigabe im `OrderStore` (`PRV-CT-103`) —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und für den Bezug zur Freigabe
-  [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md); beides braucht
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und für den Bezug zur
+  Freigabe
+  [slice-673](../open/slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md); beides braucht
   `DesiredStateRecorder` und `OrderStore`.
 - Lesen und Schreiben eigener Datensätze in der Transaktion der Rückrufe der Bibliothek (`SPEC-446` Nr. 7 b) und d))
   — `OrderStore` in slice-541 und slice-673, `RestoreHold` in
-  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md), `DriftHandler` in
-  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) nach
+  [slice-674](../open/slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md), `DriftHandler` in
+  [slice-671](../open/slice-671-bestandslauf-und-vorlage-von-abweichungen.md) nach
   [ADR-0220](../../adr/0220-befund-zur-abweichung-im-rueckruf-schreiben.md). Hier nimmt der Arbeitsbereich die
   Transaktion eines Vertrags an (W-12); der Vertrag ist dafür nicht auf `MutationGuard` und `MutationParticipant`
   beschränkt.
 - Schreiben während des Anwendens der Ablage (`SPEC-428` Nr. 3 f), Teil von `E2E-067` (b)) —
-  [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), der
+  [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), der
   `applyRestrictionLog` baut. Bis dahin weist `execute` während der ganzen Initialisierung ab.
 - Zeitsteuerung des Löschlaufs —
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Hier ruft der Test das Entfernen
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Hier ruft der Test das
+  Entfernen
   des Mandanten.
 - `ModuleWorkspace.restrictions` mit `DomainRestrictions` (`SPEC-446` Nr. 7 f)) —
-  [slice-801](slice-801-einschraenkungen-einer-fachdomaene-im-arbeitsbereich-fuehren.md), der die Ablage aus
-  [slice-800](slice-800-eintraege-einer-fachdomaene-in-der-ablage.md) braucht. Hier fehlt die Angabe im Vertrag;
+  [slice-801](../open/slice-801-einschraenkungen-einer-fachdomaene-im-arbeitsbereich-fuehren.md), der die Ablage aus
+  [slice-800](../open/slice-800-eintraege-einer-fachdomaene-in-der-ablage.md) braucht. Hier fehlt die Angabe im Vertrag;
   801 ergänzt sie, und bis dahin gibt es kein Release.
-- Eigene Typen erweitern — [slice-662](slice-662-eigene-typen-fuer-erweiterungen-freigeben.md), ein anderer Vorgang.
+- Eigene Typen erweitern — [slice-662](../open/slice-662-eigene-typen-fuer-erweiterungen-freigeben.md), ein anderer
+  Vorgang.
 
 ## 2. Definition of Done
 
@@ -222,7 +225,7 @@ nach dem Abbruch). Die übrigen Zellen brauchen `ModuleWorkspace`, auch W-13 bis
 `lastRestoreId` lesen; sie entstehen, sobald 824 auf `main` liegt und übernommen ist.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt.
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
