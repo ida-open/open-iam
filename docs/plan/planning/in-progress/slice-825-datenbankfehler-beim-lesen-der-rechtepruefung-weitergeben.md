@@ -23,7 +23,7 @@ Stand des Kerns, zu dem diese Korrektur gehört.
 `SPEC-382` Nr. 1 b) · `SPEC-004` h) · `SPEC-401` Nr. 3 e) · `SPEC-461` Nr. 6 (geändert: `TransactionFailed` beim
 Auflösen eines Pfads). Die übrigen Texte baut der Slice und ändert sie nicht.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-825`.
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -174,7 +174,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt)
   liegen in `done/`. Beide bauen in `blf-engine`.
 - Der Architect hat den Ort der Einstufung geprüft; sein Ergebnis steht in §3 (erfüllt).
-- Der Satz zu `SPEC-461` Nr. 6 ist gegengelesen und liegt auf `main`.
+- Der Satz zu `SPEC-461` Nr. 6 ist gegengelesen und liegt auf `main` (erfüllt).
 - Kein Slice in `in-progress/` nennt in §3 eine der hier geänderten Dateien.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
