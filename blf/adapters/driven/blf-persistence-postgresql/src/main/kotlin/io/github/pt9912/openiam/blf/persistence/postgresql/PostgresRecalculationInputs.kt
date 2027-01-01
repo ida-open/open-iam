@@ -28,7 +28,7 @@ internal class PostgresRecalculationInputs(
         }
     }
 
-    override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> =
+    override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> = tx.reading {
         openAccess(tx, tenantId).sql.query(
             "SELECT * FROM blf_activation_job WHERE tenant_id = ? AND NOT completed " +
                 "ORDER BY package_id, sequence, type_id",
@@ -42,6 +42,7 @@ internal class PostgresRecalculationInputs(
                 ))
             }
         }
+    }
 
     override fun updateActivation(
         tx: Transaction,
@@ -82,10 +83,12 @@ internal class PostgresRecalculationInputs(
     }
 
     override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> =
-        openAccess(tx, tenantId).queryObjects(
-            "SELECT * FROM blf_open_input_cause WHERE tenant_id = ? AND object_id = ANY (?) ORDER BY $CAUSE_ORDER",
-            tenantId, objectIds,
-        ) { rows -> readCauses(tenantId, rows) }
+        tx.reading {
+            openAccess(tx, tenantId).queryObjects(
+                "SELECT * FROM blf_open_input_cause WHERE tenant_id = ? AND object_id = ANY (?) ORDER BY $CAUSE_ORDER",
+                tenantId, objectIds,
+            ) { rows -> readCauses(tenantId, rows) }
+        }
 
     /** Die Zeilenfolge entspricht dem Abschluss eines Auftrags, der diese Urheber ebenfalls berührt. */
     override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) {

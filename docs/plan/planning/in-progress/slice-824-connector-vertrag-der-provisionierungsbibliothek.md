@@ -135,7 +135,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ersten Code-Commit vor; ein Review einer übernommenen ADR zählt für deren Stellen. Die Antworten auf F-1 bis F-3
       (§6) gehören zu seinem Gegenstand.
 - [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
-- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
@@ -143,7 +143,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
 - [x] Untergrenze der Abdeckung von `blf-provisioning-api` aus dem ersten Lauf, gleich in `SPEC-539` und in
       `tools/repo/coverage/untergrenzen.txt` (`SPEC-674` Nr. 5).
-- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). `settings.gradle.kts` und `build-logic/`
       sind Eingang jeder Einheit, der Lauf ist also zu erwarten.
@@ -152,7 +152,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       den [Budget-Runner](../../../developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen) im Modus `auto` mit
       `--closure`. §7 nennt je Target Exit, Commit und die übrigen verlangten Angaben
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [x] `make gates` grün.
+- [ ] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Doku-Update: `harness/README.md` §Sensors und die Sensor-Beschreibungen im Commit, der das Target ändert.
@@ -616,15 +616,18 @@ bestanden; der redaktionelle Punkt N-5 ist danach in §3 behoben.
 
 ### E2E-Läufe an der Closure
 
-Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `settings.gradle.kts` und `build-logic/`. Beide Läufe fahren
-`6cb873692`; der Stand enthält `main` bis `810848008` mit slice-829. Ihr Ergebnis steht aus.
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `settings.gradle.kts` und `build-logic/`. Die zählenden
+Läufe stehen aus; sie fahren den Stand nach der Übernahme von slice-825.
 
 | Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
-| `make e2e-embedded` | `6cb873692` | steht aus | steht aus | steht aus | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | `6cb873692` | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make keycloak-e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
 
 - **Betriebsart, Limits, Rechner, zeitgleiche Läufe:** stehen aus.
+- **Frühere Läufe, zählen nicht:** Auf `6cb873692` endeten beide Targets mit Exit 0, `make e2e-embedded` mit 518 Fällen
+  in 3372 s, `make keycloak-e2e-embedded` mit 15 Fällen. Während der Läufe kam slice-825 mit Code nach `main`
+  (`SPEC-542` Anm. 10 Nr. 6 b)).
 
 ### Weitere Belege
 

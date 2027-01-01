@@ -47,7 +47,7 @@ Rechteprüfung oder die Pseudonymisierung aus, wartet die Einheit, und ein Entzu
   [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) baut sie; dieser Slice setzt darauf
   auf.
 - Die Einstufung eines SQL-Fehlers an der Lesung —
-  [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+  [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
   baut sie im Adapter.
 - `lastCode` am Auftrag — [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) führt das Feld
   ein; hier steht allein sein Wert nach dem neuen Ausgang (AE-31).
@@ -171,7 +171,7 @@ vermerkten Ladeabweisungen und `Error` ihren bisherigen Weg; die Spalte „Abbru
 
 AE-23 8) belegt den Kern: Er entscheidet erst am eingestuften Fehler. Dass der Adapter eine `SQLException` an der Lesung
 mit der richtigen Art meldet, belegen RF-1 bis RF-4 aus
-[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+[slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
 auf der Stufe Integration; die Zuordnung am Ende der Arbeit prüft `PostgresUnitOfWorkTest`. AE-24 gehört zu
 [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md). Die Policy-Codes in AE-25
 stellt das Double der Auswertung her; im heutigen Kern erreicht die Prüfung vor allem `PSEUDONYMIZATION_UNAVAILABLE`.
@@ -212,7 +212,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) liegt in `done/`. Er
   ordnet die Ausnahmen an den Lesestellen ein, auf die AE-23 9) und AE-31 setzen, und mit ihm liegt auch
-  [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+  [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
   dort. Erst damit ist ein Konflikt oder Verbindungsverlust schon an der Lesung als `TransactionFailed` zu erkennen;
   vorher nähme die Prüfung ihn als Ausnahme der Einheit und beendete sie.
 - [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) liegt in `done/`; er ändert

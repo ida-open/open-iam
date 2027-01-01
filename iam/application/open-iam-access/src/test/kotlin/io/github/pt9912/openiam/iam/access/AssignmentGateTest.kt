@@ -40,6 +40,7 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.ReplaySubject
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
@@ -60,6 +61,7 @@ import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -133,6 +135,7 @@ class AssignmentGateTest {
     private val reported = mutableListOf<List<UUID>>()
     private val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
     private var verdict: RightsCheck = RightsCheck.Allow(setOf(0), emptyList())
+    private var checkFailure: TransactionFailed? = null
     private var guarded = false
     private val assignments = mutableListOf<MutableMap<String, RecordValue?>>()
     private val events = mutableListOf<AuditEventDraft>()
@@ -389,6 +392,7 @@ class AssignmentGateTest {
                 actors: List<ActorRecord>,
             ): RightsCheck {
                 checked += change to actors
+                checkFailure?.let { throw it }
                 return verdict
             }
         }.takeIf { guarded },
@@ -493,6 +497,34 @@ class AssignmentGateTest {
         assertEquals(relations, relationWrites)
         assertEquals(1, drafts().size)
         assertEquals(listOf("CREATE"), transitions())
+    }
+
+    /**
+     * Scheitert die Lesung des Wächters an der Datenhaltung, enden Vorbereiten und Ausführen des Entzugs mit derselben
+     * Ausnahme; die Zuweisung bleibt für den nächsten Lauf des Schritts.
+     *
+     * @spec SPEC-401 Nr. 3 e) `TransactionFailed` beim Beenden geht unverändert weiter
+     * @spec SPEC-388 Nr. 1 a) `TransactionFailed` der Prüfung auf Vorteile beim Beenden
+     */
+    @Test
+    fun `ein Lesefehler des Waechters verlaesst das Beenden unveraendert und laesst die Zuweisung stehen`() {
+        guarded = true
+        gate.assign.execute(tx, context, fields)
+        fun written() = listOf(assignments.map { it.toMap() }, relationWrites.toList(), events.toList(),
+            appended.toList(), reported.toList(), stands.toMap())
+        val before = written()
+        for (kind in listOf(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.UNAVAILABLE)) {
+            val expected = TransactionFailed(kind)
+            checkFailure = expected
+            for (call in listOf<() -> Any?>({ gate.end.prepare(tx, context, fields, emptyList()) },
+                { gate.end.execute(tx, context, fields) })) {
+                assertSame(expected, assertThrows(TransactionFailed::class.java) { call() })
+            }
+            assertEquals(before, written(), "$kind")
+        }
+        assertEquals(4, checked.size)
+        checkFailure = null
+        assertEquals(CommandResult.Outcome.APPLIED, gate.end.execute(tx, context, fields).outcome)
     }
 
     private fun transitions() = events.map { it.governance?.transition }

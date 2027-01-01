@@ -20,8 +20,8 @@ internal data class ReadObject(val typeId: String, val id: UUID)
 
 /**
  * Aufgelöster Pfad für die reine Auswertung ohne Store-Zugriff. [edgeStands] sind die durchlaufenen Kantenmengen, bei
- * [failure] die bis dahin gelesenen. [failure] ist eine `BlfException` oder `TransactionFailed` und wirkt erst, wenn
- * die Auswertung den Pfad liest (SPEC-461 Nr. 6).
+ * [failure] die bis dahin gelesenen. [failure] ist eine `BlfException` oder bei einer Relation ohne Ende ein
+ * `TransactionFailed` mit `CONFLICT` und wirkt erst, wenn die Auswertung den Pfad liest (SPEC-461 Nr. 6).
  */
 internal data class ResolvedRelationPath(
     val targets: List<ObjectInstance>,
@@ -55,7 +55,8 @@ internal class RelationExpressionReads(
 
     /**
      * Begrenztes Vorablesen in Ausdrucksreihenfolge, ein Eintrag je Pfad. Der Evaluator meldet den Fehler beim Zugriff
-     * auf den Pfad. Ein gescheiterter Pfad verbraucht nichts von der Grenze der übrigen (SPEC-461 Nr. 6).
+     * auf den Pfad. Ein gescheiterter Pfad verbraucht nichts von der Grenze der übrigen. Ein `TransactionFailed` aus
+     * einer Lesung des Speichers beendet das Vorablesen sofort (SPEC-461 Nr. 6).
      */
     fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
         if (paths.isEmpty()) return emptyMap()
@@ -122,8 +123,9 @@ internal class RelationExpressionReads(
             )
         } catch (failure: BlfException) {
             ResolvedRelationPath(emptyList(), input.bytes, failure, edgeStands = edgeStands)
-        } catch (failure: TransactionFailed) {
-            ResolvedRelationPath(emptyList(), input.bytes, failure, edgeStands = edgeStands)
+        } catch (_: MissingTarget) {
+            val conflict = TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            ResolvedRelationPath(emptyList(), input.bytes, conflict, edgeStands = edgeStands)
         }
     }
 
@@ -147,7 +149,10 @@ internal class RelationExpressionReads(
         source: ObjectInstance, definition: RelationDefinition, edge: RelationInstance,
     ): ObjectInstance =
         objects.find(tx, source.tenantId, definition.targetTypeId, edge.targetId, forUpdate = false)
-            ?: throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            ?: throw MissingTarget()
+
+    /** Die Relation nennt ein Ziel, das der Speicher nicht liefert; `resolveOne` hält sie am Pfad fest. */
+    private class MissingTarget : RuntimeException()
 
     private companion object {
         const val PAGE_SIZE = 128

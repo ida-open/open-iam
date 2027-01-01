@@ -176,7 +176,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
 liegt in `done/` (erfüllt); beide ändern
 den Hauptquelltext von `blf-engine`. Ebenso liegen
-[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) und danach
+[slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) und danach
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) in `done/`: 825 ändert
 `RelationExpressionReads.kt` und legt mit `SPEC-461` Nr. 6 den Ausgang fest, auf dem PF-1 und TA-1 aufsetzen, 774 ändert
 Tests der Neuberechnung, die auch dieser Slice ändert. Zwischen 825 und 774 geht

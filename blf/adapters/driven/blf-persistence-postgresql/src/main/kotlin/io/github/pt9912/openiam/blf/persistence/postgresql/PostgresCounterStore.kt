@@ -28,8 +28,10 @@ class PostgresCounterStore internal constructor(
         val access = openAccess(tx, tenantId)
         val slot = access.slot(counter)
         val holdsSharedRights = counter == CounterKey.Rights && mode == CounterMode.SHARED && access.prelockedRights
-        if (mode != CounterMode.READ && !holdsSharedRights) slot.acquire(mode)
-        val stored = slot.read()
+        val stored = tx.reading {
+            if (mode != CounterMode.READ && !holdsSharedRights) slot.acquire(mode)
+            slot.read()
+        }
         val current = stored ?: 0L
         if (expected != null && current != expected) {
             throw tx.aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT))

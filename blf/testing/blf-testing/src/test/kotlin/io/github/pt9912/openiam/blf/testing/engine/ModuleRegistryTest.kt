@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.engine.InstallationModule
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.engine.ModuleParticipant
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
 
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
@@ -22,7 +23,12 @@ import io.github.pt9912.openiam.blf.api.InitializationPort
 import io.github.pt9912.openiam.blf.api.InitializationPortPlan
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -41,6 +47,7 @@ import java.util.logging.LogRecord
 import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -168,6 +175,101 @@ class ModuleRegistryTest {
         val failure = assertThrows<InitializationFailed> { unavailable.requireReplayBinding(tenant) }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
         assertEquals(tenant, failure.tenantId)
+    }
+
+    /** Jede Lesung des Verzeichnisses [DIRECTORY] zählt und endet mit der Ausnahme, die [failure] nennt. */
+    private class BrokenDirectory(private val failure: (Int) -> RuntimeException?) {
+        var reads = 0
+
+        fun over(records: RecordStore): RecordStore = object : RecordStore by records {
+            override fun get(
+                tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode,
+            ): Record? {
+                if (table == DIRECTORY) read()
+                return records.get(tx, tenantId, table, key, lock)
+            }
+
+            override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+                read()
+                return records.find(tx, tenantId, table, query)
+            }
+        }
+
+        private fun read() {
+            failure(++reads)?.let { throw it }
+        }
+    }
+
+    private fun manifest(directory: BrokenDirectory) =
+        MemoryInstallationManifestStore(declarations, listOf(layout), listOf(layout), directory::over)
+
+    private fun broken(directory: BrokenDirectory) = ModuleRegistry(work, manifest(directory), listOf(bound), port)
+
+    /** @spec SPEC-446 Nr. 5 Ein Fehler der Datenhaltung an den Einträgen bleibt TransactionFailed mit seiner Art */
+    @Test
+    fun `Das Verzeichnis im Speicher gibt einen Fehler der Datenhaltung unverändert weiter`() {
+        for (kind in listOf(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.UNAVAILABLE)) {
+            val failure = TransactionFailed(kind)
+            val store = manifest(BrokenDirectory { failure })
+            assertSame(failure, assertThrows<TransactionFailed>("$kind") {
+                work.execute(TransactionScope.Installation) { tx -> store.read(tx).readComplete() }
+            })
+        }
+    }
+
+    /**
+     * Die Prüfung vor dem ersten Eintrag wiederholt allein bei `CONFLICT`; kein Ausgang ändert den Bestand.
+     *
+     * @spec SPEC-125 g) (8) `TransactionFailed` und nicht lesbares Verzeichnis bei der Prüfung vor dem ersten Eintrag
+     * @spec SPEC-984 Nr. 1 a) Fehler der Prüfung
+     * @spec SPEC-441 Nr. 2 e) Wiederholung und Ende
+     */
+    @Test
+    fun `Die Prüfung vor der Wiederanwendung wiederholt einen Konflikt und trennt beide Fehler`() {
+        registry(bound).use { it.register() }
+        val before = database.committedEntries("record")
+        val once = BrokenDirectory { read -> TransactionFailed(TransactionFailed.Kind.CONFLICT).takeIf { read == 1 } }
+        broken(once).requireReplayBinding(tenant)
+        assertEquals(2, once.reads)
+        val unavailable = Triple(ErrorCode.PERSISTENCE_UNAVAILABLE, null, null)
+        for ((failure, reads, expected) in listOf(
+            Triple(TransactionFailed(TransactionFailed.Kind.CONFLICT), ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
+                unavailable),
+            Triple(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE), 1, unavailable),
+            Triple(TransactionFailed(TransactionFailed.Kind.OUTCOME_UNKNOWN), 1, unavailable),
+            Triple(IllegalStateException("Eintrag doppelt"), 1,
+                Triple(ErrorCode.PORT_NOT_CONFIGURED, "blf_installation_module", tenant)),
+        )) {
+            val directory = BrokenDirectory { failure }
+            val ended = assertThrows<InitializationFailed>("$failure") {
+                broken(directory).requireReplayBinding(tenant)
+            }
+            assertEquals(expected, Triple(ended.code, ended.port, ended.tenantId), "$failure")
+            assertSame(failure, if (failure is TransactionFailed) ended.cause else ended.cause?.cause)
+            assertEquals(reads, directory.reads, "$failure")
+        }
+        assertEquals(before, database.committedEntries("record"))
+    }
+
+    /**
+     * Ein Fehler der Datenhaltung am Verzeichnis gibt weder den Löschlauf noch das Austragen frei und wird dort nicht
+     * wiederholt.
+     *
+     * @spec SPEC-301 Nr. 5 b) `TransactionFailed` der Lesung ist ein nicht lesbares Verzeichnis mit seiner Ursache
+     * @spec SPEC-428 Nr. 8 b) Der Eintrag bleibt nach einem Fehler der Lesung beim Austragen
+     */
+    @Test
+    fun `Ein Fehler der Datenhaltung am Verzeichnis gibt weder Löschlauf noch Austragen frei`() {
+        registry(bound).use { it.register() }
+        for (kind in listOf(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.UNAVAILABLE)) {
+            val failure = TransactionFailed(kind)
+            val deleting = BrokenDirectory { failure }
+            assertEquals(ModuleBinding.Unreadable(failure), broken(deleting).deletionBinding(), "$kind")
+            val leaving = BrokenDirectory { failure }
+            assertEquals(Deregistration.IN_USE, broken(leaving).deregister(name), "$kind")
+            assertEquals(listOf(1, 1), listOf(deleting.reads, leaving.reads), "$kind")
+            assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding(), "$kind")
+        }
     }
 
     /** @spec SPEC-428 Nr. 8 b) Eine belegte Modultabelle eines anderen Mandanten hält den Eintrag. */
@@ -367,5 +469,9 @@ class ModuleRegistryTest {
         } finally {
             logger.removeHandler(handler)
         }
+    }
+
+    private companion object {
+        const val DIRECTORY = "blf_installation_module"
     }
 }

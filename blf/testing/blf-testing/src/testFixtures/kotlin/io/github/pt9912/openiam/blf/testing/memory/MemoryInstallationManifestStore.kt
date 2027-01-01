@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.TableFacts
 import io.github.pt9912.openiam.blf.api.TableIdentity
 import io.github.pt9912.openiam.blf.api.TableState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -37,15 +38,17 @@ internal object ManifestTables {
 /**
  * Der gebundene Memory-Manifestzugang verwendet die tatsächlichen Ressourcen- und Snapshotdeklarationen.
  * [provisioned] ist der Nachweis der Bereitstellung: je Artefakt das geltende und jedes frühere Layout. Ohne Eintrag
- * dort gibt es für ein Artefakt keine Beobachtung und keinen Leerheitsbeleg (SPEC-256 Nr. 1).
+ * dort gibt es für ein Artefakt keine Beobachtung und keinen Leerheitsbeleg (SPEC-256 Nr. 1). [access] umhüllt den
+ * Speicher der reservierten Tabellen, etwa mit einem Lesefehler.
  */
 class MemoryInstallationManifestStore(
     private val declarations: RecordDeclarations,
     layouts: Collection<CurrentModuleLayout>,
     private val provisioned: Collection<CurrentModuleLayout> = emptyList(),
+    access: (RecordStore) -> RecordStore = { it },
 ) : InstallationManifestStore {
     private val layouts = layouts.associateBy { it.artifactName }
-    private val records = MemoryRecordStore.manifest(declarations)
+    private val records = access(MemoryRecordStore.manifest(declarations))
 
     init {
         require(this.layouts.size == layouts.size)
@@ -71,6 +74,8 @@ private open class MemoryManifestRead(
         tx.memory()
         return try {
             completeDirectory()
+        } catch (failure: TransactionFailed) {
+            throw failure
         } catch (failure: Exception) {
             throw tx.aborting(ManifestUnreadable(failure))
         }

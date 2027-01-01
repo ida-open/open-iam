@@ -15,7 +15,11 @@ import java.sql.Savepoint
 import java.sql.Statement
 import java.util.concurrent.TimeUnit
 
-/** Der Savepoint hält SQL-Abbruch und lokales Statement-Limit im Lesegang der Policy. */
+/**
+ * Der Savepoint hält SQL-Abbruch und lokales Statement-Limit im Lesegang der Policy. Scheitert das Zurückrollen, behält
+ * ein Fehler der Datenhaltung oder ein `TransactionFailed` des Lesegangs den Vorrang; nach jeder anderen Ausnahme endet
+ * er mit dem eingestuften Fehler des Zurückrollens.
+ */
 internal class PostgresPolicyBudget(
     private val connection: Connection,
     timeoutMillis: Long,
@@ -84,21 +88,13 @@ internal class PostgresPolicyBudget(
             connection.rollback(savepoint)
             connection.releaseSavepoint(savepoint)
         } catch (recovery: SQLException) {
-            if (failure is SQLException) {
+            if (failure is SQLException || failure is TransactionFailed) {
                 failure.addSuppressed(recovery)
                 throw failure
             }
             recovery.addSuppressed(failure)
             throw PostgresUnitOfWork.classify(recovery)
         }
-    }
-
-    /** Abbruchsignale der Verbindung und Transaktion bleiben beim Transaktionsträger. */
-    private fun isPolicyReadFailure(failure: SQLException, reading: Boolean): Boolean {
-        val state = failure.sqlState ?: return false
-        if (state == "57014") return true
-        return reading && state.take(2) !in TRANSACTION_STATES &&
-            PostgresUnitOfWork.classify(failure).kind != TransactionFailed.Kind.CONFLICT
     }
 
     private fun beforeRead() {
@@ -128,9 +124,17 @@ internal class PostgresPolicyBudget(
         configured = millis
     }
 
-    private companion object {
-        val TRANSACTION_STATES = setOf("08", "25", "2D", "3B", "40", "57")
-        val STATEMENT_FACTORIES = setOf("createStatement", "prepareStatement", "prepareCall", "getMetaData")
-        val STATEMENT_READS = setOf("getMoreResults", "getMetaData", "getParameterMetaData")
+    companion object {
+        /** Abbruchsignale der Verbindung und Transaktion bleiben beim Transaktionsträger. */
+        fun isPolicyReadFailure(failure: SQLException, reading: Boolean): Boolean {
+            val state = failure.sqlState ?: return false
+            if (state == "57014") return true
+            return reading && state.take(2) !in TRANSACTION_STATES &&
+                PostgresUnitOfWork.classify(failure).kind != TransactionFailed.Kind.CONFLICT
+        }
+
+        private val TRANSACTION_STATES = setOf("08", "25", "2D", "3B", "40", "57")
+        private val STATEMENT_FACTORIES = setOf("createStatement", "prepareStatement", "prepareCall", "getMetaData")
+        private val STATEMENT_READS = setOf("getMoreResults", "getMetaData", "getParameterMetaData")
     }
 }

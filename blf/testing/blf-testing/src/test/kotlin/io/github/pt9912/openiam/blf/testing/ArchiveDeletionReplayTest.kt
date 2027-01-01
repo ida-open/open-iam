@@ -7,6 +7,9 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.InstallationManifestRead
+import io.github.pt9912.openiam.blf.api.InstallationManifestStore
+import io.github.pt9912.openiam.blf.api.ManifestUnreadable
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationParticipant
@@ -28,6 +31,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationManifestStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
@@ -185,6 +189,46 @@ class ArchiveDeletionReplayTest {
         assertEquals(1, state.audit.count { it.action == "SHELF_LEFT" })
     }
 
+    /** @spec SPEC-441 Nr. 2 e) · einmaliger `CONFLICT` beim Sperren des Modulverzeichnisses in der Wiederanwendung */
+    @Test
+    fun `Ein einmaliger Konflikt am Modulverzeichnis wiederholt den Eintrag und wendet ihn einmal an`() {
+        archive.append(DeletionEntry(tenant, tool, deletedAt))
+        val manifest = FailingManifest(1) { TransactionFailed(TransactionFailed.Kind.CONFLICT) }
+
+        replay(manifest = manifest).apply(tenant)
+
+        assertEquals(2, manifest.reads)
+        assertEquals(1, module.applied.size)
+        assertEquals(1, state.audit.count { it.action == "CAUSES_UNKNOWN" })
+    }
+
+    /**
+     * Ein Fehler der Transaktion ist `PERSISTENCE_UNAVAILABLE`, bei `CONFLICT` nach allen Läufen; ein nicht lesbarer
+     * Bestand bleibt `PORT_NOT_CONFIGURED` mit dem Verzeichnis und dem Mandanten.
+     *
+     * @spec SPEC-441 Nr. 2 e) Ende bei `UNAVAILABLE` und nach dem letzten Lauf mit `CONFLICT`
+     * @spec SPEC-125 g) (8) nicht lesbares Modulverzeichnis in der Transaktion des Eintrags
+     */
+    @Test
+    fun `Ein dauernder Fehler am Modulverzeichnis beendet die Wiederanwendung ohne Wirkung`() {
+        archive.append(DeletionEntry(tenant, tool, deletedAt))
+        val before = state.snapshot()
+        for ((failure, reads, expected) in listOf(
+            Triple(TransactionFailed(TransactionFailed.Kind.CONFLICT), ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
+                Triple(ErrorCode.PERSISTENCE_UNAVAILABLE, null, null)),
+            Triple(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE), 1,
+                Triple(ErrorCode.PERSISTENCE_UNAVAILABLE, null, null)),
+            Triple(ManifestUnreadable(IllegalStateException("Eintrag doppelt")), 1,
+                Triple(ErrorCode.PORT_NOT_CONFIGURED, "blf_installation_module", tenant)),
+        )) {
+            val manifest = FailingManifest(Int.MAX_VALUE) { failure }
+            val ended = assertThrows<InitializationFailed>("$failure") { replay(manifest = manifest).apply(tenant) }
+            assertEquals(expected, Triple(ended.code, ended.port, ended.tenantId), "$failure")
+            assertEquals(reads, manifest.reads, "$failure")
+            assertEquals(before, state.snapshot(), "$failure")
+        }
+    }
+
     /**
      * R12: Das Objekt des Eintrags bzw. das Nebenobjekt fehlt beim ersten Lesen unter der Sperre. Der Eintrag beginnt
      * von vorn und wirkt einmal.
@@ -286,9 +330,9 @@ class ArchiveDeletionReplayTest {
 
     private fun replay(
         work: UnitOfWork = fixture.unitOfWork, objects: ObjectStore = fixture.storage,
+        manifest: InstallationManifestStore = MemoryInstallationManifestStore(RecordDeclarations.load(), emptyList()),
     ): ArchiveDeletionReplay {
-        val registry = ModuleRegistry(fixture.unitOfWork,
-            MemoryInstallationManifestStore(RecordDeclarations.load(), emptyList()), emptyList())
+        val registry = ModuleRegistry(fixture.unitOfWork, manifest, emptyList())
         registry.register()
         val snapshots = types.map { checkNotNull(fixture.snapshot(it)) }
         return ArchiveDeletionReplay(archive, fixture.bindComponent(listOf(module), work = work, objects = objects),
@@ -314,6 +358,19 @@ class ArchiveDeletionReplayTest {
     private class Applied(
         val change: MutationChange, val causes: CauseSet, val correlationId: String, val remaining: Set<UUID>,
     )
+
+    /** Das Modulverzeichnis scheitert bei den ersten [failures] Lesungen mit [failure]. */
+    private class FailingManifest(private val failures: Int, private val failure: () -> RuntimeException) :
+        InstallationManifestStore by MemoryInstallationManifestStore(RecordDeclarations.load(), emptyList()) {
+        private val readable = MemoryInstallationManifestStore(RecordDeclarations.load(), emptyList())
+        var reads = 0
+            private set
+
+        override fun read(tx: Transaction): InstallationManifestRead {
+            if (reads++ < failures) throw failure()
+            return readable.read(tx)
+        }
+    }
 
     /** Führt `badge` mit und erfasst das Verlassen des Regals mit eigenem Ereignis. */
     private inner class Module : MutationParticipant {

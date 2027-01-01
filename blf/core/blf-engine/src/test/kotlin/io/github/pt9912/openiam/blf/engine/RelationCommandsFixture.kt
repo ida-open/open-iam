@@ -93,6 +93,9 @@ internal abstract class RelationCommandsFixture {
 
     /** Ist sie gesetzt, antwortet der Rechtevergleich damit, gleich welchen Wert [advantage] hat. */
     protected var rightsAnswer: RightsCheck? = null
+
+    /** Ist sie gesetzt, endet `check` des Rechtevergleichs mit dieser Ausnahme. */
+    protected var checkFailure: RuntimeException? = null
     protected val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
 
     /** Ist es gesetzt, werfen `open` des Rechtevergleichs, die Quelle des Modells bzw. der Rechte diese Ausnahme. */
@@ -110,6 +113,7 @@ internal abstract class RelationCommandsFixture {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             checked += change to actors
+            checkFailure?.let { throw it }
             rightsAnswer?.let { return it }
             return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList()) else RightsCheck.Allow(setOf(0), emptyList())
         }
