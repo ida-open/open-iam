@@ -613,7 +613,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-029](../../spec/specification.md#spec-029--decision-trace) | 2 | 0 | 0 | 1 |
 | [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
 | [SPEC-033](../../spec/specification.md#spec-033--lokaler-driving-port) | 1 | 0 | 0 | 1 |
-| [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 130 | 0 | 0 | 16 |
+| [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 131 | 0 | 0 | 16 |
 | [SPEC-042](../../spec/specification.md#spec-042--security-context) | 9 | 0 | 0 | 9 |
 | [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 29 | 0 | 0 | 0 |
 | [SPEC-047](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
@@ -1138,6 +1138,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1013](../../spec/specification.md#spec-1013--einschränkungen-einer-externen-fachdomäne-in-der-ablage) |
 | [SPEC-1014](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-1015](../../spec/specification.md#spec-1015--lokale-vorabversion) |
+| [SPEC-1016](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
 | [SPEC-105](../../spec/specification.md#spec-105--library-first-e2e-oracle) |
