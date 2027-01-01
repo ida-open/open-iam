@@ -819,7 +819,8 @@ Datenbankfehler an der Siegelzeile unverändert. · seit slice-317
 Tresoreinträge, Verweise und Siegelzeile unverändert, gibt beide Sperren vor dem Audit frei und geht der Eindeutigkeit
 und einem Ausfall beim Schreiben der Formen vor. Lässt sich eine Form nicht bilden, endet der Befehl ohne Aufruf des
 Wächters. Welche Form er sieht, prüfen `OCP-SC-20` und `OCP-SC-21`, am Kern in `ObjectPortKernelContractTest`.
-Grenze: Die Sperren sind die des Speicher-Doubles.
+Grenze: Die Sperren sind die des Speicher-Doubles; zwei Befehle, die gegenläufig auf Tresoreinträge warten, prüft kein
+Fall.
 · seit slice-832
 
 `PseudonymProposalTest` und `ObjectPseudonymProcessTest` in `blf-testing` fahren dieselbe Welt für `CREATE_OBJECT` und

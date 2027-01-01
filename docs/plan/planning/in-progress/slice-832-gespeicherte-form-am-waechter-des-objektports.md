@@ -66,7 +66,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] §3 nennt je Zelle den Ausgang am Stand vor dem Bau (rot oder grün), und jede Zelle wird unter ihrer Mutation rot;
+- [x] §3 nennt je Zelle den Ausgang am Stand vor dem Bau (rot oder grün), und jede Zelle wird unter ihrer Mutation rot;
       die Satztabelle stimmt mit dem gebauten Stand überein.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
@@ -81,8 +81,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make gates` grün.
 - [ ] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -216,10 +216,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine abgewiesene Änderung bildet künftig Formen und berührt den Tresor, wo bisher der Wächter vorher abwies. WF-6
-  prüft, dass nichts bleibt. — **Ausgang:** bei der Closure.
+- Eine abgewiesene Änderung bildet Formen und liest Schlüssel und Tresor, bevor der Wächter sie abweist. —
+  **Ausgang:** eingetreten wie in `SPEC-440` Nr. 5 i) festgelegt, ohne Folge-Slice: WF-6 und WF-10 zeigen, dass weder
+  Form noch Eintrag, Verweis oder Sperre bleibt.
 - Eine Anwendung, deren Wächter am Objektport den Klartext liest, verliert ihn. Die Festlegung sagte ihn nie zu, und ein
-  Release gibt es noch nicht. — **Ausgang:** bei der Closure.
+  Release gibt es noch nicht. — **Ausgang:** entfallen: Den Klartext nicht zu zeigen, ist das Ziel des Slice, und
+  `docs/user/pseudonymisierung.md` beschreibt, was ein eigener Wächter erhält.
+- `propose` bindet die Tresoreinträge der gesetzten Werte, `record` danach die der fortgeführten, jeweils aufsteigend
+  nach `attributeId`. Teilen zwei Objekte zwei Einträge, können zwei gleichzeitige Befehle gegenläufig warten. Die
+  Datenbank bricht einen ab; er endet als `CONFLICT` und wird ohne Teilzustand wiederholt. Die Folge steht so in
+  `SPEC-440` Nr. 5 i) und l), der Prozessbefehl verhält sich ebenso. — **Ausgang:** weiter offen als hingenommene
+  Grenze, `BEO-ALL/tresoreintraege-in-zwei-durchgaengen-gesperrt`.
 
 ## 7. Closure-Notiz
 
@@ -235,7 +242,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+**2027-01-01** · Beide Liefer-Punkte sind gebaut. Das [Review](../../../reviews/2027-01-01-slice-832-review.md) ist
+bestanden, mit zwei LOW (F-1, F-2) und zwei INFO (F-3, F-4). F-2 ist behoben, F-1 steht als hingenommene Grenze in §6.
+Vor dem Bau las ein [Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md) den Plan. Das Ergebnis der
+Verifikation, der Gates auf dem Stand für `main` und der E2E-Läufe steht aus.
+
+### Geliefert
+
+- Ein Wächter am Objektport sieht für ein pseudonymisiertes Attribut eine gespeicherte Form, nie den Klartext: bei
+  gleichem Klartext die bisherige, sonst die neue.
+- Lässt sich eine Form nicht bilden, endet der Befehl mit `PSEUDONYMIZATION_UNAVAILABLE`, bevor ein Wächter läuft.
+- Geschrieben wird erst mit der Änderung. Eine Abweisung des Wächters hinterlässt nichts und geht der Eindeutigkeit vor.
+- Das Testkit prüft die Form am Wächter in `OCP-SC-20` und `OCP-SC-21`. `ObjectPseudonymFixture` verlangt dafür
+  `guardedChanges` und `comparePseudonyms`; wer sie außerhalb dieses Repositorys umsetzt, ergänzt beide (F-4).
+
+### E2E-Läufe an der Closure
+
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/`. Die Läufe stehen aus.
+
+| Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | offen | offen | offen | offen | offen | offen |
+| `make keycloak-e2e-embedded` | offen | offen | offen | offen | offen | offen |
+
+### Weitere Belege
+
+- **Mutationen:** 14 Mutationen in einem eigenen Klon, jede rot; je Zelle steht ihre Mutation in §3.
+- **Nach dem Merge von slice-829:** `make process-proof-check` Exit 0 mit der Sollform von `main`.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Die Zellen standen mit ihrer Mutation vor dem Code, und der Prozessbefehl gab die Folge vor.
+- **Was ging anders als geplant:**
+  - Der Bereich der Vertragsfälle endet bei `OCP-SC-26`. Die Zellen stehen deshalb in zwei vorhandenen Fällen.
+  - `ObjectTokenWriteTest` hielt eine gemeinsame aufsteigende Folge aller Tresoraufrufe. Er hält jetzt Lesen vor
+    Schreiben, beides aufsteigend.
+- **Lerneintrag, neuer Sensor:** `ObjectPseudonymGuardTest` hält in `make test`, was eine Abweisung am Objektport
+  hinterlässt und welcher Fehler vorgeht;
+  liegt in: `harness/sensors/test.md` `§Geschützte Werte am Objektport` · seit slice-832
+- **Gelernt:** Teilt ein Umbau einen Durchgang über gesperrte Zeilen in zwei, prüft der Plan die Sperrfolge über beide,
+  nicht allein die Folge in jedem.
+
+**Verbleib:** `PseudonymWriteForms.formsForVersion` und `formForVersion` bleiben (F-3). Sie bilden und schreiben in
+einem Schritt, wie `pseudonymize` nach `SPEC-236` Nr. 1; im Repository rufen sie allein Tests und E2E-Aufbauten.
+
+**Beobachtungs-Register:** neu ist `BEO-ALL/tresoreintraege-in-zwei-durchgaengen-gesperrt` (F-1). Wieder aufgetreten und
+schon verkörpert ist `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-2).
+
+**Folge-Slices:** keine aus diesem Slice. Auf ihn wartet
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+
+**Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
