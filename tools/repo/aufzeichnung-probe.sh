@@ -91,9 +91,9 @@ cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
 mkdir "$arbeit/fremd"
 "$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/Leser.java" \
 	"$quelle/fremd/kotlin/gestellt/Lader.java" || die "javac scheitert an Leser"
-printf '%s\n' "$P.Benannt	<init>	einmalig	Probe" "$P.Benannt	aufbau	komposition	Probe" \
-	"$P.Einrichtung	starten	einmalig	Probe" "$P.Eintrag	<clinit>	einmalig	Probe" \
-	"$P.Starter	starten	einmalig	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	Probe" >"$arbeit/einmalig.tsv"
+printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komposition	projekt	Probe" \
+	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
+	"$P.Starter	starten	einmalig	projekt	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	projekt	Probe" >"$arbeit/einmalig.tsv"
 
 # uebersetzen <baum>: <baum>/projekt/src/test/{java,kotlin} nach <baum>/projekt/build/classes/{java,kotlin}/test und
 # src/test/resources nach build/resources/test; legt den Klassenpfad des Baums unter <baum>.pfad ab.
@@ -168,12 +168,15 @@ echo '<a/>' >"$basis/projekt/dateien/xml"
 "$java_home/bin/jar" cf "$basis/.cache-gradle/fremd-1.0.jar" -C "$arbeit/fremd" .
 mkdir -p "$basis/.cache-gradle/caches/modules-2/files-2.1"
 echo daneben | tee "$basis/.cache-gradle/daneben" >"$basis/.cache-gradle/caches/modules-2/files-2.1/daneben"
-"$java_home/bin/jar" cf "$basis/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd" .
+cp -r "$arbeit/fremd" "$arbeit/fremd-text"
+echo text >"$arbeit/fremd-text/fremd/text"
+"$java_home/bin/jar" cf "$basis/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd-text" .
 mkdir -p "$basis/projekt/src/integration/einstellung" "$basis/tools/repo"
 printf '%s\n' services: '  datenbank:' "    image: postgres@sha256:$(printf 1%.0s {1..64})" '    volumes:' \
 	'      - ./einstellung/postgres.conf:/etc/postgres.conf:ro' >"$basis/projekt/src/integration/compose.yaml"
 echo an >"$basis/projekt/src/integration/einstellung/postgres.conf"
 echo eins >"$basis/tools/repo/gradle.sh"
+echo '//' >"$basis/projekt/build.gradle.kts"
 export PROBE_DATEI=dateien/variable
 unset TZ DOCKER_HOST PGPASSWORD PROBE_KIND PROBE_ANDERS
 uebersetzen "$basis"
@@ -300,6 +303,7 @@ ersetzen projekt/src/test/kotlin/JeB.kt 'Bau.hashCode()' 'Bau.hashCode() + 1'
 ersetzen "$j/NameZiel.java" 'a = 1;' 'a = 2;'
 ersetzen "$j/DienstAnbieter.java" 'return 1;' 'return 2;'
 ersetzen "$j/NeueInnereTest.java" '^}' '    @Nested class Neu { @Test void neu() { } } }'
+ersetzen "$j/GemerktHilfe.java" 'return 3;' 'return 4;'
 printf 'package %s;\n\nclass Spaeter {\n}\n' "$P" >"$anders/$j/Spaeter.java"
 echo anders >"$anders/$r/probe/eins.txt"
 echo neu >"$anders/$r/probe/spaeter.txt"
@@ -436,6 +440,13 @@ stand "$weg"
 vorschau "$arbeit/v-i-weg" "$arbeit/i-weg" "$weg.stand" "$basis.stand"
 hat "A21 vergeblich" "$arbeit/v-i-weg/vorschau.tsv" "$P.TrennungEinsTest	AUFBAU	$P.WegZiel angelegt	-"
 
+# Eine Testklasse, die eine Methode erst selbst ruft und dann eine Initialisierung ausloest, die sie ebenfalls ruft.
+lauf "$basis" "$arbeit/gemerkt" GemerktEinsTest GemerktZweiTest TrennungEinsTest
+abschliessen "$basis" "$arbeit/gemerkt"
+hat "A3 vorher gerufen" "$arbeit/gemerkt/jvm-1/init.tsv" "$(m GemerktHilfe 'rechnen()I')"
+vorschau "$arbeit/v-gemerkt" "$arbeit/gemerkt" "$basis.stand" "$anders.stand"
+ist "A3 vorher gerufen" "$(betroffen "$arbeit/v-gemerkt")" "GemerktEins GemerktZwei"
+
 # --- A23, A24: die Liste einmaliger Arbeit an und in einer Initialisierung ----------------------------------------------
 # liste <zelle> <gegenstand> <klasse>...: der geaenderte Rumpf trifft jede der Klassen, in beiden Reihenfolgen.
 liste() {
@@ -453,7 +464,7 @@ liste() {
 liste A23 "$P.Eintrag.<clinit>()V" EintragAusloeserTest EintragLeserTest
 liste A24 "$P.Starter.starten()I" StartInitTest TrennungEinsTest
 liste "A24 lazy" "$P.GelistetB.wert_delegate\$lambda\$0()I" LazyGelistetTest TrennungEinsTest
-printf '%s\n' "$P.Eintrag	<clinit>	komposition	Probe" >"$arbeit/einmalig-name.tsv"
+printf '%s\n' "$P.Eintrag	<clinit>	komposition	projekt	Probe" >"$arbeit/einmalig-name.tsv"
 cp "$arbeit/einmalig.tsv" "$arbeit/einmalig.merk"
 cp "$arbeit/einmalig-name.tsv" "$arbeit/einmalig.tsv"
 lauf "$basis" "$arbeit/liste-name" EintragAusloeserTest
@@ -685,6 +696,80 @@ umfeld "$basis" "$arbeit/fremdschluessel/u"
 ARGUMENTE=()
 vorschau "$arbeit/v-schluessel" "$arbeit/u-alt" "$basis.stand" "$basis.stand" "$arbeit/fremdschluessel/u"
 ist "B10 anderer Schluessel" "$(cut -f2,3 "$arbeit/v-schluessel/vorschau.tsv" | sort -u)" "UNGUELTIG	Prüfsummen mit einem anderen Schlüssel"
+# archive <name> <grund> <gegenstand> <archiv>...: der Stand mit diesen fremden Archiven trifft jede Klasse genau so.
+archive() {
+	local zelle="$1" soll="$2	$3"
+	shift 3
+	cp "$basis.pfad" "$arbeit/archive.pfad" && rm -rf "$arbeit/archive"
+	kopie "$basis" "$arbeit/archive"
+	BIBLIOTHEKEN="$(IFS=: && echo "$*")" stand "$arbeit/archive"
+	vorschau "$arbeit/v-archive" "$arbeit/u-alt" "$basis.stand" "$arbeit/archive.stand"
+	ist "B2 $zelle" "$(cut -f2,3 "$arbeit/v-archive/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" "3 $soll"
+}
+c="$basis/.cache-gradle"
+mkdir -p "$arbeit/neues/neu" "$arbeit/fremdes"
+"$java_home/bin/jar" cf "$arbeit/fremdes/neu-1.0.jar" -C "$arbeit/fremd" fremd
+"$java_home/bin/javac" -d "$arbeit/neues" "$quelle/fremd/fremd/Leser.java"
+mv "$arbeit/neues/fremd" "$arbeit/neues/anders"
+"$java_home/bin/jar" cf "$arbeit/fremdes/leer-1.0.jar" -C "$arbeit/fremd-text" . -C "$arbeit/neues" anders
+archive "neues Archiv" BIBLIOTHEK "neu-1.0.jar neu" "$c/fremd-1.0.jar" "$c/leer-1.0.jar" "$arbeit/fremdes/neu-1.0.jar"
+archive "Archiv entfallen" BIBLIOTHEK "leer-1.0.jar -> fehlt" "$c/fremd-1.0.jar"
+archive "neue Klassennamen" BIBLIOTHEK "leer-1.0.jar -> leer-1.0.jar" "$c/fremd-1.0.jar" "$arbeit/fremdes/leer-1.0.jar"
+archive "zweites Archiv" BIBLIOTHEK "leer-1.0.jar #2 neu
+3 JVM	Reihenfolge des Klassenpfads" "$c/fremd-1.0.jar" "$c/leer-1.0.jar" "$arbeit/fremdes/leer-1.0.jar"
+# Eine Klasse ausserhalb des Pakets der Projekte, die hinzukommt: Wer ihren Namen vergeblich suchte, steht nirgends.
+kopie "$basis" "$arbeit/fremdklasse"
+mkdir "$arbeit/fremdklasse/projekt/build/classes/java/test/neu"
+cp "$arbeit/fremd/fremd/Leser.class" "$arbeit/fremdklasse/projekt/build/classes/java/test/neu/"
+stand "$arbeit/fremdklasse"
+vorschau "$arbeit/v-fremdklasse" "$arbeit/u-alt" "$basis.stand" "$arbeit/fremdklasse.stand"
+ist "B8 fremde Klasse" "$(cut -f2,3 "$arbeit/v-fremdklasse/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" \
+	"3 RESSOURCE	neu/Leser.class angelegt"
+# B3: Ressourcen eines fremden Archivs, aufgelistete Verzeichnisse, ein selbst geoeffnetes Archiv.
+ablageklassen=(ListeWurzelTest ListeKlassenTest ArchivSelbstTest ArchivAdresseTest RessourceEinsTest TrennungEinsTest)
+lauf "$basis" "$arbeit/listen" "${ablageklassen[@]}"
+ist "B3 Listen" "$rc" 0
+cp -r "$arbeit/listen" "$arbeit/listen-roh"
+abschliessen "$basis" "$arbeit/listen"
+vorschau "$arbeit/v-listen-gleich" "$arbeit/listen" "$basis.stand" "$basis.stand"
+ist "B3 Listen gleich" "$(betroffen "$arbeit/v-listen-gleich")" ""
+# listen <zelle> <klassen>: der Stand <baum>.stand trifft genau diese Klassen.
+listen() {
+	vorschau "$arbeit/v-listen" "$arbeit/listen" "$basis.stand" "$arbeit/$1.stand"
+	ist "B3 $1" "$(betroffen "$arbeit/v-listen")" "$2"
+}
+kopie "$basis" "$arbeit/wurzelliste"
+mkdir "$arbeit/wurzelliste/projekt/build/resources/test/neu"
+echo neu >"$arbeit/wurzelliste/projekt/build/resources/test/neu/datei"
+stand "$arbeit/wurzelliste"
+listen wurzelliste ListeWurzel
+listen anders "ListeKlassen RessourceEins"
+echo anders >"$arbeit/fremd-text/fremd/text"
+kopie "$basis" "$arbeit/archivtext"
+"$java_home/bin/jar" cf "$arbeit/archivtext/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd-text" .
+stand "$arbeit/archivtext"
+listen archivtext "ArchivAdresse ArchivSelbst"
+hat "B3 Archiv" "$arbeit/v-listen/vorschau.tsv" "$P.ArchivSelbstTest	RESSOURCE	(Archiv) leer geändert	leer"
+hat "B3 Adresse" "$arbeit/v-listen/vorschau.tsv" "$P.ArchivAdresseTest	RESSOURCE	fremd/text geändert	leer-1.0.jar!/fremd/text"
+# F-5: jede Zeile der Liste nennt eine Klasse und Methode ihrer Einheit.
+listenfehler() {
+	printf '%s\n' "$3" >"$arbeit/einmalig-falsch.tsv"
+	rc=0
+	cp -r "$arbeit/listen" "$arbeit/listen-falsch"
+	AUS="$(haupt abschliessen "$arbeit/listen-falsch" "$basis" "$(compose "$basis")" "$arbeit/einmalig-falsch.tsv" probe 0 sauber PASS 2>&1)" || rc=$?
+	rm -rf "$arbeit/listen-falsch"
+	ist "B7 $1" "$rc $(grep -cF "$2" <<<"$AUS")" "2 1"
+}
+mkdir -p "$basis/anderes" && echo '//' >"$basis/anderes/build.gradle.kts"
+listenfehler Klasse "einmalig-falsch.tsv:1: projekt hat keine Klasse $P.Umbenannt" "$P.Umbenannt	starten	einmalig	projekt	Probe"
+listenfehler Methode "einmalig-falsch.tsv:1: $P.Starter hat keine Methode weg" "$P.Starter	weg	einmalig	projekt	Probe"
+listenfehler "fremde Methode" "einmalig-falsch.tsv:1: $P.Starter hat keine Methode weg" "$P.Starter	weg	einmalig	anderes	Probe"
+listenfehler Einheit "einmalig-falsch.tsv:1: unbekannte Einheit weg" "$P.Starter	starten	einmalig	weg	Probe"
+listenfehler Felder "einmalig-falsch.tsv:1: 4 Felder" "$P.Starter	starten	einmalig	Probe"
+EINMALIG="$arbeit/einmalig-fremd.tsv"
+printf '%s\n' "$P.Anderswo	starten	einmalig	anderes	Probe" >"$EINMALIG"
+abschliessen "$basis" "$arbeit/listen-roh"
+unset EINMALIG
 fremd="$arbeit/fremd-neu"
 kopie "$basis" "$fremd"
 mv "$fremd/.cache-gradle/leer-1.0.jar" "$fremd/.cache-gradle/leer-2.0.jar"
@@ -736,7 +821,7 @@ defekt stand '$d' stand.tsv "Einmalig Name NameWurf"
 defekt format 's/^format.*/format	0/' kopf "Einmalig Name NameWurf"
 
 # Ein Eintrag der einmaligen Arbeit ohne seine Methode; eine Klasse einer anderen Einheit ist kein Fehler.
-printf '%s\n' "fremd.Klasse	x	einmalig	Probe" "$P.Benannt	umbenannt	einmalig	Probe" >"$arbeit/einmalig-alt.tsv"
+printf '%s\n' "fremd.Klasse	x	einmalig	anderes	Probe" "$P.Benannt	umbenannt	einmalig	projekt	Probe" >"$arbeit/einmalig-alt.tsv"
 cp -r "$arbeit/name" "$arbeit/name-alt"
 rc=0
 AUS="$(haupt abschliessen "$arbeit/name-alt" "$basis" - "$arbeit/einmalig-alt.tsv" probe 0 sauber PASS 2>&1)" || rc=$?
@@ -826,11 +911,12 @@ ist B1 "$(wc -l <"$arbeit/v-ddl/vorschau.tsv")" 2
 
 # --- A11, A13: das Laufskript der Einheiten mit einem Stellvertreter von gradle.sh --------------------------------------
 t="$arbeit/baum"
-mkdir -p "$t"/{tools/repo/aufzeichnung,docs/plan/planning,einheit/src/integration,bin,build/reports/contract-test}
+mkdir -p "$t"/{tools/repo/aufzeichnung,docs/plan/planning,projekt,einheit/src/integration,bin,build/reports/contract-test}
 cp "$root/tools/repo/integration-test.sh" "$t/tools/repo/"
 cp "$arbeit/einmalig.tsv" "$arbeit/keine.tsv" "$t/tools/repo/aufzeichnung/"
 mv "$t/tools/repo/aufzeichnung/keine.tsv" "$t/tools/repo/aufzeichnung/ausnahmen.tsv"
 printf 'services:\n  a:\n    image: x\n' >"$t/einheit/src/integration/compose.yaml"
+echo '//' | tee "$t/projekt/build.gradle.kts" >"$t/einheit/build.gradle.kts"
 echo Port >"$t/einheit/src/integration/ports"
 echo alt >"$t/datei"
 printf 'build/\nbin/\n' >"$t/.gitignore"

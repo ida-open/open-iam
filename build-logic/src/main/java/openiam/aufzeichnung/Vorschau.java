@@ -197,8 +197,9 @@ final class Vorschau {
                     name + (a == null ? " angelegt" : b == null ? " entfernt" : " geändert"), datei));
             }
             ressourcen.put(name, angaben);
+            // Eine Klasse außerhalb des Pakets der Projekte: Wer sie vergeblich suchte, ist nicht aufgezeichnet.
             if (name.startsWith("META-INF/services/") && !name.endsWith("/") || name.equals("junit-platform.properties")
-                || name.startsWith("(erzeugt) ")) {
+                || name.startsWith("(erzeugt) ") || name.endsWith(".class") && (a == null || b == null)) {
                 fuerAlle.addAll(angaben);
             }
         }
@@ -220,19 +221,7 @@ final class Vorschau {
     }
 
     private void gemeinsamesUnterscheiden() {
-        Map<String, String> jetzt = new HashMap<>();
-        nachher.bibliotheken.keySet().forEach(n -> jetzt.put(Stand.ohneVersion(n), n));
-        for (String[] feld : alt.gemeinsam) {
-            if (!feld[0].equals("BIBLIOTHEK") || !feld[2].equals("geladen")) {
-                continue;
-            }
-            String a = vorher.bibliotheken.keySet().stream()
-                .filter(n -> Stand.ohneVersion(n).equals(Stand.ohneVersion(feld[1]))).findFirst().orElse(null);
-            String b = jetzt.get(Stand.ohneVersion(feld[1]));
-            if (a != null && (b == null || !vorher.bibliotheken.get(a).equals(nachher.bibliotheken.get(b)))) {
-                fuerAlle.add(new Angabe(Grund.BIBLIOTHEK, a + " -> " + (b == null ? "fehlt" : b), ursache()));
-            }
-        }
+        archiveUnterscheiden();
         List<String> folgeVorher = gemeinsame(vorher.klassenpfad, nachher.klassenpfad);
         List<String> folgeNachher = gemeinsame(nachher.klassenpfad, vorher.klassenpfad);
         if (!folgeVorher.equals(folgeNachher)) {
@@ -242,6 +231,45 @@ final class Vorschau {
             String[] teil = name.split("\t", -1);
             fuerAlle.add(new Angabe(Grund.DIENST, teil[1] + " " + teil[2] + ": " + wie, teil[0]));
         });
+    }
+
+    /**
+     * Ein Archiv, das hinzukommt, wegfällt oder andere Klassennamen trägt, kann jede Suche anders beantworten und zählt
+     * für alle; ein anderer Inhalt zählt, wenn die JVM eine Klasse daraus lud. Seine Ressourcen zählen einzeln.
+     */
+    private void archiveUnterscheiden() {
+        Set<String> geladen = new TreeSet<>();
+        for (String[] feld : alt.gemeinsam) {
+            if (feld[0].equals("BIBLIOTHEK") && feld[2].equals("geladen")) {
+                geladen.add(Stand.ohneVersion(feld[1]));
+            }
+        }
+        Map<String, List<String>> a = nachNamen(vorher);
+        Map<String, List<String>> b = nachNamen(nachher);
+        Set<String> namen = new TreeSet<>(a.keySet());
+        namen.addAll(b.keySet());
+        for (String name : namen) {
+            List<String> links = a.getOrDefault(name, List.of());
+            List<String> rechts = b.getOrDefault(name, List.of());
+            for (int i = 0; i < Math.max(links.size(), rechts.size()); i++) {
+                String von = i < links.size() ? links.get(i) : null;
+                String nach = i < rechts.size() ? rechts.get(i) : null;
+                Stand.Archiv archiv = von == null ? null : vorher.bibliotheken.get(von);
+                Stand.Archiv neues = nach == null ? null : nachher.bibliotheken.get(nach);
+                if (archiv == null || neues == null || !archiv.klassen().equals(neues.klassen())
+                    || geladen.contains(name) && !archiv.equals(neues)) {
+                    fuerAlle.add(new Angabe(Grund.BIBLIOTHEK, von == null ? nach + " neu" : von + " -> "
+                        + (nach == null ? "fehlt" : nach), ursache()));
+                }
+            }
+        }
+    }
+
+    private static Map<String, List<String>> nachNamen(Stand stand) {
+        Map<String, List<String>> namen = new TreeMap<>();
+        stand.bibliotheken.keySet().forEach(n ->
+            namen.computeIfAbsent(Stand.ohneVersion(n), x -> new ArrayList<>()).add(n));
+        return namen;
     }
 
     private static List<String> gemeinsame(List<String> a, List<String> b) {
@@ -305,6 +333,10 @@ final class Vorschau {
                 gezaehlt.add(name);
             }
         });
+        for (Stand stand : List.of(vorher, nachher)) {
+            stand.dienste.keySet().stream().map(n -> n.split("\t", -1)).filter(t -> t[1].equals(Stand.UMGEBUNG))
+                .forEach(t -> gezaehlt.add(t[2]));
+        }
         unterschiede(werte(alt, gezaehlt), werte(neu, gezaehlt), (name, wie) ->
             fuerAlle.add(new Angabe(Grund.UMGEBUNG, name + ": " + wie.wort(), ursache())));
     }

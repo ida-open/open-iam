@@ -31,6 +31,10 @@ final class Stand {
         + "(?:\\s+TABLE)?|INSERT\\s+INTO|UPDATE|DELETE\\s+FROM|COMMENT\\s+ON\\s+(?:TABLE|COLUMN)|CREATE\\s+(?:UNIQUE\\s+)?"
         + "INDEX\\b.*?\\bON(?:\\s+ONLY)?|(?:GRANT|REVOKE)\\b.*?\\bON(?:\\s+TABLE)?|CREATE\\s+(?:OR\\s+REPLACE\\s+)?"
         + "(?:CONSTRAINT\\s+)?TRIGGER\\b.*?\\bON)\\s+\"?([\\w]+(?:\"?\\.\"?[\\w]+)?)\"?");
+    /** Eine Variable, die Docker Compose einsetzt; {@code $$} steht für ein Dollarzeichen. */
+    private static final Pattern VARIABLE = Pattern.compile("(?<!\\$)\\$\\{?([A-Za-z_]\\w*)");
+    /** Steht an der Stelle des Dienstes bei einer Variablen, die die Compose-Datei nennt. */
+    static final String UMGEBUNG = "(Umgebung)";
     /** Dateien, deren Änderung allein über ihre Wirkung auf den Testprozess zählt; die Vorschau nennt sie als Ursache. */
     private static final List<String> RAHMEN = List.of("build-logic", "gradle", "settings.gradle.kts",
         "build.gradle.kts", "gradle.properties", "gradlew", "tools/repo/tool-pins.txt", "tools/repo/gradle.sh",
@@ -42,6 +46,10 @@ final class Stand {
     record Datei(String summe, String pfad) {
     }
 
+    /** Ein fremdes Archiv: sein Inhalt und die Namen seiner Klassen, je als Prüfsumme. */
+    record Archiv(String summe, String klassen) {
+    }
+
     final Map<String, Set<String>> aufbau = new TreeMap<>();
     final Map<String, Set<String>> verweise = new TreeMap<>();
     final Map<String, Map<String, Methode>> methoden = new TreeMap<>();
@@ -50,7 +58,8 @@ final class Stand {
     final Map<String, Datei> ressourcen = new TreeMap<>();
     /** Ressource, dann Tabelle. */
     final Map<String, Map<String, String>> schema = new TreeMap<>();
-    final Map<String, String> bibliotheken = new TreeMap<>();
+    /** Dateiname, dann Archiv; ein weiteres Archiv desselben Namens trägt dahinter {@code #2} und so fort. */
+    final Map<String, Archiv> bibliotheken = new TreeMap<>();
     final List<String> klassenpfad = new ArrayList<>();
     /** Datei, Dienst und Angabe, dann Wert. */
     final Map<String, String> dienste = new TreeMap<>();
@@ -60,7 +69,7 @@ final class Stand {
 
     /**
      * Der Stand unter {@code wurzel}: Verzeichnisse des Klassenpfads und Archive unter {@code build/} gehören den
-     * Projekten, jedes andere Archiv ist fremd. {@code compose} ist die Compose-Datei der Einheit oder null,
+     * Projekten, jedes andere Archiv ist fremd; von ihm zählen Inhalt, Klassennamen und jede Ressource. {@code compose} ist die Compose-Datei der Einheit oder null,
      * {@code schemata} sind erzeugte Schemas, die vor den Testprozessen entstehen.
      */
     static Stand bilden(Path wurzel, List<Path> eintraege, Path compose, List<Path> schemata) throws IOException {
@@ -73,11 +82,16 @@ final class Stand {
                 stand.verzeichnis(wurzel, eintrag);
             } else if (Files.isRegularFile(eintrag) && eigen) {
                 stand.klassenpfad.add(relativ(wurzel, eintrag));
-                stand.archiv(wurzel, eintrag);
+                stand.archiv(eintrag, relativ(wurzel, eintrag), name -> quelle(wurzel, eintrag, name), false);
             } else if (Files.isRegularFile(eintrag)) {
                 String name = eintrag.getFileName().toString();
                 stand.klassenpfad.add(ohneVersion(name));
-                stand.bibliotheken.put(name, Text.summe(Files.readAllBytes(eintrag)));
+                String klassen = stand.archiv(eintrag, ohneVersion(name), teil -> name + "!/" + teil, true);
+                String frei = name;
+                for (int i = 2; stand.bibliotheken.containsKey(frei); i++) {
+                    frei = name + " #" + i;
+                }
+                stand.bibliotheken.put(frei, new Archiv(Text.summe(Files.readAllBytes(eintrag)), klassen));
             }
         }
         if (compose != null) {
@@ -112,7 +126,7 @@ final class Stand {
     }
 
     static String ohneVersion(String archiv) {
-        return archiv.replaceFirst("-\\d[^/]*\\.jar$", "");
+        return archiv.replaceFirst(" #\\d+$", "").replaceFirst("-\\d[^/]*\\.jar$", "");
     }
 
     private static String summeVon(Path datei) {
@@ -136,43 +150,60 @@ final class Stand {
     private void verzeichnis(Path wurzel, Path eintrag) throws IOException {
         dateien(eintrag, (name, datei) -> {
             try {
-                inhalt(name, Files.readAllBytes(datei), () -> quelle(wurzel, eintrag, name));
+                inhalt(name, Files.readAllBytes(datei), n -> quelle(wurzel, eintrag, n));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
         });
         // Ein Test kann ein Verzeichnis des Klassenpfads auflisten; sein Wert sind die Namen darin.
-        if (!eintrag.toString().contains("/classes/")) {
-            try (Stream<Path> alle = Files.walk(eintrag)) {
-                for (Path teil : alle.filter(Files::isDirectory).filter(d -> !d.equals(eintrag)).sorted().toList()) {
-                    try (Stream<Path> darin = Files.list(teil)) {
-                        String namen = String.join("\n", darin.map(p -> p.getFileName().toString()).sorted().toList());
-                        ressource(relativ(eintrag, teil) + "/", Text.summe(namen), relativ(wurzel, teil));
-                    }
+        try (Stream<Path> alle = Files.walk(eintrag)) {
+            for (Path teil : alle.filter(Files::isDirectory).sorted().toList()) {
+                try (Stream<Path> darin = Files.list(teil)) {
+                    String namen = String.join("\n", darin.map(p -> p.getFileName().toString()).sorted().toList());
+                    ressource(relativ(eintrag, teil) + "/", Text.summe(namen), relativ(wurzel, teil));
                 }
             }
         }
     }
 
-    private void archiv(Path wurzel, Path eintrag) throws IOException {
+    /**
+     * Die Einträge eines Archivs, seine Verzeichnisse und es selbst als Ressourcen; eine Klasse eines fremden zählt
+     * allein mit ihrem Namen. Rückgabe ist die Prüfsumme der Klassennamen.
+     */
+    private String archiv(Path eintrag, String genannt, Quelle quelle, boolean fremd) throws IOException {
+        Map<String, Set<String>> ordner = new TreeMap<>();
+        Set<String> klassen = new TreeSet<>();
         try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(eintrag))) {
             for (ZipEntry teil = zip.getNextEntry(); teil != null; teil = zip.getNextEntry()) {
-                if (!teil.isDirectory() && !teil.getName().equals("META-INF/MANIFEST.MF")) {
-                    String name = teil.getName();
-                    inhalt(name, zip.readAllBytes(), () -> quelle(wurzel, eintrag, name));
+                String name = teil.getName();
+                String rest = teil.isDirectory() ? name.substring(0, name.length() - 1) : name;
+                for (int i = rest.lastIndexOf('/'); i >= 0; i = rest.lastIndexOf('/')) {
+                    ordner.computeIfAbsent(rest.substring(0, i + 1), o -> new TreeSet<>()).add(rest.substring(i + 1));
+                    rest = rest.substring(0, i);
+                }
+                if (teil.isDirectory()) {
+                    ordner.computeIfAbsent(name, o -> new TreeSet<>());
+                } else if (fremd && name.endsWith(".class")) {
+                    klassen.add(name);
+                } else {
+                    inhalt(name, zip.readAllBytes(), quelle);
                 }
             }
         }
+        ordner.forEach((name, darin) -> ressource(name, Text.summe(String.join("\n", darin)), quelle.nennen(name)));
+        // Kopplung: Unter diesem Namen verzeichnet die Sonde ein Archiv, das ein Test selbst öffnet.
+        ressource("(Archiv) " + genannt, Text.summe(Files.readAllBytes(eintrag)), genannt);
+        return Text.summe(String.join("\n", klassen));
     }
 
     private interface Quelle {
-        String nennen();
+        String nennen(String name);
     }
 
     private void inhalt(String name, byte[] bytes, Quelle quelle) {
         if (name.endsWith(".class")) {
             if (!name.startsWith(Umbau.PROJEKT)) {
-                ressource(name, Text.summe(bytes), quelle.nennen());
+                ressource(name, Text.summe(bytes), quelle.nennen(name));
                 return;
             }
             Klassenbild bild = Klassenbild.lesen(bytes);
@@ -186,7 +217,7 @@ final class Stand {
             }
             return;
         }
-        String pfad = quelle.nennen();
+        String pfad = quelle.nennen(name);
         ressource(name, Text.summe(bytes), pfad);
         if (name.endsWith(".sql")) {
             schema(name, new String(bytes, StandardCharsets.UTF_8));
@@ -248,7 +279,7 @@ final class Stand {
         String bereich = "";
         String dienst = "";
         for (String zeile : Files.readAllLines(datei)) {
-            String ohne = zeile.replaceFirst("(^|\\s)#.*$", "").stripTrailing();
+            String ohne = zeile.replaceFirst("^\\s*#.*$", "").stripTrailing();
             if (ohne.isBlank()) {
                 continue;
             }
@@ -265,8 +296,12 @@ final class Stand {
             } else {
                 teile.computeIfAbsent(stelle, s -> new StringBuilder()).append(ohne).append('\n');
             }
+            Matcher variable = VARIABLE.matcher(ohne);
+            while (variable.find()) {
+                dienste.put(ort + "\t" + UMGEBUNG + "\t" + variable.group(1), "genannt");
+            }
             for (String wort : ohne.strip().split("[\\s:,\"']+")) {
-                if (!wort.contains(".") && !wort.contains("/") || wort.startsWith("/")) {
+                if (wort.isEmpty() || wort.startsWith("/")) {
                     continue;
                 }
                 Path ziel = datei.getParent().resolve(wort).normalize();
@@ -275,6 +310,11 @@ final class Stand {
                         summeVon(pfad)));
                 }
             }
+        }
+        // Docker Compose liest sie ungefragt; eine Prüfsumme nennt ihren Inhalt nicht.
+        Path umgebung = datei.resolveSibling(".env");
+        if (Files.isRegularFile(umgebung)) {
+            dienste.put(relativ(wurzel, umgebung) + "\t(Datei)\tInhalt", summeVon(umgebung));
         }
         teile.forEach((stelle, text) -> dienste.put(ort + "\t" + stelle + "\tAngaben", Text.summe(text.toString())));
     }
@@ -298,7 +338,7 @@ final class Stand {
         klassendateien.forEach((k, s) -> zeilen.add("c\t" + kurz(k) + "\t" + s + "\t" + metadaten.get(k)));
         ressourcen.forEach((n, d) -> zeilen.add("r\t" + n + "\t" + d.summe() + "\t" + d.pfad()));
         schema.forEach((n, t) -> t.forEach((tabelle, s) -> zeilen.add("s\t" + n + "\t" + tabelle + "\t" + s)));
-        bibliotheken.forEach((n, s) -> zeilen.add("b\t" + n + "\t" + s));
+        bibliotheken.forEach((n, s) -> zeilen.add("b\t" + n + "\t" + s.summe() + "\t" + s.klassen()));
         for (int i = 0; i < klassenpfad.size(); i++) {
             zeilen.add(String.format("p\t%04d\t%s", i, klassenpfad.get(i)));
         }
@@ -314,8 +354,8 @@ final class Stand {
             nummer++;
             String[] feld = zeile.split("\t", -1);
             int soll = switch (feld[0]) {
-                case "a", "v", "b", "p", "f" -> 3;
-                case "c", "r", "s" -> 4;
+                case "a", "v", "p", "f" -> 3;
+                case "b", "c", "r", "s" -> 4;
                 case "m", "d" -> 5;
                 default -> throw new Befund(datei + ":" + nummer + ": unbekannte Angabe " + feld[0]);
             };
@@ -341,7 +381,7 @@ final class Stand {
                 }
                 case "r" -> stand.ressourcen.put(feld[1], new Datei(feld[2], feld[3]));
                 case "s" -> stand.schema.computeIfAbsent(feld[1], k -> new TreeMap<>()).put(feld[2], feld[3]);
-                case "b" -> stand.bibliotheken.put(feld[1], feld[2]);
+                case "b" -> stand.bibliotheken.put(feld[1], new Archiv(feld[2], feld[3]));
                 case "p" -> stand.klassenpfad.add(feld[2]);
                 case "d" -> stand.dienste.put(feld[1] + "\t" + feld[2] + "\t" + feld[3], feld[4]);
                 default -> stand.rahmen.put(feld[1], feld[2]);

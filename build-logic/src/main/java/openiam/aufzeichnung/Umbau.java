@@ -96,10 +96,10 @@ public final class Umbau implements ClassFileTransformer {
                 continue;
             }
             String[] feld = zeile.split("\t", -1);
-            if (feld.length != 4 || feld[0].isBlank() || feld[1].isBlank() || !feld[2].matches("[a-z][a-z0-9-]*")
-                || feld[3].isBlank()) {
+            if (feld.length != 5 || feld[0].isBlank() || feld[1].isBlank() || !feld[2].matches("[a-z][a-z0-9-]*")
+                || feld[3].isBlank() || feld[4].isBlank()) {
                 throw new IllegalArgumentException(einmalig + ":" + nummer
-                    + ": erwartet Klasse, Methode, Abschnitt und Grund");
+                    + ": erwartet Klasse, Methode, Abschnitt, Einheit und Grund");
             }
             Rahmen rahmen = feld[2].equals(EINMALIG) ? Rahmen.EINMAL : new Rahmen("nameBeginnt", "nameEndet", feld[2]);
             if (liste.computeIfAbsent(feld[0].replace('.', '/'), k -> new HashMap<>()).put(feld[1], rahmen) != null) {

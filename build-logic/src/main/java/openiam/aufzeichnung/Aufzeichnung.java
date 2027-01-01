@@ -254,30 +254,44 @@ final class Aufzeichnung {
         }));
     }
 
-    /** Eine Klasse, die der Stand nicht kennt, gehört zu einer anderen Einheit. */
-    private static void einmaligPruefen(Path liste, Stand stand) throws IOException {
+    /**
+     * Jede Zeile nennt ihre Einheit, das Verzeichnis eines Projekts. Die Zeile einer Einheit, deren Klassenverzeichnisse
+     * im Klassenpfad stehen, nennt eine Klasse des Stands; jede Klasse, die der Stand kennt, hat die genannte Methode.
+     */
+    private static void einmaligPruefen(Path liste, Stand stand, Path wurzel) throws IOException {
         int nummer = 0;
         for (String zeile : Files.readAllLines(liste)) {
             nummer++;
-            String[] feld = zeile.split("\t", -1);
-            if (zeile.isBlank() || zeile.startsWith("#") || feld.length < 2) {
+            if (zeile.isBlank() || zeile.startsWith("#")) {
                 continue;
             }
+            String[] feld = zeile.split("\t", -1);
+            String stelle = liste.getFileName() + ":" + nummer + ": ";
+            if (feld.length != 5) {
+                throw new Befund(stelle + feld.length + " Felder, erwartet Klasse, Methode, Abschnitt, Einheit und Grund");
+            }
+            String einheit = feld[3];
+            if (!Files.isRegularFile(wurzel.resolve(einheit).resolve("build.gradle.kts"))) {
+                throw new Befund(stelle + "unbekannte Einheit " + einheit);
+            }
             Map<String, Stand.Methode> methoden = stand.methoden.get(feld[0].replace('.', '/'));
+            if (methoden == null && stand.klassenpfad.stream().anyMatch(e -> e.startsWith(einheit + "/build/classes/"))) {
+                throw new Befund(stelle + einheit + " hat keine Klasse " + feld[0]);
+            }
             if (methoden != null && methoden.keySet().stream()
                 .noneMatch(m -> m.equals(feld[1]) || m.startsWith(feld[1] + "("))) {
-                throw new Befund(liste.getFileName() + ":" + nummer + ": " + feld[0] + " hat keine Methode " + feld[1]);
+                throw new Befund(stelle + feld[0] + " hat keine Methode " + feld[1]);
             }
         }
     }
 
     /**
      * Schließt die Ablage eines Laufs ab: prüft jeden Testprozess, bildet den Stand und schreibt den Kopf. Ein
-     * Testprozess ohne {@code fertig} ist ein Abbruch, eine Zeile von {@code einmalig} ohne ihre Methode ein Fehler.
+     * Testprozess ohne {@code fertig} ist ein Abbruch, eine Zeile von {@code einmalig} ohne ihre Klasse oder Methode ein Fehler.
      */
-    static void abschliessen(Path ort, Stand stand, Path einmalig, String lauf, String commit, String arbeitsbaum,
+    static void abschliessen(Path ort, Stand stand, Path wurzel, Path einmalig, String lauf, String commit, String arbeitsbaum,
         String ergebnis) throws IOException {
-        einmaligPruefen(einmalig, stand);
+        einmaligPruefen(einmalig, stand, wurzel);
         List<Path> prozesse;
         try (Stream<Path> alle = Files.list(ort)) {
             prozesse = alle.filter(p -> p.getFileName().toString().startsWith("jvm-")).sorted().toList();
