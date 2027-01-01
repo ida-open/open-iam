@@ -89,7 +89,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `TargetConnector`, seine Typen und die Fälle `PTC-CT-01` (ohne den Teil von slice-678), `PTC-CT-02`, `PTC-CT-04` bis
-  `PTC-CT-07`, `PTC-CT-12` und `PTC-CT-22` am Fake-Connector —
+  `PTC-CT-07`, `PTC-CT-12`, `PTC-CT-19`, `PTC-CT-22` und `PTC-CT-38` am Fake-Connector —
   [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) davor.
 - Situationsklassifikation, Vollständigkeitsbeleg, letzter Bedarf und Erstübernahme —
   [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md).
@@ -130,7 +130,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 - Teile des Umfangs, neue Fassung einer geltenden Bindung, Prüfwert der Konfiguration, offene Klassen (`PRV-CT-105` bis
   `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-141`, `PTC-CT-16`) —
   [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
-- Ablauf eines Versuchs mit `AttemptValues` (`PRV-CT-142`, `PRV-CT-143`, `PTC-CT-19`) —
+- Ablauf eines Versuchs mit `AttemptValues` (`PRV-CT-142`, `PRV-CT-143`) —
   [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md).
 - Umzug von `iam`, Migration der API, Entfernen der heutigen Zustandsmaschine und der Teil jedes Falls für `iam` —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
@@ -382,7 +382,7 @@ slice-658; seine Zelle L-1 ersetzt E-10.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| E-1 Form | B, `PRV-CT-225`, Abgewiesen, ohne `absentEntries` | `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | Leere Menge, zweiter Eintrag bei `EXCLUSIVE`, falscher Typ, `UndeterminedValue`, `LIST<TEXT>` oder `DECIMAL` angenommen (je eine) |
+| E-1 Form | B, `PRV-CT-225`, Abgewiesen, ohne `absentEntries` | `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | Leere Menge, zweiter Eintrag bei `EXCLUSIVE`, falscher Typ oder `UndeterminedValue` angenommen (je eine) |
 | E-2 Vereinigung | B, `PRV-CT-225`, Zusammenführung | `CREATE` mit genau {a, b, c}; nach dem Entfall von d1 genau {b, c} | Wert eines Bedarfs gewinnt; b geht mit d1 verloren |
 | E-3 Gleichheit | B, `PRV-CT-225`, andere Reihenfolge und `keys` | Kein Auftrag; `VERIFIED` | Vergleich nach Reihenfolge |
 | E-4 Leeren | B, `PRV-CT-225`, letzter Eintrag von `sources` entfällt | `UPDATE` mit leerer Menge allein für `sources`; beide Formen des Lesens `VERIFIED` | Feld fehlt in der Operation; `ports` mitgesendet; leere Menge gilt als Abweichung |
@@ -613,6 +613,11 @@ Verifikation und Lerneintrag.
 - Bis slice-681, 673, 675, 674, 678, 733, 741, 734, 716, 666, 676, 682 bis 695, 697 und 698 folgt die Bibliothek der
   Spezifikation nur mit den Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein
   Release gibt. — **Ausgang:** bei der Closure.
+- **Frage an den Architect, Übergabe der Nachweise:** `SPEC-678` Nr. 2 verlangt, dass die Komposition die bestandenen
+  Nachweise je Kontext bereithält und die Bibliothek allein sie berücksichtigt. `ConnectorBinding` hat dafür keine
+  Angabe, und `ConnectorEvidence` (`SPEC-682` Nr. 2) liegt in `blf-testing`, das keine Laufzeitabhängigkeit ist. Über
+  welche Angabe erhält die Bibliothek sie? Vor dem Start zu beantworten; „Anlage nur mit Nachweis“ hängt daran. —
+  **Ausgang:** bei der Closure.
 - **Frage an den Architect, Zeitgrenzen je Ziel:** Über welche Angabe erhält die Bibliothek die Zeitgrenzen eines
   Ziels? — **Ausgang:** entfallen: `SPEC-678` Nr. 1 nennt `ConnectorBinding` mit `timeouts` und `bindingTimeouts` und
   gibt die geltenden Werte in `TargetSession.timeouts` weiter; ZG-10 prüft es.

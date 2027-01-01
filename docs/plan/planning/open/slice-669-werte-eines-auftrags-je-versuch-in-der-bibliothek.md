@@ -57,7 +57,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       ihre Mutationen rot.
 - [ ] **Ausgang ohne Werte:** Zustand, Zähler und Codes je Ergebnis; W-12 bis W-19 und W-21 sind grün, ihre Mutationen
       rot.
-- [ ] **Connector-Vertrag und Dokumentation:** `PTC-CT-19` läuft (W-20), und die Anwenderdokumentation nennt, wann eine
+- [ ] **Connector-Vertrag und Dokumentation:** `PTC-CT-19` aus slice-824 läuft weiter (W-20), und die
+      Anwenderdokumentation nennt, wann eine
       Fachdomäne `AttemptValues` umsetzt, was sie je Ergebnis meldet und was mit den Entzügen geschieht.
 
 ### Abnahme- und Closure-Pflichten
@@ -103,7 +104,7 @@ gegen den Bestand gelesen.
 | `blf/ports/blf-provisioning-api/` | update | nur Beschreibung; der Vertrag steht seit slice-541 |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-142` und `PRV-CT-143` ohne „Zugang gewechselt“ (slice-657) und „`HELD` nach Nr. 6“ (slice-658) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-19`; der Fake-Connector kennt ein Feld, dessen Wert er nicht ohne Nachfolger entfernt |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | keine Änderung erwartet | `PTC-CT-19` und das Feld des Fake-Connectors, dessen Wert er nicht ohne Nachfolger entfernt, kommen mit slice-824 |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
