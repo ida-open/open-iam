@@ -115,32 +115,32 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Unbekannte Antwort (Nr. 6): Ein `Reject` mit einem anderen Code wirkt am Befehl und in der Neuberechnung wie
+- [x] Unbekannte Antwort (Nr. 6): Ein `Reject` mit einem anderen Code wirkt am Befehl und in der Neuberechnung wie
       `POLICY_UNAVAILABLE` (RC-1, RC-2). A belegt RC-2 am Läufer. B belegt RC-1 und wiederholt RC-2
       am integrierten Stand. Jede Zelle hat ihren Unit-Fall und ihre rote Mutation.
-- [ ] Vertrag von `ObjectWriter` (Nr. 11): Mehrere Handelnde sind zulässig, der erste Handelnde steht im
+- [x] Vertrag von `ObjectWriter` (Nr. 11): Mehrere Handelnde sind zulässig, der erste Handelnde steht im
       Audit, und eine verletzte Vorbedingung ist `IllegalArgumentException` vor jedem Datenzugriff (SV-1, SV-3, SV-4).
-- [ ] Belege (Nr. 8, 9, 18): Jede übrige Zelle aus §3 hat ihren Fall mit seiner Spezifikationsstelle im KDoc und einer
+- [x] Belege (Nr. 8, 9, 18): Jede übrige Zelle aus §3 hat ihren Fall mit seiner Spezifikationsstelle im KDoc und einer
       roten Mutation, die in einem eigenen Arbeitsbaum läuft (`AGENTS.md` §6). Ein vorhandener Fall, der eine Zelle ganz
       trägt, bekommt allein den Tag. Der Hauptcode bleibt dort; ein roter Fall ist eine
       Planänderung. Ausgenommen ist RE-1, aufgenommen am 2026-12-25 aus
       [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md): Dort
       ändert sich der Hauptcode der drei Relationswege.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -403,9 +403,12 @@ dasteht.
 
 - Ein Fall verwechselt die Antwort des Guards mit einem Fehler der Vorbereitung. RC-2 prüft die
   tatsächlich erfolgte Prüfung und den gespeicherten Stand vor dem erneuten Fälligsetzen.
-  — **Ausgang:** bei Closure.
+  — **Ausgang:** entfallen. Jeder Durchlauf in RC-2 belegt genau eine Prüfung und liest danach Auftrag, Wert und
+  Vermerk neu. Mit weitergereichtem Code werden alle drei Fälle rot (Verifikation, Mutation 5).
 - Ein anderer Aufrufer erwartet einen rohen Fehlercode. RC-1 gleicht jede Aufrufstelle mit
-  `RightsCheck.Reject.reason()` ab. — **Ausgang:** bei Closure.
+  `RightsCheck.Reject.reason()` ab. — **Ausgang:** entfallen. Alle drei Aufrufer, die ein `Reject` auswerten, gehen
+  über `reason()`; die Verifikation hat es am Code bestätigt und je Aufrufer den Bruch rot gesehen (Mutationen 1 bis
+  5).
 
 ## 7. Closure-Notiz
 
@@ -421,12 +424,75 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**2027-01-01** · Alle Zellen aus §3 sind gebaut oder belegt. Das
+[Review](../../../reviews/2027-01-01-slice-568-review-B.md)
+nennt vier LOW und ein INFO, die [Verifikation](../../../reviews/2027-01-01-slice-568-verifikation.md) ist bestanden.
+
+**Geliefert:**
+
+- Eine Antwort der Rechteprüfung außerhalb ihres Vertrags wirkt an Befehl, Prozess und Neuberechnung wie eine nicht
+  erreichbare Policy. Der Code stand, die Fälle sind neu (RC-1, RC-2).
+- `ObjectWriter` nimmt mehrere Handelnde an, der erste steht im Audit. Eine verletzte Vorbedingung endet vor jedem
+  Datenzugriff mit `IllegalArgumentException`.
+- An den drei Relationswegen stehen die Ereignisse in der Outbox, bevor der Teilnehmer mitschreibt (RE-1).
+- Fälle zu den Urhebern anderer Vermerke, zur Eingabe ohne Prüfung und zum Vergleich pseudonymisierter Werte.
+
+**Was hat funktioniert:** Teil A lief neben den Slices, die die Engine änderten, mit einer einzigen neuen Testklasse.
+Teil B begann nach der Übergabe auf einem festen Stand, und keine Zelle der Matrix musste sich ändern.
+
+**Was ging anders als geplant:** Der Plan sah in den meisten Stellen nur fehlende Fälle; mit RE-1 kam eine Änderung des
+Hauptcodes hinzu. Das Review fand Wortlaut, der mehr oder anderes sagte als Code und Vertrag (F-1 bis F-3), und eine
+fehlende Zuordnung der Ausnahmen in §3 (F-4). Alle vier sind behoben.
+
+**Lerneintrag — neuer Sensor:** `ObjectWriterPreconditionsTest`, `ObjectWriterActorsTest` und
+`RelationEventsBeforeParticipantTest` halten den Vertrag des Schreibers und die Folge der Aufrufe in `make test`.
+
+- liegt in: `harness/sensors/test.md` `§Rechteprüfung und Schreiber an den Objektpfaden` · seit slice-568
+
+**Gelernt:**
+
+- Weist der Code etwas ab, das der Vertrag erlaubt, ist das eine Grenze des Baustands mit Träger, keine verletzte
+  Vorbedingung. KDoc, Fall und Tag trennen beides; sonst liest der Slice, der die Grenze aufhebt, den Fall als Zusage.
+- Auch wer nur die Folge zweier Aufrufe tauscht, ordnet in §3 die Ausnahmen beider zu. Erst die Tabelle zeigt, dass
+  sich kein Ausgang ändert.
+
+**Beobachtungs-Register:** wieder aufgetreten, je mit Beleg:
+
+- `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (F-1)
+- `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-2, F-3)
+- `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (F-4)
+
+Alle drei sind schon verkörpert. Zu `BEO-ALL/tragende-stelle-ohne-fall` gibt es keinen neuen Beleg: Jede der 13
+Mutationen der Verifikation ist rot.
+
+**Folge-Slices:** [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) und
+[slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) heben die beiden Grenzen des Baustands auf.
+Form im Nachher am Objektport (MG-1): Folge-Slice. Von den Nachfolgern kann
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) beginnen, sobald
+kein Slice in `in-progress/` den Hauptquelltext von `blf-engine` ändert; das tut noch
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+[slice-825](../open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) wartet noch auf slice-642
+und die Prüfung durch den Architect.
+
+**Läufe:**
+
+- `make gates` grün auf dem Inhalt von `cf0bbca2d`, `make integration-test` mit drei gefahrenen Einheiten,
+  `make stempel-check` Exit 0 ohne genannte Integrations- oder Generator-Einheit, `make spec-abdeckung` ohne Befund
+  (Verifikation). Danach ändern sich allein Dateien unter `docs/`. `make gates` läuft nach dem Übergang nach `done/`
+  noch einmal auf dem letzten Stand des Zweigs.
+- **Kein E2E-Lauf geschuldet.** Gelesen ist `SPEC-542` Anm. 10 Nr. 7 gegen `git diff --name-only origin/main...HEAD`
+  auf `f14034d30` mit `origin/main` auf `b928d8791`. Der Diff ändert Quellen und Tests unter `blf/` und Tests unter
+  `iam/`, `docs/`, `harness/README.md`, `harness/sensors/test.md` und `stempel/`. Keine Datei liegt unter
+  `referenzanwendung/` oder `referenzanwendung-typen/`, keine gehört zum Rahmen nach `SPEC-513` Anm. 6 Satz 3 (Build-
+  Dateien der Wurzel, `build-logic/`, `gradle/`, `Makefile`, `*.mk`), keine ist ein Skript eines E2E-Targets. Die Liste
+  dort ist geschlossen; nach Nr. 6 b) fährt ein Diff ohne Auslöser keines.
+- **Grenze:** RE-1 ist an Doubles belegt, die nicht sperren. Dass im Review von E2E-Läufen an dieser Closure die Rede
+  ist, trifft nach Nr. 7 nicht zu; die Fälle mit Relationen laufen beim nächsten Auslöser und an der Closure der Welle.
+
+**Paarungen:** Der Zielort trägt `seit slice-568`, jede Kennung des Registers hat ihren Beleg, und die mit Kennung
+genannten Slices liegen in `open/` und `in-progress/`. Das Kästchen in §2 setzt die Closure der Welle.
+
+**Übernahme:** als Merge, ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen (F-5).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
