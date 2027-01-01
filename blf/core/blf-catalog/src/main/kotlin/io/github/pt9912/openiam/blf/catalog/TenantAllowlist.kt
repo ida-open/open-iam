@@ -204,6 +204,10 @@ class TenantAllowlist(
     private fun TransactionScope.table(): String =
         if (this is TransactionScope.Tenant) "blf_allowlist" else "blf_installation_allowlist"
 
+    internal fun requireReady() {
+        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+    }
+
     private companion object {
         const val LOCK_COUNT = 64
         val SYSTEM = Actor("system", "allowlist")

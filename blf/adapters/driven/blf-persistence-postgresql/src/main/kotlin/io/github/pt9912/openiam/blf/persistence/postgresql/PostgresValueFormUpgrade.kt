@@ -28,12 +28,12 @@ data class ValueFormUpgradeResult(val installed: List<String>, val deferred: Lis
 /** Übernahme des Bestands in die Formtabellen der Werte bei angehaltener Anwendung (SPEC-256 Nr. 9 f)). */
 object PostgresValueFormUpgrade {
     /**
-     * Legt die fehlenden [tables] in einer Transaktion an und füllt sie. Bestehen alle, endet der Aufruf ohne Prüfung
-     * und ohne Wirkung. Eine laufende Prozessinstanz, ein offenes `ObjectChanged.v2` und ein widersprüchlicher Bestand
-     * brechen ihn vor jeder Wirkung mit `IllegalStateException` ab; ihre Meldung nennt Art und Zahl, keine Werte.
-     * [retention] ist die Aufbewahrungsfrist der Ereignisse (SPEC-418), [now] der Zeitpunkt ihrer Prüfung.
-     * Der Lauf liest mit `READ COMMITTED`; die Prüfung nach der Sperre sieht damit jeden Commit, auf den er gewartet
-     * hat. [connection] gehört dem Aufrufer und beginnt im Auto-Commit-Modus.
+     * Legt fehlende [tables] mit vorhandenen Quelltabellen an und füllt sie in derselben Transaktion.
+     * Findet die erste Kataloglesung unter der Veröffentlichungssperre alle [tables], entfällt die Bestandsprüfung.
+     * Sonst führen laufende Prozesse, offene `ObjectChanged.v2` oder Widersprüche zum Abbruch vor jeder Änderung.
+     * Die `IllegalStateException` nennt Art und Zahl, keine Werte. [retention] ist die Aufbewahrungsfrist der
+     * Ereignisse (SPEC-418), [now] der Prüfzeitpunkt. Mit `READ COMMITTED` sieht die Prüfung nach der Tabellensperre
+     * jeden abgewarteten Commit. [connection] gehört dem Aufrufer und beginnt im Auto-Commit-Modus.
      */
     fun install(
         connection: Connection, tables: List<ValueFormTable>, retention: Duration, now: Instant,
@@ -60,10 +60,16 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
 
     fun run(tables: List<ValueFormTable>, sentUntil: Instant): ValueFormUpgradeResult {
         database.execute("SET LOCAL search_path TO public", emptyList())
-        database.execute("SELECT pg_advisory_xact_lock(?)", listOf(AdvisoryLockKeys.valueFormUpgrade()))
+        ModuleSchemaExclusion.publication(connection)
         val before = PostgresCatalogDigest.tables(connection)
         val missing = tables.filter { it.name !in before }.sortedBy { it.name }
         if (missing.isEmpty()) return ValueFormUpgradeResult(emptyList(), emptyList())
+        val sources = missing.flatMap { listOf(it.objects, "${it.objects}_history", it.forms, it.name) }
+        PublicModuleTables.requireSame(connection, sources + listOf(INSTANCES, EXPECTED, "blf_outbox"))
+        ModuleSchemaExclusion.forTables(connection, missing.map { it.objects }.filter { it in before })
+        check(connection.tryLock("pg_try_advisory_xact_lock", AdvisoryLockKeys.valueFormUpgrade())) {
+            "Übernahme der Wertformen belegt"
+        }
         val qualified = before.sorted().joinToString { "public.${identifier(it)}" }
         database.execute("LOCK TABLE $qualified IN ACCESS EXCLUSIVE MODE", emptyList())
         val stock = PostgresCatalogDigest.tables(connection)
@@ -71,7 +77,7 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
         val (ready, deferred) = missing.partition { it.objects in stock && it.forms in stock }
         deferred.filter { "${it.objects}_history" in stock }.forEach(::requireNoForms)
         val attributes = ready.associateWith(::attributeId)
-        ready.forEach { install(it, attributes[it]) }
+        ready.forEach { install(it, attributes[it], sources) }
         if (ready.isNotEmpty()) {
             ModuleOriginProof.extend(connection) { ready.fold(it) { known, table -> known.withForms(table.objects, table.name) } }
         }
@@ -122,8 +128,9 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
     }
 
     /** Ohne [attributeId] führt der Bestand keinen Wert des Attributs; die Tabelle bleibt leer. */
-    private fun install(table: ValueFormTable, attributeId: String?) {
+    private fun install(table: ValueFormTable, attributeId: String?, sources: List<String>) {
         ProvisioningScript.execute(connection, table.generatedDdl)
+        PublicModuleTables.requireSame(connection, PublicModuleTables.proof + sources)
         check(table.name in PostgresCatalogDigest.tables(connection)) { "Das DDL legte ${table.name} nicht an." }
         if (attributeId == null) return
         val into = "INSERT INTO ${table.name} (tenant_id, id, value_form, key_id, form)"

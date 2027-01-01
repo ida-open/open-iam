@@ -26,13 +26,17 @@ import java.time.format.DateTimeFormatterBuilder
 import java.util.Base64
 import java.util.UUID
 
-/** Kanonischer Inhalt der Objektbefehle und Ergebnis ohne Attributwerte (SPEC-443 Nr. 3 und 5). */
+/**
+ * Kanonischer Inhalt der Objektbefehle und Ergebnis ohne Attributwerte (SPEC-443 Nr. 3 und 5). [removedRelations]
+ * nennt die zu entfernenden Relationen in der Folge des Befehls; sie stehen auch im Inhalt.
+ */
 internal class ObjectCommandContent(
     private val tenantId: TenantId,
     private val typeId: String,
     private val fields: Map<String, Any?>,
     val properties: Map<String, ObjectValue?>,
     val proposedRelations: List<ProposedRelation> = emptyList(),
+    val removedRelations: List<UUID> = emptyList(),
 ) {
     fun fresh(protected: Set<String>, keys: PseudonymKeyProvider?): CommandDigest {
         val needed = properties.any { (name, value) -> name in protected && value != null }

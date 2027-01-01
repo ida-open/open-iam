@@ -49,13 +49,13 @@ class RecordSourceLinksTest {
             }
         }
         work.execute(scope) { tx ->
-            assertEquals(first, stands.read(tx, tenant, StandKey.Link(id)))
+            assertEquals(first, stands.read(tx, tenant, StandKey.Link(id), null))
             writer.remove(tx, tenant, checkNotNull(writer.lock(tx, tenant, id)), second)
         }
         work.execute(scope) { tx ->
             assertNull(writer.lock(tx, tenant, id))
             assertEquals(CauseSet.of(first.origins + second.origins, emptySet(), unknown = true),
-                stands.read(tx, tenant, StandKey.Link(id)))
+                stands.read(tx, tenant, StandKey.Link(id), null))
         }
     }
 }

@@ -99,23 +99,6 @@ internal class RuntimeContractPostgresTest {
         }
     }
 
-    private fun assertNotReady(port: BusinessLogicRuntime) {
-        val id = ContractTenants.A
-        val caller = SecurityContext("test", "USER", "issuer", null, null, emptySet(), Instant.EPOCH, "invalid")
-        val request = ValidationRequest(id, "invalid", RuntimeWorld.TYPE, null, null,
-            emptyMap(), emptyList(), emptyList())
-        val evaluate = EvaluationRequest(id, "invalid", "a", null, null, null, RuntimeWorld.TYPE, UUID.randomUUID())
-        val query = AttributeQuery(id, RuntimeWorld.TYPE, "ref", TypedValue.Text("x"), AddressUse.NONE,
-            null, null, "schema", "invalid")
-        fun refuses(call: () -> Any) {
-            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { call() }.code)
-        }
-        refuses { port.validate(caller, request) }
-        refuses { port.evaluate(caller, evaluate) }
-        refuses { port.analyzeDependencies(caller, DependencyRequest(id, "invalid")) }
-        refuses { port.findByAttribute(caller, query) }
-    }
-
     /** Jede Änderung einer Zeile des Mandanten außerhalb des Audits zählt einzeln, auch ein Zurücksetzen. */
     private fun countWrites(url: String) = DriverManager.getConnection(url).use { admin ->
         admin.createStatement().use { sql ->
@@ -268,4 +251,21 @@ internal class RuntimeContractPostgresTest {
             return PolicyDecision(if (allowed) PolicyDecision.Outcome.ALLOW else PolicyDecision.Outcome.DENY)
         }
     }
+}
+
+internal fun assertNotReady(port: BusinessLogicRuntime) {
+    val id = ContractTenants.A
+    val caller = SecurityContext("test", "USER", "issuer", null, null, emptySet(), Instant.EPOCH, "invalid")
+    val request = ValidationRequest(id, "invalid", RuntimeWorld.TYPE, null, null,
+        emptyMap(), emptyList(), emptyList())
+    val evaluate = EvaluationRequest(id, "invalid", "a", null, null, null, RuntimeWorld.TYPE, UUID.randomUUID())
+    val query = AttributeQuery(id, RuntimeWorld.TYPE, "ref", TypedValue.Text("x"), AddressUse.NONE,
+        null, null, "schema", "invalid")
+    fun refuses(call: () -> Any) {
+        assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { call() }.code)
+    }
+    refuses { port.validate(caller, request) }
+    refuses { port.evaluate(caller, evaluate) }
+    refuses { port.analyzeDependencies(caller, DependencyRequest(id, "invalid")) }
+    refuses { port.findByAttribute(caller, query) }
 }

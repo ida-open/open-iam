@@ -39,7 +39,7 @@ und bestätigen sie über `UnknownCausesPort`. Danach gelten beide als Urheber j
 liest.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md), F-4): aus
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
 der den Speichervertrag trägt.
 
 **Welle:** Kein Slice der Welle 4 wartet hierauf. In `wave-005-iam` entstehen die Angaben zu Angeboten, Quellen und
@@ -56,7 +56,7 @@ den Rechtezähler ausschließlich, ohne ihn zu erhöhen, und bestimmt die Ständ
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Speichervertrag und kein Lesen ab Version (`CNF-03`) —
-  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 - Keine Bindung in der Referenzanwendung, kein `CNF-07` und kein `CAU-E2E-22` —
   [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - Kein Bestätigen des unbestimmten Werts selbst —
@@ -142,7 +142,7 @@ Mutationen):
 | C9 | `CNF-09`: Kantenmenge mit Relation, Ruheeintrag und vorgemerktem Zugriff aus zwei Quellen, in beiden Reihenfolgen der Bindung | alles gezeigt, gleicher `previewDigest` | Unit | allein die erste Quelle gefragt; Reihenfolge der Bindung im Digest |
 | C12 | Identität der Einrichtung mit beendeter Zuweisung und mit Verknüpfung, je ohne Träger; eine zweite ohne Verknüpfung | beide gezeigt und bestätigt; eine Rolle ohne je bestandene Zuweisung und die fehlende Verknüpfung stehen nicht darin | Unit | `stands` nicht gerufen |
 | C13 | `CNF-09`: Quelle eines komponierten Moduls fehlt; `Offers` mit `unknown` ohne komponiertes `open-iam-access`; Quelle fällt aus | `PORT_NOT_CONFIGURED` bei der Initialisierung; ebenso bei `preview`, `propose` und `approve`; Fehler, keine Vorschau | Unit | Ausfall oder fehlende Quelle gilt als leer |
-| C14 | `CNF-09`: Aufrufer ohne Leserecht an einem von zwei Einträgen einer Quelle | `ACCESS_DENIED` ohne Teilinhalt | Unit | Eintrag still ausgelassen |
+| C14 | `CNF-09`: Aufrufer ohne Leserecht an einem von zwei Einträgen einer Quelle; an einem gezeigten Attribut mit `HIDE` und mit `DENY`, auch ungeschützt | `ACCESS_DENIED` ohne Teilinhalt | Unit | Eintrag still ausgelassen; `HIDE` lässt das Attribut weg; allein geschützte gefragt |
 | C15 | `CNF-09`: dieselben Kennungen in A und B, dazu eine allein in B und eine unbekannte | unter A allein der Inhalt von A, für die beiden letzten leere Angaben | Unit | Quelle ohne Mandant |
 | C16 | Schutzlage, die je eine der beiden Quellen nennt | geschützt, wenn eine sie nennt | Unit | allein die erste Quelle gefragt |
 | C17 | Betroffener allein über einen vorgemerkten Zugriff; Betroffener allein über einen Wert des geschützten Attributs bzw. als Ende einer Beziehung der angebotenen Art, den keine Quelle nennt | je `FOUR_EYES_VIOLATION`; der Kern liest dafür allein die Identitäten der eigenen Person | Unit | `identities` nicht geprüft; Ausschluss allein nach `identities` |
@@ -156,12 +156,12 @@ Mutationen):
 | ebenda: Umsetzung im führenden Modul, soweit es seine Daten noch nicht baut | Ausnahme: Angebote [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), Ende des Schutzes [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) |
 | Nr. 4: Berechtigung | C4, C8, C14 |
 | Nr. 5: zwei Personen | C2, C4, C5, C17 |
-| Nr. 6: Reihenfolge der Freigabe, Rechtezähler ausschließlich (`SPEC-386` Nr. 6) | C3, C5, C10; die echte Sperre: Ausnahme, [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
-| Nr. 7 | Ausnahme: [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
+| Nr. 6: Reihenfolge der Freigabe, Rechtezähler ausschließlich (`SPEC-386` Nr. 6) | C3, C5, C10; die echte Sperre: Ausnahme, [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
+| Nr. 7 | Ausnahme: [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
 | Nr. 8: beide sind Urheber | C1; im Durchstich: Ausnahme, [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
 | Nr. 9: Audit und Mandant | C4, C5, C6, C11; Restore: Ausnahme, [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
 | Nr. 10: ohne Identitätsverwaltung | C4 |
-| [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function (`make test`) | C1 bis C6, C8, C9; `CNF-03`: Ausnahme, [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
+| [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function (`make test`) | C1 bis C6, C8, C9; `CNF-03`: Ausnahme, [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
 | DoD Sehen / Bestätigen / Vorlage im Speicher | C1, C2, C8, C9, C12 bis C16 / C1 bis C5, C10, C17 / C6, C7, C11 |
 
 ## 4. Trigger
@@ -175,7 +175,7 @@ steht nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
 ist eingearbeitet.
 
 **Start** (`next` → `in-progress`):
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+[slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `DefaultAuthorizationStep.kt` (Ort: die Pläne in
 `in-progress/`). Der Nutzer gibt den Bau eigens frei.
 

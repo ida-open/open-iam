@@ -75,6 +75,56 @@ internal object ObjectCommandRuleScenarios {
         }
         asksBeforeVersionAndExistence(admin, id)
         asksForTheRelationRights(admin, id, target)
+        needsTheReadRightBeforeChanging(calls)
+        needsTheRightsAtTheAttributes(id)
+        oracle(versionOf(admin, id) == 1L && relationsFrom(admin, id).size == 1) {
+            "ein wegen fehlenden Lese- oder Attributrechts abgewiesener Aufruf ändert den Zustand"
+        }
+    }
+
+    /** Alle Rechte außer `object.read`: allein das Anlegen gelingt (SPEC-383 Nr. 4 a) und e)). */
+    private fun ObjectPortsSubject.needsTheReadRightBeforeChanging(calls: Map<String, (SecurityContext) -> Any?>) {
+        val blind = fixture.principal(A, "blind", everything.copy(readTypes = emptySet()))
+        for ((name, call) in calls - "create") {
+            expectCode(ErrorCode.ACCESS_DENIED, "$name ohne object.read") { call(blind) }
+        }
+        val created = create(blind, "x")
+        oracle(created.version == 1L) { "create ohne object.read gelingt nicht: $created" }
+    }
+
+    /**
+     * Ein Attribut eines bestehenden Objekts setzt oder entfernt nur, wer es lesen und schreiben darf, `HIDE` und
+     * `DENY` weisen gleich ab; das Anlegen verlangt allein `attribute.write` (SPEC-382 Nr. 9 b), SPEC-383 Nr. 4 d)).
+     * Ohne das Attribut gelingen beide Aufrufe.
+     */
+    private fun ObjectPortsSubject.needsTheRightsAtTheAttributes(id: UUID) {
+        val values = mapOf("ein Wert" to text("y"), "null" to null)
+        val rights = mapOf(
+            "attribute.read HIDE" to everything.copy(hiddenAttributes = setOf(NOTE)),
+            "attribute.read DENY" to everything.copy(deniedAttributes = setOf(NOTE)),
+            "attribute.write" to everything.copy(unwritableAttributes = setOf(NOTE)),
+        )
+        for ((what, limited) in rights) {
+            val who = fixture.principal(A, "without-${what.replace(' ', '-')}", limited)
+            for ((value, note) in values) {
+                expectCode(ErrorCode.ACCESS_DENIED, "update setzt das Attribut auf $value ohne $what") {
+                    commands.update(who, ObjectUpdate(commandId(), ITEM, id, 1, mapOf(NOTE to note)))
+                }
+            }
+            val unchanged = commands.update(who, ObjectUpdate(commandId(), ITEM, id, 1, named("a")))
+            oracle(unchanged.version == 1L) { "update ohne das Attribut gelingt ohne $what nicht: $unchanged" }
+            val creation = ObjectCreation(commandId(), ITEM, named("x") + (NOTE to text("y")))
+            if (what == "attribute.write") {
+                val before = listAll(admin()).size
+                expectCode(ErrorCode.ACCESS_DENIED, "create mit dem Attribut ohne $what") {
+                    commands.create(who, creation)
+                }
+                oracle(listAll(admin()).size == before) { "ein ohne $what abgewiesenes create legt ein Objekt an" }
+            } else {
+                oracle(commands.create(who, creation).version == 1L) { "create mit dem Attribut verlangt $what" }
+            }
+            oracle(create(who, "z").version == 1L) { "create ohne das Attribut gelingt ohne $what nicht" }
+        }
     }
 
     private fun ObjectPortsSubject.asksBeforeVersionAndExistence(admin: SecurityContext, id: UUID) {
@@ -132,29 +182,34 @@ internal object ObjectCommandRuleScenarios {
     ) = ObjectUpdate(commandId(), ITEM, id, 1, emptyMap(), addRelations = add, removeRelations = remove)
 
     /**
-     * Unbekanntes und berechnetes Attribut, unbekannte Relationsart und fremde `schemaVersion` weisen ohne Mutation ab
-     * (SPEC-440 Nr. 2 g), Nr. 3).
+     * Unbekanntes und berechnetes Attribut und fremde `schemaVersion` weisen ohne Mutation ab (SPEC-440 Nr. 2 g),
+     * Nr. 3); eine Relationsart ohne Deklaration anzulegen, verweigert schon die Berechtigung (SPEC-382 Nr. 1 h)).
      */
     private fun checksTheSchema(subject: ObjectPortsSubject) = with(subject) {
         declareObjectModel()
         val admin = admin()
         val id = create(admin, "a").objectId
-        val ghostRelation = "ghost_link"
-        val rights = everything.copy(createRelation = ObjectModel.allRelations + ghostRelation)
+        val ghostRelation = ObjectModel.UNDECLARED_LINK
+        val rights = everything.copy(
+            readTypes = ObjectModel.allTypes + ghostRelation,
+            createRelation = ObjectModel.allRelations + ghostRelation,
+        )
         val broad = fixture.principal(A, "broad", rights)
         val calls = mapOf<String, () -> Any?>(
             "create mit unbekanntem Attribut" to { commands.create(admin, creation(mapOf("kind" to text("x")))) },
             "create mit berechnetem Attribut" to { commands.create(admin, creation(mapOf(TOTAL to text("1")))) },
             "update mit unbekanntem Attribut" to { commands.update(admin, update(id, mapOf("kind" to text("x")))) },
             "update mit berechnetem Attribut" to { commands.update(admin, update(id, mapOf(TOTAL to text("1")))) },
-            "create mit unbekannter Relationsart" to {
-                commands.create(broad, creation(named("x"), listOf(RelationAddition(ghostRelation, id))))
-            },
-            "createRelation mit unbekannter Relationsart" to {
-                commands.createRelation(broad, RelationCreation(commandId(), ghostRelation, id, id))
-            },
         )
         for ((label, call) in calls) expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, label) { call() }
+        for (who in listOf(admin, broad)) {
+            expectCode(ErrorCode.ACCESS_DENIED, "create mit Relationsart ohne Deklaration, ${who.principalId}") {
+                commands.create(who, creation(named("x"), listOf(RelationAddition(ghostRelation, id))))
+            }
+            expectCode(ErrorCode.ACCESS_DENIED, "createRelation ohne Deklaration, ${who.principalId}") {
+                commands.createRelation(who, RelationCreation(commandId(), ghostRelation, id, id))
+            }
+        }
         expectCode(ErrorCode.UNSUPPORTED_CONTRACT_VERSION, "update mit fremder schemaVersion") {
             commands.update(admin, update(id, named("b"), schemaVersion = "sha256:fremd"))
         }
@@ -243,6 +298,9 @@ internal object ObjectCommandRuleScenarios {
         val other = commands.update(admin, sameId)
         oracle(other.version == 3L) { "dieselbe commandId für eine andere Operation ist nicht unabhängig" }
         repeatsDeletionsAndRelations(admin)
+        repeatsOnlyWithTheReadRight()
+        repeatsOnlyWithTheRightsToChange()
+        repeatsOnlyWithTheReadableTarget()
         isIndependentPerCaller(creation)
         doesNotRecordAFailure(admin, first.objectId)
     }
@@ -264,6 +322,144 @@ internal object ObjectCommandRuleScenarios {
         val deleted = commands.delete(admin, deletion)
         oracle(commands.delete(admin, deletion) == deleted && deleted.version == 2L) {
             "die Wiederholung von delete liefert nicht das erste Ergebnis"
+        }
+    }
+
+    /** Nach Entzug eines Leserechts liefert eine Wiederholung kein Ergebnis (SPEC-443 Nr. 4, SPEC-383 Nr. 4 c)). */
+    private fun ObjectPortsSubject.repeatsOnlyWithTheReadRight() {
+        val setup = admin()
+        val source = create(setup, "s").objectId
+        val target = create(setup, "t").objectId
+        val removed = link(setup, source, create(setup, "u").objectId).relationId
+        val gone = create(setup, "g").objectId
+        val calls = mapOf<String, (SecurityContext) -> Any?>(
+            "update" to { who ->
+                commands.update(who, ObjectUpdate("read.upd", ITEM, source, 1, mapOf(NOTE to text("x"))))
+            },
+            "createRelation" to { who ->
+                commands.createRelation(who, RelationCreation("read.rel", LINK, source, target))
+            },
+            "deleteRelation" to { who ->
+                commands.deleteRelation(who, RelationDeletion("read.reldel", LINK, removed, 1))
+            },
+            "delete" to { who -> commands.delete(who, ObjectDeletion("read.del", ITEM, gone, 1)) },
+        )
+        fun repeater(rights: ObjectRights) = fixture.principal(A, "repeater", rights)
+        val first = calls.mapValues { (_, call) -> call(repeater(everything)) }
+        for ((name, call) in calls) {
+            expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von $name ohne object.read") {
+                call(repeater(everything.copy(readTypes = emptySet())))
+            }
+            oracle(call(repeater(everything)) == first[name]) { "Wiederholung von $name mit object.read" }
+        }
+        val hides = everything.copy(hiddenAttributes = setOf(NOTE))
+        for (limited in listOf(hides, everything.copy(deniedAttributes = setOf(NOTE)))) {
+            expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von update ohne attribute.read") {
+                calls.getValue("update")(repeater(limited))
+            }
+        }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "Wiederholung mit anderem Inhalt ohne object.read") {
+            val other = ObjectUpdate("read.upd", ITEM, source, 1, mapOf(NOTE to text("y")))
+            commands.update(repeater(everything.copy(readTypes = emptySet())), other)
+        }
+    }
+
+    /**
+     * Mit allen Leserechten, aber ohne eines der Rechte zum Ändern liefert keine Wiederholung ihr Ergebnis: je Befehl
+     * jedes Recht, das sein erster Aufruf verlangt (SPEC-443 Nr. 4).
+     */
+    private fun ObjectPortsSubject.repeatsOnlyWithTheRightsToChange() {
+        val setup = admin()
+        val source = create(setup, "s").objectId
+        val target = create(setup, "t").objectId
+        val removed = link(setup, source, create(setup, "u").objectId).relationId
+        val single = link(setup, target, create(setup, "v").objectId).relationId
+        val gone = create(setup, "g").objectId
+        val note = mapOf(NOTE to text("x"))
+        val calls = mapOf<String, (SecurityContext) -> Any?>(
+            "create" to { who ->
+                val added = listOf(RelationAddition(LINK, target))
+                commands.create(who, ObjectCreation("change.new", ITEM, named("n") + note, relations = added))
+            },
+            "update" to { who ->
+                commands.update(who, ObjectUpdate("change.upd", ITEM, source, 1, note,
+                    addRelations = listOf(RelationAddition(LINK, target)),
+                    removeRelations = listOf(RelationToRemove(LINK, removed, 1))))
+            },
+            "delete" to { who -> commands.delete(who, ObjectDeletion("change.del", ITEM, gone, 1)) },
+            "createRelation" to { who ->
+                commands.createRelation(who, RelationCreation("change.rel", LINK, target, source))
+            },
+            "deleteRelation" to { who ->
+                commands.deleteRelation(who, RelationDeletion("change.reldel", LINK, single, 1))
+            },
+        )
+        val without = mapOf(
+            "object.create" to everything.copy(create = emptySet()),
+            "object.update" to everything.copy(update = emptySet()),
+            "object.delete" to everything.copy(delete = emptySet()),
+            "attribute.write" to everything.copy(unwritableAttributes = setOf(NOTE)),
+            "relation.create" to everything.copy(createRelation = emptySet()),
+            "relation.delete" to everything.copy(deleteRelation = emptySet()),
+        )
+        val required = mapOf(
+            "create" to listOf("object.create", "attribute.write", "relation.create"),
+            "update" to listOf("object.update", "attribute.write", "relation.create", "relation.delete"),
+            "delete" to listOf("object.delete"),
+            "createRelation" to listOf("relation.create"),
+            "deleteRelation" to listOf("relation.delete"),
+        )
+        fun changer(rights: ObjectRights) = fixture.principal(A, "changer", rights)
+        for ((name, call) in calls) {
+            val first = call(changer(everything))
+            for (right in required.getValue(name)) {
+                expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von $name ohne $right") {
+                    call(changer(without.getValue(right)))
+                }
+            }
+            oracle(call(changer(everything)) == first) { "Wiederholung von $name mit allen Rechten" }
+        }
+    }
+
+    /**
+     * Ist das Ziel einer angelegten Relation nicht mehr lesbar, endet die Wiederholung wie der erste Aufruf mit
+     * `RELATION_INVALID`, mit Leserecht allein am Ziel auch nach dessen Löschen (SPEC-443 Nr. 4, SPEC-383 Nr. 3).
+     */
+    private fun ObjectPortsSubject.repeatsOnlyWithTheReadableTarget() {
+        val setup = admin()
+        val source = create(setup, "s").objectId
+        val target = create(setup, "t").objectId
+        val added = listOf(RelationAddition(LINK, target))
+        val calls = mapOf<String, (SecurityContext) -> Any?>(
+            "create" to { who ->
+                commands.create(who, ObjectCreation("target.new", ITEM, named("n"), relations = added))
+            },
+            "update" to { who ->
+                commands.update(who, ObjectUpdate("target.upd", ITEM, source, 1, named("s"), addRelations = added))
+            },
+            "createRelation" to { who ->
+                commands.createRelation(who, RelationCreation("target.rel", LINK, source, target))
+            },
+        )
+        fun linker(rights: ObjectRights) = fixture.principal(A, "linker", rights)
+        fun reading(vararg objects: UUID) =
+            linker(everything.copy(readTypes = emptySet(), readObjects = objects.toSet()))
+        val first = calls.mapValues { (_, call) -> call(linker(everything)) }
+        for ((name, call) in calls) {
+            expectCode(ErrorCode.RELATION_INVALID, "Wiederholung von $name ohne object.read am Ziel der Anlage") {
+                call(reading(source))
+            }
+            oracle(call(reading(source, target)) == first[name]) { "Wiederholung von $name mit object.read am Ziel" }
+        }
+        for (end in relationsTo(setup, target)) {
+            commands.deleteRelation(setup, RelationDeletion(commandId(), LINK, end.relationId, end.version))
+        }
+        commands.delete(setup, ObjectDeletion(commandId(), ITEM, target, 1))
+        for ((name, call) in calls) {
+            expectCode(ErrorCode.RELATION_INVALID, "Wiederholung von $name nach dem Löschen des Ziels") {
+                call(reading(source, target))
+            }
+            oracle(call(linker(everything)) == first[name]) { "Wiederholung von $name mit Leserecht am Zieltyp" }
         }
     }
 

@@ -121,9 +121,15 @@ internal abstract class RelationCommandsFixture {
      */
     protected var insertViolation: StoreViolationCode? = null
     protected var deleteConflict = false
+    /**
+     * Je Eintrag der Blick einer der nächsten Lesungen auf jede gespeicherte Relation, `null` heißt nicht vorhanden;
+     * ohne Eintrag sieht die Lesung den Bestand.
+     */
+    protected val sights = ArrayDeque<(RelationInstance) -> RelationInstance?>()
+    private fun seen(rows: List<RelationInstance>) = sights.removeFirstOrNull()?.let(rows::mapNotNull) ?: rows
     protected val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
-            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
+            seen(listOfNotNull(relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId })).singleOrNull()
 
         override fun between(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
@@ -159,7 +165,7 @@ internal abstract class RelationCommandsFixture {
 
         private fun page(after: UUID?, matches: (RelationInstance) -> Boolean): List<RelationInstance> =
             if (after != null) emptyList()
-            else relationRows.values.filter(matches).sortedBy { it.relationId.toString() }
+            else seen(relationRows.values.filter(matches).sortedBy { it.relationId.toString() })
 
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
@@ -218,6 +224,7 @@ internal abstract class RelationCommandsFixture {
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
+        tenants = state.activeTenants(),
         rightsMutation = bound,
         standCauses = InMemoryStandCauses(state), validations = validations,
     )
@@ -292,6 +299,8 @@ internal abstract class RelationCommandsFixture {
     }
 
     companion object {
+        val SEEN: (RelationInstance) -> RelationInstance? = { it }
+        val UNSEEN: (RelationInstance) -> RelationInstance? = { null }
         const val CREATE = "CREATE_RELATION"
         const val DELETE = "DELETE_RELATION"
         const val REPLACE = "REPLACE_RELATION"

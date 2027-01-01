@@ -265,6 +265,7 @@ private class KorrelationsMandant(
         pseudonymKeys = MemoryPseudonymKeys(null),
         grants = listOf(
             Grant("iam-admin", "object.create", CONTRACT_TYPE),
+            Grant("iam-admin", "object.read", CONTRACT_TYPE),
             Grant("iam-admin", "object.update", CONTRACT_TYPE),
             Grant("iam-admin", "rulepackage.submit", typeId = null),
             Grant("iam-admin", "rulepackage.activate", typeId = null),

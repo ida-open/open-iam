@@ -76,7 +76,9 @@ Registriert die Basiskomposition den Typ `role`, verwendet sie die Policy des Ma
 [Beispieldatei](../../referenzanwendung/src/main/resources/regelpakete/zugang.json) erhalten Sie über
 `Basiskomposition.zugangsmodell()`. Prüfen Sie die
 Regeln und passen Sie sie vor der Freigabe an Ihren Mandanten an. Die Datei wird erst durch Übergabe und
-Aktivierung wirksam. Bis dahin verweigert die Policy Fachaktionen auch bei `iam-admin`.
+Aktivierung wirksam. Bis dahin verweigert die Policy Fachaktionen auch bei `iam-admin`. Mit der Beispieldatei legt
+`iam-admin` Identitäten an und liest und ändert sie; das Ändern braucht auch das Leserecht am Objekt und an den
+genannten Attributen.
 
 **Anlass:** Ein neuer Mandant oder eine neue Installation hat noch kein aktives Modell.
 
@@ -143,6 +145,13 @@ der Rechte zuteilt, gibt es nicht.
    - **Geschützte Attribute:** je Attribut einmal und mit Pflichtangabe `onDenied`, ob es beim Lesen ausgeblendet
      (`HIDE`) oder der Abruf verweigert wird (`DENY`). Ein Attribut, das das Framework schützt und das Modell nicht
      führt, wird beim Lesen ausgeblendet, wenn keine zutreffende Erlaubnis es nennt oder ein Verbot zutrifft.
+   - **Ändern braucht Lesen:** Wer ein Objekt ändert oder löscht oder eine Beziehung anlegt oder entfernt, braucht auch
+     `object.read` am Objekt bzw. an der Quelle, `attribute.read` für jedes Attribut, das er setzt oder entfernt, und
+     `object.read` am Ziel jeder Beziehung, die er entfernt. Das gilt auch für technische Dienste. Fehlt eines, endet
+     der Aufruf mit `ACCESS_DENIED`, ohne Existenz, Version oder Wert zu verraten. Ein Dienst, der bisher ohne Leserecht
+     änderte, braucht es jetzt zusätzlich. Das Anlegen eines Objekts und die Befehle eines Prozesses brauchen keines.
+   - **Attribute in jeder Frage:** Das Framework fragt jedes gelesene und jedes geschriebene Attribut einzeln, auch ein
+     ungeschütztes. Ohne Regel dazu folgt es dem Recht am Objekt; ein Verbot wirkt an jedem Attribut.
    - **Suche nach pseudonymisierten Werten:** Leserechte genügen nicht. Wer nach einem pseudonymisierten Attribut
      [suchen soll](pseudonymisierung.md#nach-einem-pseudonymisierten-wert-suchen), braucht eine Regel für
      `pseudonym.query`, wahlweise auf die Attribute eingeschränkt.
@@ -536,8 +545,24 @@ Attribut als Vorschau, `POST …/confirm`); jede Antwort des REST-Adapters, jede
    Bei `NEW` ist `typeId` erforderlich und `objectId` optional. `ALL_OF_TYPE` und `ANY_OF_TYPE` führen von diesen
    Feldern nur `typeId`, `TENANT` und `RECORD` keines. Andere Kombinationen weist der Konstruktor mit
    `IllegalArgumentException` ab, bevor die Policy entscheidet.
-2. Weisen Sie das mit den Vertragsfällen nach.
-3. Bestimmen Sie selbst, wie ihre Festlegungen entstehen.
+2. Beantworten Sie die Fragen zu Attributen. Das Framework stellt `attribute.read` und `attribute.write` für jedes
+   gelesene und jedes geschriebene Attribut, auch für ungeschützte, je Attribut eine Frage:
+   - Hat Ihre Policy zu dem Attribut keine Festlegung, antwortet sie auf `attribute.read` mit `ALLOW`, wenn das Recht am
+     Objekt genügt, sonst mit `HIDE`. Mit `HIDE` fehlt das Attribut in der Antwort; ändern lässt es sich nicht.
+   - `DENY` auf `attribute.read` weist den ganzen Abruf ab. Eine Policy, die unbekannte Aktionen mit `DENY` beantwortet,
+     sperrt so jedes Lesen von Objekten mit Attributen.
+   - Trägt die Frage `explicit`, zählt allein eine Festlegung, die das Attribut nennt; ohne sie ist die Antwort beim
+     Lesen `HIDE`.
+   - Das Ändern fragt zuerst die Leserechte am Objekt, an den genannten Attributen und am Ziel entfernter Beziehungen,
+     erst danach die Rechte zum Ändern.
+
+   Ein Muster zeigt
+   [`BeispielPolicy.kt`](../../blf/testing/blf-testing/verbraucher/src/test/kotlin/beispiel/BeispielPolicy.kt).
+3. Antworten Sie schnell und lesen Sie je Entscheidung wenig. Ein lesender Aufruf hält bis zu seinem Ende eine geteilte
+   Sperre des Mandanten; was das für Änderungen an Rechten heißt, steht unter
+   [Lange lesende Aufrufe](komposition.md#lange-lesende-aufrufe-begrenzen).
+4. Weisen Sie das mit den Vertragsfällen nach. `POL-CT-26` prüft die Antwort ohne Festlegung.
+5. Bestimmen Sie selbst, wie ihre Festlegungen entstehen.
 
 **Erfolg:** Die Vertragsfälle bestehen, die Initialisierung gelingt, und ein Aufruf ohne Erlaubnis wird mit
 `ACCESS_DENIED` abgewiesen.
@@ -774,7 +799,7 @@ flowchart TB
 ```
 
 Das Bild ist vereinfacht: Der Mandant muss aktiv sein. Einige Aktionen sind dem Security Officer vorbehalten. Beim Lesen
-kann ein geschütztes Attribut ausgeblendet werden, ohne dass der Aufruf scheitert. Wenige Wege brauchen keine Erlaubnis,
+kann ein Attribut ausgeblendet werden, ohne dass der Aufruf scheitert. Wenige Wege brauchen keine Erlaubnis,
 etwa das Aktivieren eines Modells.
 
 - Ohne zutreffende Erlaubnis ist alles verweigert. Ein Verbot geht jeder Erlaubnis vor.

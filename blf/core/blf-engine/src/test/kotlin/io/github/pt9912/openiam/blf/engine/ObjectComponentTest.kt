@@ -354,7 +354,8 @@ class ObjectComponentTest {
             entry.messageDigest,
         )
         assertEquals("OBJECT_CREATE", state.audit.single().action)
-        assertEquals(ResourceKind.NEW, authorization.questions.single().resource.kind)
+        assertEquals(listOf("object.create", "attribute.write").map { it to ResourceKind.NEW },
+            authorization.questions.map { it.action to it.resource.kind })
     }
 
     @Test
@@ -615,7 +616,7 @@ class ObjectComponentTest {
         )
     }
 
-    /** @spec SPEC-009 Die erlaubte Objektfrage geht dem Versionskonflikt voraus. Der Geschäftsstand bleibt erhalten. */
+    /** @spec SPEC-009 Die erlaubten Fragen gehen dem Versionskonflikt voraus. Der Geschäftsstand bleibt erhalten. */
     @Test
     fun `veraltete erwartete Version ist OBJECT_VERSION_CONFLICT`() {
         val created = create()
@@ -636,17 +637,16 @@ class ObjectComponentTest {
         val previousQuestions = authorization.questions.size
 
         val error = assertThrows<BlfException> {
-            component.update(
-                writer,
-                ObjectUpdate(
-                    "c-3", "identity", created.objectId, 1, mapOf("email" to TypedValue.Text("ada-neu@example.org")),
-                ),
-            )
+            component.update(writer, ObjectUpdate(
+                "c-3", "identity", created.objectId, 1, mapOf("email" to TypedValue.Text("ada-neu@example.org")),
+            ))
         }
 
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, error.code)
+        val identity = Resource(ResourceKind.OBJECT, "identity", created.objectId)
         assertEquals(
-            listOf(Question("object.update", Resource(ResourceKind.OBJECT, "identity", created.objectId))),
+            listOf("object.read" to null, "attribute.read" to "email", "object.update" to null, "attribute.write" to "email")
+                .map { (action, name) -> Question(action, identity.copy(attributeId = name)) },
             authorization.questions.drop(previousQuestions),
         )
         assertEquals(before.objects, state.objects)

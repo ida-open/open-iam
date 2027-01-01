@@ -98,9 +98,9 @@ class RelationStandPostgresTest {
                     assertNull(objects.find(tx, tenant, "access_offer", first, false))
                     assertEquals(second, objects.find(tx, tenant, "access_offer", second, false)?.id)
                     val deleted = CauseSet.of(setOf(CauseOrigin.OPERATION, CauseOrigin.DELETION), emptySet(), unknown = true)
-                    assertEquals(deleted, stands.read(tx, tenant, StandKey.Offers("membership")))
-                    assertEquals(deleted, stands.read(tx, tenant, StandKey.Offers("owner")))
-                    assertEquals(false, stands.read(tx, tenant, StandKey.Offers("backup")).unknown)
+                    assertEquals(deleted, stands.read(tx, tenant, StandKey.Offers("membership"), null))
+                    assertEquals(deleted, stands.read(tx, tenant, StandKey.Offers("owner"), null))
+                    assertEquals(false, stands.read(tx, tenant, StandKey.Offers("backup"), null).unknown)
                 }
             }
         }
@@ -127,8 +127,8 @@ class RelationStandPostgresTest {
                 app.unitOfWork.execute(scope, ::unlink)
                 app.unitOfWork.execute(scope) { tx -> create(app, tx, "owner", folder, identity) }
                 app.unitOfWork.execute(scope) { tx ->
-                    assertEquals(setOf(author), stands.read(tx, tenant, StandKey.Link(identity)).actors)
-                    assertEquals(setOf(trigger), stands.read(tx, tenant, StandKey.Edges("folder", folder, "owner")).actors)
+                    assertEquals(setOf(author), stands.read(tx, tenant, StandKey.Link(identity), null).actors)
+                    assertEquals(setOf(trigger), stands.read(tx, tenant, StandKey.Edges("folder", folder, "owner"), null).actors)
                 }
             }
         }
@@ -182,9 +182,9 @@ class RelationStandPostgresTest {
                     waiting.cancel(true)
                 }
                 app.unitOfWork.execute(scope) { tx ->
-                    val edge = stands.read(tx, tenant, StandKey.Edges("identity", identity, "membership"))
+                    val edge = stands.read(tx, tenant, StandKey.Edges("identity", identity, "membership"), null)
                     assertEquals(if (unlinkFirst) setOf(trigger, author) else setOf(trigger), edge.actors)
-                    assertEquals(setOf(author), stands.read(tx, tenant, StandKey.Link(identity)).actors)
+                    assertEquals(setOf(author), stands.read(tx, tenant, StandKey.Link(identity), null).actors)
                 }
             }
         }

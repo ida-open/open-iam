@@ -130,6 +130,25 @@ internal class RecalculationWorkerTest {
         assertEquals(Duration.ofHours(1), pace.shorten(Duration.ofHours(1)))
     }
 
+    /** @spec SPEC-486 Nr. 5 b) Das Backoff eines älteren Aufrufs verkürzt die Pause bis zum Fadenwechsel nicht. */
+    @Test
+    fun `die Neuberechnung wartet nach einem gezählten Fehler auch bei einer späteren Ausnahme`() {
+        var time = 0L
+        val interval = Duration.ofSeconds(60)
+        val pace = RetryPace(interval, now = { time })
+        val older = checkNotNull(pace.begin(false))
+        val failing = checkNotNull(pace.begin(false))
+        pace.finish(failing, null, replace = true)
+        time = Duration.ofSeconds(1).toNanos()
+        pace.finish(older, null)
+        assertEquals(Duration.ofSeconds(59), pace.shorten(interval))
+        time = interval.toNanos() - 1
+        assertEquals(null, pace.begin(false))
+        time++
+        pace.finish(checkNotNull(pace.begin(false)), false)
+        assertEquals(interval, pace.shorten(interval))
+    }
+
     private data class Call(val binding: BackgroundWork, val work: BackgroundWork, val scope: WorkScope)
 
     /**

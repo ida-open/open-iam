@@ -33,7 +33,7 @@ class ObjectPositionCommandTest {
         )
         val writer = SecurityContext(
             principalId = "p1", principalType = "USER", issuer = "https://idp.example", tenantId = "a",
-            identityId = null, permissions = setOf("object.update"), authenticatedAt = Instant.EPOCH,
+            identityId = null, permissions = setOf("object.read", "object.update"), authenticatedAt = Instant.EPOCH,
             correlationId = UUID(0, 3).toString(),
         )
         val id = UUID(0, 5)

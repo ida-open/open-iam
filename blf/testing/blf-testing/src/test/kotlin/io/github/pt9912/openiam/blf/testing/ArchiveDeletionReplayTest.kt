@@ -210,6 +210,35 @@ class ArchiveDeletionReplayTest {
         }
     }
 
+    /**
+     * Nennt die Vorablesung einen anderen Typ als die Lesung unter der Sperre oder entfernt das Löschen keine Zeile,
+     * beginnt der Eintrag von vorn und wirkt einmal.
+     *
+     * @spec SPEC-125 g) (7) Wiederholung bei abweichendem Typ und nicht gelöschter Zeile
+     */
+    @Test
+    fun `Ein geänderter Typ und ein erfolgloses Löschen wiederholen den Eintrag`() {
+        for ((id, deviation) in listOf(tenant to "typeOf", other to "delete")) {
+            archive.append(DeletionEntry(id, tool, deletedAt))
+            var deviations = 0
+            fun once(place: String) = (place == deviation && deviations == 0).also { if (it) deviations++ }
+            val store = object : ObjectStore by fixture.storage {
+                override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+                    if (once("typeOf")) "badge" else fixture.storage.typeOf(tx, tenantId, objectId)
+
+                override fun delete(
+                    tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
+                ) = !once("delete") && fixture.storage.delete(tx, tenantId, typeId, objectId, expectedVersion)
+            }
+            module.applied.clear()
+
+            replay(objects = store).apply(id)
+
+            assertEquals(1 to 1, deviations to module.applied.size, deviation)
+            assertEquals(1, state.audit.count { it.tenantId == id && it.action == "CAUSES_UNKNOWN" }, deviation)
+        }
+    }
+
     /** @spec SPEC-125 g) (7), SPEC-428 Nr. 5 · das Bestehen entscheidet sich unter der Sperre, nicht an der Vorablesung. */
     @Test
     fun `Eine zweite Initialisierung nach der Vorablesung lässt genau einen Satz Ereignisse`() {

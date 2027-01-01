@@ -426,10 +426,10 @@ class PersistenzVertragsfaelleTest {
     }
 
     /**
-     * @spec PERS-CT-29 Einrichtung, Mengenvereinigung, Mandant und Rollback
+     * @spec PERS-CT-29 Einrichtung, Mengenvereinigung, Bestätigung, Versionsgrenze, Mandant und Rollback
      */
     @Test
-    fun `StandCauseStore erfüllt die Basisverträge der Urheberträger`() {
+    fun `StandCauseStore erfüllt die Verträge der Urheberträger`() {
         val snapshots = DdlFixtureQuellen.standCauseTypes
         bericht(StandCauseStoreContract.run("postgresql") {
             val url = umgebung.datenbank(PersistenzTestumgebung.URHEBERVERTRAG)

@@ -4,6 +4,10 @@
 
 ## Vertrag
 
+Für `audit-log` umfasst `PERS-CT-07` auch eine Kette aus bisheriger und ausgelassener Prozessauswahl. Der Fall
+prüft die gelesenen Entwürfe, die feste Prüfsumme der ersten Auswahl, den Anschluss der zweiten und ihre
+vollständigen kanonischen Bytes ohne Attribut und Wert.
+
 Die Fälle für `CalculatedValuePreview` prüfen die Einträge der ausgewerteten Attribute, auch bei Zeitablauf.
 Die Fälle für `RightsChangeGuard` prüfen die Modellangabe getrennt von Entscheidung und Akteurspositionen.
 
@@ -47,7 +51,21 @@ beide Objektbezüge. Die Verknüpfungslage übernimmt den Identitätsanker, vere
 Mandanten, übersteht Rollback und entfällt mit ihrer Identität. Die Angebotslage beginnt bei OPERATION, bleibt je
 Art und Mandant getrennt und übersteht Objektlöschung sowie konkurrierende Vereinigungen. Die Schutzlage trennt Typ,
 Mitglied und Mandant, beginnt ebenfalls bei OPERATION und übersteht Objektlöschung und konkurrierende Vereinigungen.
-Der Teil-Vermerk nennt die ausstehende Bestätigung.
+Die Bestätigung prüft je Stand die exklusive Sperre, die erstmalige Anlage, den Vergleich unter der Sperre,
+die Bestätigenden nach wiederholter Bestätigung und die Versionsgrenze bei eigener und geerbter Menge.
+Nach einem abgefangenen Konflikt scheitern leere und belegte Abfrage sowie der Commit mit einem Programmfehler
+ohne festgelegte Ausnahmeklasse. Das gilt auch bei fehlender Sperre und Versionsangabe an einer Kantenmenge.
+Bei Ausfall der Transaktion nach SPEC-087 bleibt die erwartete Abweisung unbeobachtbar.
+Das gilt auch für die konkurrierende Arbeit und die Prüfung des Geltungsraums.
+Bei der Abweisung ohne Sperre, beim widersprüchlichen Update und beim fremden Mandanten muss die
+Ausnahme des geprüften Speicheraufrufs unverändert zurückkommen. Der Abschluss nach Konflikt zählt
+erst, wenn der Vergleich oder die Anlage den Konflikt gemeldet hat und beide Folgeabfragen geprüft sind.
+Bei fehlerhaften Urheberangaben gilt der Programmfehler, bei nichtpositiver Löschgrenze die
+vorgeschriebene `IllegalArgumentException`.
+Die Suche prüft die Seitenfolge, das einzeln unbekannte Attribut und die Ersatzmengen.
+Bei `UndeterminedValue` bleiben Wert und Historie erhalten.
+Der Fall beobachtet auch konkurrierende Schreiber, Rollback,
+Mandantengrenze und das Entfernen aller Angaben mit dem Träger.
 
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
@@ -82,6 +100,16 @@ und leerem Ergebnis.
 `VLT-CT-07` bindet einen Tresoreintrag in einer Transaktion: Eine zweite gebundene Lesung und jede ändernde Operation
 warten bis zu ihrem Ende und sehen danach den festgeschriebenen Stand, nach Abbruch den vorherigen; `find` und `get`
 antworten währenddessen. · seit slice-638
+`OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`, `OCP-SC-14`, `OQP-SC-01` und `OQP-SC-05` prüfen das Leserecht an
+Objekt, Attribut und Ziel vor dem Ändern, die Antwort bei `HIDE` und `DENY` für ein Attribut, unbekannte Relationen
+und nicht deklarierte Relationsarten. `OCP-SC-14` wiederholt dazu jeden Befehl ohne je eines seiner Rechte zum Ändern
+und jede Anlage einer Relation ohne Leserecht am Ziel, auch nach dessen Löschen.
+`POL-CT-26` prüft die Antwort der Policy zu einem Attribut ohne Festlegung.
+· seit slice-820
+
+`OCP-SC-07` prüft bei der Löschung eines referenzierten Objekts den Code `OBJECT_REFERENCED` und das Fehlen
+der Kennungen der lesbaren und der verborgenen Quelle in der Meldung. Der Vertragsbericht erfasst den Lauf
+am Speicher-Double. `ObjectPortKernelContractTest` führt denselben Fall in `make test` am Kern aus.
 `OCP-SC-17` bis `OCP-SC-26` laufen gegen das Speicher-Double und gegen den Kern mit der Formbildung aus `blf-security`:
 Werte setzen und entfernen, Wiederholung, Eindeutigkeit und Ausfälle der Schlüsselverwaltung und des Tresors.
 · seit slice-317

@@ -258,14 +258,19 @@ internal class SqlLauf(
 
     /** Katalogabfragen der Speicher nach Tabelle, Schlüssel, Index und Name der Schlüsselbedingung. */
     private fun catalog(): Ergebnis? {
+        if (sql.startsWith("SELECT 1 FROM pg_catalog.unnest(ARRAY[")) return Ergebnis(state)
         if (sql.startsWith("SELECT to_regclass('")) {
             val present = sql.substringAfter("'").substringBefore("'") in tables
             return Ergebnis(state, columns = listOf("present" to "bool"), rows = listOf(listOf(present)))
         }
         val table = { tables.getValue(parameters.first() as String) }
+        val schema = when (parameters.firstOrNull()) {
+            "blf_installation_module", "blf_installation_module_lock" -> "pg_catalog."
+            else -> ""
+        }
         val names = when {
-            sql.startsWith("SELECT conname FROM pg_constraint") -> listOf("${table().name}_pkey")
-            !sql.startsWith("SELECT a.attname FROM pg_index") -> return null
+            sql.startsWith("SELECT conname FROM ${schema}pg_constraint") -> listOf("${table().name}_pkey")
+            !sql.startsWith("SELECT a.attname FROM ${schema}pg_index") -> return null
             "i.indisprimary" in sql -> table().key
             else -> table().indices.getValue(parameters[1] as String)
         }
@@ -493,6 +498,8 @@ internal class SqlLauf(
         sql == "SELECT setting FROM pg_settings WHERE name = 'statement_timeout'" ->
             Ergebnis(state, columns = listOf("setting" to "int8"), rows = listOf(listOf(0L)))
         sql == "SELECT set_config('statement_timeout', ?, true)" -> Ergebnis(state)
+        sql == "SELECT pg_try_advisory_lock_shared(?)" || sql == "SELECT pg_try_advisory_xact_lock_shared(?)" ->
+            Ergebnis(state, columns = listOf("locked" to "bool"), rows = listOf(listOf(true)))
         sql == "SELECT pg_advisory_unlock_shared(?)" ->
             Ergebnis(state, columns = listOf("pg_advisory_unlock_shared" to "bool"), rows = listOf(listOf(true)))
         else -> null

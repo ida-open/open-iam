@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryModuleUseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTransaction
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import java.time.Duration
 
 /** Die Einstiege der Ports gegen die Testdoubles im Speicher; je Fall ein frischer Aufbau mit einer [Defect]. */
@@ -19,7 +20,7 @@ internal object MemoryContracts {
             name in artifacts && (name == "empty" || (tx as MemoryTransaction).get(row) == null)
         }
         return ModuleUseSubject(
-            MemoryUnitOfWork(database), MemoryUnitOfWork(database), store, "contract", "empty",
+            PeerUnitOfWork(MemoryUnitOfWork(database)), PeerUnitOfWork(MemoryUnitOfWork(database)), store, "contract", "empty",
             occupy = { (it as MemoryTransaction).put(row, true) },
             forgetProof = artifacts::clear,
             timing = timing,

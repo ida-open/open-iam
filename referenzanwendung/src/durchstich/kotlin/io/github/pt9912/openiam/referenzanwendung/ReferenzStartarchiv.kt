@@ -20,7 +20,7 @@ internal class ReferenzStartarchiv : BeforeAllCallback {
     }
 
     private class Resource : AutoCloseable {
-        val directory = Files.createTempDirectory(Path.of(checkNotNull(System.getenv("OPENIAM_ARCHIVE_DIR"))), "start-")
+        val directory = Files.createTempDirectory(Path.of(embeddedSetting("OPENIAM_ARCHIVE_DIR")), "start-")
         val server = ArchivePostgresFixture(directory)
         val clientDirectory = directory.resolve("client")
         val client = try {

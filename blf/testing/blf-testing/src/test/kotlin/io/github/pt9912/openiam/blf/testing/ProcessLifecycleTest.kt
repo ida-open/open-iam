@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import java.time.Duration
@@ -165,7 +166,8 @@ internal class ProcessLifecycleTest {
 
         world.offset = Duration.ofSeconds(300)
         val replica = world.kernel()
-        assertEquals(2, replica.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants).processed)
+        assertEquals(WorkResult(1, true), replica.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants))
+        assertEquals(WorkResult(1, false), replica.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants))
         assertEquals(listOf("COMPLETED", "COMPLETED"), statuses(a))
         assertEquals(evaluatedBefore + subjects.size, world.evaluated.size)
     }

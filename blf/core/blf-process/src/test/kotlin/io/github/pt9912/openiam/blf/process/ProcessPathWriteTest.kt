@@ -325,7 +325,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
     private fun choose(id: UUID, definition: ProcessDefinition): ProcessStandwahl.Wahl {
         val step = definition.step("inspect") as Step.ApplyCommand
         val current = withoutList(id).copy(currentStep = step.stepId)
-        return chooser(definition).choose(tx, current, definition, step, conditions)
+        return chooser(definition).chooseCommand(tx, current, definition, step, conditions)
     }
 
     private val history = object : ObjectVersionProvenanceStore {

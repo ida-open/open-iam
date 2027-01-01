@@ -77,7 +77,7 @@ internal class RecalculationRunnerClaimTest {
         val job = fixture.enqueue(tenant, 1, fixture.publish(tenant), inputName = "Bea")
         val position = StandKey.Position(job.typeId, job.objectId, "display")
         val store = MemoryStandCauseStore()
-        fun read() = fixture.inTenant(tenant) { tx -> store.read(tx, tenant, position) }
+        fun read() = fixture.inTenant(tenant) { tx -> store.read(tx, tenant, position, null) }
         var verdict: RightsCheck = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
         val guard = guardReturning { verdict }
         val model = ModelRecalculationRights(ModelStand("neutral", "1", 1), mapOf(job.typeId to setOf("display")))
@@ -150,7 +150,7 @@ internal class RecalculationRunnerClaimTest {
         assertEquals(TypedValue.Text("Ada"), world.state.blocks.single().baseline)
         val store = MemoryStandCauseStore()
         val display = StandKey.Position(job.typeId, job.objectId, "display")
-        val initialDisplay = fixture.inTenant(tenant) { tx -> store.read(tx, tenant, display) }
+        val initialDisplay = fixture.inTenant(tenant) { tx -> store.read(tx, tenant, display, null) }
 
         fixture.advanceTo(fixture.now.plusSeconds(1))
         val inputCause = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "editor")))
@@ -182,10 +182,10 @@ internal class RecalculationRunnerClaimTest {
         assertEquals(rules, audit.evaluations)
         assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, audit.reasonCode)
         fixture.inTenant(tenant) { tx ->
-            assertEquals(initialDisplay, store.read(tx, tenant, display))
+            assertEquals(initialDisplay, store.read(tx, tenant, display, null))
             val expected = CauseSet.of(fixtureOperationCauses.origins + job.causes.origins + inputCause.origins,
                 job.causes.actors + inputCause.actors)
-            assertEquals(expected, store.read(tx, tenant, StandKey.Position(job.typeId, job.objectId, "other")))
+            assertEquals(expected, store.read(tx, tenant, StandKey.Position(job.typeId, job.objectId, "other"), null))
         }
         verdict = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
         assertUnchangedFollowUp(fixture, runner, job, rules)
@@ -285,7 +285,7 @@ internal class RecalculationRunnerClaimTest {
                 assertEquals(before, fixture.world.versions(tenant, job.objectId))
                 val expected = CauseSet.of(fixtureOperationCauses.origins + job.causes.origins, job.causes.actors)
                 assertEquals(expected, MemoryStandCauseStore().read(tx, tenant,
-                    StandKey.Position(job.typeId, job.objectId, "display")))
+                    StandKey.Position(job.typeId, job.objectId, "display"), null))
             }
         }
         assertEquals(outbox, fixture.world.events())

@@ -42,7 +42,7 @@ internal class ObjectWriteBack(
     ): StandCauses = positions.associateWith { attribute ->
         pathFailures[attribute]?.let { throw it.cause }
         val store = writer.requiredStandCauses()
-        val read = standInputs.getValue(attribute).map { store.read(tx, job.tenantId, it) }
+        val read = standInputs.getValue(attribute).map { store.read(tx, job.tenantId, it, null) }
         CauseSet.of(job.causes.origins + read.flatMap { it.origins },
             job.causes.actors + read.flatMap { it.actors }, job.causes.unknown || read.any { it.unknown })
     }

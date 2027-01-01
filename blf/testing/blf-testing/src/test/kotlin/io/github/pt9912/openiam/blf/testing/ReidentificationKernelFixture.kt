@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -56,12 +57,22 @@ internal class ReidentificationKernelFixture : ReidentificationUnboundAssignment
     val world = SatzWelt(clock = clock)
     private val ledger = DefaultCommandLedger(MemoryCommandStore(null), clock)
     private val objects = MemoryObjectStore(null)
+
+    /** Antwort auf `find`, wie der Kern sie vom Speicher erhält. */
+    var served: (ObjectInstance?) -> ObjectInstance? = { it }
+    private val delivering = object : ObjectStore by objects {
+        override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+            served(objects.find(tx, tenantId, typeId, objectId, forUpdate))
+    }
+
+    /** Fragen an die Policy, je Prüfung eine Liste. */
+    val asked = mutableListOf<List<Question>>()
     val pseudo = ObjectPortKernelPseudonyms(world.database, world.unit)
     private val tenants = setOf(ContractTenants.A, ContractTenants.B)
     private val states = mutableMapOf<TenantId, TenantState>()
     private val owners = mutableMapOf<GrantObject, TenantId>()
     private val people = ReidentificationPeople(null)
-    private val access = PermissionAuthorization(tenants)
+    private val access = PermissionAuthorization(tenants, attributesFollowObject = false)
     private val identities = GrantIdentities(people)
     private val properties = listOf(
         PropertyDefinition("email", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
@@ -91,7 +102,7 @@ internal class ReidentificationKernelFixture : ReidentificationUnboundAssignment
         }
 
         override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> =
-            questions.map { question ->
+            questions.also { asked += it }.map { question ->
                 val resource = question.resource
                 val limited = question.action == READ && resource.kind == ResourceKind.OBJECT &&
                     "$READ:${resource.typeId}:${resource.objectId}" in caller.call.permissions
@@ -101,7 +112,7 @@ internal class ReidentificationKernelFixture : ReidentificationUnboundAssignment
     }
 
     private fun kernel(links: PrincipalIdentity?) = DefaultReidentification(
-        world.unit, authorization, objects, links, world.counters, world.writer, clock, ledger, world.records,
+        world.unit, authorization, delivering, links, world.counters, world.writer, clock, ledger, world.records,
         PackageCatalog(listOf(type)), pseudo.vault, pseudo.keys, { ready }, CorrelationIdForm("128"), null, grantTtl,
     )
 

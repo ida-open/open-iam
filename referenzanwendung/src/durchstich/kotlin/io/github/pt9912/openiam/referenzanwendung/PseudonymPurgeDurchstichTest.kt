@@ -30,6 +30,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.MethodOrderer
@@ -114,7 +115,7 @@ class PseudonymPurgeDurchstichTest {
     }
 
     /**
-     * @spec SPEC-256 Nr. 9 e), f)
+     * @spec SPEC-256 Nr. 1, 9 e), f)
      * @spec SPEC-241 Nr. 2 a)
      */
     @Test
@@ -126,9 +127,10 @@ class PseudonymPurgeDurchstichTest {
             w.app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.Tenant(w.tenant))
             w.rotate(KeyPurpose.MAC, "mac-1", "mac-2")
             sql("DROP TABLE pfv_$suffix")
-            w.replica(w.destroyed()).use { restored ->
+            val schema = prepareUpgrade()
+            val scope = WorkScope.Tenant(w.tenant)
+            val runId = w.replica(w.destroyed()).use { restored ->
                 val work = checkNotNull(restored.pseudonymizationWork)
-                val scope = WorkScope.Tenant(w.tenant)
                 w.deferVault(restored)
                 repeat(9) {
                     work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope)
@@ -137,11 +139,21 @@ class PseudonymPurgeDurchstichTest {
                 val run = w.list().single { it.attributeId == "nick" }
                 assertEquals(PseudonymizationRunStatus.QUARANTINED, run.status)
                 assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE.name, reason(w))
-                upgrade()
-                assertTrue(forms(w, "mac-1").isNotEmpty())
-                w.app.pseudonymizationRuns.resume(w.caller.copy(permissions = setOf("runs")), run.runId, "restart")
+                val blocked = assertThrows(IllegalStateException::class.java) { upgrade(schema) }
+                assertEquals("Modulbestand belegt", blocked.message)
+                run.runId
+            }
+            w.app.close()
+            upgrade(schema)
+            assertTrue(forms(w, "mac-1").isNotEmpty())
+            w.replica(w.destroyed()).use { restarted ->
+                val work = checkNotNull(restarted.pseudonymizationWork)
+                val principal = w.caller.copy(permissions = setOf("runs"))
+                val runs = restarted.pseudonymizationRuns
+                runs.resume(principal, runId, "restart")
                 repeat(3) { work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope) }
-                assertEquals(PseudonymizationRunStatus.COMPLETED, w.list().single { it.runId == run.runId }.status)
+                val resumed = runs.list(principal, null, null).items.single { it.runId == runId }
+                assertEquals(PseudonymizationRunStatus.COMPLETED, resumed.status)
                 assertTrue(forms(w, "mac-1").isEmpty())
             }
         }
@@ -199,7 +211,7 @@ class PseudonymPurgeDurchstichTest {
         }
     }
 
-    private fun upgrade() {
+    private fun prepareUpgrade(): String {
         val schema = directory.resolve("schema.yaml").toString()
         ValueFormUpgradeFixture.prepare(directory, schema)
         val tables = java.nio.file.Files.list(directory).use { paths ->
@@ -211,6 +223,10 @@ class PseudonymPurgeDurchstichTest {
                 "--output=/probe/up.sql", "--report=/probe/report.json", "--report-format=json")
             assertEquals(0, status)
         }
+        return schema
+    }
+
+    private fun upgrade(schema: String) {
         ValueFormUpgradeFixture.install(directory, schema, url, Clock { NOW })
         sql("GRANT SELECT, INSERT, UPDATE, DELETE ON pfv_$suffix TO protected_app")
     }

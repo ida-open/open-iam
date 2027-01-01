@@ -5,12 +5,16 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EvaluationRequest
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -33,6 +37,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ValidationRequest
 import io.github.pt9912.openiam.blf.engine.AttributeSelection
 import io.github.pt9912.openiam.blf.engine.DependencyAnalysis
@@ -113,10 +118,14 @@ internal abstract class RuleRuntimeFixture {
     protected var requiredCode = false
     private val permissions = world.authorization
 
+    /** Die Transaktion des Lesewegs und die Sperren von [runtime] in ihrer Folge; eine Objektzeile allein gesperrt. */
+    protected val locks = mutableListOf<String>()
+
     private val rights = object : AuthorizationStep by permissions {
         override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
             if (suspended) throw BlfException(ErrorCode.TENANT_SUSPENDED)
             if (offline) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+            locks += "Mandant $lock"
             return permissions.resolve(tx, context, lock)
         }
 
@@ -138,13 +147,34 @@ internal abstract class RuleRuntimeFixture {
     protected val runtime by lazy {
         val work = world.memoryUnitOfWork
         val audit = world.audit
-        val counters = world.counters
+        val counters = object : CounterStore by world.counters {
+            override fun lock(
+                tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+            ): Long {
+                locks += "$counter $mode"
+                return world.counters.lock(tx, tenantId, counter, mode, expected)
+            }
+        }
+        val reading = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                locks += "Lesestand"
+                return world.memoryUnitOfWork.execute(scope, work)
+            }
+        }
+        val objects = object : ObjectStore by world.objects {
+            override fun find(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+            ): ObjectInstance? {
+                if (forUpdate) locks += "Objektzeile"
+                return world.objects.find(tx, tenantId, typeId, objectId, forUpdate)
+            }
+        }
         val rules = RuleStands(source, ProcessDeclarations(emptyList()), limits)
         val clock = Clock { Instant.EPOCH }
         val selection = AttributeSelection(work, world.objects, source, rights, audit, counters, clock, { ready })
         val dependencies = DependencyAnalysis(work, rights, rules, audit, counters, clock, { ready })
-        RuleRuntime(work, source, rules, world.objects, world.relations, rights, audit, counters, clock,
-            { ready }, dependencies, selection, restricted = restricted, evaluation = observed,
+        RuleRuntime(work, source, rules, objects, world.relations, rights, audit, counters, clock,
+            { ready }, dependencies, selection, reading, restricted = restricted, evaluation = observed,
             forms = QueryForms { _, attribute, mode, text ->
                 event += attribute.attributeId
                 assertEquals(clear, text)

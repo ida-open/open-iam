@@ -344,6 +344,7 @@ internal class ObjectMutationCommandRightsTest {
         listOf(participant), { Instant.EPOCH }, recalculation = recalculation, ledger = ledger, counters = counters,
         isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
+        tenants = state.activeTenants(),
         rightsMutation = rights, versionProvenance = memory, pseudonymEquality = PseudonymValueEquality { tx, attribute, _, _, _, _ ->
             requireOwnTenant(tx, attribute.tenantId)
             true
@@ -861,7 +862,7 @@ internal class ObjectMutationCommandRightsTest {
         val before = state.snapshot()
         val relationsBefore = relationRows.toMap()
         val stand = StandKey.Edges("note", n.id, LINK)
-        val prior = unitOfWork.execute(scope) { tx -> InMemoryStandCauses(state).read(tx, tenant, stand) }
+        val prior = unitOfWork.execute(scope) { tx -> InMemoryStandCauses(state).read(tx, tenant, stand, null) }
         val result = createLink(target = p.id)
         assertExistingRelationGuardOrder(phases, guarded.firstOrNull(), linked)
         assertEquals(RelationWriteResult(linked.relationId, linked.version), result)

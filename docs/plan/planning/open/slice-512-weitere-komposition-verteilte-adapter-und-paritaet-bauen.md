@@ -182,6 +182,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und SW-3 aus §3; sein `@spec`-Tag nennt die Kennung.
 - [ ] **`SEC-29`** (`SPEC-057`): (a) bis (g) laufen auch in der weiteren Komposition, der Teil von (f) über die
       Schnittstelle mit der Zelle LR-1 aus §3; der `@spec`-Tag nennt die Kennung.
+- [ ] **`SEC-79`, `SEC-130`, `SEC-131` und `SEC-132`** (`SPEC-057`) laufen vollständig auch in der weiteren
+      Komposition; den Aufbau liefert
+      [slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
 - [ ] **`SEC-24`** (`SPEC-057`): (a) bis (d) und (f) laufen auch in der weiteren Komposition, (d) dazu über die
       Schnittstelle nach `SPEC-252` mit der Zelle RF-1 aus §3; der `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
@@ -237,7 +240,7 @@ Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
 
 **Gleichheitsauswahl und Leserechte über die Schnittstelle** (`SPEC-025`, `SPEC-238` Nr. 3 c), `SPEC-057`, Stufe E2E);
 Voraussetzung: [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
-[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in `done/`:
+[slice-798](../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in `done/`:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|

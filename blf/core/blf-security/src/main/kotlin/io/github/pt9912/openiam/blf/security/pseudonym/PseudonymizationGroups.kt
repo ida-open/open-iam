@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.model.WorkFailure
 import java.time.Duration
 import kotlin.random.Random
 
@@ -45,7 +46,7 @@ internal class PseudonymizationGroups(
         val claim = unit.execute(scope) { tx -> if (active(tx, tenant)) claim(tx, tenant) else null }
             ?: return WorkResult(0, false)
         val processed = if (claim.runView().status == PseudonymizationRunStatus.QUARANTINED) 1
-        else perform(scope, claim)
+        else WorkFailure.counted { perform(scope, claim) }
         val more = unit.execute(scope) { tx -> active(tx, tenant) && jobs.due(tx, tenant, clock.now()) != null }
         return WorkResult(processed, more)
     }

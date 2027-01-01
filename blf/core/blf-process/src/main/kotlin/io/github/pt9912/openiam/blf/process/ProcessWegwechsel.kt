@@ -30,6 +30,7 @@ internal class Wegwechsel(val branchId: String, val gewaehlt: Gewaehlt) {
             current: ProcessInstance,
             wahl: ProcessStandwahl.Wahl,
             chosen: CheckedProcessCandidate,
+            afterRejection: Boolean,
         ): Wegwechsel {
             val gelaufen = wahl.gelaufen.abzweige
             val index = chosen.weg.abzweige.indices.firstOrNull { i ->
@@ -47,7 +48,7 @@ internal class Wegwechsel(val branchId: String, val gewaehlt: Gewaehlt) {
                 current.branchReturns
             } else {
                 current.branchReturns.filter { it.branchId != abzweig.branchId } +
-                    ProcessInstance.BranchReturn(abzweig.branchId, left.target, wahl.lockedVersion)
+                    ProcessInstance.BranchReturn(abzweig.branchId, left.target, wahl.lockedVersion, afterRejection)
             }
             val changes = PathProgress(current.pathChanges + 1, returns)
             return Wegwechsel(abzweig.branchId, Gewaehlt(results, abzweig.target, changes))

@@ -18,7 +18,10 @@ import io.github.pt9912.openiam.blf.testing.PolicyFixtures.principal
 import io.github.pt9912.openiam.blf.testing.PolicyFixtures.request
 import io.github.pt9912.openiam.blf.testing.PolicyFixtures.second
 
-/** `POL-CT-10` bis `POL-CT-19`: Stapel, `deleteTenant`, Installation, Ressourcenarten, Prozess, Vorschläge. */
+/**
+ * `POL-CT-10` bis `POL-CT-19`: Stapel, `deleteTenant`, Installation, Ressourcenarten, Prozess, Vorschläge;
+ * `POL-CT-26`: Attribut ohne Festlegung.
+ */
 internal object PolicyShapeCases {
     private val processX = PolicyProcess("contract-package", "process_x")
     private val processY = PolicyProcess("contract-package", "process_y")
@@ -34,6 +37,7 @@ internal object PolicyShapeCases {
         ContractCase("POL-CT-17", ::aProcessIsAskedAboutItsOwnDeterminations),
         ContractCase("POL-CT-18", ::aGeneralAllowanceDoesNotReachAProcess),
         ContractCase("POL-CT-19", ::aProtectedProposedValueIsUnknown),
+        ContractCase("POL-CT-26", ::anAttributeWithoutDeterminationIsNotDenied),
     )
 
     /** Stapel aus `ALLOW`, `DENY` und `HIDE`: gleich den Einzelentscheidungen, in der Reihenfolge der Anfragen. */
@@ -155,6 +159,22 @@ internal object PolicyShapeCases {
         determinations.setAvailable(false)
         val decision = observePolicyOutage("decide für den Prozess") { tryDecide(asProcess) }
         oracle(decision.endsUnavailable()) { "die Frage eines Prozesses bei Ausfall ist nicht FAILED" }
+    }
+
+    /**
+     * Erlaubnis `object.read`, keine Festlegung zum Attribut: ohne `explicit` `ALLOW` oder `HIDE`, nie `DENY`, das den
+     * ganzen Abruf verweigerte; mit `explicit` `HIDE` (SPEC-382 Nr. 9 d)).
+     */
+    private fun anAttributeWithoutDeterminationIsNotDenied(subject: PolicySubject) = with(subject) {
+        determinations.determine(A, allow("object.read"))
+        expectOutcome("das Objekt", decide(request(A, "object.read", objectOf())), Outcome.ALLOW)
+        val attribute = objectOf().copy(attributeId = "name")
+        val plain = decide(request(A, "attribute.read", attribute))
+        oracle(plain.outcome == Outcome.ALLOW || plain.outcome == Outcome.HIDE) {
+            "attribute.read ohne Festlegung ist ${plain.outcome} (${plain.code}), erwartet ALLOW oder HIDE"
+        }
+        val explicit = decide(request(A, "attribute.read", attribute.copy(explicit = true)))
+        expectOutcome("attribute.read mit explicit ohne Festlegung", explicit, Outcome.HIDE)
     }
 
     /** Verbot bzw. allein Erlaubnis, die den Wert braucht; Anfrage `NEW` mit dem Attribut in `proposedProtected`. */

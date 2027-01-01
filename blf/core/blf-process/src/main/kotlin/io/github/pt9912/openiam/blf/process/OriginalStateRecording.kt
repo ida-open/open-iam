@@ -58,7 +58,7 @@ internal class OriginalStateRecording(
     private val event: ObjectInstance,
     private val locked: ObjectInstance,
     private val original: CheckedProcessCandidate?,
-    private val n: CheckedProcessCandidate,
+    private val n: CheckedProcessCandidate?,
     private val history: ProcessVersionHistory,
     private val uncertain: Set<String>,
     private val possible: OpenRoutes.Fields?,
@@ -74,10 +74,13 @@ internal class OriginalStateRecording(
     private val sources = entries.filter { it.value != null }.associateBy { it.attributeId }
 
     /** Einträge für den Fall, dass [chosen] wirkt. */
-    fun prepare(chosen: CheckedProcessCandidate, commandId: String): Prepared {
+    fun prepare(
+        chosen: CheckedProcessCandidate, commandId: String, omitted: Boolean,
+        failedContributions: List<CauseSet>,
+    ): Prepared {
         val openTarget = "objectId" in uncertain &&
             ("typeId" in uncertain || values?.get("typeId") == TypedValue.Text(locked.typeId))
-        val fields = if (names(values) || names(n.values) || openTarget) {
+        val fields = if (names(values) || names(n?.values) || openTarget) {
             step.fields.keys.filter { it.startsWith(PROPERTIES) }
         } else emptyList()
         val drafts = fields.map { field ->
@@ -87,15 +90,21 @@ internal class OriginalStateRecording(
                 !names(values) -> Origin.None
                 field in uncertain || paths?.uncertainOnBypass(attributeId, values?.get(field), equality) == true ->
                     Origin.Fixed(OriginalValue.Open)
-                else -> origin(field, attributeId, chosen)
+                else -> origin(field, attributeId, chosen.takeUnless { omitted })
             }
-            Draft(attributeId, origin, adopted(attributeId, chosen))
+            val adopted = when {
+                n == null -> failedContributions.reduceOrNull(ProcessStandwahl::union)
+                omitted || chosen.kind == ProcessDecisionBasis.Candidate.N -> adopted(attributeId, n)
+                else -> null
+            }
+            Draft(attributeId, origin, adopted)
         }
-        return Prepared(commandId, drafts, names(chosen.values))
+        return Prepared(commandId, drafts, names(chosen.values), omitted)
     }
 
     inner class Prepared internal constructor(
         private val commandId: String, private val drafts: List<Draft>, private val subjectNamed: Boolean,
+        private val omitted: Boolean,
     ) {
         /** Die Einträge nach dem Ergebnis [result] des Befehls, das die Version nach dem Schritt bestimmt. */
         fun committed(result: CommandResult): List<OriginalStateEntry> {
@@ -109,6 +118,7 @@ internal class OriginalStateRecording(
                 }
                 OriginalStateEntry(
                     commandId, draft.attributeId, version, value, causes, draft.adopted.takeUnless { applied },
+                    omitted,
                 )
             }
         }
@@ -133,10 +143,10 @@ internal class OriginalStateRecording(
      * Die Position nach dem Schritt stammt aus dem wirkenden Befehl oder dem gesperrten Stand. Ist ihr Wert oder
      * der Ereigniswert gleich dem von O, genügt der Versionsverweis (SPEC-401 Nr. 4 a) (2), (8)).
      */
-    private fun origin(field: String, attributeId: String, chosen: CheckedProcessCandidate): Origin {
+    private fun origin(field: String, attributeId: String, chosen: CheckedProcessCandidate?): Origin {
         val value = values?.get(field)
-        val applied = names(chosen.values)
-        val after = if (applied) chosen.values?.get(field) else locked.properties[attributeId]
+        val applied = names(chosen?.values)
+        val after = if (applied) chosen?.values?.get(field) else locked.properties[attributeId]
         return when {
             equality.same(locked, attributeId, value, after, applied) -> Origin.AfterStep
             equality.same(event, attributeId, value) -> Origin.Fixed(OriginalValue.Version(event.version))
@@ -188,16 +198,13 @@ internal class OriginalStateRecording(
         ))
 
     /**
-     * `adoptedCauses` für den Fall `NO_EFFECT`: die Urheber der fremden Änderungen, die [n] für den Feldwert oder den
-     * Weg zum Befehl las, auch über frühere Einträge. `null`, wenn O wirkt oder N nichts Fremdes las.
+     * Urheber fremder Änderungen am Feldwert oder Weg von N bei NO_EFFECT und beim Auslassen (SPEC-124).
      */
-    private fun adopted(attributeId: String, chosen: CheckedProcessCandidate) =
-        if (chosen.kind != ProcessDecisionBasis.Candidate.N) null else {
-            val reads = n.fieldProvenance.single { it.attributeId == attributeId }.reads.mapTo(mutableSetOf()) {
-                it.attributeId
-            }
-            history.adopted(reads, entries).reduceOrNull(ProcessStandwahl::union)
-        }
+    private fun adopted(attributeId: String, candidate: CheckedProcessCandidate): CauseSet? {
+        val field = candidate.fieldProvenance.singleOrNull { it.attributeId == attributeId }
+        val reads = field?.reads?.mapTo(mutableSetOf()) { it.attributeId } ?: candidate.reads
+        return history.adopted(reads, entries).reduceOrNull(ProcessStandwahl::union)
+    }
 
     private companion object {
         const val PROPERTIES = OriginalStateValues.PROPERTIES

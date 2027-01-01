@@ -142,12 +142,13 @@ class PrincipalLookupTest {
     fun `eine Zeile mit gleichem Suchwert und anderem Paar ist nicht die des Principals`() {
         val other = Actor("https://idp.example", "b-person")
         val digest = Sha256.hex(CanonicalJson.write(listOf(principal.issuer, principal.principalId)))
+        val identity = welt.identity()
         welt.tx {
             welt.records.insert(it, welt.tenant, PrincipalRecords.TABLE, Record(PrincipalPair.records(other).fields +
                 mapOf(
                     "principal_pair_lookup" to TypedValue.Text(digest),
                     "link_id" to RecordValue.Uuid(UUID.randomUUID()),
-                    "identity_id" to RecordValue.Uuid(welt.identity()),
+                    "identity_id" to RecordValue.Uuid(identity),
                     "version" to TypedValue.Integer(1), "key_id" to TypedValue.Text(ACTIVE_KEY),
                     "principal_key" to TypedValue.Text("forged"),
                 )))

@@ -129,12 +129,18 @@ abstract class StandwahlFixture {
     protected val executed = mutableListOf<Map<String, ObjectValue>>()
     protected val blocked = mutableSetOf<String>()
     protected var prepareFailure: RuntimeException? = null
+    protected var previousRelation = false
+    protected var rejectFields: (ProcessCommandContext, Map<String, ObjectValue>) -> CommandRejected? = { _, _ -> null }
     protected var chooseFailure: RuntimeException? = null
     protected var applyFailure: RuntimeException? = null
     protected var historyMissing = false
 
     /** Das auslösende Objekt besteht unter der Sperre nicht mehr. */
     protected var subjectMissing = false
+
+    /** Antwort der Sperre des auslösenden Objekts und jede gelesene Version, wie der Speicher sie liefert. */
+    protected var lockedRow: (ObjectInstance?) -> ObjectInstance? = { it }
+    protected var historyRow: (ObjectVersionWithProvenance) -> ObjectVersionWithProvenance? = { it }
 
     /** Das nächste `PROCESS_STEP_SELECTION` scheitert einmal mit `PERSISTENCE_UNAVAILABLE`. */
     protected var selectionFailure = false
@@ -154,17 +160,23 @@ abstract class StandwahlFixture {
 
     /** Bedingung der gebundenen Regel r für die Ermittlung ihrer direkten Eingänge. */
     protected var ruleCondition: String? = null
+    protected var extraCondition: String? = null
 
     protected val read by lazy {
         val condition = ruleCondition?.let { """ "when":$it,""" }.orEmpty()
+        val extra = extraCondition?.let {
+            """,{"ruleId":"extra","typeId":"identity","when":$it,
+                "effect":{"kind":"DECIDE","decision":"D","explanation":"Zusatz"}}"""
+        }.orEmpty()
         RulePackageReader.read(
             """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
             "rules": [{"ruleId": "r", "typeId": "identity",$condition
-              "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
+              "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}$extra],
             "processes": [{"id": "d", "trigger": $trigger,
             "steps": $steps}]}""".toByteArray(),
             ProcessDeclarations.of(listOf(
                 Handler(), Handler(END_ASSIGNMENT), Handler(DELETE_RELATION), Handler(UPDATE_OBJECT),
+                Handler("REPLACE_RELATION"), Handler("CREATE_RELATION"), Handler("CREATE_OBJECT"),
             )).copy(eventTypes = EVENTS),
         )
     }
@@ -271,11 +283,15 @@ abstract class StandwahlFixture {
         override val fields = if (type == UPDATE_OBJECT) listOf(
             FieldDeclaration("typeId", AttributeType.TEXT, required = true),
             FieldDeclaration("objectId", AttributeType.UUID, required = true),
-        ) else if (type == DELETE_RELATION && relationCommands()) listOf(
+        ) else if (type == "CREATE_OBJECT") listOf(
+            FieldDeclaration("typeId", AttributeType.TEXT, required = true),
+        ) else if (type == "REPLACE_RELATION" || type == "CREATE_RELATION" ||
+            type == DELETE_RELATION && relationCommands()) listOf(
             FieldDeclaration("relationTypeId", AttributeType.TEXT, required = true),
             FieldDeclaration("sourceId", AttributeType.UUID, required = true),
             FieldDeclaration("targetId", AttributeType.UUID, required = true),
-        ) else listOf(
+        ) + listOfNotNull(FieldDeclaration("previousTargetId", AttributeType.UUID, required = true)
+            .takeIf { type == "REPLACE_RELATION" }) else listOf(
             FieldDeclaration("identityId", AttributeType.UUID, required = true),
             FieldDeclaration("roleId", AttributeType.UUID, required = true),
         )
@@ -283,6 +299,7 @@ abstract class StandwahlFixture {
         override fun execute(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
         ): CommandResult {
+            rejectFields(context, fields)?.let { throw it }
             executed += fields
             return CommandResult(CommandResult.Outcome.APPLIED)
         }
@@ -294,18 +311,22 @@ abstract class StandwahlFixture {
             prepared += context.causes
             lastProvenance = fieldProvenance
             contexts += context
+            rejectFields(context, fields)?.let { throw it }
             val named = when {
                 commandType == UPDATE_OBJECT -> "objectId"
                 "sourceId" in fields -> "sourceId"
                 else -> "identityId"
             }
-            val identity = UUID.fromString((fields.getValue(named) as TypedValue.Text).value)
-            rejection(commandType, context, identity)?.let { throw it }
+            if (commandType != "CREATE_OBJECT") {
+                val identity = UUID.fromString((fields.getValue(named) as TypedValue.Text).value)
+                rejection(commandType, context, identity)?.let { throw it }
+            }
             prepareFailure?.let { failure ->
                 if (failure is RejectedRulePackageLoad) LoadRejections.rules { throw failure } else throw failure
             }
             return object : PreparedProcessCommand {
                 override val outcome = outcomeOf(fields)
+                override val previousRelationPresent = previousRelation
                 val values = fields
             }.also { lastPrepared = it to fields }
         }
@@ -447,7 +468,7 @@ abstract class StandwahlFixture {
                 io.github.pt9912.openiam.blf.api.TransactionFailed.Kind.CONFLICT,
             )
             return (if (objectId == subject) versions else related[objectId] ?: sortedMapOf())
-                .subMap(fromVersion, throughVersion + 1).values.toList()
+                .subMap(fromVersion, throughVersion + 1).values.mapNotNull(historyRow)
         }
 
         override fun record(
@@ -482,7 +503,8 @@ abstract class StandwahlFixture {
                 RuleStandContent(stand, read.canonical)
         },
         evaluation = withCauses({ _, _, step, _, _, _ -> currentInputs(step) }) { ref -> currentReads(ref) },
-        handlers = listOf(Handler(), Handler(END_ASSIGNMENT), Handler(DELETE_RELATION), Handler(UPDATE_OBJECT)),
+        handlers = listOf(Handler(), Handler(END_ASSIGNMENT), Handler(DELETE_RELATION), Handler(UPDATE_OBJECT),
+            Handler("REPLACE_RELATION"), Handler("CREATE_RELATION"), Handler("CREATE_OBJECT")),
         eventTypes = EVENTS,
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
@@ -513,7 +535,7 @@ abstract class StandwahlFixture {
         standwahl = StandwahlPorts(
             { _, _, _, _ ->
                 lockOrder += "object"
-                latest().takeUnless { subjectMissing }
+                lockedRow(latest().takeUnless { subjectMissing })
             },
             provenanceStore,
             candidates,

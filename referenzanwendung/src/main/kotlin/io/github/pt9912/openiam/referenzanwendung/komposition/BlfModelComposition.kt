@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.referenzanwendung.komposition.WorkerBinding
+import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleUseStore
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
@@ -82,6 +87,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Eigenständiger BLF-Einstieg mit Modellkatalog und einer Registrierung ohne IAM-Identitätstyp.
  * [correlationIdTokenMaxLength] nimmt `CORRELATION_ID_TOKEN_MAX_LENGTH` entgegen (SPEC-494).
  * Ohne Angabe gilt die UUID-Form.
+ * Nach einem `VirtualMachineError` in einem ihrer Worker ruft die Komposition [endJvm] mit Status 1. Ohne Angabe endet
+ * die JVM mit `Runtime.halt` ohne Shutdown-Hooks (SPEC-486 Nr. 5 a)).
  */
 class BlfModelComposition(
     connections: () -> Connection,
@@ -93,6 +100,7 @@ class BlfModelComposition(
     correlationIdTokenMaxLength: String? = null,
     val engineLimits: EngineLimits = EngineLimits(),
     engineObservability: ObservabilityPort? = null,
+    endJvm: (Int) -> Unit = Runtime.getRuntime()::halt,
     clock: Clock = Clock(Instant::now),
 ) : AutoCloseable {
     init {
@@ -103,20 +111,22 @@ class BlfModelComposition(
 
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    val unitOfWork = PostgresUnitOfWork(connectionsForWork)
-    private val policyReads = PostgresUnitOfWork.rightsSnapshot(connectionsForWork)
+    private val database = PostgresUnitOfWork(connectionsForWork)
+    private val writes = ModuleWriteSession(database, PostgresModuleUseStore(connections))
+    val unitOfWork: UnitOfWork = writes
+    private val policyReads = database.rightsSnapshot()
     val tenants = PostgresTenantRegistry()
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
     private val records = PostgresRecordStore(javaClass.classLoader, MODULES)
-    val moduleRegistry = referenceModuleRegistry(unitOfWork, REGISTRY, MODULES, emptyMap())
+    val moduleRegistry = referenceModuleRegistry(writes, REGISTRY, MODULES, emptyMap())
     private val store = PostgresRegisteredObjectStore(REGISTRY.snapshots)
     private val counters = PostgresCounterStore()
     private val jobs = PostgresRecalculationStore()
     private val relations = PostgresRelationStore(REGISTRY.snapshots)
     private val outbox = PostgresOutboxStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
-    val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, installationId, initialized::get)
+    val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, installationId, ::ready)
     val policyData = ReadableEqualityForms(PostgresPolicyDataSource(REGISTRY.snapshots), null)
     val policy = TenantModelPolicy(
         { catalog }, REGISTRY::snapshot, ::modelCandidate, REGISTRY.snapshots, engineLimits.maxValueBytes,
@@ -137,11 +147,11 @@ class BlfModelComposition(
         correlationIds = correlationIds,
     )
     val schemaQueries: SchemaQueryPort = SchemaQuery(
-        unitOfWork, authorization, { REGISTRY.takeIf { initialized.get() } }, audit, counters,
+        unitOfWork, authorization, { REGISTRY.takeIf { ready() } }, audit, counters,
         readUnitOfWork = policyReads, correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
-        unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get, audit,
+        unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, ::ready, audit,
         groupSize = eventCausesCleanupBatchSize,
         observability = engineObservability,
     )
@@ -155,15 +165,15 @@ class BlfModelComposition(
     }
     private val pseudonymVault = PostgresPseudonymVault()
     val selection = AttributeSelection(
-        unitOfWork, store, catalog, authorization, audit, counters, clock, initialized::get, policyReads, correlationIds,
+        unitOfWork, store, catalog, authorization, audit, counters, clock, ::ready, policyReads, correlationIds,
     )
     private val runtimeStands = RuleStands(
         catalog, ProcessDeclarations(emptyList()), engineLimits, engineObservability, clock,
     )
     val runtime: BusinessLogicRuntime = RuleRuntime(
-        unitOfWork, catalog, runtimeStands, store, relations, authorization, audit, counters, clock, initialized::get,
+        unitOfWork, catalog, runtimeStands, store, relations, authorization, audit, counters, clock, ::ready,
         DependencyAnalysis(
-            unitOfWork, authorization, runtimeStands, audit, counters, clock, initialized::get,
+            unitOfWork, authorization, runtimeStands, audit, counters, clock, ::ready,
             policyReads, correlationIds,
         ),
         selection, policyReads, correlationIds,
@@ -173,10 +183,10 @@ class BlfModelComposition(
         emptyList(), clock, recalculation = RecalculationScheduler(
             stands, jobs, clock, trackOpenInputs = true, commandRights = rights, relations = relations,
         ),
-        ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
+        ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters,
         relations = relations,
         relationAccess = REGISTRY.markings::portAccess,
-        initialized = initialized::get,
+        initialized = ::ready,
         deletionVault = pseudonymVault,
         readUnitOfWork = policyReads,
         correlationIds = correlationIds,
@@ -192,22 +202,50 @@ class BlfModelComposition(
 
     /** Ohne Prozesskern und Messaging-Adapter setzt die Arbeit allein `handledAt` (SPEC-440 Nr. 6 h)). */
     val eventProcessing: BackgroundWorkPort = EventProcessing(
-        unitOfWork, tenants, counters, outbox, audit, clock, initialized::get, brokerBound = false, waiting = null,
+        unitOfWork, tenants, counters, outbox, audit, clock, ::ready, brokerBound = false, waiting = null,
         groupSize = eventCausesCleanupBatchSize,
         observability = engineObservability,
     )
 
-    /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
-    fun worker(): RecalculationWorker =
-        RecalculationWorker(recalculation, activation = ruleActivation, events = eventProcessing)
+    private val workerBinding = WorkerBinding(engineObservability, clock, endJvm)
 
+    /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
+    fun worker(): RecalculationWorker = workerBinding.bind(
+        RecalculationWorker(recalculation.admittedWhen(::ready), activation = ruleActivation, events = eventProcessing),
+    )
+
+    @Synchronized
     override fun close() {
         initialized.set(false)
-        pool.close()
+        workerBinding.use {
+            pool.use { moduleRegistry.close() }
+        }
+    }
+
+    private fun ready() = initialized.get() && !writes.lost
+
+    private inline fun starting(work: () -> Unit) {
+        check(!initialized.get())
+        try {
+            work()
+        } catch (failure: RuntimeException) {
+            val result = writes.startFailure(failure, initialized.get())
+            moduleRegistry.close()
+            throw result
+        }
     }
 
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
+    @Synchronized
     fun initialize(tenant: Tenant) {
+        if (ready()) {
+            unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.insert(tx, tenant) }
+            return
+        }
+        starting { firstTenant(tenant) }
+    }
+
+    private fun firstTenant(tenant: Tenant) {
         check(REGISTRY.snapshot("identity") == null)
         val registration = moduleRegistry.registerForInitialization(emptyList())
         moduleRegistry.start(registration) {
@@ -217,8 +255,9 @@ class BlfModelComposition(
     }
 
     /** Bindet ein Replikat an den vorhandenen Mandanten, bevor seine Objektports freigegeben werden. */
-    fun attach(tenantId: TenantId) {
-        unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
+    @Synchronized
+    fun attach(tenantId: TenantId) = starting {
+        database.readOnlySnapshot().execute(TransactionScope.Tenant(tenantId)) { tx ->
             val state = tenants.find(tx, tenantId, LockMode.NONE)?.state
             if (state == null || state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         }

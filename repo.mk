@@ -117,6 +117,10 @@ stand-cause-upgrade-plan: ## Erzeugt und bindet das Einrichtungsupgrade der Urhe
 stand-cause-upgrade: ## Richtet Urheberträger anhand des gebundenen Upgradeplans ein
 	@bash tools/repo/stand-cause-upgrade.sh install
 
+.PHONY: stand-cause-confirmation-upgrade
+stand-cause-confirmation-upgrade: ## Bestätigungsfelder vorhandener Urheberträger ergänzen
+	@bash tools/repo/stand-cause-confirmation-upgrade.sh
+
 .PHONY: object-version-provenance-upgrade-plan object-version-provenance-upgrade
 export PROVENANCE_UPGRADE_DIR
 object-version-provenance-upgrade-plan: ## Erzeugt und bindet das Katalog-Upgrade der Objektversionsherkunft
@@ -304,6 +308,12 @@ ifeq ($(sort $(MAKECMDGOALS)),spec-abdeckung-selbsttest)
 spec-abdeckung-selbsttest: | $(filter-out build-tools-verify,$(TOOL_CHECKS))
 else
 spec-abdeckung-selbsttest: | $(TOOL_CHECKS)
+endif
+# Faehrt der Aufruf architecture-check oder architecture-fixtures (stempel-check zieht architecture-fixtures nach),
+# laeuft a-check-verify vor jedem anderen inhaltlichen Check des Aufrufs (SPEC-487 Anm. 4). Andere Aufrufe
+# verlangen es nicht.
+ifneq ($(filter gates record-gates stempel-check architecture-check architecture-fixtures,$(MAKECMDGOALS)),)
+$(filter-out $(TOOL_CHECKS) a-check-verify,$(GATE_CHECKS)): | a-check-verify
 endif
 
 # Stempel je Pruefeinheit (ADR-0070). Dieser Block steht nach den Ordnungskanten darueber und traegt seine eigenen:

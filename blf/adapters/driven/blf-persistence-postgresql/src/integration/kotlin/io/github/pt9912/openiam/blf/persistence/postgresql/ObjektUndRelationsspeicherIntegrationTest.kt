@@ -237,13 +237,13 @@ class ObjektUndRelationsspeicherIntegrationTest {
         tx(a) { tx ->
             relations.insert(tx, a, other, neighbour)
             relations.insert(tx, a, relation, origin)
-            assertEquals(written, store.read(tx, a, roleStand))
-            assertEquals(otherWritten, store.read(tx, a, identityStand))
+            assertEquals(written, store.read(tx, a, roleStand, null))
+            assertEquals(otherWritten, store.read(tx, a, identityStand, null))
         }
         tx(a) { tx ->
             assertTrue(relations.delete(tx, a, relation.relationTypeId, relation.relationId, 1, removal))
-            assertEquals(after, store.read(tx, a, roleStand))
-            assertEquals(otherWritten, store.read(tx, a, identityStand))
+            assertEquals(after, store.read(tx, a, roleStand, null))
+            assertEquals(otherWritten, store.read(tx, a, identityStand, null))
             assertEquals(other, relations.find(tx, a, other.relationTypeId, other.relationId))
         }
     }
@@ -493,7 +493,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         tx(tenant) { reading ->
             fun version() = objects.find(reading, tenant, "identity", identity, forUpdate = false)?.version
             fun edges() = relations.bySource(reading, tenant, "role_assignment", role, null, 10)
-            fun actors() = standCauses.read(reading, tenant, position).actors
+            fun actors() = standCauses.read(reading, tenant, position, null).actors
             assertEquals(Triple(1L, emptyList<RelationInstance>(), emptySet<ActorRecord>()),
                 Triple(version(), edges(), actors()))
             foreign.execute(TransactionScope.Tenant(tenant)) { writing ->

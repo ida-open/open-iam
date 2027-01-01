@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.CauseSubject
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -7,7 +9,6 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
-import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandCauses
@@ -20,6 +21,12 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.ADDED
+import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.ID
+import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.MEMBER
+import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.TYPE
+import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.anchor
+import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.position
 import java.math.BigDecimal
 
 /** Der Aufbau verwendet denselben Objekt-, Relations- und Ursachenspeicher in der [unitOfWork]. */
@@ -35,47 +42,30 @@ class StandCauseStoreSubject(
 /** Vertragsfälle zu den Urheberträgern (SPEC-441 Nr. 4 g)/9 und SPEC-304 Nr. 1). */
 object StandCauseStoreContract {
     const val PORT_ID = "stand-cause-store"
-    private const val TYPE = STORE_OBJECT_TYPE
-    private const val MEMBER = "name"
-    private const val ADDED = "later"
-    private val ID = contractId(1)
     private val ID_ONLY_IN_B = contractId(2)
     private val actor = ActorRecord("https://example.invalid/contract", "writer")
     private val first = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor))
     private val second = CauseSet.of(setOf(CauseOrigin.APPROVAL), setOf(actor.copy(checked = true)))
     private val operation = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
     private val unknown = CauseSet.of(operation.origins, operation.actors, unknown = true)
-    private val position = StandKey.Position(TYPE, ID, MEMBER)
-    private val anchor = StandKey.Position(TYPE, ID)
 
     /** Führt die Fälle gegen den benannten Adapter aus, mit einem frischen Aufbau je Fall. */
     fun run(adapterId: String, factory: () -> StandCauseStoreSubject): ContractReport =
-        runCases(PORT_ID, adapterId, factory, cases)
+        runCases(PORT_ID, adapterId, factory, cases(factory))
 
-    private val cases = listOf(
-        ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Bestätigung (562)",
-        ),
+    private fun cases(factory: () -> StandCauseStoreSubject) = listOf(
+        ContractCase<StandCauseStoreSubject>("PERS-CT-29") { subject ->
+            baseCases(subject)
+            val fixture = StandCauseConfirmationFixture(fixtureCall(factory), first, second, unknown)
+            StandCauseConfirmationCases(fixture, first, unknown, operation).run()
+        },
         ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-01", ::readsStayInTenant),
         ContractCase("ISO-03", ::writesStayInTenant),
     )
 
-    private fun StandCauseStoreSubject.seedLegacy(tenantId: TenantId, id: Long = 1) =
-        unitOfWork.inTenant(tenantId) { tx ->
-            legacyObject(tx, ObjectInstance(tenantId, contractId(id), TYPE, "", 1,
-                mapOf(MEMBER to TypedValue.Text("Bestand"))))
-        }
-
-    private fun StandCauseStoreSubject.setup(tenantId: TenantId) = unitOfWork.inTenant(tenantId) { tx ->
-        store.recordSetup(tx, tenantId, TYPE, setOf(MEMBER, RELATION_MANY, "code"))
-    }
-
     private fun StandCauseStoreSubject.read(tenantId: TenantId, stand: StandKey) =
-        unitOfWork.read(tenantId) { tx -> store.read(tx, tenantId, stand) }
-
-    private fun StandCauseStoreSubject.unite(tenantId: TenantId, stand: StandKey, causes: CauseSet) =
-        unitOfWork.inTenant(tenantId) { tx -> store.unite(tx, tenantId, stand, causes) }
+        unitOfWork.read(tenantId) { tx -> store.read(tx, tenantId, stand, null) }
 
     private fun union(left: CauseSet, right: CauseSet) = CauseSet.of(
         left.origins + right.origins, left.actors + right.actors, left.unknown || right.unknown,
@@ -83,43 +73,42 @@ object StandCauseStoreContract {
 
     /** PERS-CT-29 Einrichtungsstand, erstmaliges Lesen und Vereinigen, Wiederholung, Abbruch und Transaktion */
     private fun baseCases(subject: StandCauseStoreSubject) = with(subject) {
+        val fixture = StandCauseConfirmationFixture(subject, first, second, unknown)
         seedLegacy(A)
         oracle(read(A, position) == unknown) { "fehlende Position liefert unknown" }
         setup(A)
-        val added = StandKey.Position(TYPE, ID, ADDED)
-        val edge = StandKey.Edges(TYPE, ID, RELATION_MANY)
+        val added = fixture.added
+        val edge = fixture.edge
         oracle(read(A, anchor) == unknown && read(A, position) == unknown && read(A, edge) == unknown) {
             "Einrichtung übernimmt unbekannte Urheber von Bestandsposition und Kantenmenge"
         }
         oracle(read(A, added) == operation) { "später hinzugefügte Position übernimmt OPERATION" }
-        unite(A, position, first)
-        unite(A, edge, first)
-        unite(A, added, second)
+        fixture.writePositionsAndEdges()
         oracle(read(A, position) == union(unknown, first) && read(A, edge) == union(unknown, first)) {
             "erste Vereinigung erhält die unbekannte Ersatzmenge"
         }
         oracle(read(A, added) == union(operation, second)) { "OPERATION bleibt bei erster Vereinigung erhalten" }
         unitOfWork.inTenant(A) { tx -> store.recordSetup(tx, A, TYPE, setOf(ADDED)) }
         oracle(read(A, position) == union(unknown, first)) { "erneute Einrichtung erhält bestehende Mengen" }
-        oracle(read(A, StandKey.Position(TYPE, ID, "code")) == unknown) { "die erneute Einrichtung änderte die Mitglieder" }
+        oracle(read(A, fixture.neighbor) == unknown) { "die erneute Einrichtung änderte die Mitglieder" }
         oracle(read(A, StandKey.Position(TYPE, ID, "another")) == operation) { "fehlende Position ist OPERATION" }
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
             store.unite(tx, A, position, second)
-            oracle(store.read(tx, A, position) == union(union(unknown, first), second)) {
+            oracle(store.read(tx, A, position, null) == union(union(unknown, first), second)) {
                 "die schreibende Transaktion liest ihre eigene Vereinigung"
             }
         }
         oracle(read(A, position) == union(unknown, first)) { "Abbruch hat die Urhebermenge verändert" }
         concurrentUnion(subject)
         eraseBounded(subject)
-        linkCases(subject)
-        assignmentRemoval(subject)
+        linkCases(fixture)
+        assignmentRemoval(fixture)
         typedRemoval(subject)
         creation(subject)
         objectUpdate(subject)
-        relationWrites(subject)
-        offerCases(subject)
-        protectionCases(subject)
+        relationWrites(fixture)
+        offerCases(fixture)
+        protectionCases(fixture)
     }
 
     private fun concurrentUnion(subject: StandCauseStoreSubject) = with(subject) {
@@ -134,7 +123,7 @@ object StandCauseStoreContract {
                     store.unite(otherTx, A, position, additional)
                 }
             }
-            oracle(other.stillWaiting()) { "zweite Vereinigung wartet nicht auf den festgeschriebenen Stand" }
+            other.expectStandWait("zweite Vereinigung wartet nicht auf den festgeschriebenen Stand")
         }
         other.result()
         oracle(read(A, position) == union(union(union(unknown, first), second), additional)) {
@@ -143,9 +132,9 @@ object StandCauseStoreContract {
     }
 
     /** PERS-CT-29 Angebotslage pro Art und Mandant, auch ohne Träger und nach Objektlöschung */
-    private fun offerCases(subject: StandCauseStoreSubject) = with(subject) {
-        val offers = StandKey.Offers(TYPE)
-        val other = StandKey.Offers(OTHER_OBJECT_TYPE)
+    private fun offerCases(fixture: StandCauseConfirmationFixture) = with(fixture.subject) {
+        val offers = fixture.offers
+        val other = fixture.otherOffers
         oracle(read(A, offers) == operation && read(B, offers) == operation) { "Ersatzmenge ohne Träger" }
         seedLegacy(A, 77)
         setup(A)
@@ -153,12 +142,10 @@ object StandCauseStoreContract {
         unite(A, offers, first)
         oracle(read(A, other) == operation) { "Erste Vereinigung gilt nur für ihre Relationsart" }
         oracle(read(B, offers) == operation) { "Erste Vereinigung gilt nur für ihren Mandanten" }
-        unite(A, offers, unknown)
-        unite(A, other, second)
-        unite(B, offers, second)
+        fixture.writeOffers()
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
             store.unite(tx, A, offers, second)
-            oracle(store.read(tx, A, offers) == union(union(first, unknown), second)) { "eigene Vereinigung" }
+            oracle(store.read(tx, A, offers, null) == union(union(first, unknown), second)) { "eigene Vereinigung" }
         }
         oracle(read(A, offers) == union(first, unknown)) { "Vereinigung, unknown und Abbruch" }
         oracle(read(A, other) == union(operation, second)) { "andere Art" }
@@ -169,21 +156,19 @@ object StandCauseStoreContract {
         oracle(read(A, offers) == union(first, unknown)) { "Angebotslage bleibt beim Löschen erhalten" }
         unitOfWork.inTenant(A) { tx -> store.eraseTenant(tx, A, 20) }
         oracle(read(A, offers) == operation && read(B, offers) == union(operation, second)) { "Tilgung je Mandant" }
-        concurrentFirstUnion(subject, StandKey.Offers(RELATION_MANY))
+        concurrentFirstUnion(this, StandKey.Offers(RELATION_MANY))
     }
 
     /** PERS-CT-29 Schutzlage je Typ, Mitglied und Mandant, mit und ohne Einrichtung. */
-    private fun protectionCases(subject: StandCauseStoreSubject) = with(subject) {
-        val name = StandKey.Protection(TYPE, MEMBER)
-        val relation = StandKey.Protection(TYPE, RELATION_MANY)
-        val otherType = StandKey.Protection(OTHER_OBJECT_TYPE, MEMBER)
+    private fun protectionCases(fixture: StandCauseConfirmationFixture) = with(fixture.subject) {
+        val name = fixture.nameProtection
+        val relation = fixture.relationProtection
+        val otherType = fixture.otherProtection
         oracle(read(A, name) == operation && read(B, name) == operation) { "Schutzlage ohne Einrichtung" }
         seedLegacy(A, 78)
         setup(A)
         oracle(read(A, name) == operation && read(A, relation) == operation) { "Schutzlage nach Einrichtung" }
-        unite(A, name, first)
-        unite(A, relation, second)
-        unite(A, otherType, unknown)
+        fixture.writeProtection()
         oracle(read(B, name) == operation) { "Schutzlage im anderen Mandanten" }
         unite(B, name, second)
         oracle(read(A, name) == union(operation, first)) { "Schutzlage des Attributs" }
@@ -195,7 +180,7 @@ object StandCauseStoreContract {
         oracle(read(A, name) == union(operation, first)) { "Schutzlage bleibt beim Löschen erhalten" }
         unitOfWork.inTenant(A) { tx -> store.eraseTenant(tx, A, 20) }
         oracle(read(A, name) == operation && read(B, name) == union(operation, second)) { "Schutzlage nach Tilgung" }
-        concurrentFirstUnion(subject, name)
+        concurrentFirstUnion(this, name)
     }
 
     private fun concurrentFirstUnion(subject: StandCauseStoreSubject, key: StandKey) = with(subject) {
@@ -210,7 +195,7 @@ object StandCauseStoreContract {
                     store.unite(otherTx, A, key, additional)
                 }
             }
-            oracle(other.stillWaiting()) { "zweite Vereinigung wartet nicht auf den festgeschriebenen Stand" }
+            other.expectStandWait("zweite Vereinigung wartet nicht auf den festgeschriebenen Stand")
         }
         other.result()
         oracle(read(A, key) == union(union(operation, second), additional)) {
@@ -221,8 +206,8 @@ object StandCauseStoreContract {
     private fun eraseBounded(subject: StandCauseStoreSubject) = with(subject) {
         unitOfWork.inTenant(A) { tx ->
             for (limit in listOf(0, -1)) {
-                val result = runCatching { store.eraseTenant(tx, A, limit) }
-                oracle(result.exceptionOrNull() is IllegalArgumentException) { "nichtpositive Grenze wurde angenommen" }
+                val failure = observedFailure { store.eraseTenant(tx, A, limit) }
+                oracle(failure is IllegalArgumentException) { "nichtpositive Grenze wurde angenommen" }
             }
             oracle(store.eraseTenant(tx, A, 2) == 2) { "erste Erasure-Seite zählt zwei Träger" }
             oracle(store.eraseTenant(tx, A, 20) == 3) { "restliche drei Träger einschließlich Einrichtung fehlen" }
@@ -230,25 +215,14 @@ object StandCauseStoreContract {
         }
     }
 
-    private fun assignmentRemoval(subject: StandCauseStoreSubject) = with(subject) {
-        val identity = contractId(10)
-        val role = contractId(11)
-        val otherRole = contractId(12)
-        val assignment = StandKey.Assignments(identity, role)
-        val otherAssignment = StandKey.Assignments(identity, otherRole)
-        for (tenantId in listOf(A, B)) {
-            unitOfWork.inTenant(tenantId) { tx ->
-                legacyObject(tx, ObjectInstance(tenantId, identity, "identity", "", 1, emptyMap()))
-                legacyObject(tx, ObjectInstance(tenantId, role, "role", "", 1, emptyMap()))
-                legacyObject(tx, ObjectInstance(tenantId, otherRole, "role", "", 1, emptyMap()))
-                store.recordSetup(tx, tenantId, "identity", emptySet())
-                store.recordSetup(tx, tenantId, "role", emptySet())
-            }
-        }
+    private fun assignmentRemoval(fixture: StandCauseConfirmationFixture) = with(fixture.subject) {
+        val assignment = fixture.assignment
+        val otherAssignment = fixture.otherAssignment
+        val role = assignment.roleId
+        val identity = assignment.identityId
+        fixture.setupAssignments()
         oracle(read(A, assignment) == unknown) { "Zuweisungslage übernimmt den Träger der Identität" }
-        unite(A, assignment, first)
-        unite(A, otherAssignment, second)
-        unite(B, assignment, second)
+        fixture.writeAssignments()
         unitOfWork.inTenant(A) { tx ->
             oracle(!objects.delete(tx, A, "role", role, 2)) { "veraltete Rolle wurde gelöscht" }
         }
@@ -266,31 +240,25 @@ object StandCauseStoreContract {
         oracle(read(A, otherAssignment) == unknown) { "Identitätslöschung lässt einen Urheberträger bestehen" }
         unitOfWork.inTenant(B) { tx ->
             oracle(objects.eraseTenant(tx, B, 20) == 3) { "Mandantentilgung zählt die ganzen Objekte" }
-            oracle(store.read(tx, B, assignment) == unknown) { "Objekttilgung lässt die Zuweisungslage bestehen" }
+            oracle(store.read(tx, B, assignment, null) == unknown) { "Objekttilgung lässt die Zuweisungslage bestehen" }
             oracle(store.eraseTenant(tx, B, 20) == 2) { "die zwei Einrichtungsstände bleiben bis zur eigenen Tilgung" }
             oracle(store.eraseTenant(tx, B, 20) == 0) { "ein Urheberträger bleibt nach Tilgung bestehen" }
         }
     }
 
     /** PERS-CT-29 Verknüpfungslage, Ersatzmenge und Lebensdauer des Identitätsträgers. */
-    private fun linkCases(subject: StandCauseStoreSubject) = with(subject) {
-        val id = contractId(60)
-        val later = contractId(61)
-        val link = StandKey.Link(id)
-        val laterLink = StandKey.Link(later)
+    private fun linkCases(fixture: StandCauseConfirmationFixture) = with(fixture.subject) {
+        val link = fixture.link
+        val laterLink = fixture.laterLink
+        val id = link.identityId
+        val later = laterLink.identityId
         oracle(read(A, link) == unknown && read(B, link) == unknown) { "fehlende Verknüpfungslage" }
-        for (tenantId in listOf(A, B)) {
-            unitOfWork.inTenant(tenantId) { tx ->
-                legacyObject(tx, ObjectInstance(tenantId, id, "identity", "", 1, emptyMap()))
-            }
-        }
-        unitOfWork.inTenant(A) { tx -> store.recordSetup(tx, A, "identity", emptySet()) }
+        fixture.setupLinks()
         oracle(read(A, link) == unknown && read(B, link) == unknown) { "Ersatzmenge mit und ohne Einrichtung" }
-        unite(A, link, first)
-        unite(B, link, second)
+        fixture.writeLinks()
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
             store.unite(tx, A, link, second)
-            oracle(store.read(tx, A, link) == union(union(unknown, first), second)) {
+            oracle(store.read(tx, A, link, null) == union(union(unknown, first), second)) {
                 "eigene Fortschreibung der Verknüpfungslage"
             }
         }
@@ -298,9 +266,8 @@ object StandCauseStoreContract {
             "Verknüpfungslagen bleiben nach Abbruch mandantenbezogen"
         }
         unitOfWork.inTenant(A) { tx ->
-            objects.insert(tx, A, ObjectInstance(A, later, "identity", "", 1, emptyMap()),
-                causes = mapOf("\$id" to first))
-            oracle(store.read(tx, A, laterLink) == first) { "später angelegte Identität erbt Erstursache" }
+            fixture.insertLaterIdentity(tx)
+            oracle(store.read(tx, A, laterLink, null) == first) { "später angelegte Identität erbt Erstursache" }
             store.unite(tx, A, laterLink, second)
         }
         oracle(read(A, laterLink) == union(first, second)) { "fortgeschriebene Verknüpfungslage" }
@@ -320,15 +287,10 @@ object StandCauseStoreContract {
     }
 
     /** PERS-CT-29 tatsächliches Schreiben und Entfernen der Kantenmenge mit transaktionaler Urhebervereinigung */
-    private fun relationWrites(subject: StandCauseStoreSubject) = with(subject) {
-        val source = contractId(20)
-        val target = contractId(21)
-        seedLegacy(A, 20)
-        seedLegacy(A, 21)
-        setup(A)
-        val relation = RelationInstance(A, contractId(22), RELATION_MANY, source, target, 1)
-        val stand = StandKey.Edges(TYPE, source, RELATION_MANY)
-        unitOfWork.inTenant(A) { tx -> relations.insert(tx, A, relation, first) }
+    private fun relationWrites(fixture: StandCauseConfirmationFixture) = with(fixture.subject) {
+        val relation = fixture.relation
+        val stand = StandKey.Edges(TYPE, relation.sourceId, RELATION_MANY)
+        fixture.insertRelation()
         oracle(read(A, stand) == union(unknown, first)) { "reguläre Kantenanlage vereinigt ihre Urheber" }
         unitOfWork.inTenant(A) { tx ->
             oracle(relations.find(tx, A, RELATION_MANY, relation.relationId) == relation) { "reguläre Kante fehlt" }
@@ -339,7 +301,9 @@ object StandCauseStoreContract {
         oracle(read(A, stand) == union(unknown, first)) { "fehlgeschlagene Löschung änderte den Stand" }
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
             oracle(relations.delete(tx, A, RELATION_MANY, relation.relationId, 1, second)) { "Kante ist löschbar" }
-            oracle(store.read(tx, A, stand) == union(union(unknown, first), second)) { "Löschung vereinigt Urheber" }
+            oracle(store.read(tx, A, stand, null) == union(union(unknown, first), second)) {
+                "Löschung vereinigt Urheber"
+            }
         }
         oracle(read(A, stand) == union(unknown, first)) { "Rücklauf änderte die Kantenursache" }
         unitOfWork.inTenant(A) { tx ->
@@ -360,8 +324,8 @@ object StandCauseStoreContract {
         val other = StandKey.Position(OTHER_OBJECT_TYPE, id)
         val neighbor = ObjectInstance(A, id, OTHER_OBJECT_TYPE, "", 1, emptyMap())
         unitOfWork.inTenant(A) { tx ->
-            legacyObject(tx, ObjectInstance(A, id, TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Typgebunden"))))
-            legacyObject(tx, neighbor)
+            installLegacy(tx, ObjectInstance(A, id, TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Typgebunden"))))
+            installLegacy(tx, neighbor)
             store.recordSetup(tx, A, TYPE, emptySet())
             store.recordSetup(tx, A, OTHER_OBJECT_TYPE, emptySet())
         }
@@ -394,24 +358,26 @@ object StandCauseStoreContract {
         val anchor = StandKey.Position(TYPE, id)
         val attribute = StandKey.Position(TYPE, id, MEMBER)
         unitOfWork.inTenant(A) { tx ->
-            val incomplete = runCatching { objects.insert(tx, A, instance, causes = mapOf("\$id" to first)) }
-            oracle(incomplete.exceptionOrNull() is IllegalArgumentException) { "fehlende Anlageursache wurde angenommen" }
+            expectProgramError("fehlende Anlageursache") {
+                objects.insert(tx, A, instance, causes = mapOf("\$id" to first))
+            }
             oracle(objects.find(tx, A, TYPE, id, false) == null) { "unvollständige Anlage hatte eine Objektwirkung" }
-            val additional = runCatching {
+            expectProgramError("zusätzliche Anlageursache") {
                 objects.insert(tx, A, instance, causes = mapOf("\$id" to first, MEMBER to second, "code" to first))
             }
-            oracle(additional.exceptionOrNull() is IllegalArgumentException) { "zusätzliche Anlageursache" }
             oracle(objects.find(tx, A, TYPE, id, false) == null) {
                 "zusätzliche Anlageursache hatte eine Objektwirkung"
             }
         }
         unitOfWork.inTenant(A) { tx ->
             objects.insert(tx, A, instance, causes = mapOf("\$id" to first, MEMBER to second))
-            oracle(store.read(tx, A, anchor) == first && store.read(tx, A, attribute) == second) {
+            oracle(store.read(tx, A, anchor, null) == first && store.read(tx, A, attribute, null) == second) {
                 "die schreibende Transaktion liest die tatsächlichen Erstursachen"
             }
         }
-        oracle(read(A, anchor) == first && read(A, attribute) == second) { "Anlageursachen sind vollständig gespeichert" }
+        oracle(read(A, anchor) == first && read(A, attribute) == second) {
+            "Anlageursachen sind vollständig gespeichert"
+        }
         oracle(read(A, StandKey.Position(TYPE, id, ADDED)) == first) { "neue Position erbt die Ursache der Anlage" }
         oracle(read(A, StandKey.Edges(TYPE, id, RELATION_MANY)) == first) { "leere Kantenmenge erbt die Anlageursache" }
         val aborted = instance.copy(id = contractId(41))
@@ -420,7 +386,8 @@ object StandCauseStoreContract {
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
             objects.insert(tx, A, aborted, causes = mapOf("\$id" to first, MEMBER to second))
             oracle(objects.find(tx, A, TYPE, aborted.id, false) == aborted &&
-                store.read(tx, A, abortedAnchor) == first && store.read(tx, A, abortedAttribute) == second) {
+                store.read(tx, A, abortedAnchor, null) == first &&
+                store.read(tx, A, abortedAttribute, null) == second) {
                 "Objekt und Erstträger sind in der schreibenden Transaktion vorhanden"
             }
         }
@@ -468,14 +435,16 @@ object StandCauseStoreContract {
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
             oracle(objects.update(tx, A, later, 2, emptyMap(), mapOf(MEMBER to later.properties[MEMBER]),
                 mapOf(MEMBER to operation))) { "reguläre Folgeversion unter der Transaktion" }
-            oracle(store.read(tx, A, stand(MEMBER)) == union(expected, operation)) {
+            oracle(store.read(tx, A, stand(MEMBER), null) == union(expected, operation)) {
                 "die schreibende Transaktion liest die weitere Vereinigung"
             }
         }
         unitOfWork.read(A) { tx ->
             oracle(objects.find(tx, A, TYPE, id, false) == next && objects.versions(tx, A, TYPE, id) ==
                 listOf(initial, next)) { "Objekt und Historie halten allein festgeschriebene Versionen" }
-            oracle(store.read(tx, A, stand(MEMBER)) == expected) { "Versionskonflikt und Abbruch erhalten Urheber" }
+            oracle(store.read(tx, A, stand(MEMBER), null) == expected) {
+                "Versionskonflikt und Abbruch erhalten Urheber"
+            }
         }
     }
 
@@ -486,21 +455,22 @@ object StandCauseStoreContract {
         val id = next.id
         val baseline = unitOfWork.read(A) { tx ->
             (previous.properties.keys + setOf("code", "email", "\$id")).associateWith { attribute ->
-                store.read(tx, A, StandKey.Position(TYPE, id, attribute.takeUnless { it == "\$id" }))
+                store.read(tx, A, StandKey.Position(TYPE, id, attribute.takeUnless { it == "\$id" }), null)
             }
         }
         fun rejected(image: ObjectInstance, named: Map<String, ObjectValue?>, causes: StandCauses) {
-            val result = runCatching { unitOfWork.inTenant(A) { tx ->
-                objects.update(tx, A, image, previous.version, emptyMap(), named, causes)
-            } }
-            oracle(result.exceptionOrNull() is IllegalArgumentException) { "Widerspruch der Schreibeingabe" }
+            expectProgramError("Widerspruch der Schreibeingabe") {
+                unitOfWork.rejectedStandCall { tx ->
+                    objects.update(tx, A, image, previous.version, emptyMap(), named, causes)
+                }
+            }
             unitOfWork.read(A) { tx ->
                 oracle(objects.find(tx, A, TYPE, id, false) == previous &&
                     objects.versions(tx, A, TYPE, id) == listOf(initial, previous)) {
                     "Objekt und Historie unverändert"
                 }
                 for ((attribute, origin) in baseline) oracle(store.read(tx, A,
-                    StandKey.Position(TYPE, id, attribute.takeUnless { it == "\$id" })) == origin) {
+                    StandKey.Position(TYPE, id, attribute.takeUnless { it == "\$id" }), null) == origin) {
                     "Träger der Position $attribute blieb erhalten"
                 }
             }
@@ -560,17 +530,20 @@ object StandCauseStoreContract {
         seedLegacy(B)
         setup(A)
         val operations: List<(Transaction) -> Unit> = listOf(
-            { tx -> store.read(tx, B, position) },
+            { tx -> store.read(tx, B, position, null) },
+            { tx -> store.read(tx, B, position, 1) },
+            { tx -> store.unknownSubjects(tx, B, null, 1) },
+            { tx -> store.unknownStands(tx, B, CauseSubject.Object(ID), emptySet()) },
+            { tx -> store.lockForConfirm(tx, B, listOf(position)) },
+            { tx -> store.confirm(tx, B, position, first, ConfirmedFrom.Version(1), unknown) },
+            { tx -> store.confirmers(tx, B, listOf(position)) },
             { tx -> store.unite(tx, B, position, second) },
             { tx -> store.recordSetup(tx, B, TYPE, setOf(ADDED)) },
             { tx -> store.eraseTenant(tx, B, 20) },
         )
         operations.forEach { operation ->
             expectScopeViolation("StandCauseStore mit fremdem Mandanten", listOf(B.value)) {
-                unitOfWork.inTenant(A) { tx ->
-                    store.unite(tx, A, position, first)
-                    operation(tx)
-                }
+                unitOfWork.rejectedStandCall({ tx -> store.unite(tx, A, position, first) }, operation)
             }
             oracle(read(B, position) == unknown && read(A, position) == unknown) {
                 "ScopeViolation hat einen Träger verändert"
@@ -578,9 +551,11 @@ object StandCauseStoreContract {
         }
         unitOfWork.execute(TransactionScope.Installation) { tx ->
             store.recordSetup(tx, B, TYPE, setOf(MEMBER, RELATION_MANY))
-            oracle(store.read(tx, B, StandKey.Position(TYPE, ID, ADDED)) == operation) { "Installation richtet B nicht ein" }
+            oracle(store.read(tx, B, StandKey.Position(TYPE, ID, ADDED), null) == operation) {
+                "Installation richtet B nicht ein"
+            }
             store.unite(tx, B, position, second)
-            oracle(store.read(tx, B, position) == union(unknown, second)) { "Installation liest B nicht" }
+            oracle(store.read(tx, B, position, null) == union(unknown, second)) { "Installation liest B nicht" }
             oracle(store.eraseTenant(tx, B, 20) == 3) { "Installation entfernt nicht den Bestand von B" }
         }
     }

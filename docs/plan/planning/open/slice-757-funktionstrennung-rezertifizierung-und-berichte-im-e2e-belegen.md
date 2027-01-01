@@ -121,7 +121,7 @@ Vor `next` zerlegt der Planner jede Zeile in ihre Teilfälle (§4).
 | S6 | `GOV-E2E-041`: Frist während Sperre oder Löschfrist des Mandanten | dort kein automatischer Entzug, sonst schon | E2E, `make e2e-embedded` | Entzug nach dem Aufheben nachgeholt |
 | S7 | `IDN-E2E-052`: Dienstidentität als Prüfende benennen | je Fall der festgelegte Code in seiner Reihenfolge | E2E, `make e2e-embedded` | Prüfung der Erlaubnis vor der Selbstbenennung |
 | S8 | `GOV-E2E-012`: Bericht nach Identität, Rolle und Export | alle Sichten gleich mit Herkunft, nur Pseudonyme | E2E, `make e2e-embedded` | Export ohne Prüfung der Berechtigung |
-| S9 | `GOV-E2E-051`: Leserecht je Attribut in vier Sichten | nicht lesbares Attribut fehlt in jeder Sicht | E2E, `make e2e-embedded` | eine Sicht zeigt es |
+| S9 | `GOV-E2E-051`: Leserecht je Attribut in vier Sichten, je mit `HIDE`, `DENY` und ohne `object.read` | nicht lesbares Attribut fehlt in jeder Sicht, der Bericht gelingt | E2E, `make e2e-embedded` | eine Sicht zeigt es; `access.report.read` gilt als Leserecht; ein `DENY` weist den Bericht ab |
 | S10 | `GOV-E2E-055`: Versionen an Position und Bericht | veraltete Version `OBJECT_VERSION_CONFLICT` | E2E, `make e2e-embedded` | Version der Kampagne statt der Position |
 | S11 | `GOV-E2E-052`: Löschen einer Identität mit Begründungen | ihre Begründungen entfernt, fremde bleiben | E2E, `make e2e-embedded` | Ausnahme mit `personId` übergangen |
 

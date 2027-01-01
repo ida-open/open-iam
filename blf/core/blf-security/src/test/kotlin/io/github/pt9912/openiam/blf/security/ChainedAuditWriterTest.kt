@@ -296,6 +296,10 @@ class ChainedAuditWriterTest {
                 objectRef = ObjectRef("PROCESS_INSTANCE", null, id.toString(), null),
                 processSelection = AuditProcessSelection("assign", AuditProcessSelection.Reason.FOREIGN_CHANGE, 1, 2,
                     ProcessDecisionBasis.Candidate.N)),
+            existing.copy(action = "PROCESS_STEP_SELECTION", actor = Actor("system", "process"),
+                objectRef = ObjectRef("PROCESS_INSTANCE", null, id.toString(), null),
+                processSelection = AuditProcessSelection("assign", AuditProcessSelection.Reason.REJECTED_FALLBACK, 1, 2,
+                    ProcessDecisionBasis.Candidate.O, rejectedCode = "OWN_ADVANTAGE_REJECTED", omitted = true)),
         )
     }
 

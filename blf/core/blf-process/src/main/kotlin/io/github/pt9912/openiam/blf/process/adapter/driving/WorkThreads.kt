@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.process.adapter.driving
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.model.WorkerErrors
 import java.time.Duration
 import java.util.concurrent.locks.Condition
 import java.util.concurrent.locks.ReentrantLock
@@ -23,23 +25,25 @@ internal object SystemWorkerTime : WorkerTime {
 }
 
 /**
- * Die Daemon-Fäden eines Workerlaufs: Jeder ruft [run] mit der nächsten fälligen Arbeit aus [rounds]; [run] nennt, ob
- * ein Rest bleibt, `null` nach einem gescheiterten Aufruf. Ein Faden, dessen Unterbrechungszeichen gesetzt ist, beginnt
- * keine Arbeit mehr und endet.
+ * Die Daemon-Fäden eines Workerlaufs: Jeder ruft [run] mit der nächsten fälligen Arbeit aus [rounds]. Ein Faden,
+ * dessen Unterbrechungszeichen gesetzt ist, beginnt keine Arbeit mehr und endet.
  */
 internal class WorkThreads(
     private val rounds: WorkRounds,
     private val time: WorkerTime,
-    private val run: (BackgroundWork) -> Boolean?,
+    private val idleWait: Duration,
+    private val errors: WorkerErrors,
+    private val failed: (RuntimeException) -> Unit,
+    private val run: (BackgroundWork) -> WorkResult,
 ) {
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()
     private var stopped = false
     private var running = 0
-    private var threads = emptyList<Thread>()
+    private var threads = mutableListOf<Thread>()
 
-    fun start(count: Int) {
-        threads = List(count) { index -> Thread(::loop, "process-step-$index").apply { isDaemon = true } }
+    fun start(count: Int) = lock.withLock {
+        threads = MutableList(count) { index -> Thread(::loop, "process-step-$index").apply { isDaemon = true } }
         threads.forEach { it.start() }
     }
 
@@ -54,13 +58,19 @@ internal class WorkThreads(
         val limit = minOf(timeout, LONGEST).toNanos()
         fun left() = limit - (time.nanoTime() - begun)
         val unfinished = lock.withLock {
-            stopped = true
-            changed.signalAll()
+            halt()
+            if (Thread.currentThread() in threads) return running
             while (running > 0 && left() > 0) if (!await(left())) break
             running
         }
         if (unfinished == 0) joinAll(::left)
         return unfinished
+    }
+
+    /** Ein anderer Faden darf seinen schon begonnenen Aufruf beenden. */
+    private fun halt() = lock.withLock {
+        stopped = true
+        changed.signalAll()
     }
 
     private fun joinAll(left: () -> Long) = try {
@@ -73,15 +83,49 @@ internal class WorkThreads(
         while (true) {
             val call = next() ?: return
             var rest: Boolean? = null
+            var replace = false
             try {
-                rest = run(call.work)
+                val result = errors.run(call.work.name, ::halt) { run(call.work) }
+                rest = result?.more
+                replace = result == null && errors.allowed(call.work.name)
+            } catch (failure: RuntimeException) {
+                failed(failure)
             } finally {
                 lock.withLock {
                     running--
-                    rounds.finish(call, rest, time.nanoTime())
+                    rounds.finish(call, rest, time.nanoTime(), replace)
                     changed.signalAll()
                 }
             }
+            if (replace) {
+                replaceAfterWait()
+                return
+            }
+        }
+    }
+
+    /** [stop] und der Fadenwechsel entscheiden unter derselben Sperre, wer noch anfangen darf. */
+    private fun replaceAfterWait(): Unit = lock.withLock {
+        val before = Thread.currentThread()
+        val until = time.nanoTime() + idleWait.toNanos()
+        while (!stopped && !before.isInterrupted) {
+            val left = until - time.nanoTime()
+            if (left <= 0) {
+                val next = Thread({ follow(before) }, before.name).apply { isDaemon = true }
+                threads[threads.indexOf(before)] = next
+                next.start()
+                return
+            }
+            if (!await(left)) return
+        }
+    }
+
+    private fun follow(before: Thread) {
+        try {
+            before.join()
+            loop()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 

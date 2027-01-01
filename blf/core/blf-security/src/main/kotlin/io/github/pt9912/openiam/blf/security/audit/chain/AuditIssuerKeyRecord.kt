@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.StoreAnswers
 import java.util.UUID
 
 /** Liest die Sicherheitsabweichung des Ausstellers aus der Kette des genannten Mandanten (SPEC-480 Nr. 6 f)). */
@@ -46,11 +47,19 @@ class AuditIssuerKeyRecord(
     }
 
     private fun search(tx: Transaction, scope: TransactionScope.Tenant, issuer: String, minBits: Int): Boolean {
+        val cursors = mutableSetOf<UUID>()
+        val readPositions = mutableSetOf<UUID>()
         var after: UUID? = null
         do {
             val page = chain.records(tx, scope, after, PAGE_SIZE)
-            if (page.any { matches(it, issuer, minBits) }) return true
-            after = page.lastOrNull()?.event?.draft?.auditId
+            val last = page.lastOrNull()?.event?.draft?.auditId
+            StoreAnswers.require(page.size <= PAGE_SIZE && (last == null || cursors.add(last)))
+            val own = StoreAnswers.own(scope.tenantId, page) { it.event.draft.tenantId }
+            // Eigene Ereignisse müssen hinter jedem verwendeten Cursor liegen, auch bei fremder Schlusszeile.
+            after?.let(readPositions::add)
+            StoreAnswers.require(own.all { readPositions.add(it.event.draft.auditId) })
+            if (own.any { matches(it, issuer, minBits) }) return true
+            after = last
         } while (page.size == PAGE_SIZE)
         return false
     }

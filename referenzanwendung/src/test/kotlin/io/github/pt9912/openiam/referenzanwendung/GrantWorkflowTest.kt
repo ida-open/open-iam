@@ -112,7 +112,7 @@ internal class GrantWorkflowTest {
     private val peer = context("two", "approve")
     private val permissions = setOf(
         Grant("request", "pseudonym.reidentify.request", TYPE),
-        Grant("request", "attribute.read", TYPE),
+        Grant("request", "object.read", TYPE),
         Grant("approve", "pseudonym.reidentify.approve", TYPE),
     )
     private val baseRights: AuthorizationStep = DefaultAuthorizationStep(

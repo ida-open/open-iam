@@ -42,6 +42,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import java.time.Instant
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -159,12 +160,12 @@ internal class CandidateReadStandTest {
     }
 
     /**
-     * Die Menge wächst nach der Auswertung von O und trägt den Nachtrag erst in der nächsten Transaktion.
+     * Nur die Kennungsposition wechselt mit dem Kandidaten die verwendete Version. Ziel und Kante bleiben gleich.
      *
      * @spec SPEC-402 Nr. 7 d)
      */
     @Test
-    fun `eine dazwischen gewachsene Urhebermenge ist für beide Kandidaten die gelesene`() {
+    fun `eine dazwischen gewachsene Urhebermenge gilt ab der nächsten gelesenen Version`() {
         val grown = listOf(
             StandKey.Position(DEPARTMENT, department, "name"), StandKey.Position(PERSON, person),
             StandKey.Edges(PERSON, person, MEMBER),
@@ -175,9 +176,11 @@ internal class CandidateReadStandTest {
                 assertFalse(late in engine.candidate(tx, "abteilung", 1).everyActor())
                 val o = engine.candidate(tx, "felder", 1)
                 unite(stand, late)
+                assertEquals(o.everyActor(), engine.candidate(tx, "felder", 1).everyActor(), late)
                 val n = engine.candidate(tx, "felder", 2)
-                assertEquals(o.everyActor(), n.everyActor(), late)
-                assertFalse(late in n.everyActor() + engine.candidate(tx, "abteilung", 2).everyActor())
+                val changed = stand == StandKey.Position(PERSON, person)
+                assertEquals(if (changed) o.everyActor() + late else o.everyActor(), n.everyActor(), late)
+                assertEquals(changed, late in engine.candidate(tx, "abteilung", 2).everyActor(), late)
             }
             in_ { tx -> assertTrue(late in engine.candidate(tx, "felder", 1).everyActor()) }
         }
@@ -260,8 +263,8 @@ internal class CandidateReadStandTest {
                     }
                 },
                 object : StandCauseStore by world.standCauses {
-                    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey) =
-                        fail("Urheber").let { world.standCauses.read(tx, tenantId, stand) }
+                    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?) =
+                        fail("Urheber").let { world.standCauses.read(tx, tenantId, stand, usedVersion) }
                 },
             )
             in_ { tx ->
@@ -447,7 +450,7 @@ internal class CandidateReadStandTest {
         in_ { tx -> world.standCauses.unite(tx, TENANT, stand, causes(actor)) }
 
     private fun <T> in_(work: (Transaction) -> T): T =
-        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT), work)
+        PeerUnitOfWork(world.memoryUnitOfWork).execute(TransactionScope.Tenant(TENANT), work)
 
     private companion object {
         const val PERSON = "person"

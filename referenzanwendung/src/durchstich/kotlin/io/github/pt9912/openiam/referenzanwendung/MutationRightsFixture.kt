@@ -215,7 +215,7 @@ internal class MutationRightsFixture(
 
     /** Sicherheitskontext des Principals [principalId] des Ausstellers im Mandanten. */
     fun contextOf(principalId: String) = SecurityContext(principalId, "USER", principal.issuer, tenant.value, null,
-        setOf("iam-admin"), now, UUID.randomUUID().toString())
+        setOf(MutationRightsModel.CHANGER), now, UUID.randomUUID().toString())
 
     fun submit(
         version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false,
@@ -285,7 +285,7 @@ internal class MutationRightsFixture(
     }
 
     fun standCause(key: StandKey): CauseSet = app.unitOfWork.execute(scope) { tx ->
-        PostgresStandCauseStore(objects).read(tx, tenant, key)
+        PostgresStandCauseStore(objects).read(tx, tenant, key, null)
     }
 
     fun updateAudits(objectId: UUID): List<Pair<String, String?>> = rows(

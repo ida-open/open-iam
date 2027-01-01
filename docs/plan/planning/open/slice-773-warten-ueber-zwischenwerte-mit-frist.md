@@ -101,7 +101,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); ihr Port in `blf-api`, `signaturstand.txt` | update | offene Einträge und Aufträge jeder Stufe mit Beiträgen; `attributeIds` des Aktivierungsauftrags |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); ihr Port in `blf-api`, `signaturstand.txt` | update | offene Einträge und Aufträge jeder Stufe mit Beiträgen; `attributeIds` des Aktivierungsauftrags |
 | Klasse für das Warten aus [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) mit der Frist aus [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) (`blf-process`) | update | Stufenfolge der Abfrage, Frist für Zwischenwerte |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt` | update | N nach der Frist wie `UndeterminedValue` (Z12) |
 | neue Klasse für Z1 bis Z13 in `blf-process`; Fall zur Abfrage in `blf-engine` und im Testkit | neu / update | Zellen der Stufe Unit |

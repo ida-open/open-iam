@@ -118,7 +118,7 @@ internal class MemoryObjectVault(private val defect: ObjectPortDefect?, private 
         if (winner == null) {
             vault.insert(tx, tenantId, peer)
         } else {
-            reconcile(tenantId) { vault.insert(it, tenantId, peer) }
+            PeerUnitOfWork(unit).execute(TransactionScope.Tenant(tenantId)) { vault.insert(it, tenantId, peer) }
         }
     }
 

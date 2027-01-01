@@ -50,6 +50,7 @@ internal class ObjectListings(
         val relation = relationStore().find(tx, caller.tenantId, relationTypeId, relationId)
         if (relation == null) {
             authorize(tx, caller, Resource(ResourceKind.ALL_OF_TYPE, declaration.sourceTypeId))
+            authorize(tx, caller, Resource(ResourceKind.ALL_OF_TYPE, declaration.definition.targetTypeId))
             throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
         }
         authorize(tx, caller, Resource(ResourceKind.OBJECT, declaration.sourceTypeId, relation.sourceId))
@@ -96,7 +97,7 @@ internal class ObjectListings(
     }
 
     private fun authorize(tx: Transaction, caller: Caller, resource: Resource) {
-        authorization.authorize(tx, caller, listOf(Question(ObjectComponent.OBJECT_READ, resource)))
+        authorization.requireAllowed(tx, caller, Question(ObjectComponent.OBJECT_READ, resource))
     }
 
     private fun canRead(tx: Transaction, caller: Caller, typeId: String, id: UUID): Boolean = try {

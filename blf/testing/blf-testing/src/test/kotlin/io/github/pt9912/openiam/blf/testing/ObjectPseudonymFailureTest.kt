@@ -187,4 +187,28 @@ class ObjectPseudonymFailureTest {
             }
         }
     }
+
+    /**
+     * Die Wiederholung vergleicht zuerst den Inhalt: Ist der Schlüssel des Vergleichs nicht nutzbar, endet sie auch ohne
+     * Leserecht mit `PSEUDONYMIZATION_UNAVAILABLE`, danach mit `ACCESS_DENIED`. Ein pseudonymisiertes Attribut setzt der
+     * Port ohne Frage nach `pseudonym.query`.
+     *
+     * @spec SPEC-383 Nr. 4 c) und d) (1)
+     */
+    @Test
+    fun `die Wiederholung braucht den Schlüssel des Vergleichs vor dem Leserecht`() {
+        val world = ObjectPseudonymWorld()
+        val id = world.create("mail" to "ada@example.org", "pin" to "1234")
+        val change = world.change(id, "mail" to "eva@example.org", "pin" to "5678")
+        val result = world.component.update(world.admin, change)
+        assertEquals(result, world.component.update(world.admin, change))
+        val type = setOf(world.typeId)
+        world.fixture.principal(TENANT, "operator", ObjectRights(create = type, update = type))
+        val before = world.effects()
+        world.pseudonyms.keys.faults.fail(TENANT, "mac") { IllegalStateException("aus") }
+        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, world.code { world.component.update(world.admin, change) })
+        assertEquals(ErrorCode.ACCESS_DENIED, world.code { world.component.update(world.admin, change) })
+        assertEquals(before, world.effects())
+        assertFalse(world.fixture.authorizationQuestions.any { it.action == "pseudonym.query" })
+    }
 }

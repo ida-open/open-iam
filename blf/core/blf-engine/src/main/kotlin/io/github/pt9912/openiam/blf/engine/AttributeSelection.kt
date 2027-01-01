@@ -21,7 +21,6 @@ import io.github.pt9912.openiam.blf.api.ObjectPageItem
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
-import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -37,6 +36,7 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 
 /** Liest die Formen des Klartexts im selben Stand wie die Seite. */
@@ -61,7 +61,6 @@ class AttributeSelection(
     private val initialized: () -> Boolean,
     private val readUnitOfWork: UnitOfWork = unitOfWork,
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
-    private val modelAttributeChecks: Boolean = true,
     private val forms: QueryForms? = null,
 ) {
     private val objects = store.checked()
@@ -77,9 +76,9 @@ class AttributeSelection(
         val sensitive = property != null && property.pseudonymization != Pseudonymization.NONE
         val page = try {
             transactions.execute(tenant, context.correlationId, readUnitOfWork) { tx ->
-                if (modelAttributeChecks) counters.lock(tx, tenant, CounterKey.Rights, CounterMode.SHARED)
+                counters.lock(tx, tenant, CounterKey.Rights, CounterMode.SHARED)
                 val caller = authorization.resolve(tx, context, LockMode.SHARED)
-                val access = QueryAccess(tx, caller, objects, authorization, modelAttributeChecks)
+                val access = QueryAccess(tx, caller, objects, authorization)
                 access.requireRead(query, property)
                 if (snapshot?.version != query.schemaVersion) fail(ErrorCode.UNSUPPORTED_CONTRACT_VERSION)
                 select(tx, query, checkNotNull(property), access)
@@ -153,13 +152,12 @@ private class QueryAccess(
     private val caller: Caller,
     private val objects: ObjectStore,
     private val authorization: AuthorizationStep,
-    private val modelAttributeChecks: Boolean,
 ) {
     fun requireRead(query: AttributeQuery, property: PropertyDefinition?) {
         val type = Resource(ResourceKind.ANY_OF_TYPE, query.typeId)
         ask(ObjectComponent.OBJECT_READ, type)
         if (property == null) fail(ErrorCode.ACCESS_DENIED)
-        if (modelAttributeChecks) checkAttribute(query)
+        checkAttribute(query)
         if (property.pseudonymization != Pseudonymization.NONE) {
             ask("pseudonym.query", Resource(ResourceKind.ALL_OF_TYPE, query.typeId, attributeId = query.attributeId))
         }
@@ -188,10 +186,8 @@ private class QueryAccess(
         false
     }
 
-    private fun ask(action: String, resource: Resource) {
-        val decision = authorization.authorize(tx, caller, listOf(Question(action, resource))).single()
-        if (decision.outcome != PolicyDecision.Outcome.ALLOW) fail(ErrorCode.ACCESS_DENIED)
-    }
+    private fun ask(action: String, resource: Resource) =
+        authorization.requireAllowed(tx, caller, Question(action, resource))
 
     private companion object {
         const val BATCH = 100

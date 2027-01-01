@@ -88,7 +88,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   unabhängigen Reviews, Verifikationen, Vertrags-, Integrations-, Architektur- und E2E-Belege sind verankert.
 - Auf dem vollständigen integrierten Wellenstand sind `make gates`, `make contract-test` und
   `make integration-test` grün; die Closure fährt die nach `SPEC-542` Anm. 10 Nr. 6 c) und Nr. 1
-  geschuldeten E2E-Targets je einmal seriell auf einem frischen Klon dieses Stands. Die Signatur-,
+  geschuldeten E2E-Targets je einmal nacheinander auf einem frischen Klon dieses Stands. Die Signatur-,
   Modulgrenzen- und Anforderungsmatrix-Prüfungen halten den gesamten gemeinsamen Bestand der optionalen
   Bibliotheken und der erhaltenen IAM-Verträge.
 - Die gemeinsame Abnahme hält die Schnittstellen der drei Lieferstränge gegeneinander: Die verifizierten

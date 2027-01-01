@@ -9,6 +9,13 @@ Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich
 Jede Switch-Zielzuordnung enthält den Default, und jede dynamische Aufrufstelle trägt das tatsächliche
 Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
+Der Konstruktor der Basiskomposition bindet die Schreibsitzung, reicht die Mandantenregistry
+an die Objektkomponente und übergibt die Bereitschaft an
+den Empfänger der Betreiberübergabe. Der Lauf hält auch die Abfrage der
+Bereitschaft vor der Aktivierung im Regelkatalog und den Modulausschluss vor der Tabellensperre für
+die Prozessaktivierung. Im selben Konstruktor hält er, dass Schreibsitzung, Lesestand der Rechte und schreibfreies
+Lesebild aus einer Transaktionsführung entstehen. Zur Java-Methode gehört die Quellform ihrer Datei je gepinntem JDK.
+
 Die Sollform umfasst die Übergabe der früheren Regelschritte beim Lesen von Befehlsfeldern, die
 Typentscheidung für `result`, die Behandlung im Modell und die Eingaben der Ereignisgrundlage
 in Auswertungsreihenfolge. Zu den geprüften Klassen gehören `RulePackageReader` und `RulePackageKt`.
@@ -21,6 +28,19 @@ Aufruf von `insertInstance` durch den an den Befehlsschritt gebundenen Zugang `P
 
 Zur Sollform gehören auch die Vorbereitung möglicher Entzüge auf dem Ereignisstand und der Fehlerabschluss
 mit der Abweisung des Handlers.
+Die Auswahl prüft die Suche nach ausstehenden Entzügen, die Eingaben nach einem Auswertungsfehler,
+das Lesen ausgelassener Positionen und die Abweisungen bei der Vorbereitung beider Kandidaten.
+Sie erfasst auch den Übergang von der gewöhnlichen Regelauswertung in die gesperrte Standwahl und die
+Entscheidung zwischen zwei erfolgreich ausgewerteten Kandidaten. Dazu gehören die beim gescheiterten
+Weg besuchten Regeln, die Fremdänderungen seit dem Ereignis und die Auswahl bei offener Regelposition.
+Der Befehlseinstieg und die offene Regel führen zur selben Prüfung der gesperrten Grundlage in
+`ProcessStandwahl.choose`. `selectedRule` bindet das Ergebnis nach der Vorbereitung des möglichen Entzugs.
+Die Auswahl erfasst die Grenze der Vorschau, die Eingaben der Regel und ihrer Weichen sowie die
+Trennung des Fehlers für die Versuchszählung vom Code für die Auswahl nach einer ausgelassenen Position.
+Sie bindet dazu den Standardwert des Codes bei `pathChange` und beim Schreiben der Auswahl in `select`.
+Bei einer Eigenversion ohne Liste bindet sie die Wegrekonstruktion aus gespeicherten Entscheidungen
+für Definitionen mit und ohne Relationspfad. `checkedPositions` begrenzt beide damaligen Auswertungen
+auf den belegten Weg und die dazu führenden Regelwege.
 
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und
@@ -61,6 +81,11 @@ Die konkrete Klasse `AttributeRead` bindet dabei Endtyp, Attributkennung und Rel
 Konstruktor, Feldern und Zugriffsmethoden. Der reguläre Checkerfall liest jedes der drei zurückgegebenen
 Wertfelder und prüft es gegen direkt vorgegebene Erwartungen.
 Die unabhängige Prüfung liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
+
+Zur Übernahme fälliger Instanzen hält die Sollform `ProcessClaimGroup` ganz, also Reihenfolge, Grenze der Gruppe,
+Paketsperren, die erneute Abbruchentscheidung unter der Sperre und die Buchung. Zur Prüfung nach der letzten Lease hält
+sie `ProcessClaimPlan.needsVerification`, `ProcessKernel.verifyBudget` und `ProcessClaimPlanner.verify`.
+· seit slice-567
 
 **Auswahllisten:** Welche Körper die Sollform hält, sagen `JvmProofPolicy` und `ExpressionProofPolicy`. Jeder Eintrag
 muss an den gelesenen Hauptklassen treffen, auf jedem JDK für sich. Trifft einer nichts, meldet der Lauf
