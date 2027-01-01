@@ -576,7 +576,7 @@ dasteht.
 - Während der Arbeit starten slice-781 und slice-823 nicht, und nach dem Merge verfallen die Stempel der Zweige von
   slice-568, 642 und 776. — **Ausgang:** bei der Closure.
 - `BEO-ALL/vertragsfall-verlangt-verhalten-eines-ziels`: Die Fälle entstehen an einem einzigen Ziel, dem Fake. Dagegen
-  stehen zwei Bauformen des Fake-Connectors. — **Ausgang:** bei der Closure.
+  stehen acht Wege des Fake-Connectors. — **Ausgang:** bei der Closure.
 - `BEO-ALL/teilvermerk-fehlt-bei-vertragsbruch`: Ein roter Fall mit Teilvermerk muss den Vermerk behalten; C-1 und C-6
   tragen einen, C-21 prüft ihn. — **Ausgang:** bei der Closure.
 
