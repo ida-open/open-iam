@@ -44,7 +44,8 @@ Rechteprüfung oder die Pseudonymisierung aus, wartet die Einheit, und ein Entzu
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Einordnung der Ausnahmen an den Ports, auch beim Laden des Modells —
-  [slice-833](../in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) baut sie; dieser Slice setzt darauf
+  [slice-833](../in-progress/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) baut sie; dieser
+  Slice setzt darauf
   auf.
 - Die Einstufung eines SQL-Fehlers an der Lesung —
   [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)

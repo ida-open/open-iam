@@ -22,7 +22,7 @@ gehören zum gemeinsamen Stand des Kerns, mit dem die Welle schließt.
 Nr. 3 e) · `SPEC-382` Nr. 7 · `SPEC-462` Nr. 5 d) · `SPEC-454` Nr. 4 · `SPEC-492` Nr. 3 d) und e) · `SPEC-429` Nr. 6 ·
 `SPEC-041` i) · `SPEC-442` Nr. 3 · `SPEC-486` Nr. 1 b). Der Slice ändert keinen dieser Texte und braucht keinen neuen.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-833`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -50,7 +50,8 @@ dann `POLICY_UNAVAILABLE`, und ein Auftrag, ein Schritt und ein Ereignis buchen 
 - Die Einstufung eines SQL-Fehlers an der Lesung —
   [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
   hat sie im Adapter gebaut. `TransactionFailed` behält hier an jeder Stelle seinen bisherigen Weg (§3).
-- Der Ausgang der Prüfung nach dem letzten Versuch — [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) baut
+- Der Ausgang der Prüfung nach dem letzten Versuch —
+  [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) baut
   ihn nach diesem Slice; er ist allein lieferbar und trägt die neuen Sätze der Spezifikation.
 - `lastCode` am Auftrag — [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
 - Übernahme der Freigeberschlüssel und der Betreiberbindungen, Schleifen der Worker, Start der Komposition —
@@ -140,7 +141,8 @@ Für `ScopeViolation` heißt das: Am Wächter erreicht sie den Aufrufer, `proces
 | Prüfung auf Vorteile innerhalb eines Auftrags oder Schritts | `SPEC-486` Nr. 1 b) | siehe `processJob` und `step` | Der Wächter antwortet `POLICY_UNAVAILABLE` mit gesetztem Zeichen; der Ablauf prüft das Zeichen vor dem Buchen und verlässt den Lauf, nichts gebucht | AE-3, AE-14 |
 | Buchen eines Ausgangs und Erfassen einer Ladeabweisung (`fail`, `finishStepFailure`, `recordClaimRejection`, `auditRejection` in `EventProcessing` und `RuleActivationWork`, `ProcessClaimBooking.append`) | `SPEC-041` i), `SPEC-442` Nr. 3 | wie der Ausfall der Datenhaltung: nichts geändert, Meldung ohne Inhalt | verlässt den Lauf | AE-13 |
 
-**Zwischenstand bis [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md):** `checkReloads` meldet eine Ausnahme
+**Zwischenstand bis [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md):** `checkReloads` meldet eine
+Ausnahme
 beim Laden des Modells als `POLICY_UNAVAILABLE`, und der Auftrag bleibt wie heute bei diesem Code unverändert fällig.
 
 **Zellen:**
@@ -217,7 +219,8 @@ Slices fährt dieser keinen schweren Lauf.
 [slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) und
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). 774 und 837 ändern
 ebenfalls `RecalculationRunner.kt`. Nach diesem Slice folgt auch
-[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md); er setzt ihn fachlich nicht
+[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md); er setzt ihn
+fachlich nicht
 voraus und teilt keine Hauptdatei, gemeinsam sind `soll.tsv`, Matrix und Stempel. Dieser Slice liegt vor dem ersten
 Release in `done/` ([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
 
