@@ -203,7 +203,7 @@ in `done/` (erfüllt). Dazu liegen dort
 `in-progress/` nennt in §3 `ProcessReadCauses.kt`, `ProcessStepEvaluation.kt`, `OriginalStateValues.kt`,
 `ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt`, `StepFailure.kt` oder `RecalculationRunner.kt`
 (Ort: die Pläne in `in-progress/`). Den Hauptquelltext von `blf-engine` ändert daneben allein
-[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) an seinen eigenen
+[slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) an seinen eigenen
 Dateien. Das
 [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
 [Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der

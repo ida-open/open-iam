@@ -397,7 +397,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B benennt allein
    `ObjectComponent.kt` für die Sperre aus dem Activity-Kontext. Für 776 bleibt die Datei bis zum
    Abschluss von 799 und 791 in `done/` und der Übergabe nach §4 von 776 ohne Anspruch und ohne Änderung.
-   [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+   [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
    §3 B benennt `ObjectComponent.kt` für Schreibvertrag und Relationswege. Die Objektkomponente und
    gemeinsame Tests bleiben für 568 bis nach 799, 791 und 776 in `done/` und bis zur Übergabe
    nach §4 von 568 ohne Anspruch und ohne Änderung.
@@ -512,7 +512,7 @@ und `ProcessValidationStepTest.kt`. Die Korrektur der doppelten Anlage im gemein
 auf die beiden Aufbauten begrenzt.
 
 **Berührung:** [slice-063](../open/slice-063-log-der-ablehnungen.md),
-[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
+[slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md),
 [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und

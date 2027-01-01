@@ -588,11 +588,11 @@ class ObjectComponent(
                 emptyList(), plan, stored.id, rejection)
             val write = (checked?.write ?: commandWrite).copy(evaluations = evaluated.entries())
             val applied = applyRelations(tx, write, stored.id, plan)
+            val events = applied.events(tx, write, writer.effects).withRights(checked)
             mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes, write.correlationId)
             val relation = applied.relations.requested.single()
             val result = RelationWriteResult(relation.relationId, relation.version)
-            finishRelation(tx, key, content, reads + authorized.questions, result,
-                applied.events(tx, write, writer.effects).withRights(checked))
+            finishRelation(tx, key, content, reads + authorized.questions, result, events)
         }
     }
 
@@ -642,10 +642,10 @@ class ObjectComponent(
                 relation.sourceId, rejection)
             val write = (checked?.write ?: commandWrite).copy(evaluations = evaluated.entries())
             val applied = applyRelations(tx, write, relation.sourceId, plan)
+            val events = applied.events(tx, write, writer.effects).withRights(checked)
             mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes, write.correlationId)
             val result = RelationWriteResult(relation.relationId, relation.version + 1)
-            finishRelation(tx, key, content, reads + authorized.questions, result,
-                applied.events(tx, write, writer.effects).withRights(checked))
+            finishRelation(tx, key, content, reads + authorized.questions, result, events)
         }
     }
 

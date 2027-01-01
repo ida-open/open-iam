@@ -508,7 +508,7 @@ unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6; die Läufe gelten weiter.
 - **Ohne neuen Beleg:** F-3 bestand vor dem Slice und ist behoben. V-2 waren drei Mutationen, die in der Tabelle
   fehlten.
 - **Folge-Slices:** keine neuen.
-- **Nachfolger:** [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+- **Nachfolger:** [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
   hat mit der Übernahme dieses Slice auf `main` alle Vorgänger seines Teils B.
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) wartet noch auf
   [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und darauf, dass slice-568 und
