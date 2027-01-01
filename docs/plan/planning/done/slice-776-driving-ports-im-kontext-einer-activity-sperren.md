@@ -337,7 +337,7 @@ Matrix und Stempel bleiben gesperrt. Kein Teil geht vorab auf `main`.
 Aus ihm übernimmt B den Stand von `ObjectComponent.kt`: Die Leserechte stehen dort vor jeder anderen Aussage, und die
 Principals der Fälle über den Objektport brauchen sie. Kein anderer
 Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` oder ändert Hauptquelltext von `blf-engine`.
-Für [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) gelten zwei
+Für [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) gelten zwei
 Ausnahmen. In §3 A ist im Hauptquelltext allein die neue Datei `ActiveCalculationInputs.kt`
 zulässig. §3 B benennt `ProcessKernel.kt` für die spätere Standwahl. Der Prozesskern und
 die übrigen Kotlin-Pfade außerhalb von 642 A bleiben bis zur Übergabe nach 568 in `done/` für 642 gesperrt.
@@ -512,7 +512,7 @@ unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6; die Läufe gelten weiter.
   hat mit der Übernahme dieses Slice auf `main` alle Vorgänger seines Teils B.
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) wartet noch auf
   [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und darauf, dass slice-568 und
-  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) den Prozesskern und die Engine
+  [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) den Prozesskern und die Engine
   freigeben. [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) wartet noch auf
   slice-297. Die Pläne zu 568, 297 und 781 nennen, was sie von hier übernehmen.
 - **Risiko aus §6:** weiter offen für Lambdas, im Register.

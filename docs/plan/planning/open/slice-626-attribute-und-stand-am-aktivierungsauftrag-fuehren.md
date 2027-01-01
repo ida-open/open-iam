@@ -155,7 +155,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) und
 [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) liegen auf `main`,
 [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md)
-liegt in `done/`, und kein Slice in `in-progress/` nennt in §3 `RulePackageCatalog.kt`
+und
+[slice-834](slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) liegen in `done/`; beide ändern
+`RulePackageCatalog.kt`. Kein Slice in `in-progress/` nennt in §3 `RulePackageCatalog.kt`
 oder ändert den Port `RecalculationStore`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

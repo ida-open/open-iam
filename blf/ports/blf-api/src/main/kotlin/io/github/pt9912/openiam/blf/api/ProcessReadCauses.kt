@@ -128,11 +128,22 @@ interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
     fun evaluateRecorded(
         tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
     ): ObjectValue
+
+    /**
+     * [attributeIds] und jedes weitere Attribut des Typs [typeId], das nach den aktiven Ständen des Mandanten in eines
+     * von ihnen eingeht, unmittelbar oder über andere berechnete Attribute, auch anderer Typen (SPEC-457 Nr. 6 i)).
+     * Attribute anderer Typen stehen nicht im Ergebnis. Der Aufruf liest in [tx] allein den Regelkatalog und wertet
+     * nichts aus. Lädt ein aktiver Stand nicht, endet er mit `RULE_SNAPSHOT_UNAVAILABLE` oder
+     * `RULE_PACKAGE_INTEGRITY_FAILED`, nie mit einer kleineren Menge.
+     */
+    fun calculationInputs(
+        tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>,
+    ): Set<String>
 }
 
 /**
- * Unterbricht die offene Position eines Kandidaten eine Regel, übernimmt der Abbruch die Urheber der Eingaben
- * aus demselben Aufruf von [ProcessCandidateCauseEvaluation] (SPEC-401 Nr. 4 a) (5), SPEC-457 Nr. 6).
+ * Unterbricht die offene Position eines Kandidaten eine Regel oder einen Befehl, übernimmt der Abbruch die Urheber
+ * aller Eingaben aus demselben Aufruf von [ProcessCandidateCauseEvaluation] (SPEC-401 Nr. 4 a) (5), SPEC-457 Nr. 6).
  */
 fun interface OpenConditionReads {
     fun record(causes: StepReadCauses)

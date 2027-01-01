@@ -175,7 +175,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
 liegt in `done/` (erfüllt); beide ändern
-den Hauptquelltext von `blf-engine`. Kein Slice in `in-progress/` ändert ihn (Ort: die Pläne in `in-progress/`).
+den Hauptquelltext von `blf-engine`. Ebenso liegen
+[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) und danach
+[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) in `done/`: 825 ändert
+`RelationExpressionReads.kt` und legt mit `SPEC-461` Nr. 6 den Ausgang fest, auf dem PF-1 und TA-1 aufsetzen, 774 ändert
+Tests der Neuberechnung, die auch dieser Slice ändert. Zwischen 825 und 774 geht
+[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md). Auch
+[slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
+[slice-822](slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md)
+liegen vorher in `done/`; beide ändern den Hauptquelltext von `blf-engine`. Kein Slice in `in-progress/` ändert den
+Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`).
 Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer
 hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-568.
 

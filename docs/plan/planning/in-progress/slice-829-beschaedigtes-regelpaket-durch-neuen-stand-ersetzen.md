@@ -133,10 +133,10 @@ Aussagen-Berührung steht hier gar nicht.
 4. Hält der Auftrag eines früheren Stands die Aktivierungsarbeit auf, obwohl der aktive Stand lädt, hilft keine neue
    Version: den früheren Stand wiederherstellen.
 
-**Vorbereiteter Text** für `docs/user/auftraege-und-warteschlangen.md`, Absatz „Der Stand einer Instanz lädt nicht“,
+**Text** für `docs/user/auftraege-und-warteschlangen.md`, Absatz „Der Stand einer Instanz lädt nicht“,
 Punkt „Beheben“. Er baut auf dem Text von
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) auf und wird
-eingetragen, wenn jener auf `main` ist:
+[slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) auf und
+ist eingetragen:
 
 > Binden Sie die fehlende Deklaration bzw. den Befehl wieder, oder stellen Sie den Paketstand her. Oder legen Sie den
 > Abbruch der Definition mit `processAborts` in einer neuen `version` fest. Das gelingt ohne den alten Stand, wenn ein
@@ -254,7 +254,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Spezifikation und Plan sind unabhängig gelesen; offene Befunde sind eingearbeitet.
 - Kein Slice in `in-progress/` nennt in §3 `RulePackageCatalog.kt`. Erfüllt am 2027-01-01.
 
-**Neben [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)** kann der Bau beginnen.
+**Neben [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)** kann der Bau beginnen.
 642 ändert `blf-engine`, `blf-process` und `ProcessReadCauses.kt`, dieser Slice keine davon. Gemeinsam sind
 `Basiskomposition.kt` und `BlfModelComposition.kt`, `soll.tsv`, `docs/developer/spec-abdeckung.md`,
 `harness/README.md`, `harness/sensors/`, `spec/specification.md` und `stempel/`: Wer später integriert, übernimmt `main`

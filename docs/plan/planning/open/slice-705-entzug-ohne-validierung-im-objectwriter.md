@@ -180,7 +180,9 @@ unmittelbar voraus. Der Planner liest §3 dann gegen den Stand auf `main`.
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
 [slice-462](slice-462-identitaetsanlage-und-verantwortung-anbinden.md) und der Teil von
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit dem Quellenlauf beginnen: Der
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit dem Quellenlauf beginnen, ebenso
+vor [slice-831](slice-831-beziehungen-trotz-beschaedigtem-regelpaket-entfernen.md), der dieselben Stellen für ein nicht
+ladbares Regelpaket ändert: Der
 erste entzieht mit `NONE`, die beiden anderen schreiben Identitäten, für die Validierungen gelten.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -17,6 +17,10 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
@@ -38,6 +42,7 @@ import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import java.util.UUID
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -341,30 +346,209 @@ internal class ProcessStepReadCausesTest {
         for ((other, expected) in requested) for (condition in listOf(
             equal(other, attr("note")), equal(attr("note"), other),
         )) {
-            val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
-            val (rules, step) = rule(condition)
-            val stand = catalog.activate(TENANT, """{"formatVersion":"1","packageId":"lesungen","version":"1",
-                "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[$rules],
-                "processes":[{"id":"lesen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$PERSON"},
-                  "steps":[$step]}]}""")
-            val engine = ProcessStepEvaluation(
-                RuleStands(catalog, DECLARATIONS), world.objects, world.relations, world.standCauses,
-            )
-            val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
-            val reads = mutableListOf<StepReadCauses>()
-            class Open : RuntimeException(), OpenConditionReads {
-                override fun record(causes: StepReadCauses) { reads += causes }
+            val reads = openReads(rule(condition))
+            assertEquals(Causes(causes("person-id")), reads.subject)
+            assertEquals(Causes(expected), checkNotNull(reads.rule).stands)
+        }
+    }
+
+    /**
+     * Die offene Position steht im ersten oder zweiten Feld, allein oder neben einer weiteren Lesung desselben Felds.
+     *
+     * @spec SPEC-401 Nr. 4 a) (3) Satz 1 Jedes Feld nennt seine Urheber, auch nach einem offenen.
+     */
+    @Test
+    fun `ein offenes Feld laesst die Urheber der uebrigen Felder nicht aus`() {
+        connect(MEMBER, person, department, "member")
+        unite(StandKey.Position(PERSON, person, "note"), "note")
+        val open = causes("person-id", "note")
+        val label = causes("person-id", "label")
+        val name = causes("person-id", "member", "dept-id", "dept-name")
+        for ((known, expected) in listOf(attr("label") to label, attr("name", MEMBER) to name)) {
+            for ((fields, order) in listOf(
+                (attr("note") to known) to (open to expected), (known to attr("note")) to (expected to open),
+            )) {
+                val reads = openReads(command(fields.first, fields.second))
+                assertEquals(Causes(order.first), reads.fields.getValue("first").stands)
+                assertEquals(Causes(order.second), reads.fields.getValue("second").stands)
             }
-            in_ { tx ->
-                val instance = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, forUpdate = false))
-                val values = object : Map<String, ObjectValue> by instance.properties {
-                    override fun get(key: String) = if (key == "note") throw Open() else instance.properties[key]
+        }
+        val both = """{"op":"coalesce","args":[${attr("note")},${attr("label")}]}"""
+        assertEquals(Causes(causes("person-id", "note", "label")),
+            openReads(command(both, attr("note"))).fields.getValue("first").stands)
+    }
+
+    /** Ein Ausdruck [text], der auf dem Kandidaten mit [code] scheitert, und die Urheber seiner Lesungen. */
+    private class Failing(
+        val code: ErrorCode, val text: String, val causes: CauseSet, val ruleCode: ErrorCode = code,
+        val label: ObjectValue = TypedValue.Text("a"), val limits: () -> EngineLimits = { EngineLimits() },
+    ) {
+        /** Die offene Position `note` und der scheiternde Ausdruck in beiden Reihenfolgen, als Felder und als Bedingung. */
+        val commands = listOf(command(attr("note"), text) to ("first" to "second"), command(text, attr("note")) to ("second" to "first"))
+        val rules = listOf(exists(attr("note")), equal(text, text("b"))).let { (open, failing) -> listOf(
+            rule("""{"op":"and","args":[$open,$failing]}"""), rule("""{"op":"and","args":[$failing,$open]}"""),
+        ) }
+    }
+
+    private fun failing(): List<Failing> {
+        var nanos = 0L
+        val late = { EngineLimits(maxDuration = 1, nanoTime = { nanos += 10_000_000L; nanos }) }
+        val label = causes("person-id", "label")
+        val path = causes("person-id", "member", "dept-id", "dept-name")
+        return listOf(
+            Failing(ErrorCode.EVALUATION_BUDGET_EXCEEDED, attr("name", MEMBER), path) { EngineLimits(maxInputBytes = 5) },
+            Failing(ErrorCode.EVALUATION_BUDGET_EXCEEDED, attr("name", MEMBER), path) { EngineLimits(maxSteps = 1) },
+            Failing(ErrorCode.EVALUATION_TIMEOUT, attr("name", MEMBER), path, limits = late),
+            Failing(ErrorCode.EVALUATION_ERROR, NUMBER, label),
+            Failing(ErrorCode.EVALUATION_ERROR, attr("label"), label, ErrorCode.EVALUATION_BASIS_DORMANT, UndeterminedValue),
+        )
+    }
+
+    /**
+     * Die offene Position steht vor und hinter dem scheiternden Ausdruck. Ohne sie gilt dessen Code.
+     *
+     * @spec SPEC-401 Nr. 4 a) (5) Vorrang der offenen Position, Urheber aller Eingänge
+     * @spec SPEC-457 Nr. 2
+     */
+    @Test
+    fun `die offene Position geht jedem Auswertungsfehler des Schritts vor`() {
+        connect(MEMBER, person, department, "member")
+        unite(StandKey.Position(PERSON, person, "note"), "note")
+        val open = Causes(causes("person-id", "note"))
+        for (case in failing()) {
+            for ((definition, fields) in case.commands) {
+                val reads = openReads(definition, case.limits(), mapOf("label" to case.label)).fields
+                assertEquals(open to Causes(case.causes),
+                    reads.getValue(fields.first).stands to reads.getValue(fields.second).stands, case.text)
+                assertEquals(case.code, failure(definition, case))
+            }
+            for (definition in case.rules) {
+                val reads = openReads(definition, case.limits(), mapOf("label" to case.label))
+                assertEquals(Causes(causes("note") + case.causes), checkNotNull(reads.rule).stands, case.text)
+                assertEquals(case.ruleCode, failure(definition, case))
+            }
+        }
+    }
+
+    private fun failure(definition: Pair<String, String>, case: Failing): ErrorCode = assertThrows<BlfException> {
+        candidate(definition, case.limits(), mapOf("label" to case.label, "note" to TypedValue.Text("n")))
+    }.code
+
+    /**
+     * Zwei Kanten an einer Beziehung mit höchstens einer: Die Lesung nennt beide Ziele.
+     *
+     * @spec SPEC-401 Nr. 4 a) (5) Urheber aller Eingänge bei EVALUATION_ERROR am Pfad
+     */
+    @Test
+    fun `neben der offenen Position zaehlen alle Ziele eines unzulaessigen Pfads`() {
+        connect(MEMBER, person, department, "member")
+        connect(MEMBER, person, parent, "weitere")
+        val expected = causes("person-id", "member", "weitere", "dept-id", "dept-name", "parent-id", "parent-name")
+        val definition = command(attr("name", MEMBER), attr("note"))
+        assertEquals(Causes(expected), openReads(definition).fields.getValue("first").stands)
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> {
+            candidate(definition, changed = mapOf("note" to TypedValue.Text("n")))
+        }.code)
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Ein Fehler der Datenhaltung behält seine Folge */
+    @Test
+    fun `ein Fehler der Datenhaltung geht der offenen Position vor`() {
+        connect(MEMBER, person, department, "member")
+        for (definition in listOf(command(attr("note"), attr("name", MEMBER)), command(attr("name", MEMBER), attr("note")))) {
+            val failed = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+            val relations = object : RelationStore by world.relations {
+                override fun bySource(
+                    tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+                ): List<RelationInstance> = throw failed
+            }
+            assertSame(failed, assertThrows<TransactionFailed> { candidate(definition, open = Open(), relations = relations) })
+        }
+    }
+
+    /** @spec SPEC-401 Nr. 4 g) Der fehlende Beleg an `label` endet auch neben einer offenen Position */
+    @Test
+    fun `ein anderer Abbruch beim Lesen einer Position geht der offenen vor`() {
+        for (definition in listOf(command(attr("note"), attr("label")), command(attr("label"), attr("note")))) {
+            val open = Open()
+            val missing = IllegalStateException("Beleg")
+            assertSame(missing, assertThrows<IllegalStateException> { candidate(definition, open = open, label = missing) })
+            assertEquals(emptyList<StepReadCauses>(), open.received)
+        }
+    }
+
+    /**
+     * Das Feld daneben liest das Ergebnis von `frage`; auch ein fehlendes nennt es.
+     *
+     * @spec SPEC-457 Nr. 6 Regelresultate je Feld neben einer offenen Position
+     */
+    @Test
+    fun `neben der offenen Position nennt jedes Feld seine Regelresultate`() {
+        val result = """{"op":"if","args":[{"op":"result","stepId":"frage"},${text("ja")},${text("nein")}]}"""
+        val (_, step) = command(attr("note"), result)
+        val (rules, asked) = rule(null)
+        val reads = openReads(rules to asked.replace("\"step\"", "\"frage\"") + "," + step)
+        assertEquals(emptyList<String>() to listOf("frage"),
+            reads.fields.getValue("first").resultSteps to reads.fields.getValue("second").resultSteps)
+    }
+
+    /** @spec SPEC-457 Nr. 5 a) Der Pfad liest den gespeicherten Stand, auch am auslösenden Objekt */
+    @Test
+    fun `am Ziel eines zurueckfuehrenden Pfads ist keine Position offen`() {
+        connect("zurueck", person, person, "kante")
+        val value = """{"op":"coalesce","args":[${attr("note", "zurueck")},${text("leer")}]}"""
+        candidate(command(attr("label"), value), open = Open())
+        assertEquals(Causes(causes("person-id", "kante")),
+            openReads(command(attr("note"), value)).fields.getValue("second").stands)
+    }
+
+    private class Open : RuntimeException(), OpenConditionReads {
+        val received = mutableListOf<StepReadCauses>()
+
+        override fun record(causes: StepReadCauses) { received += causes }
+    }
+
+    /** Urheberausgabe eines Schritts, dessen Auswertung an der offenen Position `note` endet. */
+    private fun openReads(
+        definition: Pair<String, String>, limits: EngineLimits = EngineLimits(),
+        changed: Map<String, ObjectValue> = emptyMap(),
+    ): StepReadCauses {
+        val open = Open()
+        assertSame(open, assertThrows<Open> { candidate(definition, limits, changed, open) })
+        return open.received.single()
+    }
+
+    /**
+     * Wertet den Schritt `step` am Kandidaten mit den Werten [changed] aus; mit [open] ist `note` offen, mit [label]
+     * endet das Lesen von `label`.
+     */
+    private fun candidate(
+        definition: Pair<String, String>, limits: EngineLimits = EngineLimits(),
+        changed: Map<String, ObjectValue> = emptyMap(), open: Open? = null, relations: RelationStore = world.relations,
+        label: RuntimeException? = null,
+    ) {
+        val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
+        val (rules, step) = definition
+        val stand = catalog.activate(TENANT, """{"formatVersion":"1","packageId":"lesungen","version":"1",
+            "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[$rules],
+            "processes":[{"id":"lesen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$PERSON"},
+              "steps":[$step]}]}""")
+        val engine = ProcessStepEvaluation(
+            RuleStands(catalog, DECLARATIONS, limits), world.objects, relations, world.standCauses,
+        )
+        val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
+        in_ { tx ->
+            val instance = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, forUpdate = false))
+            val stored = instance.properties + changed
+            val values = object : Map<String, ObjectValue> by stored {
+                override fun get(key: String): ObjectValue? {
+                    if (key == "label" && label != null) throw label
+                    if (key == "note" && open != null) throw open
+                    return stored[key]
                 }
-                val candidate = CandidateSubject(instance.copy(properties = values), 1, evaluatedAttributes = emptySet())
-                assertThrows<Open> { engine.evaluateWithCauses(tx, TENANT, ref, candidate, emptyMap(), "c") }
             }
-            assertEquals(Causes(causes("person-id")), reads.single().subject)
-            assertEquals(Causes(expected), checkNotNull(reads.single().rule).stands)
+            val candidate = CandidateSubject(instance.copy(properties = values), 1, evaluatedAttributes = emptySet())
+            engine.evaluateWithCauses(tx, TENANT, ref, candidate, emptyMap(), "c")
         }
     }
 
@@ -512,6 +696,12 @@ internal class ProcessStepReadCausesTest {
         fun text(value: String) = """{"op":"literal","type":"TEXT","value":"$value"}"""
 
         fun equal(first: String, second: String) = """{"op":"eq","args":[$first,$second]}"""
+
+        /** `label` als Zahl; der gespeicherte Text ist keine. */
+        val NUMBER = """{"op":"toText","args":[{"op":"toNumber","args":[${attr("label")}]}]}"""
+
+        operator fun CauseSet.plus(other: CauseSet): CauseSet =
+            CauseSet.of(origins + other.origins, actors + other.actors, unknown || other.unknown)
 
         fun exists(value: String) = """{"op":"exists","args":[$value]}"""
 

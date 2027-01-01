@@ -21,9 +21,10 @@
 
 Zyklenprüfung, erlaubte Ausdrucksfunktionen und Veröffentlichung betreffen das Regelpaket (SPEC-027, SPEC-041), nicht
 den Typ. Instanz anlegen: gegen den gepinnten Snapshot validieren (Pflichtattribute, Wertebereiche einschließlich
-Grenzwerten, Kardinalitäten, Eindeutigkeit); bei Verstoß `SCHEMA_VALIDATION_FAILED` bzw. `UNIQUENESS_VIOLATED` mit
-Attributpfad und ohne Instanz. Ein erweiterter Typ ergibt einen Snapshot (SPEC-253 Nr. 9). Der Typbestand ist einer je
-Installation und gilt für alle Mandanten; die Eindeutigkeit gilt je Mandant (SPEC-300 Nr. 7).
+Grenzwerten, Kardinalitäten, Eindeutigkeit); bei Verstoß `SCHEMA_VALIDATION_FAILED`, bei der Kardinalität
+`RELATION_INVALID` (SPEC-125 a)), bzw. `UNIQUENESS_VIOLATED` mit Attributpfad und ohne Instanz. Ein erweiterter Typ
+ergibt einen Snapshot (SPEC-253 Nr. 9). Der Typbestand ist einer je Installation und gilt für alle Mandanten; die
+Eindeutigkeit gilt je Mandant (SPEC-300 Nr. 7).
 
 ### LH-FA-02.a — Objektänderung
 Command mit erwarteter Version empfangen (SPEC-440). Der Anwendungsfall prüft **zuerst** den Mandantenkontext (SPEC-300
@@ -660,6 +661,11 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   vereinigten Urhebern, auch den offenen (SPEC-386 Nr. 8 b) und e), Nr. 9 a)). `POLICY_UNAVAILABLE` und
   `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7). Jeder solche Durchlauf zählt in
   `blf.recalculation.deferred` (SPEC-1000) und erzeugt einen Logeintrag mit `job_id` und `code`, ohne Werte (SPEC-128).
+  Ebenso zählt die Prüfung des letzten Versuchs nach abgelaufener Lease, wenn sie den Auftrag ohne Versuch nach
+  `PENDING` setzt; lässt sie ihn unverändert (j)), ist sie kein Durchlauf und zählt nicht. Die Wartezeit nach einem
+  solchen Durchlauf ist das Backoff nach SPEC-166 für die so vielte Übernahme des Auftrags, wie `leaseVersion` nennt;
+  sie wächst damit bis zur Höchstwartezeit, obwohl `attempts` gleich bleibt. Nach einem gezählten Versuch folgt sie
+  `attempts`.
   Das Warten der Aufgabe eines Vermerks auf Zwischenwerte (SPEC-386 Nr. 9 a) (3)) ist kein Fehler und zählt dort nicht.
   `PERSISTENCE_UNAVAILABLE` zählt einen Versuch wie
   jeder andere Fehler, auch wenn es aus dem Warten am Vorrat der Verbindungen folgt (SPEC-441 Nr. 2 h) (3)).
@@ -693,7 +699,9 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
     weiter, bis die Gruppe voll ist, sie nach SPEC-486 Nr. 5 e) vor einem Auftrag endet oder kein weiterer fälliger
     Auftrag folgt. Unverändert bleibt etwa ein Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS` erreicht hat und dessen
     Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`
-    endet. Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein solche Aufträge fällig, meldet
+    endet. Verlangt SPEC-041 i) dabei ein Ereignis, weil das Berechtigungsmodell nicht lädt, schreibt die Transaktion es
+    und setzt den Auftrag ohne Versuch nach `PENDING`.
+    Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein solche Aufträge fällig, meldet
     der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das Lastenheft regelt die Reihenfolge der
     Übernahme nicht; [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) sagt im Happy
     Path zu, dass der Zielwert eines entstandenen Auftrags aktualisiert wird. Ein Auftrag, den die Übernahme nicht
@@ -1022,8 +1030,9 @@ Sicherheitskontext. Das API-Modul importiert keine Transport- und keine IAM-Klas
 `EvaluationRequest.simulate = true` (Voreinstellung `false`) und der Teständerung als Eingabe: Das Ergebnis nennt die
 betroffenen Objekte, die verwendete `rulePackageVersion`, den Decision Trace mit `persisted=false` (SPEC-029) und als
 erwartete Folgeaktionen dessen `effects`; es entsteht keine Mutation, kein Outbox-Ereignis und kein Auftrag. Die
-Simulation verlangt dieselbe Berechtigung wie das Lesen der betroffenen Objekte (SPEC-126); die Simulation eines
-Berechtigungsmodells ist eine eigene Operation (SPEC-387 Nr. 8).
+Simulation verlangt dieselbe Berechtigung wie das Lesen der betroffenen Objekte (SPEC-126): Die Antwort nennt allein
+die nach SPEC-456 Nr. 6 g) lesbaren. Die Simulation eines Berechtigungsmodells ist eine eigene Operation (SPEC-387
+Nr. 8).
 
 ### SPEC-026 — UnitOfWork und Outbox
 Der Anwendungsfall führt in einer `UnitOfWork` (SPEC-441) Policy-Prüfung (SPEC-126, soweit die Operation sie braucht,
@@ -1091,8 +1100,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - a) Ein angelegtes Objekt und eine angelegte Relation haben `version` 1. Jede Änderung der Werte eines Objekts
      erhöht seine `version` um 1; beim Löschen ist die Version der Löschung die letzte plus 1, auch bei Relationen.
    - b) Eine Relation ändert sich nie. Anlegen und Entfernen einer Relation ändern die `version` ihrer Objekte nicht.
-     Die Quelle hat den Typ, der die Relation deklariert (SPEC-253 Nr. 2). Ein abweichender Quell- oder Zieltyp
-     führt beim Anlegen zu `RELATION_INVALID`.
+     Die Quelle hat den Typ, der die Relation deklariert (SPEC-253 Nr. 2). Ein Objekt eines anderen Typs gilt beim
+     Anlegen als nicht vorhanden (SPEC-126): als Quelle bei `createRelation` `OBJECT_NOT_FOUND`, als Ziel
+     `RELATION_INVALID`. `RELATION_INVALID` ist es auch, wenn `create` oder `update` eine Relationsart nennt, die allein
+     ein anderer Typ deklariert, und wenn ein Befehl eines Prozesses eine Quelle anderen Typs nennt (SPEC-401). Für eine
+     Relationsart, die kein Typ deklariert, gilt Nr. 5 f).
    - c) `update`: Ein nicht genanntes Attribut bleibt, `null` entfernt den Wert. `addRelations` und `removeRelations`
      wirken mit den Werten in derselben Transaktion; die Kardinalität (SPEC-125 a)) gilt für den Stand danach, auch
      `min`. Eine in `removeRelations` genannte Kennung, die zur angegebenen Quelle nicht gehört oder im
@@ -1133,10 +1145,18 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
 
    | Operation | Weitere Codes |
    |---|---|
-   | `create`, `update` | `SCHEMA_VALIDATION_FAILED`, `UNSUPPORTED_CONTRACT_VERSION` (`schemaVersion`), `UNIQUENESS_VIOLATED`, `RELATION_INVALID`, `MANAGED_TYPE_WRITE_REJECTED`, `PSEUDONYMIZATION_UNAVAILABLE`, `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT`, `OWN_ADVANTAGE_REJECTED`, der Code eines `MutationGuard` (SPEC-366 Nr. 1 a)) und `VALIDATION_RULE_REJECTED` (SPEC-461 Nr. 3) |
+   | `create`, `update` | `SCHEMA_VALIDATION_FAILED`, `UNSUPPORTED_CONTRACT_VERSION` (`schemaVersion`),
+`UNIQUENESS_VIOLATED`, `RELATION_INVALID`, `MANAGED_TYPE_WRITE_REJECTED`, `PSEUDONYMIZATION_UNAVAILABLE`,
+`RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`,
+`EVALUATION_TIMEOUT`, `OWN_ADVANTAGE_REJECTED`, der Code eines `MutationGuard` (SPEC-366 Nr. 1 a)) und
+`VALIDATION_RULE_REJECTED` (SPEC-461 Nr. 3) |
    | `update` zusätzlich | `OBJECT_NOT_FOUND`, `OBJECT_VERSION_CONFLICT` |
    | `delete` | `OBJECT_NOT_FOUND`, `OBJECT_VERSION_CONFLICT`, `OBJECT_REFERENCED`, `MANAGED_TYPE_WRITE_REJECTED`, `OWN_ADVANTAGE_REJECTED`, der Code eines `MutationGuard` |
-   | `createRelation`, `deleteRelation` | `OBJECT_NOT_FOUND` (Quelle bzw. Relation), `RELATION_INVALID`, `MANAGED_TYPE_WRITE_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-238 Nr. 1 f)), `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT`, der Code eines `MutationGuard` und `VALIDATION_RULE_REJECTED` (SPEC-461 Nr. 3); `createRelation` auch `UNIQUENESS_VIOLATED` (SPEC-441 Nr. 4 c)), `deleteRelation` auch `OBJECT_VERSION_CONFLICT` |
+   | `createRelation`, `deleteRelation` | `OBJECT_NOT_FOUND` (Quelle bzw. Relation), `RELATION_INVALID`,
+`MANAGED_TYPE_WRITE_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-238 Nr. 1 f)),
+`RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`,
+`EVALUATION_TIMEOUT`, der Code eines `MutationGuard` und `VALIDATION_RULE_REJECTED` (SPEC-461 Nr. 3); `createRelation`
+auch `UNIQUENESS_VIOLATED` (SPEC-441 Nr. 4 c)), `deleteRelation` auch `OBJECT_VERSION_CONFLICT` |
    | `get`, `getRelation` | `OBJECT_NOT_FOUND` |
    | `list`, `listRelations` | `SCHEMA_VALIDATION_FAILED` (`limit`, `cursor`, Form der Anfrage) |
 
@@ -1155,7 +1175,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      endet der Aufruf mit `ACCESS_DENIED`; Existenzaussagen nach Erlaubnis folgen Nr. 3 und SPEC-126.
    - c) Eine Relation ist lesbar, wenn der Principal Quelle und Ziel lesen darf (`object.read`). `listRelations` nennt
      genau eines von `sourceId` und `targetId`; ohne Leserecht an diesem Ende ist es `ACCESS_DENIED`, und Einträge mit
-     nicht lesbarem anderen Ende fehlen, zählen nicht gegen `limit` und begründen keinen Folgecursor.
+     nicht lesbarem anderen Ende fehlen, zählen nicht gegen `limit` und begründen keinen Folgecursor. Führt der Mandant
+     unter der genannten Kennung kein Objekt des Typs, den die Relationsart an diesem Ende verlangt, gilt das Leserecht
+     auf Typebene (SPEC-383 Nr. 4 b)); ist es erlaubt, ist die Seite leer und ohne `nextCursor`.
      Reihenfolge und `nextCursor` folgen `relationId` bei den lesbaren Einträgen.
    - d) Eine Relation, deren Deklaration das Lesen über die Objektports ausschließt (SPEC-253 Nr. 10 d)), ist bei
      `getRelation` und `listRelations` `ACCESS_DENIED`; sie liest der Port ihres Moduls mit dessen Berechtigung.
@@ -2307,7 +2329,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-01` | Abbruch von `work` nach jedem Schreiben einer Mutation | Weder Objekt, Historie, Gleichheitsform, Tresor, Relation, Outbox, Auftrag, Zähler, Datensatz, Aufzeichnung noch Audit |
    | `PERS-CT-02` | Zwei Transaktionen auf denselben Zähler; wartende `ADVANCE` vor später angefordertem `SHARED`; abweichendes `expected`; derselbe Besitzer hält SHARED, EXCLUSIVE bzw. ADVANCE und erwirbt erneut SHARED | Die zweite liest nach dem Commit der ersten den neuen Stand oder ist `CONFLICT`; Vorrang; `CONFLICT`; Wiedereintritt ohne Erhöhung und bei EXCLUSIVE/ADVANCE weiterhin ausschließlichem Halten |
    | `PERS-CT-03` | Fehlerinjektion beim Commit (SPEC-087) | `UNAVAILABLE` bzw. `OUTCOME_UNKNOWN`, nie Erfolg |
-   | `PERS-CT-04` | Veraltete `expectedVersion`; doppelter `@Unique`-Wert; Löschen eines Objekts, das eine Relation als Quelle oder Ziel führt; zweite Relation bei `max` 1; fehlende Quelle und fehlendes Ziel je einzeln | `false`; `UNIQUENESS_VIOLATED`; jeweils `OBJECT_REFERENCED`; `RELATION_INVALID`; jeweils `RELATION_INVALID` |
+   | `PERS-CT-04` | Veraltete `expectedVersion`; doppelter `@Unique`-Wert; Löschen eines Objekts, das eine Relation
+als Quelle oder Ziel führt; zweite Relation bei `max` 1; fehlende Quelle und fehlendes Ziel je einzeln | `false`;
+`UNIQUENESS_VIOLATED`; jeweils `OBJECT_REFERENCED`; `RELATION_INVALID`; jeweils `RELATION_INVALID` |
    | `PERS-CT-05` | `markSent` zweimal; Zeile ohne gültiges `CauseSet` (der Aufrufer der Fixture stellt sie her, SPEC-299 Nr. 2 d)) | `true`, dann `false`; `sentAt` bleibt der erste; `trace` ohne `causes` |
    | `PERS-CT-06` | Zwei Transaktionen vereinigen Urheber desselben Auftrags; `update` mit veralteter `leaseVersion` | Beide Mengen erhalten; `false` |
    | `PERS-CT-07` | Zwei gleichzeitige `append`; Abbruch nach `append` | Eine Kette ohne Verzweigung; Kopf unverändert |
@@ -2890,7 +2914,7 @@ ValidationRequest { tenantId, correlationId, typeId, objectId?, schemaVersion?,
                     removeRelations[] { relationTypeId, relationId } }
 ValidationResult  { valid, schemaViolations[] { path, code: String },
                     rejections[] { packageId, rulePackageVersion, ruleId, code },
-                    decisions[] { decisionId, packageId, rulePackageVersion } }
+                    decisions[] { decisionId, packageId, rulePackageVersion }, restrictedToReadable }
 EvaluationRequest { tenantId, correlationId, packageId, rulePackageVersion?, ruleId?, schemaVersion?, typeId,
                     objectId, simulate (Default false), change?: ProposedChange }
 ProposedChange    { properties: Map<attributeId, ObjectValue?>, addRelations[] { relationTypeId, targetId },
@@ -2924,7 +2948,7 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
    - a) **Schema-Befunde:** Für ein unbekanntes Attribut lautet der Code `UNKNOWN_ATTRIBUTE`, für einen Wert
      unzulässigen Typs `TYPE_MISMATCH`; `path` nennt bei beiden `properties.<attributeId>`. Die Codes sind
      Textkennungen der einzelnen Schema-Befunde. Weitere Befunde übernimmt die Laufzeit mit dem Code aus der
-     Schemaprüfung. Aufruf-Fehler folgen Nr. 4.
+     Schemaprüfung. Was davon am gespeicherten Stand in der Antwort steht, sagt Nr. 6 e). Aufruf-Fehler folgen Nr. 4.
    - b) **Regelbefunde bei `TYPE_MISMATCH`:** Liest das `when` einer Validierung an der geprüften Objektposition
      einen vom Aufruf mit falschem Typ vorgegebenen Wert, bleibt die Regel Teil der Auswertung. Für die ganze Regel
      gilt die Berechtigungsprüfung nach Nr. 6. Wird in einem anderen Teilausdruck ein korrekt vorgegebener
@@ -2947,15 +2971,18 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
    Nr. 6 c), nie ein leeres Ergebnis. Das folgt auf die Prüfung von Version und Existenz und steht vor den
    Berechtigungen nach Nr. 6, die sich nach den ausgewerteten Regeln richten.
    - a) Ohne `simulate` ist `change` unzulässig (`SCHEMA_VALIDATION_FAILED`); ausgewertet wird der gespeicherte Stand.
-     `rejections` bleibt leer.
+     `rejections` bleibt leer. Ein gespeicherter Wert, den `change` nicht nennt, weist den Aufruf mit und ohne
+     `simulate` nicht ab, auch wenn er dem Schema nicht entspricht; liest ihn eine ausgewertete Regel, gilt Nr. 4.
    - b) Mit `simulate` wird der Stand mit `change` ausgewertet. `properties` trägt jeden Datentyp nach SPEC-001, auch
      Listen; `null` entfernt den Wert wie bei `ObjectUpdate` (SPEC-440 Nr. 2 c)). Ein unbekanntes oder berechnetes
      Attribut und ein Wert, der nicht zum Datentyp passt, sind `SCHEMA_VALIDATION_FAILED` ohne Auswertung; ein
      `PseudonymizedValue` und ein `UndeterminedValue` passen zu keinem. Das folgt auf die Berechtigung nach dieser
      Nummer, die Prüfung von Version und Existenz und die Berechtigungen nach Nr. 6 samt `pseudonym.query`; das Ereignis
-     nach Nr. 6 c) ist dann `REJECTED` mit diesem Code. `rejections` nennt, was die Validierungen der aktiven Stände
-     abwiesen, `affectedObjects` das Objekt und die Objekte, deren berechnete Attribute die Änderung neu rechnen ließe
-     ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2), allein die lesbaren, sonst `restrictedToReadable`.
+     nach Nr. 6 c) ist dann `REJECTED` mit diesem Code. Dasselbe gilt für ein nicht vorhandenes oder nicht lesbares Ziel
+     in `addRelations`, eine Relation in `removeRelations`, die an diesem Objekt nicht besteht oder deren Ziel nicht
+     lesbar ist, und eine nach Nr. 6 e) (2) verletzte Kardinalität. `rejections` nennt, was die Validierungen der
+     aktiven Stände abwiesen, `affectedObjects` das Objekt und die Objekte, deren berechnete Attribute die Änderung neu
+     rechnen ließe ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2), soweit Nr. 6 g) sie nennen lässt.
 4. **Fehler:** `NOT_INITIALIZED`, die Codes nach SPEC-300 Nr. 3, `ACCESS_DENIED`, `POLICY_UNAVAILABLE`,
    `POLICY_LIMIT_EXCEEDED`, `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`, `UNSUPPORTED_CONTRACT_VERSION`,
    `PERSISTENCE_UNAVAILABLE` und die der Auswertung nach SPEC-457 Nr. 2.
@@ -2980,8 +3007,11 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
    gleich ob die Auswertung den Zweig erreicht. Geprüft wird vor der Auswertung des Ergebnisses.
    - a) Verlangt sind je gelesenem Objekt, auch jedem entlang eines Pfads erreichten, `object.read` und je gelesenem
      Attribut `attribute.read` (SPEC-126, SPEC-382 Nr. 9). Ein berechnetes Attribut zählt selbst und, wo der Aufruf
-     seinen Wert neu bestimmt, mit den Eingaben nach dem `dependencyGraph`. Ein Wert, den der Aufruf selbst vorgibt
-     (`properties`, `change`), zählt nicht.
+     seinen Wert neu bestimmt, mit den Eingaben nach dem `dependencyGraph`. Auch ein Objekt zählt, das ein Pfad allein
+     über eine ruhende Relation erreicht. Ein Wert, den der Aufruf selbst vorgibt (`properties`, `change`), zählt nicht.
+     Hängt die Antwort daran, ob er vom gespeicherten abweicht, weil ein berechnetes Attribut dieses liest, ist
+     `attribute.read` auch an ihm verlangt, gleich ob ein Wert gespeichert ist; ein vorgegebener pseudonymisierter gilt
+     stets als abweichend.
    - b) `HIDE` und `DENY` sind `ACCESS_DENIED` für den ganzen Aufruf, `FAILED` bleibt `POLICY_UNAVAILABLE` bzw.
      `POLICY_LIMIT_EXCEEDED`: kein Teilergebnis, keine Regelkennung, keine Abweisung und kein Trace. Lässt sich nicht
      bestimmen, was eine Regel liest, ist es ebenfalls `ACCESS_DENIED`.
@@ -2989,10 +3019,62 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
      vergleicht, ist er eine Gleichheitsabfrage: Er verlangt zusätzlich `pseudonym.query` an diesem Attribut
      (`ALL_OF_TYPE`), sonst `ACCESS_DENIED`, und erzeugt `PSEUDONYM_QUERY` mit `EXECUTED` bzw. `REJECTED` nach SPEC-238
      Nr. 3 e), festgeschrieben vor der Antwort.
-   - d) Nicht verborgen bleibt, ob der Stand eine genannte `ruleId` zum Typ führt (Nr. 3), dass eine ausgewertete Regel
-     etwas liest, das der Aufrufer nicht lesen darf, bei einem Pfad auch, dass er zu einem solchen Objekt führt, und
-     über `VALIDATION_RULE_REJECTED` eines ändernden Aufrufs, ob eine Validierung zutrifft; dieser verlangt die
-     Schreiberlaubnis, und die Abweisung steht im Audit.
+   - d) **Was nicht verborgen bleibt** (THR-048):
+     - (1) ob der Stand eine genannte `ruleId` zum Typ führt (Nr. 3);
+     - (2) dass eine ausgewertete Regel etwas liest, das der Aufrufer nicht lesen darf, bei einem Pfad auch, dass er zu
+       einem solchen Objekt führt, und bei einem berechneten Attribut, dass die Änderung seinen Wert über ein solches
+       Objekt neu bestimmt;
+     - (3) was das Ergebnis einer ausgewerteten Regel über Objekte und Attribute sagt, die der Aufrufer alle lesen darf,
+       auch dass eine Relation zwischen ihnen besteht, deren Lesen die Objektports ausschließen (SPEC-440 Nr. 4 d)),
+       dass eine gelesene Relation ruht oder ein Attribut unbestimmt ist (`EVALUATION_BASIS_DORMANT`) und dass das
+       Gelesene eine Grenze der Auswertung überschreitet;
+     - (4) über `VALIDATION_RULE_REJECTED` eines ändernden Aufrufs, ob eine Validierung zutrifft; dieser verlangt die
+       Schreiberlaubnis, und die Abweisung steht im Audit;
+     - (5) was die Schemaprüfung eines ändernden Aufrufs zeigt (SPEC-383 Nr. 4 f)).
+   - e) **Befunde am gespeicherten Stand:** Zu einem gespeicherten Objekt prüft `validate` nur, was der Aufrufer lesen
+     darf, und sagt ihm das. Jeder genannte Befund trifft zu; fehlt einer, kann der ändernde Aufruf dennoch scheitern.
+     Die Fragen hierzu stehen nach denen nach a) und c). `HIDE` und `DENY` beenden den Aufruf an ihnen nicht, denn die
+     Antwort liefert keinen Wert; `FAILED` folgt b).
+     - (1) **Attribute:** `validate` fragt `attribute.read` an diesem Objekt für jedes Attribut des Typs, das der Aufruf
+       nicht nennt, auch ein berechnetes, aufsteigend nach `attributeId`, gleich ob und welcher Wert gespeichert ist.
+       Ein Schema-Befund an einem solchen Attribut steht allein bei `ALLOW` in `schemaViolations`, auch der über einen
+       fehlenden Pflichtwert. Für ein gespeichertes Attribut, das der Typ nicht deklariert, gilt dasselbe; ohne `ALLOW`
+       bleibt es ohne Hinweis, weil schon dieser sein Bestehen zeigte. Zu einem Attribut, das der Aufruf nennt, steht
+       höchstens ein Befund, und er betrifft allein die Angabe des Aufrufs, auch wo sie nicht wirkt, weil das Attribut
+       berechnet oder nicht deklariert ist. Der gespeicherte Wert bleibt dann ungeprüft.
+     - (2) **Kardinalität:** `validate` und `evaluate` mit `simulate` prüfen sie für jede Relationsart, die der Typ
+       deklariert und die der Aufruf in `addRelations` oder `removeRelations` nennt, auch wenn die Angabe selbst einen
+       Befund trägt. Sie fragen dazu je Art `object.read` auf Typebene für den Zieltyp, aufsteigend nach
+       `relationTypeId`. Mit `ALLOW` zählt jede Relation der Art. Sonst zählt allein eine, deren Ziel der Aufrufer
+       lesen darf: Überschreiten diese `max`, ist das ein Befund; unterschreiten sie `min`, ist es keiner, weil weitere
+       bestehen können. Zu einer Art, die der Typ nicht deklariert, entfallen Frage und Zählung; der Befund
+       `RELATION_INVALID` bzw. bei `evaluate` `SCHEMA_VALIDATION_FAILED` folgt allein aus dem Schema. Bei einem neuen
+       Objekt gilt Nr. 2: Dort zählt auch eine nicht genannte Art mit einer Mindestzahl.
+     - (3) **Hinweis:** `restrictedToReadable` ist bei `validate` wahr, wenn eine Frage nach (1) zu einem deklarierten
+       Attribut oder eine auf Typebene nach (2) kein `ALLOW` ergab, bei `evaluate` mit `simulate`, wenn eine auf
+       Typebene nach (2) kein `ALLOW` ergab oder g) (2) es verlangt, gleich ob deshalb etwas in der Antwort fehlt. So
+       sagt das Feld etwas über die Rechte des Aufrufers und nichts über den Bestand, wie bei den Listen nach SPEC-387
+       Nr. 7. `valid` heißt dann allein, dass das Geprüfte ohne Befund ist. Bei `validate` ohne `objectId` gibt es
+       keinen gespeicherten Stand; dort und bei `evaluate` ohne `simulate` ist das Feld falsch.
+   - f) **Genannte Relationen:**
+     - (1) **Ausgeschlossenes Lesen:** Nennen `addRelations` oder `removeRelations` bei `validate` oder `evaluate` eine
+       Relationsart, deren Lesen die Objektports ausschließen (SPEC-253 Nr. 12 d)), ist der Aufruf `ACCESS_DENIED`, wie
+       bei `getRelation` (SPEC-440 Nr. 4 d)). Das steht nach der Prüfung von Version und Existenz und vor jeder Frage
+       nach a), c) und e) und hängt allein an der Deklaration. Die Art ist verwaltet; die Objektports ändern sie nie.
+     - (2) **Nicht lesbares neues Ziel:** Es gilt für den ganzen Aufruf als nicht vorhanden. Die Angabe ist der Befund
+       `RELATION_INVALID` an `addRelations[<index>]` bzw. `SCHEMA_VALIDATION_FAILED` (Nr. 3 b)), die Relation gehört
+       nicht zum geprüften Stand, und keine Regel, Frage nach a) oder Zählung erreicht über sie das Ziel. Ebenso bleibt
+       eine Relation, die `removeRelations` mit einem nicht lesbaren Ziel nennt, im geprüften Stand.
+   - g) **Betroffene Objekte:**
+     - (1) **Genannt** wird in `affectedObjects` außer dem Objekt des Aufrufs allein eines, das der Aufrufer lesen darf
+       und von dem ein Weg der Berechnung zur Änderung führt, auf dem er jedes Objekt lesen darf und keine Relationsart
+       mit ausgeschlossenem Lesen liegt. Die Suche geht über ein nicht lesbares Objekt nicht hinaus.
+     - (2) **Hinweis:** Aus dem `dependencyGraph` der aktiven Stände und den Attributen und Relationsarten, die `change`
+       nennt, folgen die Wege mit mindestens einem Relationsschritt, über die ein Objekt betroffen sein kann, auch über
+       weitere berechnete Attribute. Für jeden Typ auf ihnen, auch den des Objekts, fragt `evaluate` mit `simulate` nach
+       den Fragen nach e) `object.read` auf Typebene, aufsteigend nach `typeId`. `restrictedToReadable` ist wahr, wenn
+       eine davon kein `ALLOW` ergibt oder ein Weg eine Relationsart mit ausgeschlossenem Lesen enthält, gleich ob ein
+       betroffenes Objekt besteht.
 7. **`analyzeDependencies`:** Berechtigung `schema.read` (SPEC-383). Ohne `packageId` nennt das Ergebnis die Regeln
    aller aktiven Stände des Mandanten, mit `packageId` die des aktiven Stands des Pakets, mit `rulePackageVersion` die
    eines aktiven oder früher aktivierten (sonst `RULE_SNAPSHOT_UNAVAILABLE`); `rulePackageVersion` ohne `packageId` ist
@@ -4865,7 +4947,9 @@ fehlender Schlüssel, Siegelungsgrenze und eine beschädigte gespeicherte Form (
 und nach `FAILED`
 bliebe ein Entzug, den der Schritt bewirken soll, dauerhaft aus, auch wenn die Ursache danach behoben ist. Die Instanz
 bleibt `RUNNING` und führt den Schritt aus, sobald die Ursache behoben ist; abbrechen lässt sie sich nach SPEC-005
-Nr. 4. Ohne Versuch wiederholt wird auch ein Schritt, der nach SPEC-401 Nr. 4 a) (4) auf eine Neuberechnung wartet.
+Nr. 4. Ohne Versuch wiederholt wird auch ein Schritt, der nach SPEC-401 Nr. 4 a) (4) auf eine Neuberechnung wartet,
+und ein Schritt, dessen Frage nach den Eingängen berechneter Attribute an einem nicht ladbaren aktiven Stand endet
+(SPEC-457 Nr. 6 i) (2)); dieser endet wegen eines Fehlers.
 
 **Übernahme nicht möglich:** Lädt der gebundene Stand oder die Definition einer fälligen Instanz nicht, oder ist die
 Zuordnung ihrer Sequenz ungeklärt (`RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, SPEC-005 Nr. 3 und
@@ -4874,7 +4958,8 @@ Sperre der Instanz (SPEC-454 Nr. 11) erhöht er allein `stepDeferrals` um 1 und 
 Status, Schritt, `stepAttempts`, Lease und alle übrigen Felder bleiben. Verlangt SPEC-041 i) ein Ereignis, entsteht es
 in derselben Transaktion (SPEC-442 Nr. 1 c)). Die übrigen fälligen Instanzen des Mandanten übernimmt derselbe Aufruf,
 gleich zu welchem Paket sie gehören; die wiederholte zählt in seiner Gruppe. `advance` liefert `WAIT` mit der Wartezeit.
-So bleibt ein Entzug, den die Instanz bewirken soll, geschuldet, und einer aus einem anderen Paket wartet nicht auf sie.
+So bleibt ein Entzug, den die Instanz bewirken soll, geschuldet, und einer aus einem anderen Paket wartet nicht auf sie,
+außer wenn er die Frage nach SPEC-457 Nr. 6 i) stellen muss.
 Ist ihr Versuchsbudget erschöpft, gilt stattdessen der Abschluss nach SPEC-005 Nr. 4 a); ohne ladbare Definition ist es
 nicht feststellbar, und die Instanz gilt nicht als erschöpft. Lädt der Stand wieder, setzt die nächste Übernahme den
 Schritt fort; abbrechen lässt sie sich nach SPEC-005 Nr. 4. Jeder andere Fehler der Übernahme, auch eine Zeile, die sich
@@ -5656,7 +5741,10 @@ dort lesen darf; `HIDE` und `DENY` weisen dabei gleich ab (SPEC-383 Nr. 4 d)).
 **Existenzaussagen.** Die Berechtigung wird vor jeder Aussage über Existenz oder Zustand eines Objekts geprüft: Für eine
 Kennung, die nicht vorhanden ist, entscheidet die Policy auf Typebene; ohne Leseberechtigung für den Typ lautet die
 Antwort `ACCESS_DENIED`, ebenso, wenn die Leseberechtigung für den Typ auf einzelne Objekte eingeschränkt ist und nur
-bei uneingeschränkter Leseberechtigung für den Typ `OBJECT_NOT_FOUND`. Ein Objekt, das der Principal nicht lesen darf,
+bei uneingeschränkter Leseberechtigung für den Typ `OBJECT_NOT_FOUND`. Ob eine Kennung vorhanden ist, richtet sich nach
+dem Typ, den der Aufruf nennt oder den die genannte Relationsart an dieser Stelle verlangt: Ein Objekt eines anderen
+Typs unter derselben Kennung gilt als nicht vorhanden. Das Framework fragt dann nicht nach dem gefundenen Typ, und weder
+Code noch Text zeigen, dass es das Objekt gibt. Ein Objekt, das der Principal nicht lesen darf,
 wird mit `ACCESS_DENIED` beantwortet, auch bei `update`, `delete`, `createRelation` und `deleteRelation` der Objekt- und
 Relationsports, die das Leserecht am Objekt bzw. an der Quelle voraussetzen (SPEC-383 Nr. 4). Welche Berechtigung ein
 Befehl eines anderen Ports verlangt, sagt dessen Abschnitt. Die Ausnahmen sind eine Entscheidung `FAILED` (unten),
@@ -5947,8 +6035,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      - (3) **Urheber:** Der Eintrag trägt die Urheber, die O für diesen Befehl nach SPEC-402 Nr. 7 e) hatte; erreichte
        O ihn nicht, die seines bekannten Wegs. Sie zählen neben der Menge des neuesten Stands (SPEC-402 Nr. 7 d)),
        sobald O die Position oder einen Wert liest, in den sie eingeht, in jeder Stufe: einen Feldwert nach (2), ein
-       berechnetes Attribut nach (4) oder einen weiteren Eintrag. So zählt auch, wessen Angabe allein O gelesen hat. N
-       ist davon nicht berührt.
+       berechnetes Attribut nach (4) oder einen weiteren Eintrag. So zählt auch, wessen Angabe allein O gelesen hat.
+       N ist davon nicht berührt. Ob sie für O zählen, lässt sich nicht feststellen, solange ein aktiver Stand nicht
+       lädt; dann gilt SPEC-457 Nr. 6 i).
      - (4) **Berechnete Attribute:** Kein Kandidat berechnet ein Attribut selbst; jeder liest es mit der Urhebermenge
        seines Trägers, N den gespeicherten Wert. Geht eine Position, die einen Eintrag hat oder die eine Activity der
        Instanz schrieb, unmittelbar oder über andere berechnete Attribute nach dem `dependencyGraph` der aktiven Stände
@@ -6087,6 +6176,13 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        `result` liest, liest eine offene Position. Ein Befehl liegt nur dann hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`,
        wenn jeder mögliche Weg zu ihm darüber führt. Für einen Eintrag vereinigt sie die Urheber aller Schritte, die sie
        bis zum fälligen Schritt oder bis zum Ende eines Wegs besucht, der ihn nicht erreicht.
+
+       **Vorrang der offenen Position:** Liest ein Ausdruck der Regel bzw. eines Felds des Befehls auf O eine offene
+       Position, wird für diesen Schritt auf O nichts berechnet; gelesen werden allein die Eingänge aller seiner
+       Ausdrücke, und ihre Urheber zählen vollständig. Das gilt unabhängig von der Reihenfolge der Ausdrücke und Felder.
+       Ein `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT` oder `EVALUATION_BASIS_DORMANT` auf O
+       geht der offenen Position nie vor und kostet keinen Entzug nach den folgenden Punkten. Ein Fehler der
+       Datenhaltung behält seine Folge.
 
        Liest O eine offene Position, gilt der erste zutreffende Punkt:
        - N wirkt, wenn sein Befehl `END_ASSIGNMENT` oder `DELETE_RELATION` ist oder wenn der N-Zweig nicht nach e)
@@ -7455,11 +7551,13 @@ Er fragt keine Policy (SPEC-556).
      hindert. Davor steht allein, was SPEC-440 Nr. 5 vor e) nennt, darunter der Vergleich der `commandId` (c)). `FAILED`
      bleibt `POLICY_UNAVAILABLE` bzw. `POLICY_LIMIT_EXCEEDED` (SPEC-126).
    - b) **Nicht vorhanden:** Führt der Mandant das Objekt bzw. die Quelle nicht, stellt das Framework diese und die
-     folgenden Fragen auf Typebene (`ALL_OF_TYPE`). Bei einer nicht vorhandenen `relationId` fragt es `object.read` auf
-     Typebene für den Typ der Quelle und danach für den des Ziels (SPEC-440 Nr. 4 e)); `relation.delete` entfällt, weil
-     das Ziel nicht bekannt ist. Bei `deleteRelation` steht die erste am Platz der Quelle, bei `removeRelations` stehen
-     beide am Platz dieser Relation (a)). `OBJECT_NOT_FOUND` folgt erst nach allen Leserechten; es erhält so allein, wer
-     den Typ, bei einer Relation beide Typen, uneingeschränkt lesen darf.
+     folgenden Fragen auf Typebene (`ALL_OF_TYPE`), und zwar mit dem genannten Typ, bei `createRelation` mit dem
+     Quelltyp der Relationsart. Ein Objekt eines anderen Typs unter dieser Kennung gilt als nicht vorhanden (SPEC-126).
+     Bei einer nicht vorhandenen `relationId` fragt es `object.read` auf Typebene für den Typ der Quelle und danach für
+     den des Ziels (SPEC-440 Nr. 4 e)); `relation.delete` entfällt, weil das Ziel nicht bekannt ist. Bei
+     `deleteRelation` steht die erste am Platz der Quelle, bei `removeRelations` stehen beide am Platz dieser Relation
+     (a)). `OBJECT_NOT_FOUND` folgt erst nach allen Leserechten; es erhält so allein, wer den Typ, bei einer Relation
+     beide Typen, uneingeschränkt lesen darf.
      - (1) **Nicht deklarierte Relationsart:** Deklariert kein Typ die genannte `relationTypeId`, besteht keine Relation
        dieser Art, und Quell- und Zieltyp stehen nicht fest. Bei `deleteRelation` und je Eintrag in `removeRelations`
        tritt an die Stelle beider Typfragen eine einzige, am Platz der ersten: `object.read` auf Typebene mit der
@@ -7472,9 +7570,10 @@ Er fragt keine Policy (SPEC-556).
        dieselbe Kennung und ist für den Principal uneingeschränkt lesbar. Eine eigene Umsetzung kann sie nach SPEC-382
        Nr. 1 h) erlauben. `SCHEMA_VALIDATION_FAILED` sagt auch dann allein, dass die Installation keine Relationsart
        dieses Namens deklariert, und nichts über ein Objekt oder eine Relation des Mandanten.
-     - (3) **Übrige Operationen:** Dieselbe Frage stellen bei einer nicht deklarierten Art `getRelation` sowie
-       `createRelation` und `listRelations`, wenn der Mandant das genannte Objekt nicht führt. Für `relation.create`
-       gilt SPEC-382 Nr. 1 h) unverändert.
+     - (3) **Übrige Operationen:** Dieselbe Frage stellen bei einer nicht deklarierten Art `getRelation`,
+       `createRelation` und `listRelations`, gleich ob der Mandant unter der genannten Kennung ein Objekt führt: Ohne
+       deklarierte Art steht kein Typ fest, nach dem es vorhanden wäre. Für `relation.create` gilt SPEC-382 Nr. 1 h)
+       unverändert.
    - c) **Wiederholung:** Auch eine Wiederholung mit derselben `commandId` verlangt das Leserecht (SPEC-443 Nr. 4).
      Weicht ihr Inhalt ab oder ist der Schlüssel für den Vergleich nicht nutzbar, endet sie vorher mit
      `COMMAND_ID_CONFLICT` bzw. `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-443 Nr. 3); beides sagt allein etwas über den
@@ -7493,6 +7592,13 @@ Er fragt keine Policy (SPEC-556).
        (THR-048).
    - e) **Nicht betroffen:** das Anlegen eines Objekts, das noch keinen Stand hat, auch für seine Attribute, und jeder
      Weg ohne Frage an den Port (SPEC-382 Nr. 5), auch wo er zu einem Merkmal mit `explicit` und `process` fragt.
+   - f) **Was die Schemaprüfung zeigt:** Der Stand nach einer Änderung muss als Ganzes gültig sein. Wer ändern darf,
+     erfährt deshalb aus `SCHEMA_VALIDATION_FAILED`, dass ein Attribut, und aus `RELATION_INVALID`, dass die Zahl der
+     Relationen einer Art das Schema verletzt, auch wenn er das Attribut oder das Ziel nicht lesen darf (THR-048). Der
+     Fehlertext nennt allein Verstöße an Attributen, die der Aufruf nennt. Liegt der Verstoß an einem anderen
+     gespeicherten Attribut, nennt er weder das Attribut noch die Art des Verstoßes, auch nicht neben einem genannten;
+     zur Zahl der Relationen nennt er weder die Zahl noch ein Ziel. Lesbare Befunde nennt `validate` (SPEC-456 Nr. 6
+     e)).
 
 ### SPEC-384 — Berechtigungsmodell: Struktur, Prüffälle und Aktivierung
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b), e), j) und k) und
@@ -9768,7 +9874,7 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 | ID | Code | Auslöser | Verhalten |
 |---|---|---|---|
 | `SPEC-009` | `OBJECT_VERSION_CONFLICT` | Erwartete Version veraltet; geprüft erst nach bestandener Berechtigung (SPEC-126) | Keine Mutation |
-| `SPEC-010` | `SCHEMA_VALIDATION_FAILED` | Ungültige Objektinstanz (fehlendes Pflichtattribut, Wert außerhalb des Wertebereichs, verletzte Kardinalität); eine ungültige Typdeklaration ist `TYPE_REGISTRATION_INVALID` (SPEC-120) | Keine Instanz, Feldpfade ohne Wert |
+| `SPEC-010` | `SCHEMA_VALIDATION_FAILED` | Ungültige Objektinstanz (fehlendes Pflichtattribut, Wert außerhalb des Wertebereichs); eine verletzte Kardinalität ist beim Schreiben `RELATION_INVALID` (SPEC-125 a)), bei `evaluate` dieser Code (SPEC-456 Nr. 3 b)); eine ungültige Typdeklaration ist `TYPE_REGISTRATION_INVALID` (SPEC-120) | Keine Instanz, Feldpfade ohne Wert |
 | `SPEC-011` | `RULE_CYCLE_DETECTED` | Zyklischer Graph | Publish verweigert |
 | `SPEC-012` | `ACCESS_DENIED` | Policy verweigert (SPEC-382), oder Principal nicht berechtigt (Security Context, SPEC-042) | Keine Mutation, keine sensiblen Details |
 | `SPEC-013` | `CONNECTOR_RETRYABLE` | Temporärer Zielsystemfehler; am Auftrag auch eine ohne schreibenden Aufruf abgelaufene Lease und ein Rest der Lease, der vor dem ersten `PROCEED` nicht reicht (SPEC-119 Nr. 3) | Retry nach Policy (Klassifikation: SPEC-135, SPEC-139); nach erschöpften Wiederholungen `QUARANTINED` mit `RETRIES_EXHAUSTED` (SPEC-119 Nr. 3) |
@@ -10751,11 +10857,13 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
    berechnete Werte.
 6. **Fehler beim Lesen über einen Relationspfad:** Ein Fehler beim Auflösen eines Pfads wirkt erst, wenn die Auswertung
    diesen Pfad liest; ein nicht gelesener Pfad bleibt ohne Wirkung. Gelesen endet die Auswertung mit dem Code des
-   Fehlers: der Grenze nach SPEC-172, `TransactionFailed` nach SPEC-441 Nr. 2 e), eine vertragswidrige Antwort nach
-   SPEC-441 Nr. 1 a), eine Relation ohne Ende nach SPEC-441 Nr. 1 b). Fehlt ein vorbereiteter Pfad, den die Auswertung
-   liest, oder nennt er ein Attribut, das der Zieltyp im gelesenen Stand nicht führt, ist das `EVALUATION_ERROR`, nicht
-   `PORT_NOT_CONFIGURED`. Ein Fehler beim Lesen der Gleichheitsformen eines Vergleichs wirkt ebenso erst mit diesem
-   Vergleich, mit dem Code nach SPEC-238 Nr. 1 f).
+   Fehlers: der Grenze nach SPEC-172, eine vertragswidrige Antwort nach SPEC-441 Nr. 1 a), eine Relation ohne Ende nach
+   SPEC-441 Nr. 1 b). Endet das Lesen eines Speichers oder der Lesesicht selbst mit `TransactionFailed`, ist die
+   Transaktion abgebrochen (SPEC-441 Nr. 2 a)): Der Fehler verlässt die Auswertung sofort nach SPEC-441 Nr. 2 e), auch
+   wenn sie den Pfad nicht läse. Fehlt ein vorbereiteter Pfad, den die Auswertung liest, oder nennt er ein Attribut, das
+   der Zieltyp im gelesenen Stand nicht führt, ist das `EVALUATION_ERROR`, nicht `PORT_NOT_CONFIGURED`. Ein Fehler beim
+   Lesen der Gleichheitsformen eines Vergleichs wirkt ebenso erst mit diesem Vergleich, mit dem Code nach SPEC-238
+   Nr. 1 f).
 
 ### SPEC-462 — Prozessdefinition: Auslöser, Schritte, Fristen und Activities
 Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse); ergänzt SPEC-005
@@ -10984,7 +11092,7 @@ ProcessDeclarations {                               // von ActivationParticipant
 2. **Fehler:** `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT`, `EVALUATION_BASIS_DORMANT`,
    `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-238 Nr. 1 f), SPEC-235 Nr. 3), `RULE_SNAPSHOT_UNAVAILABLE` und
    `RULE_PACKAGE_INTEGRITY_FAILED`; der Schritt scheitert damit, bei `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch
-   (SPEC-124).
+   (SPEC-124). Liest der Kandidat O eine offene Position, gilt SPEC-401 Nr. 4 a) (5).
 3. **Prüfung der Definitionen:** Struktur, Ausdrücke und Typen prüft `blf-catalog` mit `blf-rules` bei Übergabe und
    Aktivierung gegen `ProcessDeclarations`; `blf-process` prüft nicht selbst. Ohne Teilnehmer prüft die Übergabe allein
    die Struktur, und die Aktivierung folgt SPEC-440 Nr. 6 g).
@@ -11133,6 +11241,7 @@ ProcessDeclarations {                               // von ActivationParticipant
      evaluateWithCauses(tx, tenantId, step: StepRef, subject: CandidateSubject,
                         results: Map<stepId, Boolean>, correlationId): CandidateStepInputsWithCauses
      evaluateRecorded(tx, tenantId, step: StepRef, field: name, inputs: RecordedFieldInputs): ObjectValue
+     calculationInputs(tx, tenantId, typeId, attributeIds: Set<attributeId>): Set<attributeId>
    }
    StepInputsWithCauses { result: StepInputs, readCauses: StepReadCauses }
    CandidateStepInputsWithCauses {
@@ -11160,7 +11269,7 @@ ProcessDeclarations {                               // von ActivationParticipant
      Ergebnis und die Urheberbeiträge stammen aus demselben gebundenen Aufruf. Es werden keine Werte in der neuen
      Herkunftsausgabe abgelegt. Die bestehenden Aufrufe ohne ergänzte Herkunftsausgabe behalten ihre
      Ergebnisse und Vertragsformen; sie ersetzen die ergänzte Auswertung im regulären Prozesskern nicht.
-     `evaluateRecorded` folgt h).
+     `evaluateRecorded` folgt h), `calculationInputs` folgt i).
    - b) Je `EVALUATE_RULE` steht `rule`, auch bei leerem Ausdrucksbeitrag; `fields` ist leer. Je ausgewertetem
      Befehlsfeld bzw. Parameter steht genau ein Eintrag in `fields`, auch bei leerem Ausdrucksbeitrag;
      `rule` fehlt. `subject` ist immer vorhanden. Bei `EVALUATE_RULE` ist es die tatsächlich nach ihrer
@@ -11267,6 +11376,37 @@ ProcessDeclarations {                               // von ActivationParticipant
      der Klartext, aus dem der Schreiber die Form bildete, allein im Speicher des Schritts, und der Aufruf legt keine
      Form an. Urheber liefert er nicht; es zählen die des Eintrags (SPEC-401 Nr. 4 a) (3)). Welche Eingaben noch gleich
      lesbar sind, prüft der Kern vor dem Aufruf, und was ein Fehler bewirkt, bestimmt SPEC-401 Nr. 4 a) (5).
+   - i) **Eingänge berechneter Attribute:** `calculationInputs` nennt `attributeIds` selbst und jedes weitere Attribut
+     des Typs `typeId`, das nach dem gemeinsamen `dependencyGraph` der aktiven Stände des Mandanten (SPEC-461 Nr. 2 a)
+     und b)) in eines von ihnen eingeht, unmittelbar oder über andere berechnete Attribute, auch über solche anderer
+     Typen. Attribute anderer Typen nennt das Ergebnis nicht. Maßgeblich sind die beim Aufruf aktiven Stände, nicht der
+     gebundene Stand der Instanz. Der Graph unterscheidet keine Objekte: Führt ein Pfad zu einem anderen Objekt
+     desselben Typs, steht das dort gelesene Attribut ebenfalls im Ergebnis. Der Aufruf liest in der Transaktion des
+     Aufrufers allein den Regelkatalog, weder Objekte noch Relationen, Aufträge oder Urhebermengen, wertet nichts aus
+     und schreibt nichts. Lädt ein aktiver Stand nicht, endet er mit `RULE_SNAPSHOT_UNAVAILABLE` oder
+     `RULE_PACKAGE_INTEGRITY_FAILED`, nie mit einer kleineren Menge.
+     - (1) **Wann gefragt wird:** O trägt je Regelresultat und für den Befehl eine eigene Menge von Urhebern; der Kern
+       entscheidet für jede getrennt. Gelesen sind dabei die Attribute des auslösenden Objekts, die die Regel bzw. die
+       Felder des Befehls lesen. Er fragt allein für O, und nur, wenn es solche Attribute gibt und `originalState` der
+       Instanz einen Eintrag an einer dort nicht gelesenen Position führt, der die Menge änderte: Die Vereinigung der
+       Urheber der Instanz und der Einträge an den gelesenen Positionen ist ohne ihn eine andere als mit ihm. Sonst
+       steht diese Menge ohne die Frage fest; fragt der Kern für keine Menge, hängt der Schritt an keinem weiteren
+       Stand. Nach der Antwort zählen für die Menge die Urheber jedes Eintrags, dessen Position im Ergebnis steht
+       (SPEC-401 Nr. 4 a) (3)). Alle Fragen einer Transaktion des Schritts gelten denselben aktiven Ständen: Sie hält
+       den Rechtezähler bis zum Commit, und jede Aktivierung eines Regelpakets erhöht ihn (SPEC-386 Nr. 6). Bleibt eine
+       ohne Antwort, gilt (2) für den ganzen Schritt.
+     - (2) **Ohne Antwort:** Endet die Frage mit einem der beiden Codes, fällt abweichend von Nr. 2 keine Wahl. Der
+       Schritt hält nichts fest, auch kein Regelresultat, keinen Eintrag und keinen Wegwechsel, lässt keinen Befehl nach
+       SPEC-401 Nr. 4 k) aus und wird ohne Versuch wiederholt (SPEC-124), gleich welchen Typ er und sein Befehl haben,
+       mit dem Code der Frage in `blf.process.step.deferred`. Ein Entzug bleibt so geschuldet und wirkt, sobald der
+       Stand lädt oder ein anderer an seiner Stelle aktiv ist. Mit den Urhebern aller Einträge wirkt auch er nicht:
+       Sie blieben an der beendeten Zuweisung und der entfernten Relation bestehen (SPEC-402 Nr. 7 b)) und nähmen einer
+       Person ein späteres Recht, deren Angabe nicht einging.
+     - (3) **Nachweis:** Verlangt SPEC-041 i) für den nicht ladbaren Stand ein Ereignis, entsteht es je Durchlauf genau
+       einmal, im selben Commit wie die Folge für die Instanz (SPEC-442 Nr. 1 c)). Den Abstand der Durchläufe und damit
+       der Ereignisse bestimmt das Backoff nach SPEC-124.
+
+     Jeder andere Fehler der Frage behält seine Folge.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -12116,8 +12256,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      (SPEC-301 Nr. 1 f)) eine zwischen der Übernahme (`leaseUntil` abzüglich des Timeouts des Schritts) und
      `leaseUntil`, zählt die abgelaufene Übernahme nicht. Die nächste geht dann, auch für die Prüfung der Höchstzahl,
      vom Wert von `stepAttempts` vor der abgelaufenen aus; `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` zählen nicht
-     (SPEC-382 Nr. 7), ebenso `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124) und das Warten auf eine Neuberechnung (SPEC-401
-     Nr. 4 a) (4)), dessen Ergebnis `WAIT` mit der Wartezeit aus `stepDeferrals` (SPEC-124) ist. Beide Kandidaten, die
+     (SPEC-382 Nr. 7), ebenso `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124), die Frage nach SPEC-457 Nr. 6 i) (2) ohne
+     Antwort und das Warten auf eine Neuberechnung (SPEC-401 Nr. 4 a) (4)), dessen Ergebnis wie das der Frage `WAIT`
+     mit der Wartezeit aus `stepDeferrals` (SPEC-124) ist. Beide Kandidaten, die
      Wahl und ein etwaiger Wegwechsel nach SPEC-401 Nr. 4 gehören zum selben `APPLY_COMMAND`-Schritt. Der Commit hält
      Weg, Wegwechselzahl, Rückwechselgrenze, Befehlsergebnis, Folgeanlage und Auswahl-Audit jeweils für die
      eingetretenen Folgen mit der gültigen Lease fest. Bei einem Wechsel mit fälligem Ziel liefert der Aufruf `CONTINUE`
@@ -15557,7 +15698,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | [LH-FA-03.a](#lh-fa-03a--recalculation), [SPEC-004](#spec-004--recalculation-job), [SPEC-027](#spec-027--regelpaket), [SPEC-291](#6-externe-verträge), [SPEC-213](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-011](#4-fehler-codes-und-logging-felder), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen), [SPEC-489](#spec-489--port-der-neuberechnungsaufträge), [SPEC-997](#spec-997--herkunft-berechneter-werte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen) | E2E-002 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-018 (SPEC-085), SEC-07, SEC-07E (SPEC-057), `make rule-package-check` (SPEC-038), REG-E2E-004, REG-E2E-005, REG-E2E-007 (SPEC-466), E2E-038, E2E-042, E2E-050, E2E-053 (SPEC-085), SEC-100 (SPEC-057), REG-E2E-016 (SPEC-466), E2E-063, E2E-064 (SPEC-085) | E2E-002, E2E-005, E2E-018 (SPEC-085) → `status` |
 | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | [LH-FA-04.a](#lh-fa-04a--prozessausführung), [SPEC-005](#spec-005--prozessdefinition), [SPEC-124](#spec-124--prozessinstanz), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-214](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-418](#3-defaults-und-konstanten), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-430](#spec-430--messaging-adapter-für-apache-kafka), [SPEC-431](#spec-431--messaging-adapter-für-nats), [SPEC-454](#spec-454--prozess-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-462](#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities), [SPEC-465](#spec-465--domain-events-umschlag-und-inhalt), [SPEC-466](#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis), [SPEC-491](#spec-491--port-zum-lesen-der-prozessinstanzen) | E2E-004 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085), SEC-52 (SPEC-057), E2E-027 (SPEC-085), SEC-66 (SPEC-057), `MSG-E2E-001` bis `MSG-E2E-011` (SPEC-307), `MSG-CT` (SPEC-429 Nr. 11), SEC-71 (SPEC-057), SEC-72 (SPEC-057), `PRC-CT` (SPEC-454 Nr. 12), `PRC-E2E-001` (SPEC-307), REG-E2E-008 bis REG-E2E-011 (SPEC-466), `ARCH-NEG-20` (SPEC-082), E2E-040, E2E-041 (SPEC-085), SEC-93, SEC-95 (SPEC-057), REG-E2E-015, REG-E2E-018, REG-E2E-020 (SPEC-466), E2E-045, E2E-048, E2E-049, E2E-051 (SPEC-085), SEC-86, SEC-99, SEC-101 (SPEC-057), E2E-055, E2E-059 (SPEC-085) | E2E-004, E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085) → `status`; E2E-027 (SPEC-085) → `status`; E2E-055, E2E-059 (SPEC-085) → `status` |
 | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | [LH-FA-05.a](#lh-fa-05a--provisionierung), [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-119](#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen), [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-409](#3-defaults-und-konstanten), [SPEC-410](#5-metriken-und-tracing-felder), [SPEC-138](#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation), [SPEC-212](#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-141](#spec-141--zugangsdaten-transportabsicherung-und-redaction), [SPEC-182](#3-defaults-und-konstanten), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-202](#spec-202--rollen-und-freigaben), [SPEC-319](#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-364](#spec-364--zuordnen-ausnehmen-und-aufheben), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-407](#6-externe-verträge), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-451](#spec-451--provisionierungsauftrag-datensatz-und-persistenz), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-453](#spec-453--zielkonfiguration-und-wahl-des-connectors), [SPEC-483](#spec-483--port-der-provisionierungsaufträge), [SPEC-485](#6-externe-verträge), [SPEC-999](#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen) | `PROV-E2E` (SPEC-155) und die Integrations-E2E der Ziele (SPEC-117, SPEC-151 bis SPEC-154, SPEC-322), SEC-15, SEC-18 (SPEC-057), SEC-17 (SPEC-057), `make operator-guide-check` (SPEC-067), Abgleich des Release-Manifests mit Artefakten und Zielkennungen im Release-Gate (SPEC-067, SPEC-121 Nr. 5), PROV-E2E-012, PROV-E2E-013 (SPEC-155 Nr. 6), BES-E2E-011, BES-E2E-012 (SPEC-367), SEC-44, SEC-45 (SPEC-057), POL-E2E-038 (SPEC-399), SEC-60, SEC-61 (SPEC-057), POL-E2E-050, POL-E2E-053 bis POL-E2E-056 (SPEC-399), PROV-E2E-016 (SPEC-155), SEC-76 (SPEC-057), `TGT-CT` (SPEC-450 Nr. 10), `SUBJ-E2E-001` (SPEC-452 Nr. 4), BES-E2E-009 (SPEC-367), PROV-E2E-017 (SPEC-155), CLOUD-E2E-016 (SPEC-153), SEC-118 bis SEC-120 (SPEC-057), LDAP-E2E-016 bis LDAP-E2E-020 (SPEC-152), PROV-E2E-023 (SPEC-155) | LC-E2E-001 bis LC-E2E-014 gegen das Fake-Zielsystem (SPEC-234), PROV-E2E-001 bis PROV-E2E-022 je Connector (SPEC-155 Nr. 6) → `lifecycleCoverage`, `status` |
-| [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | [LH-FA-06.a](#lh-fa-06a--autorisierung-und-audit), [SPEC-123](#spec-123--audit-ereignis), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-192](#3-defaults-und-konstanten), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-352](#spec-352--audit-der-installation), [SPEC-361](#spec-361--beteiligte-und-zurückgehaltene-werte), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-994](#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-442](#spec-442--audit-einer-abweisung), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-481](#spec-481--port-zum-lesen-der-audit-ereignisse), [SPEC-482](#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-533](#3-defaults-und-konstanten), [SPEC-534](#3-defaults-und-konstanten), [SPEC-535](#5-metriken-und-tracing-felder), [SPEC-536](#3-defaults-und-konstanten), [SPEC-985](#spec-985--angabe-zum-auslöser-einer-angewendeten-sicherheitssperre), [SPEC-986](#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge) | SEC-01, SEC-03, SEC-13 (a) bis (k), SEC-29 (SPEC-057), E2E-006, E2E-009 (SPEC-085), SEC-131 (SPEC-057), Restore-Test (SPEC-203 Nr. 4), GOV-E2E-001 bis GOV-E2E-013 (SPEC-317), GOV-E2E-019 bis GOV-E2E-023 (SPEC-317), LIB-E2E-008 (SPEC-105), SEC-40 (SPEC-057), QUE-E2E-008, QUE-E2E-009, BES-E2E-006 (SPEC-367), POL-E2E-016 bis POL-E2E-018 (SPEC-399), POL-E2E-030, POL-E2E-038 (SPEC-399), SEC-50, SEC-53, SEC-55 (SPEC-057), POL-E2E-044, POL-E2E-053, POL-E2E-054 (SPEC-399), SEC-61 (SPEC-057), GOV-E2E-026, GOV-E2E-027 (SPEC-317), SEC-63 (SPEC-057), GOV-E2E-029, GOV-E2E-031, GOV-E2E-032 (SPEC-317), SEC-67, SEC-68 (SPEC-057), GOV-E2E-038 (SPEC-317), SEC-77 (SPEC-057), E2E-033, E2E-048, E2E-052, E2E-055, E2E-059 (SPEC-085), SEC-112 bis SEC-114 (SPEC-057), E2E-056 (SPEC-085), LC-E2E-015 bis LC-E2E-017 (SPEC-234), GOV-E2E-064 (SPEC-317), `PRV-CT-176`, `PRV-CT-181` (SPEC-682) | E2E-006, E2E-009 (SPEC-085), SEC-01, SEC-03, SEC-13, SEC-29 (SPEC-057), Restore-Test (SPEC-203 Nr. 4) → `status`, Bericht des Security-Gates (SPEC-055); E2E-033 (SPEC-085) → `status` |
+| [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | [LH-FA-06.a](#lh-fa-06a--autorisierung-und-audit), [SPEC-123](#spec-123--audit-ereignis), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-192](#3-defaults-und-konstanten), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-352](#spec-352--audit-der-installation), [SPEC-361](#spec-361--beteiligte-und-zurückgehaltene-werte), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-994](#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-442](#spec-442--audit-einer-abweisung), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-481](#spec-481--port-zum-lesen-der-audit-ereignisse), [SPEC-482](#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-533](#3-defaults-und-konstanten), [SPEC-534](#3-defaults-und-konstanten), [SPEC-535](#5-metriken-und-tracing-felder), [SPEC-536](#3-defaults-und-konstanten), [SPEC-985](#spec-985--angabe-zum-auslöser-einer-angewendeten-sicherheitssperre), [SPEC-986](#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge) | SEC-01, SEC-03, SEC-13 (a) bis (k), SEC-29 (SPEC-057), E2E-006, E2E-009 (SPEC-085), SEC-131, SEC-133 (SPEC-057), Restore-Test (SPEC-203 Nr. 4), GOV-E2E-001 bis GOV-E2E-013 (SPEC-317), GOV-E2E-019 bis GOV-E2E-023 (SPEC-317), LIB-E2E-008 (SPEC-105), SEC-40 (SPEC-057), QUE-E2E-008, QUE-E2E-009, BES-E2E-006 (SPEC-367), POL-E2E-016 bis POL-E2E-018 (SPEC-399), POL-E2E-030, POL-E2E-038 (SPEC-399), SEC-50, SEC-53, SEC-55 (SPEC-057), POL-E2E-044, POL-E2E-053, POL-E2E-054 (SPEC-399), SEC-61 (SPEC-057), GOV-E2E-026, GOV-E2E-027 (SPEC-317), SEC-63 (SPEC-057), GOV-E2E-029, GOV-E2E-031, GOV-E2E-032 (SPEC-317), SEC-67, SEC-68 (SPEC-057), GOV-E2E-038 (SPEC-317), SEC-77 (SPEC-057), E2E-033, E2E-048, E2E-052, E2E-055, E2E-059 (SPEC-085), SEC-112 bis SEC-114 (SPEC-057), E2E-056 (SPEC-085), LC-E2E-015 bis LC-E2E-017 (SPEC-234), GOV-E2E-064 (SPEC-317), `PRV-CT-176`, `PRV-CT-181` (SPEC-682) | E2E-006, E2E-009 (SPEC-085), SEC-01, SEC-03, SEC-13, SEC-29 (SPEC-057), Restore-Test (SPEC-203 Nr. 4) → `status`, Bericht des Security-Gates (SPEC-055); E2E-033 (SPEC-085) → `status` |
 | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) | [LH-FA-07.a](#lh-fa-07a--schemaversionierung-und-kompatibilitätsvergleich), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-259](#3-defaults-und-konstanten) | `make test` (SPEC-024), E2E-030 (SPEC-085), E2E-035, E2E-037 (SPEC-085) | E2E-030 (SPEC-085) → `status` |
 | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) | [LH-FA-08.a](#lh-fa-08a--api-versionierung), [§6](#6-externe-verträge) Externe Verträge, [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-003](#spec-003--domain-event), [SPEC-020](#6-externe-verträge), [SPEC-465](#spec-465--domain-events-umschlag-und-inhalt), [SPEC-492](#spec-492--zustellung-ohne-messaging-adapter), [SPEC-042](#spec-042--security-context), [SPEC-494](#3-defaults-und-konstanten) | E2E-016 (SPEC-085), `make api-compatibility-check` (SPEC-065), `make test` (SPEC-024), REG-E2E-011 (SPEC-466), E2E-039, E2E-041, E2E-046 (SPEC-085) | E2E-016 (SPEC-085) → `status` |
 | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | [LH-FA-09.a](#lh-fa-09a--framework-als-eingebundene-bibliothek), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-061](#spec-061--modul-abhängigkeitsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-428](#spec-428--initialisierung-und-abschalten), [SPEC-432](#spec-432--integrationen-für-spring-boot-und-micronaut), [SPEC-434](#3-defaults-und-konstanten), [SPEC-456](#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace), [SPEC-1013](#spec-1013--einschränkungen-einer-externen-fachdomäne-in-der-ablage) | `make architecture-check` (SPEC-022), E2E-001 bis E2E-010 mit Beispieldomäne ohne IAM-Bezug (SPEC-085), `make api-compatibility-check`, `make consumer-smoke` (SPEC-065), `make conformance-check` (SPEC-036), E2E-028, E2E-051 (SPEC-085), `START-E2E-001` bis `START-E2E-003` (SPEC-307), E2E-043, E2E-069 (SPEC-085) | E2E-001 bis E2E-010 mit Beispieldomäne ohne IAM-Bezug (SPEC-085) → `status` |
@@ -15621,7 +15762,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-022](#7-festlegungen-der-harness-werkzeuge), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-034](#spec-034--externe-commands-über-driving-adapter) | `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-05`, `ARCH-NEG-07` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-28` (SPEC-082) | `make architecture-check` über die Module und die Komposition der Referenzanwendung (SPEC-279), `ARCH-NEG-14` bis `ARCH-NEG-17` (SPEC-082) → Befundzeile des Gates (SPEC-081) |
 | [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) | [SPEC-188](#3-defaults-und-konstanten), [SPEC-189](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1, [SPEC-284](#3-defaults-und-konstanten), [SPEC-285](#3-defaults-und-konstanten), [SPEC-400](#3-defaults-und-konstanten) | `make performance-test` (SPEC-203), `PERF-GATE-01`, `PERF-GATE-03`, `PERF-GATE-04` (SPEC-203 Nr. 8) | — |
 | [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) | [SPEC-190](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 2 und Nr. 3 | `make performance-test` (SPEC-203), `PERF-GATE-02` bis `PERF-GATE-04` (SPEC-203 Nr. 8) | — |
-| [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation) | [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-042](#spec-042--security-context), [SPEC-300](#spec-300--mandantenkontext-und-isolation), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-456](#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | SEC-01, SEC-12, SEC-29, SEC-31 (SPEC-057), E2E-006, E2E-010, E2E-020, E2E-021 (SPEC-085), `ISO-01` bis `ISO-07` (SPEC-304 Nr. 1), TEN-E2E-008, GOV-E2E-013 (SPEC-317), SEC-34 (SPEC-057), IDN-E2E-002, IDN-E2E-017 (SPEC-344), GOV-E2E-018 (SPEC-317), E2E-022 (SPEC-085), TEN-E2E-009 (SPEC-304 Nr. 3), SEC-45 (SPEC-057), SEC-46, SEC-48 (SPEC-057), POL-E2E-011, POL-E2E-025, POL-E2E-026 (SPEC-399), `ISO-08` (SPEC-304 Nr. 1), SEC-74 (SPEC-057), SEC-79, SEC-130, SEC-131, SEC-132 (SPEC-057), `ISO-09` (SPEC-304 Nr. 1), SEC-80 (SPEC-057), SEC-102, SEC-110 (SPEC-057), E2E-054 (SPEC-085) | — |
+| [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation) | [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-042](#spec-042--security-context), [SPEC-300](#spec-300--mandantenkontext-und-isolation), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-456](#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | SEC-01, SEC-12, SEC-29, SEC-31 (SPEC-057), E2E-006, E2E-010, E2E-020, E2E-021 (SPEC-085), `ISO-01` bis `ISO-07` (SPEC-304 Nr. 1), TEN-E2E-008, GOV-E2E-013 (SPEC-317), SEC-34 (SPEC-057), IDN-E2E-002, IDN-E2E-017 (SPEC-344), GOV-E2E-018 (SPEC-317), E2E-022 (SPEC-085), TEN-E2E-009 (SPEC-304 Nr. 3), SEC-45 (SPEC-057), SEC-46, SEC-48 (SPEC-057), POL-E2E-011, POL-E2E-025, POL-E2E-026 (SPEC-399), `ISO-08` (SPEC-304 Nr. 1), SEC-74 (SPEC-057), SEC-79, SEC-130, SEC-131, SEC-132, SEC-133, SEC-134 (SPEC-057), `ISO-09` (SPEC-304 Nr. 1), SEC-80 (SPEC-057), SEC-102, SEC-110 (SPEC-057), E2E-054 (SPEC-085) | — |
 | [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 4 und Nr. 5, [SPEC-984](#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung), [SPEC-988](#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-211](#3-defaults-und-konstanten), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | Restore-Test (SPEC-203 Nr. 4), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488), E2E-025 (SPEC-085), `MSG-E2E-007` (SPEC-307) | — |
 | [LH-QA-09](lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) | [SPEC-101](#spec-101--bootstrap-in-der-jvm-der-anwendung), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix) | `make embedded-smoke` (SPEC-037), `make e2e-embedded` (SPEC-088) | — |
 | [LH-QA-10](lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität) | [SPEC-028](#spec-028--konformitätsfixture), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-089](#spec-089--e2e-reportvertrag) | `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088) | — |
@@ -15789,11 +15930,11 @@ echten Adapter aus;
   erwartete Ereignisse, Lesewege, Wiederaufnahme, Prozess-Adapter, Telemetrie und Schlüssel der Prüfpunkte) und
   `SEC-102` (unbestimmte Werte über die Schnittstelle), `SEC-103` (Eigentum am Objekt `account`), `SEC-130`
   (Attributfragen an eine eigene Policy), `SEC-131` (Ändern ohne Leserecht), `SEC-132` (ein Lesestand je
-  lesendem Aufruf), `SEC-118` bis `SEC-120` (Hilfsklassen neuer
-  LDAP-Einträge), `SEC-121` bis `SEC-129` (Nachweisprofile, Vertrauenskonfiguration, Notfallentzug; `SEC-122` mit zwei
-  Instanzen in jeder Komposition, die mehrere führt) und `SEC-100` (Verwerfen eines Neuberechnungsauftrags) sowie
-  `SEC-116` und `SEC-117` (Vernichtung und Wechsel des Tresorschlüssels) laufen in der Basiskomposition und in jeder
-  weiteren Komposition der Referenzanwendung;
+  lesendem Aufruf), `SEC-133` (Objekt eines anderen Typs), `SEC-134` (Befunde am nicht lesbaren Bestand), `SEC-118`
+  bis `SEC-120` (Hilfsklassen neuer LDAP-Einträge), `SEC-121` bis `SEC-129` (Nachweisprofile,
+  Vertrauenskonfiguration, Notfallentzug; `SEC-122` mit zwei Instanzen in jeder Komposition, die mehrere führt) und
+  `SEC-100` (Verwerfen eines Neuberechnungsauftrags) sowie `SEC-116` und `SEC-117` (Vernichtung und Wechsel des
+  Tresorschlüssels) laufen in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung;
 - b) `SEC-14` bis `SEC-18` laufen je Connector (SPEC-121 Nr. 5), `SEC-19`, `SEC-27`, `SEC-30`, `SEC-80`, `SEC-82`,
   `SEC-111` und `SEC-112` bis `SEC-114` für den OIDC-Adapter (SPEC-109), jeweils in der Basiskomposition und in jeder
   weiteren Komposition der Referenzanwendung.
@@ -16019,6 +16160,8 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-130 | THR-048 | Attributfragen an eine Policy: eigene, aufzeichnende Umsetzung von `PolicyPort`, die `object.read`, `object.update` und `object.create` erlaubt und nichts als geschützt meldet; Typ mit dem optionalen `@Indexed`-Attribut A (Canary) und dem Attribut T; Antwort für A je Lauf (a) `HIDE` beim Lesen und `DENY` beim Schreiben, (b) `DENY`, (c) `ALLOW`, (d) `ALLOW` beim Lesen und `DENY` beim Schreiben, (e) `HIDE` beim Lesen und `ALLOW` beim Schreiben, für T immer `ALLOW`; je Lauf `get`, `update` mit dem gespeicherten und mit einem neuen Wert für A, `update`, das A entfernt, Anlage mit A, `evaluate` mit einer Regel, die A liest, und die Gleichheitsauswahl über A | (a) `get` liefert T ohne A, alle übrigen `ACCESS_DENIED`; (b) alle `ACCESS_DENIED`; (c) alle gelingen; (d) `get`, `evaluate` und die Auswahl gelingen, jedes `update` und die Anlage `ACCESS_DENIED`; (e) `get` liefert T ohne A, die Anlage gelingt, alle übrigen `ACCESS_DENIED`; bei (a), (b), (d) und (e) O unverändert, bei (a), (b) und (d) kein neues Objekt, bei (a), (b) und (e) kein Canary in Antwort, Log und Trace; in jedem Lauf zeichnet die Policy zu `get` und zu jedem `update` `attribute.read` für A auf, zu jedem `update` in (c) und (d) danach `attribute.write` für A, in (a), (b) und (e) keines, zur Anlage `attribute.write` und kein `attribute.read` für A, stets ohne `explicit` | beide |
 | SEC-131 | THR-048 | Ändern ohne Leserecht: Principal P mit `object.create`, `object.update`, `object.delete`, `attribute.write`, `relation.create` und `relation.delete` für einen Typ und jedes Ziel, ohne `object.read` für den Typ; Principal Q mit denselben Rechten, `object.read` und `attribute.read`; Principal R wie Q, aber `object.read` allein am Objekt O; Principal S wie Q, aber ohne `object.read` für den Zieltyp; Principal T wie Q, aber ohne `attribute.read` für das Attribut A von O, je ein Lauf mit `HIDE` und mit `DENY`; Principal U wie Q, in einem Lauf mit einer eigenen Umsetzung von `PolicyPort`, die ihm `object.read` für jede Typkennung erlaubt; für P, Q, R, T und U ist der Zieltyp lesbar. (a) P ruft `update` und `delete` an O mit passender und mit veralteter Version, an einem Objekt, auf das ein anderes zeigt, und an einer nicht vorhandenen Kennung, dazu `createRelation` und `deleteRelation` an O und mit nicht vorhandener Quelle bzw. `relationId`; (b) R ruft `update` und `delete` an einem vorhandenen anderen Objekt und an einer nicht vorhandenen Kennung; (c) Q ändert O, verliert `object.read` und wiederholt den Aufruf mit derselben `commandId`, auch mit einer Aufzeichnung ohne die Frage `object.read`, und einmal mit anderem Inhalt; (d) Q führt die Aufrufe aus (a) aus; P legt ein Objekt an; ein Prozess, den eine Handlung von Q auslöst, ändert ein Objekt, das Q nicht lesen darf; (e) S ruft `getRelation`, `deleteRelation` und `update` mit `removeRelations` für eine bestehende Relation von O und für eine nicht vorhandene `relationId`, Q dieselben Aufrufe für die nicht vorhandene, S dazu ein `update`, das die bestehende Relation entfernt und eine neue zu einem nicht vorhandenen Ziel anlegt; P, Q, S und U rufen `getRelation`, `deleteRelation` und `update` mit `removeRelations` mit einer `relationTypeId` auf, die kein Typ deklariert, `update` je mit passender und mit veralteter Version; (f) T ruft `update` an O, das A auf den gespeicherten und auf einen anderen Wert setzt, A entfernt, A auf einen Wert setzt, den ein anderes Objekt trägt (A ist `@Unique`), A mit veralteter Version setzt und A zusammen mit einer neuen Relation zu einem nicht vorhandenen Ziel setzt; Q setzt A, verliert `attribute.read` für A und wiederholt den Aufruf, auch mit einer Aufzeichnung ohne diese Frage; T ändert allein ein anderes, lesbares Attribut von O und legt ein Objekt mit A an | (a) und (b) stets `ACCESS_DENIED`, die Antworten gleichen sich bis auf `correlationId`, einzige Frage an die Policy ist `object.read`; (c) `ACCESS_DENIED` ohne das gespeicherte Ergebnis, mit anderem Inhalt `COMMAND_ID_CONFLICT` ohne Stand des Objekts; in (a) bis (c) keine Mutation, kein Ereignis, kein Auftrag; (d) bei Q Erfolg, `OBJECT_VERSION_CONFLICT`, `OBJECT_REFERENCED` bzw. `OBJECT_NOT_FOUND`, die Anlage und die Änderung des Prozesses gelingen; (e) bei S stets `ACCESS_DENIED`, die Antworten je Operation gleich bis auf `correlationId`, Relation und O unverändert; bei Q `OBJECT_NOT_FOUND`; mit der nicht deklarierten Art bei P, Q und S `ACCESS_DENIED`, bei P und S gleich der Antwort derselben Operation für die nicht vorhandene `relationId` bis auf `correlationId`, bei U `SCHEMA_VALIDATION_FAILED`, auch mit veralteter Version, stets ohne Frage `relation.delete` für diese Art und ohne Wirkung; (f) jeder Aufruf, der A nennt, und die Wiederholung `ACCESS_DENIED`, bei `HIDE` und `DENY` gleich bis auf `correlationId`, ohne Frage `attribute.write` für A und ohne Mutation, Ereignis und Auftrag; die Änderung des anderen Attributs und die Anlage gelingen | beide |
 | SEC-132 | THR-048 | Ein Lesestand je lesendem Aufruf: Typ mit einem Statusattribut S und dem optionalen `@Indexed`-Attribut A (Canary); Umsetzung (1) eigene Umsetzung von `PolicyPort`, die S in ihrer Lesesicht liest und `attribute.read` für A bei `offen` mit `ALLOW`, bei `geheim` mit `HIDE` beantwortet und `object.read` an einem Relationsziel allein bei `offen` erlaubt, (2) ausgelieferte Policy mit einem Modell derselben Wirkung. (a) `get`, `evaluate` und `validate` mit einer Regel, die A liest, die Gleichheitsauswahl über A, `getRelation` und `listRelations`; hat der Aufruf seine Daten gelesen und ist die letzte Frage zu O bzw. zum Ziel noch offen, ändert eine zweite Transaktion S und A, je Richtung `geheim` nach `offen` und `offen` nach `geheim`; danach derselbe Aufruf neu. (b) `update` von A, während die zweite Transaktion S desselben Objekts ändern will. (c) Wiederholung eines `update` von A; die zweite Transaktion setzt S auf `geheim` und wird bestätigt, bevor die Wiederholung den Rechtezähler sperrt, bei (1) in einem weiteren Lauf erst nach dieser Sperre und vor der ersten Frage | (a) Antwort und Aufzeichnung der Policy folgen ganz dem Stand vor der zweiten Transaktion: bei `geheim` A bzw. Relation nicht geliefert oder `ACCESS_DENIED`, bei `offen` der frühere Wert, nie der neue Status mit dem früheren Wert oder umgekehrt; der neue Aufruf folgt ganz dem neuen Stand. Bei (1) wird die zweite Transaktion bestätigt, während der Aufruf noch läuft, bei (2) erst nach seinem Ende. (b) die zweite Transaktion wartet bis zum Commit des `update`. (c) `ACCESS_DENIED` ohne gespeichertes Ergebnis | beide |
+| SEC-133 | THR-048 | Objekt eines anderen Typs: Relationsart von Typ X nach Typ Y und ein Objekt Z eines dritten Typs; jeder Principal darf Objekte des Typs X ändern und löschen und die Relationsart zu jedem Ziel anlegen. P1 liest X und Y uneingeschränkt, aber nicht den Typ von Z; P2 liest Z und dazu allein je ein Objekt des Typs X und Y; P3 liest alle drei Typen; P4 wie P1 mit einer eigenen Umsetzung von `PolicyPort`, die `object.read` auf Typebene für jede Typkennung erlaubt. Jeder Aufruf einmal mit der Kennung von Z und einmal mit einer, die es nicht gibt: (a) `createRelation` mit ihr als Quelle und einem lesbaren Ziel; (b) `createRelation` von einer lesbaren Quelle mit ihr als Ziel; (c) `listRelations` mit ihr als `sourceId` und als `targetId`; (d) `createRelation` und `listRelations` wie (a) und (c) mit einer Relationsart, die kein Typ deklariert; (e) `get`, `update`, `delete`, `validate` und `evaluate` mit ihr und dem Typ X | Die beiden Antworten eines Paars gleichen sich bis auf `correlationId`, und keine Frage an die Policy nennt den Typ von Z; (a) und (e) `OBJECT_NOT_FOUND`, bei P2 `ACCESS_DENIED`; (b) `RELATION_INVALID`; (c) eine leere Seite ohne `nextCursor`, bei P2 `ACCESS_DENIED`; (d) `ACCESS_DENIED`, allein `listRelations` bei P4 `SCHEMA_VALIDATION_FAILED`; nirgends eine Mutation, ein Ereignis oder ein Auftrag | beide |
+| SEC-134 | THR-048 | Befunde am nicht lesbaren Bestand: Objekt O mit dem Attribut T, dem Pflichtattribut A mit einer Grenze, einer Relationsart R mit `max` 1 und einer Relationsart M mit `min` 1; Principal P darf O ändern und lesen, A aber nicht (je ein Lauf mit `HIDE` und mit `DENY`), und von den Zieltypen allein je ein Objekt Z; Principal Q liest alles. Keine ausgewertete Regel liest A oder folgt R oder M. Dazu ein Typ D mit einem berechneten Attribut, das über eine Relation zu O das Attribut T liest, ein Typ X mit einem, das über eine Relation zu D dieses liest, eine Relationsart F von O zum Zieltyp, der eine Validierung und eine Regel `DECIDE` folgen, ein berechnetes Attribut C an O und `identity_manager` zwischen zwei Identitäten. Je Aufruf stellt die Testumgebung mehrere Stände von O mit gleicher Version her: (a) A gültig, außerhalb der Grenze und, wo der Speicher es annimmt, fehlend: `validate` mit einem neuen Wert für T, `evaluate` ohne und mit `simulate`, `update` von T; (b) keine Relation der Art R und eine zu einem für P nicht lesbaren Ziel: `validate` und `evaluate` mit `simulate`, die über R das lesbare Z anfügen, und `createRelation` dazu; (c) eine Relation der Art M zu Z, ohne und mit einer weiteren zu einem nicht lesbaren Ziel: `validate`, das die Relation zu Z entfernt; (d) `validate` mit einem unzulässigen Wert für A selbst; (e) kein abhängiges Objekt, eines vom Typ D, das P nicht lesen darf, und dieses mit einem davon abhängigen, für P lesbaren X: `evaluate` mit `simulate` und neuem Wert für T; (f) ein neues Ziel über F, das es nicht gibt, und eines, das P nicht lesen darf, einmal neben einer schon verletzten Zahl: `validate` mit und ohne `objectId` und `evaluate` mit `simulate`; (g) P darf alle Identitäten lesen, hat aber kein `organisation.read`; die Identität ohne und mit Vorgesetzter: `validate` und `evaluate` mit `simulate`, die eine lesbare Vorgesetzte anfügen; (h) C leer und belegt und, wo der Speicher es annimmt, ein nicht deklariertes Attribut ohne und mit Wert: `validate`, das C bzw. dieses Attribut nennt | Bei P gleichen sich je Aufruf von `validate` und `evaluate` die Antworten über alle Stände bis auf `correlationId` und `decisionId`; (a) `validate` ohne Befund mit `valid` und `restrictedToReadable` wahr, `evaluate` gelingt, `update` ist bei ungültigem Stand `SCHEMA_VALIDATION_FAILED` ohne A im Fehlertext, sonst gelingt es; (b) kein Befund, `restrictedToReadable` wahr, `createRelation` neben der bestehenden Relation `RELATION_INVALID`, sonst gelingt es; (c) kein Befund, `restrictedToReadable` wahr; (d) der Befund steht in der Antwort; (e) `affectedObjects` nennt allein O, `restrictedToReadable` wahr; (f) `validate` nennt `RELATION_INVALID` an `addRelations[0]`, `evaluate` ist `SCHEMA_VALIDATION_FAILED`; (g) `ACCESS_DENIED`, auch bei Q; (h) genau ein Befund am genannten Attribut. Bei Q nennt `validate` in (a) bis (c) bei jedem verletzten Stand den Befund, `restrictedToReadable` ist in jedem Ergebnis falsch, in (e) nennt `affectedObjects` D und X, und `evaluate` mit `simulate` ist in (b) neben der bestehenden Relation `SCHEMA_VALIDATION_FAILED`. Keine Antwort an P und kein Log trägt einen Wert von A, keine Antwort an P die Kennung eines nicht lesbaren Ziels | beide |
 | SEC-127 | THR-107 | Synthetische private Schlüssel, Tokens und Zertifikate als Canary in Nachweisen jedes Profils, abgewiesen und angenommen | Kein Canary in Audit, Logs, Metriken, Traces und Fehlerantworten (Scanner wie SEC-04) | beide |
 | SEC-128 | THR-101 | Bestehende OIDC-Zuordnungen vor und nach Einbindung von `blf-security-proof`; SPIFFE-ID `spiffe://a.example/w` als X.509-SVID und als JWT-SVID; gleiche `principalId` in zwei Vertrauensdomänen; zwei Nachweise eines Aufrufs mit verschiedenem Subjekt bzw. Mandanten | Jeder OIDC-Principal nennt dieselbe Identität wie vorher; die vier Principals sind verschieden und ohne Zuordnung nicht verbunden; `PROOF_CONFLICT` | beide |
 | SEC-221 | THR-201 | `DPOL-E2E-002`, `DPOL-E2E-016` und `DEC-CT-03`, `DEC-CT-05`, `PEP-CT-04` | Keine Freigabe; jede Abweisung auditiert; kein Zustand geändert | beide |
@@ -16515,7 +16658,7 @@ Technische Ausführung des Nachweises zu SPEC-456, SPEC-457 und SPEC-460 bis SPE
 | REG-E2E-009 | `WAIT_FOR_EVENT`: passendes Ereignis vor Erreichen des Schritts, doppelt zugestellt; fremde `correlationId`; Fristablauf mit steuerbarer Uhr; `WAIT_FOR_TIMER` | Schritt verbraucht es einmal; fremdes wirkt nicht; `FAILED`; Fortsetzung erst nach der Dauer, auch nach Neustart |
 | REG-E2E-010 | Activity mit verlangtem und optionalem Parameter: Erfolg, Ausnahme und Wiederholung, fehlender Wert, unbekannter Parameter, doppelte Registrierung; während sie läuft, eine Rolle zuweisen, ein anderes Regelpaket aktivieren und die Instanz eines zweiten Prozesses fällig werden lassen; während sie mit `maxAttempts` 1 läuft, den Mandanten sperren und nach ihrer Rückkehr aufheben, mit steuerbarer Uhr; eine, die zwei Befehle gibt und danach mit einer Ausnahme endet | Typisierte Parameter; gleiche `commandId` je Wiederholung; `EVALUATION_ERROR` ohne Aufruf; `PROCESS_DEFINITION_INVALID`; `ACTIVITY_CONFIGURATION_INVALID`; Zuweisung und Aktivierung sind festgeschrieben und der Schritt des zweiten Prozesses hat gewirkt, bevor die Activity zurückkehrt; nach dem Aufheben läuft sie erneut, und ihre Befehle wirken genau einmal; nach der Ausnahme wirkt kein Befehl |
 | REG-E2E-011 | Je Zeile der Tabelle nach SPEC-465 Nr. 4 ein Ereignis erzeugen, mit synthetischen Personendaten in Objekten und Begründungen; mit Messaging-Adapter eine unbestätigte Zustellung wiederholen und ein Objekt mit anstehendem Ereignis löschen | Umschlag und `payload` genau wie festgelegt; kein Treffer des Payload-Scanners in Outbox und Broker; bei der Wiederholung und nach dem Löschen gleiche Bytes |
-| REG-E2E-012 | `validate` für ein neues und ein vorhandenes Objekt unter einer Validierung; `evaluate` ohne und mit `simulate`, je mit einer Änderung; mit einer früheren und einer nie aktivierten `rulePackageVersion`; `validate` und `evaluate` mit abweichender `schemaVersion`; `evaluate` mit einer `ruleId`, die der Stand nicht zum Typ führt; `findByAttribute` über ein Attribut mit Index mit abweichender `schemaVersion`, dasselbe durch einen Principal ohne Leseberechtigung für den Typ | `rejections` ohne Zustand; ohne `simulate` `SCHEMA_VALIDATION_FAILED`; mit `simulate` Trace, `affectedObjects` und `persisted=false`; die frühere gelingt, die andere `RULE_SNAPSHOT_UNAVAILABLE`; Objekte, Versionen, Outbox und Aufträge unverändert; die abweichende `schemaVersion` ist `UNSUPPORTED_CONTRACT_VERSION`, die nicht geführte `ruleId` `SCHEMA_VALIDATION_FAILED`, je ohne Ergebnis; ohne Leseberechtigung `ACCESS_DENIED` |
+| REG-E2E-012 | `validate` für ein neues und ein vorhandenes Objekt unter einer Validierung; `evaluate` ohne und mit `simulate`, je mit einer Änderung; mit einer früheren und einer nie aktivierten `rulePackageVersion`; `validate` und `evaluate` mit abweichender `schemaVersion`; `evaluate` mit einer `ruleId`, die der Stand nicht zum Typ führt; `findByAttribute` über ein Attribut mit Index mit abweichender `schemaVersion`, dasselbe durch einen Principal ohne Leseberechtigung für den Typ | `rejections` ohne Zustand, `restrictedToReadable` falsch, weil der Principal alles lesen darf und keine Berechnung einer Relationsart mit ausgeschlossenem Lesen folgt; ohne `simulate` `SCHEMA_VALIDATION_FAILED`; mit `simulate` Trace, `affectedObjects` und `persisted=false`; die frühere gelingt, die andere `RULE_SNAPSHOT_UNAVAILABLE`; Objekte, Versionen, Outbox und Aufträge unverändert; die abweichende `schemaVersion` ist `UNSUPPORTED_CONTRACT_VERSION`, die nicht geführte `ruleId` `SCHEMA_VALIDATION_FAILED`, je ohne Ergebnis; ohne Leseberechtigung `ACCESS_DENIED` |
 | REG-E2E-013 | Änderung eines Principals an einem Objekt, für dessen Typ zwei Pakete Validierungen und eines ein berechnetes Attribut führen: einmal zugelassen, einmal von einer Validierung abgewiesen; ein Befehl eines Prozesses nach `EVALUATE_RULE`; danach ein neuer Stand eines der Pakete und das Audit gelesen | Je Ereignis nennt `evaluations` jeden ausgewerteten Stand mit Version, auch den ohne Treffer, und das Berechtigungsmodell; die Abweisung als `REJECTED` mit `VALIDATION_RULE_REJECTED` und der abweisenden Regel; beim Prozess die `decisionId` der Auswertung; die früheren Ereignisse nennen den früheren Stand; kein Attributwert im Ereignis |
 | REG-E2E-014 | Entzug unter Validierungen auf `identity`, je einmal zutreffend, mit ruhender Beziehung (Ablehnung allein in einer der beiden Sichten, SPEC-340 Nr. 3 d) (2)) und mit scheiternder Auswertung, bei Identitäten mit Zugriffen aus Anfragen: `DEACTIVATE` mit `LEFT`, `EXIT_DUE`, Fristende, `AccessGrantPort.revoke`, Anfrage `REVOKE`, Entzug und `autoRevoke` einer Kampagne, Lauf einer führenden Quelle mit Austrittsdatum und abgewiesenem Attributwert, einmal an einer verknüpften und einmal an einer unverknüpften Identität; ein berechnetes Attribut aus den entzogenen Beziehungen, das Berechtigungsmodell und Abbildung lesen, unter denselben drei Validierungen, auch mit `UndeterminedValue` und mit einem bestätigten Wert; Gegenprobe: `deleteRelation` und `DELETE_RELATION` eines Prozesses; Übergabe eines Pakets, dessen Validierung ein berechnetes Attribut nennt, am Objekt selbst und über einen Pfad | Jeder Entzug gelingt ohne `VALIDATION_RULE_REJECTED` und ohne Auswertung einer Validierung in `evaluations`; jedes Zurückschreiben und die Bestätigung gelingen, der Auftrag der Neuberechnung ist `COMPLETED`, und Recht und Zuordnung folgen dem neuen Wert; der Lauf setzt allein das Austrittsdatum, `REJECTED` mit `INVALID` und `EXIT_APPLIED`, an der unverknüpften zusätzlich `LINKED`; `deleteRelation` und der Prozessbefehl werden abgewiesen, auch bei ruhender Beziehung mit `VALIDATION_RULE_REJECTED`, bei scheiternder Auswertung mit deren Fehlercode; die Übergabe ist `RULE_PACKAGE_REJECTED` mit `ruleId`, und der aktive Stand bleibt |
 | REG-E2E-015 | Prozess auf „Objekt angelegt“, der auf eine Änderung mit derselben `correlationId` wartet: Zustellung in der Entstehungsfolge und in umgekehrter Folge, die zweite Instanz entsteht erst danach; die Änderung mit demselben `occurredAt` wie das auslösende Ereignis und eine Millisekunde danach (steuerbare Uhr); die Änderung verarbeitet, bevor ein Stand mit dem Warteschritt aktiviert ist, der Auslöser danach; dasselbe erwartete Ereignis doppelt; ein passendes Ereignis derselben `correlationId`, das vor dem auslösenden entstand; gleichzeitige Verarbeitung beider und Anlage während einer wartenden Erhöhung des Rechtezählers (Fehlerinjektion, SPEC-087); Ablauf der Einträge, auch in einem gesperrten Mandanten, ohne Aufruf des Ports durch den Test | In jeder Folge `COMPLETED` mit gleichem Zustand und Audit, das Ereignis genau einmal verbraucht; das frühere zählt in keiner Folge; bei Gleichzeitigkeit geht keines verloren, und es entsteht weder Deadlock noch `PERSISTENCE_UNAVAILABLE`; die abgelaufenen Einträge sind innerhalb von `EVENT_CAUSES_CLEANUP_INTERVAL` entfernt |
@@ -19454,7 +19597,7 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-045 | I/E | Zugangsdaten oder Quelle eines anderen Mandanten über dessen Konfiguration oder eine geänderte Adresse bei DF-07/DF-11, DF-22; A-03/A-16 | Beide | Hoch | Bindung allein durch den Betreiber je Mandant und Gegenstelle, Prüfung vor jedem Verbindungsaufbau (SPEC-357) | SEC-45 |
 | THR-046 | E | Rechteausweitung durch Änderung rechtegebender Beziehungen und Attribute zu eigenen Gunsten, auch über Dritte, Neuanlagen oder gleichzeitige Änderungen bei DF-01/02, DF-05; A-01/A-17 | Beide | Kritisch | Prüfung vorher gegen nachher je Person unter dem Rechtezähler, auch für Konten und Zuordnungen in Zielen, Bestätigen nur durch Unbeteiligte, wachsende Urhebermengen der Stände, die ein Prozessschritt liest, Audit (SPEC-386, SPEC-402 Nr. 7, SPEC-403, SPEC-404) | SEC-46, SEC-51, SEC-53, SEC-55, SEC-56, SEC-59, SEC-60 |
 | THR-047 | E/T | Missbrauch des Berechtigungsmodells oder der Systemrolle: untergeschobener oder alter Stand, Aussperrung, übergreifende Rechte bei DF-01/02; A-17/A-08 | Beide | Kritisch | Zwei Unterschriften, Reihenfolge, Prüffälle, getrenntes Modell der Installation, Systemrolle allein vom Provider (SPEC-382, SPEC-384) | SEC-47 |
-| THR-048 | I | Offenlegung von Rechten, Beziehungen, Objekten oder Existenz über Erklärungen, Listen, Simulationen und Fehlercodes bei DF-01/02; A-01/A-17 | Beide | Hoch | Leserecht vor dem Ändern (SPEC-383 Nr. 4), `policy.query`, Lesbarkeit je Bestandteil, nicht lesbar wie nicht vorhanden, keine Werte (SPEC-387); Ausnahmen: bei `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` sind ein vorhandenes und ein nicht vorhandenes Objekt im Code unterscheidbar; mit Freigabeberechtigung kann `decide` die Existenz des Vorschlags erkennen lassen; `OBJECT_REFERENCED` zeigt ohne Angabe, dass etwas das Löschen hindert (SPEC-126); `UNIQUENESS_VIOLATED` zeigt dem, der ein Attribut schreiben und am geänderten Objekt lesen darf oder ein Objekt damit anlegt, dass ein anderes, auch ein nicht lesbares Objekt den Wert trägt (SPEC-383 Nr. 4 d)). Die Antwortzeit gleicht das Framework nicht an. `POSSIBLE` trägt `complete` falsch und ist keine Erlaubnis; ob ein Aufrufer das beachtet, prüft das Framework nicht (SPEC-387 Nr. 2) | SEC-48, SEC-79, SEC-130, SEC-131, SEC-132 |
+| THR-048 | I | Offenlegung von Rechten, Beziehungen, Objekten oder Existenz über Erklärungen, Listen, Simulationen und Fehlercodes bei DF-01/02; A-01/A-17 | Beide | Hoch | Leserecht vor dem Ändern (SPEC-383 Nr. 4), `policy.query`, Lesbarkeit je Bestandteil, nicht lesbar wie nicht vorhanden, keine Werte (SPEC-387); vorhanden allein unter dem genannten Typ (SPEC-126); Befunde am gespeicherten Stand und betroffene Objekte nur mit Leserecht und mit einem Hinweis, der nicht vom Bestand abhängt (SPEC-456 Nr. 6 e) bis g)); Ausnahmen: bei `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` sind ein vorhandenes und ein nicht vorhandenes Objekt im Code unterscheidbar; mit Freigabeberechtigung kann `decide` die Existenz des Vorschlags erkennen lassen; `OBJECT_REFERENCED` zeigt ohne Angabe, dass etwas das Löschen hindert (SPEC-126); `UNIQUENESS_VIOLATED` zeigt dem, der ein Attribut schreiben und am geänderten Objekt lesen darf oder ein Objekt damit anlegt, dass ein anderes, auch ein nicht lesbares Objekt den Wert trägt (SPEC-383 Nr. 4 d)); ein ändernder Aufruf zeigt dem, der ändern darf, dass der Stand danach das Schema verletzt, auch an einem nicht lesbaren Attribut oder durch Relationen mit nicht lesbarem Ziel (SPEC-383 Nr. 4 f)); diese Abweisung steht nicht im Audit (SPEC-123 e)); `validate` und `evaluate` zeigen, dass eine ausgewertete Regel etwas nicht Lesbares liest oder ihr Pfad zu einem nicht lesbaren Objekt führt, und über das Ergebnis einer Regel, was sie an lesbaren Objekten liest, auch eine Relation mit ausgeschlossenem Lesen zwischen ihnen oder ihr Ruhen (SPEC-456 Nr. 6 d)). Die Antwortzeit gleicht das Framework nicht an. `POSSIBLE` trägt `complete` falsch und ist keine Erlaubnis; ob ein Aufrufer das beachtet, prüft das Framework nicht (SPEC-387 Nr. 2) | SEC-48, SEC-79, SEC-130, SEC-131, SEC-132, SEC-133, SEC-134 |
 | THR-049 | D/E | Ausfall, Erschöpfung oder verzögerte Wirkung der Policy: Erlaubnis trotz Fehler, Entzug durch Zwischenspeicher verzögert bei DF-04, DF-23; A-01/A-17 | Beide | Hoch | Verweigern bei Fehler, deterministische Grenzen je Entscheidung, keine Zwischenspeicherung, Vertragsfälle (SPEC-382, SPEC-385) | SEC-49 |
 | THR-050 | E | Rechte durch Selbstbenennung als Verantwortliche oder Prüfende, auch über einen zweiten Principal oder das Freigeben einer Benennung bei DF-01/02; A-13/A-01 | Beide | Hoch | Abweisung an jeder Benennungsstelle mit Audit (SPEC-348 Nr. 10) | SEC-50 |
 | THR-051 | E | Wirkung ohne Erlaubnis über eine nicht freigegebene oder geänderte Prozessdefinition, einen Befehl außerhalb der Menge oder den internen Aufrufweg bei DF-01/02, DF-05; A-01/A-08 | Beide | Kritisch | Definition allein im freigegebenen Regelpaket, abschließende Befehlsmenge, interner Aufrufweg ohne Driving Port, Abbruch durch einen freigegebenen Stand, Entzug allein eigener Zuweisungen des Pakets, abgewiesene Aufrufe aus Activities, Urheber als Pflichtfeld (SPEC-005, SPEC-401, SPEC-402) | SEC-52, SEC-54, SEC-57 |
@@ -29643,18 +29786,19 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    freigeben muss, etwa das Löschen nach SPEC-240 Nr. 1, mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung enden; das Log
    nennt Objekt und Attribut, nicht die Form.
 4. **Reihenfolge einer Mutation:** Berechtigung (SPEC-126), erwartete Version, Schema-Validierung am Klartext (Datentyp,
-   Pflichtangabe, Wertebereich einschließlich der Grenzwerte, Kardinalität; Fehler mit `SCHEMA_VALIDATION_FAILED` und
-   Attributpfad ohne Wert), Pseudonymisierung (SPEC-237) samt Gleichheitsformen (Nr. 7), Eindeutigkeit (SPEC-253
-   Nr. 6), danach die synchronen Regeln und Invarianten der Engine auf dem Zustand mit den Pseudonymen (SPEC-238),
-   schließlich der atomare Commit von Objekt, Gleichheitsformen, Tresoreintrag, Audit, Outbox und Aufträgen (SPEC-026).
-   Eine Invariante, die den Klartext prüfen müsste, ist als Wertebereich des Attributs zu formulieren. Ist die
-   Pseudonymisierung nicht möglich, scheitert die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 5), bei
-   `TransactionFailed` aus dem Tresor nach SPEC-236 Nr. 8. In beiden Fällen gilt fail-closed: kein Klartext-Fallback,
-   kein Teilzustand, kein Ereignis, und das Log nennt weder Wert noch Pseudonym (SPEC-128).
-   Jeder Schreibweg, der einen Wert eines `DETERMINISTIC`-Attributs pseudonymisiert und die Änderung auf eigene
-   Vorteile prüfen lässt (SPEC-386), legt die Gleichheitsformen des Werts in `afterEqualityForms` der vorgesehenen
-   Änderung (SPEC-388 Nr. 1 b)) und pseudonymisiert dafür vor dieser Prüfung. Ein Schreibweg, der nicht
-   pseudonymisieren kann, weist einen neuen pseudonymisierten Wert mit `PSEUDONYMIZATION_UNAVAILABLE` ab.
+   Pflichtangabe, Wertebereich einschließlich der Grenzwerte; Fehler mit `SCHEMA_VALIDATION_FAILED` und Attributpfad
+   ohne Wert, der Pfad nach SPEC-383 Nr. 4 f)) und Kardinalität (`RELATION_INVALID`, SPEC-125 a)), Pseudonymisierung
+   (SPEC-237) samt Gleichheitsformen (Nr. 7), Eindeutigkeit (SPEC-253 Nr. 6), danach die synchronen Regeln und
+   Invarianten der Engine auf dem Zustand mit den
+   Pseudonymen (SPEC-238), schließlich der atomare Commit von Objekt, Gleichheitsformen, Tresoreintrag, Audit, Outbox
+   und Aufträgen (SPEC-026). Eine Invariante, die den Klartext prüfen müsste, ist als Wertebereich des Attributs zu
+   formulieren. Ist die Pseudonymisierung nicht möglich, scheitert die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`
+   (SPEC-236 Nr. 5), bei `TransactionFailed` aus dem Tresor nach SPEC-236 Nr. 8. In beiden Fällen gilt fail-closed: kein
+   Klartext-Fallback, kein Teilzustand, kein Ereignis, und das Log nennt weder Wert noch Pseudonym (SPEC-128). Jeder
+   Schreibweg, der einen Wert eines `DETERMINISTIC`-Attributs pseudonymisiert und die Änderung auf eigene Vorteile
+   prüfen lässt (SPEC-386), legt die Gleichheitsformen des Werts in `afterEqualityForms` der vorgesehenen Änderung
+   (SPEC-388 Nr. 1 b)) und pseudonymisiert dafür vor dieser Prüfung. Ein Schreibweg, der nicht pseudonymisieren kann,
+   weist einen neuen pseudonymisierten Wert mit `PSEUDONYMIZATION_UNAVAILABLE` ab.
 5. **Wirkungsbereich:** Der Klartext erscheint nur (a) im Speicher des Aufrufs, bis er pseudonymisiert ist, (b) im
    Speicher einer Rückführung bis zur Ausgabe an den berechtigten Aufrufer bzw. bis zum Ende des Versuchs eines Auftrags
    (SPEC-239), (c) bei `TOKENIZED` im gesiegelten Tresoreintrag (SPEC-236) und (d) im Speicher einer Gruppe des Laufs
@@ -38302,3 +38446,8 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |
 | 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Regelpaket, dessen aktiver Stand nicht lädt: Ein späterer Stand desselben Pakets ist aktivierbar, mit Neuberechnung aller seiner berechneten Attribute, Abschluss offener Aktivierungsaufträge und Ereignis zum abgelösten Stand; die Aktivierung eines anderen Pakets wird mit dem Code jenes Stands abgewiesen; Beleg einer `definitionId` in `processAborts` bei nicht lesbaren früheren Ständen, gelesen allein auf ihren Aufbau; neuer Fall `REG-E2E-021` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, SPEC-005 Nr. 4, SPEC-041 f) und i), SPEC-044, SPEC-461 Nr. 2 a), SPEC-463 Nr. 5) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
+| 2027-01-01 | Urheber über berechnete Attribute: Der Vertrag der Kandidatenauswertung nennt mit `calculationInputs` die Attribute des auslösenden Typs, die nach den aktiven Ständen in ein gelesenes Attribut eingehen, über jede Stufe; der Kern fragt allein für O, je Urhebermenge und nur, wenn ein festgehaltener Eintrag diese Menge ändern könnte; lädt ein aktiver Stand nicht, fällt keine Wahl, der Schritt wird ohne Versuch wiederholt, und die Abweisung des Stands wird je Durchlauf auditiert; eine offene Position geht einem Auswertungsfehler auf O vor (SPEC-124, SPEC-401 Nr. 4 a) (3) und (5), SPEC-454 Nr. 3 c), SPEC-457 Nr. 2, Nr. 6 a) und i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
+| 2027-01-01 | Nicht ladbarer Stand eines anderen Pakets: Ein Schritt, der die Frage nach den Eingängen berechneter Attribute stellen muss, wartet auch auf ihn; die Aussage zur Übernahme nennt diese Ausnahme (SPEC-124, SPEC-457 Nr. 6 i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
+| 2027-01-01 | Neuberechnung ohne Versuch: Die Prüfung des letzten Versuchs nach abgelaufener Lease zählt in `blf.recalculation.deferred`, wenn sie den Auftrag nach `PENDING` setzt, nicht, wenn sie ihn unverändert lässt; lädt das Berechtigungsmodell dabei nicht und ist ein Ereignis geschuldet, schreibt dieselbe Transaktion es; die Wartezeit eines Durchlaufs ohne Versuch folgt `leaseVersion`, die eines gezählten `attempts` (SPEC-004 h) und j)) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
+| 2027-01-01 | Genannter Typ und Befunde am lesbaren Bestand: Ein Objekt gilt allein unter dem genannten oder von der Relationsart verlangten Typ als vorhanden, und bei einer nicht deklarierten Relationsart entscheidet immer die Typebene (SPEC-126, SPEC-383 Nr. 4 b), SPEC-440 Nr. 2 b) und Nr. 4 c)); `validate` nennt Befunde am gespeicherten Stand nur mit Leserecht und trägt `restrictedToReadable`, das auch bei `evaluate` allein den Rechten folgt; `evaluate` scheitert nicht mehr an nicht genannten Werten, ein verborgenes neues Ziel gilt als nicht vorhanden, eine Relationsart mit ausgeschlossenem Lesen ist `ACCESS_DENIED`, betroffene Objekte stehen nur bei lesbarem Weg (SPEC-456 Nr. 3 und Nr. 6, SPEC-025); Kardinalität beim Schreiben ist auch in SPEC-010 und SPEC-235 Nr. 4 `RELATION_INVALID`; was die Schemaprüfung eines ändernden Aufrufs zeigt, steht in SPEC-383 Nr. 4 f) und THR-048; neu SEC-133 und SEC-134 ([LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)). |
+| 2027-01-01 | Klargestellt, Fehler beim Lesen über einen Relationspfad: Ein `TransactionFailed` aus dem Lesen des Speichers oder der Lesesicht verlässt die Auswertung sofort, auch bei einem nicht gelesenen Pfad, weil die Transaktion abgebrochen ist (SPEC-461 Nr. 6, SPEC-441 Nr. 2 a)) ([LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |

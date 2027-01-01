@@ -216,7 +216,7 @@ vergessen wird.
 | [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)                                                  | Szenarien der Rückführung mit dem Kern und im E2E                                                 | SPEC-239, SPEC-242, SPEC-484                                                                                                                                                                                                                   |
 | [slice-795](done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)                                         | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen                                       | SPEC-239, SPEC-241, SPEC-242                                                                                                                                                                                                                   |
 | [slice-562](done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)                                             | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern                          | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)                                                                                                                                              |
-| [slice-642](in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)                                                           | Urheber über berechnete Attribute zählen                                                          | SPEC-401, SPEC-004                                                                                                                                                                                                                             |
+| [slice-642](done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)                                                           | Urheber über berechnete Attribute zählen                                                          | SPEC-401, SPEC-004                                                                                                                                                                                                                             |
 | [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)                                                 | Gestörten Mandanten im Prozess-Worker überspringen                                                | SPEC-486, SPEC-454                                                                                                                                                                                                                             |
 | [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)                                           | Gestörten Mandanten in den übrigen Läufen überspringen                                            | SPEC-486, SPEC-531                                                                                                                                                                                                                             |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md)                                                    | Eingaben einer Activity auf der Ereignisgrundlage                                                 | SPEC-401, SPEC-441                                                                                                                                                                                                                             |
@@ -242,8 +242,9 @@ vergessen wird.
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md)                                                          | Principal-Quellen im Modellausdruck belegen                                                       | SPEC-460, SPEC-384                                                                                                                                                                                                                             |
 | [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)                                    | Mandanten vor Modell, Regelständen und Abbildungen prüfen                                         | SPEC-300, SPEC-386, SPEC-440                                                                                                                                                                                                                   |
 | [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)                                                 | Attributrechte bei jeder Policy fragen und Leserecht vor dem Ändern verlangen                     | SPEC-382, SPEC-383, SPEC-385, SPEC-440, SPEC-443, [ADR-0243](../adr/0243-attributfragen-an-jede-policy.md), [ADR-0244](../adr/0244-leserecht-vor-dem-aendern.md)                                                                               |
-| [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)                                                   | Datenbankfehler beim Lesen der Rechteprüfung weitergeben                                          | SPEC-388, SPEC-441, SPEC-382                                                                                                                                                                                                                   |
+| [slice-825](in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)                                                   | Datenbankfehler beim Lesen der Rechteprüfung weitergeben                                          | SPEC-388, SPEC-441, SPEC-382, SPEC-461, SPEC-004, SPEC-401                                                                                                                                                                                     |
 | [slice-829](in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md)                                                         | Ein beschädigtes Regelpaket durch einen neuen Stand ersetzen                                      | SPEC-041, SPEC-005, SPEC-461, SPEC-463                                                                                                                                                                                                         |
+| [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) | Prüfung am lesbaren Bestand und „vorhanden“ allein unter dem genannten Typ | SPEC-126, SPEC-383, SPEC-440, SPEC-456, [ADR-0246](../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md) |
 | [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)                                                  | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen                                   | SPEC-057, SPEC-085, SPEC-126, SPEC-300                                                                                                                                                                                                         |
 | [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)                                                           | Regelprüfung und Simulation an der Laufzeit anbinden                                              | SPEC-025, SPEC-033, SPEC-456                                                                                                                                                                                                                   |
 | [slice-568](done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)                                          | Rechte und Prüfreaktionen der Objektpfade der Engine bauen                                        | SPEC-440, SPEC-388, SPEC-386, SPEC-366                                                                                                                                                                                                         |
@@ -252,6 +253,11 @@ vergessen wird.
 | [slice-743](done/slice-743-freigabeschluessel-der-installation-uebernehmen.md)                                                      | Freigabeschlüssel der Installation übernehmen                                                     | SPEC-336, SPEC-446, SPEC-352, SPEC-354                                                                                                                                                                                                         |
 | [slice-745](done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)                                                     | Abweisungen am Aussteller erfassen und begrenzen                                                  | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)                                                                                                                    |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)                                    | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen                                | SPEC-236, SPEC-461, SPEC-460, SPEC-441                                                                                                                                                                                                         |
+| [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) | Leserecht des Moduls an ausgeschlossenen Relationsarten | SPEC-253, SPEC-383, SPEC-440, SPEC-456, [ADR-0246](../adr/0246-pruefung-einer-aenderung-am-lesbaren-bestand.md) und eine Folge-ADR |
+| [slice-832](open/slice-832-gespeicherte-form-am-waechter-des-objektports.md) | Gespeicherte Form am Wächter des Objektports | SPEC-366, SPEC-440, SPEC-235 |
+| [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) | Ausnahmen an den Ports des Kerns vollständig einordnen | SPEC-004, SPEC-124, SPEC-388, SPEC-454, SPEC-486 |
+| [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) | Freigabenachweis im Audit jedes Regelpakets führen | SPEC-041, SPEC-123, SPEC-442 |
+| [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) | Übernahmen, Arbeitsfäden und Start nach jeder Ausnahme geregelt beenden | SPEC-336, SPEC-357, SPEC-428, SPEC-486 |
 | [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md)                                                                | Fremde Zeilen in der Policy verwerfen                                                             | SPEC-300, SPEC-388, SPEC-441, SPEC-385                                                                                                                                                                                                         |
 | [slice-783](done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md)                                                         | Fremde Zeilen in der Neuberechnung verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
 | [slice-791](done/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)                                                 | Fremde Zeilen außerhalb der Engine verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
@@ -799,18 +805,32 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Aussagen und Läufe auf dem gemeinsamen Stand folgen 308 §5.
   - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben);
     slice-561 auch nach slice-434 und nach slice-280; dieser erzeugt dieselben DDL-Stände.
-  - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 → slice-569;
+  - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 und slice-642 →
+    slice-822 → slice-569 → slice-826;
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
     slice-434 darf neben slice-296 laufen. 568 ist abgeschlossen: Eine unbekannte Antwort der
-    Rechteprüfung wirkt wie eine nicht erreichbare Policy, und der `ObjectWriter` nimmt mehrere Handelnde an. 569
-    wartet noch darauf, dass kein Slice in `in-progress/` den Hauptquelltext von `blf-engine` ändert.
-    [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) folgt auf
-    568 (erfüllt) und 642, nach der Prüfung durch den Architect; neben 569 nur, wenn §3 beider Pläne keine Datei teilt.
+    Rechteprüfung wirkt wie eine nicht erreichbare Policy, und der `ObjectWriter` nimmt mehrere Handelnde an.
+    [slice-825](in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) folgt auf
+    568, 642 und die Prüfung durch den Architect (alle erfüllt). Danach folgt
+    [slice-833](open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), der den Datenbankfehler
+    schon eingestuft braucht, dann
+    [slice-835](open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
+    slice-774, die nebeneinander laufen können, und zuletzt slice-569: 825 teilt `RelationExpressionReads.kt` mit 569
+    und die Speicher der Neuberechnung mit 774, 833 teilt `RecalculationRunner.kt` mit 774.
     [slice-829](in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) ändert `blf-catalog`
-    und wartet auf keinen Slice; er läuft neben 642 und schließt danach.
+    und wartet auf keinen Slice; 642, nach dem er schließt, ist abgeschlossen.
+    Ihm folgt [slice-834](open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md), der dieselbe Datei
+    ändert. Er geht vor 709, 626 und 748 (`wave-014-nachtraege-am-kern`) und 712 (`wave-005-iam`).
+    [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt auf
+    568 und 642 (beide erfüllt), weil alle drei den Hauptquelltext von `blf-engine` ändern; er läuft nicht neben 569.
+    Mit [slice-832](open/slice-832-gespeicherte-form-am-waechter-des-objektports.md) teilt er `ObjectComponent.kt`;
+    beide laufen nacheinander, die Folge ist frei.
+    [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) folgt auf 822 und 569 und
+    läuft neben keinem Slice, der `blf-engine` ändert. Er wartet auf eine Folge-ADR samt Spezifikation und auf die
+    Freigabe zum Bau.
     [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
-    ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. 568 und der
-    Teil B von 642 übernehmen diesen Stand.
+    ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. 568 und
+    642 haben diesen Stand übernommen.
     [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet
     auf keinen Slice. Nach slice-434 folgt
     [slice-783](done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an `blf-engine` nicht neben
@@ -870,13 +890,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-651](done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
     ([ADR-0167](../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)), dann nebeneinander:
     slice-651, slice-633 und slice-582 →
-    [slice-642](in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-    dieser auch nach slice-296 und slice-434. Nach 699 darf 642 gemäß §4 in A die interne
-    Abfrage der aktiven Abhängigkeiten samt eigenen Unit-Fällen bauen. Die Abgrenzungen für die
-    Basiskomposition, den Prozesskern und die neue Engine-Datei stehen in §4 von 799, 776 und 568.
-    642 B folgt nach 572, 799, 567, 791 und 776 auf `main`; vor den E2E-Läufen und der Closure
-    übernimmt 642 den Stand von 568, der abgeschlossen ist. Erst nach Abschluss von 642 folgt
-    [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
+    [slice-642](done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+    dieser auch nach slice-296 und slice-434. 642 ist abgeschlossen: Urheber zählen auch über berechnete Attribute,
+    eine offene Position geht einem Auswertungsfehler vor, und eine Neuberechnung ohne Versuch ist sichtbar.
+    Darauf folgt
+    [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280,
+    slice-825 und slice-833, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
     [slice-648](done/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651.

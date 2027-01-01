@@ -1,0 +1,223 @@
+# Slice slice-832: Gespeicherte Form am Wächter des Objektports
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md). Der Objektport der Engine gehört zum gemeinsamen Stand des Kerns, mit
+dem die Welle schließt.
+
+**Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
+
+**Berührte Spec-Stellen:** `SPEC-366` Nr. 1 a) · `SPEC-440` Nr. 5 i) und j) · `SPEC-235` Nr. 4 · `SPEC-356` Nr. 7. Den
+Satz zur Reihenfolge ergänzt der Architect vor dem Start; der Slice baut ihn.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2027-01-01.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Ein `MutationGuard` erhält am Objektport für jedes pseudonymisierte Attribut eine gespeicherte Form und nie
+den Klartext: bei gleichem Klartext die bestehende, sonst die neue. Am Prozessbefehl gilt das schon.
+
+**Heutiges Verhalten** (am Code gelesen): `ObjectComponent.applyWrite` ruft die Wächter mit `writer.plan` vor
+`writer.formVersion`. Vor der Formbildung trägt der Plan nur bestätigte unveränderte Werte als gespeicherte Form; ein
+neuer Wert steht im Nachher als Klartext, auch beim Anlegen. Der mitgelieferte Wächter der Identitäten gibt ihn nicht
+weiter. Ein Wächter, den eine Anwendung selbst bindet, könnte ihn speichern oder protokollieren.
+`ObjectProcessObjectCommands` bildet die Formen mit `proposeVersion` vorher und ruft die Wächter mit `guardedPlan`.
+Löschen und Beziehungen tragen keinen neuen Wert.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Das Vergleichsergebnis bei Gleichheit —
+  [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) hat es gebaut.
+- Der Vertrag von `MutationGuard` — Signatur und Felder bleiben; der Wert folgt der bestehenden Festlegung.
+- `MutationParticipant.applied` — es läuft nach der Formbildung und trägt schon die gespeicherte Form.
+- ADR — `SPEC-366` Nr. 1 a) legt die Form fest; es entsteht keine neue Entscheidung.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Form am Wächter:** Bei Anlage und Änderung über den Objektport trägt das Nachher für jedes pseudonymisierte
+      Attribut eine gespeicherte Form nach `SPEC-366` Nr. 1 a), am Kern und im Double (WF-1 bis WF-5).
+- [ ] **Reihenfolge und Fehler:** Der Vorrang der Abweisungen folgt der ergänzten Spezifikation, und eine Abweisung des
+      Wächters hinterlässt weder Form noch Tresoreintrag (WF-6 bis WF-9).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] §3 nennt je Zelle den Ausgang am Stand vor dem Bau (rot oder grün), und jede Zelle wird unter ihrer Mutation rot;
+      die Satztabelle stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+      `make e2e-embedded` startet dafür über den Budget-Runner im Modus `auto` mit `--closure`; §7 nennt auch
+      Betriebsart und Grund.
+- [ ] `make gates` grün.
+- [ ] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` (`SPEC-440` Nr. 5, `SPEC-235` Nr. 4) | read | Constraint; der Satz liegt vor dem Start auf `main` |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` (`applyWrite`) | update | Formen vor den Wächtern bilden, Wächter mit `guardedPlan` rufen, Eindeutigkeit und MAC danach |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | gemeinsamer Weg für Objektport und Prozessbefehl; KDoc zu `plan` und `formVersion` |
+| `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectMutationCommandRightsTest.kt`) | update | WF-1 bis WF-9 am Kern |
+| `blf/testing/blf-testing/src/main/`, `src/testFixtures/`, `src/test/` (Szenarien, Double und Verletzungen der Objektbefehle) | update | Vertragsfall zu WF-1 und WF-2 mit gezielter Verletzung |
+| `tools/repo/process-proof/soll.tsv` | update, wenn nötig | Sollform neu abgeleitet, falls sich Aufrufe ändern |
+| `harness/README.md`, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Zeilen der geänderten Targets, Matrix und Stempel aus den Läufen |
+
+**Satz der Spezifikation** (Architect, vor dem Start): `SPEC-440` Nr. 5 nennt i) Wächter vor j) Pseudonymisierung; das
+passt nicht zu `SPEC-366` Nr. 1 a). Die Formen sind vor i) vorzusehen; Eindeutigkeit, MAC und Regeln bleiben danach.
+Festzulegen ist, welcher Ausgang gilt, wenn die Pseudonymisierung ausfällt und ein Wächter die Änderung abwiese.
+
+**Zustandsraum:** Befehl (Anlage, Änderung) mal Verfahren (`DETERMINISTIC`, `TOKENIZED`) mal Vergleich (gleich,
+abweichend, ohne Ergebnis, kein gespeicherter Wert).
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| WF-1 | Anlage mit pseudonymisiertem Attribut, je Verfahren | Nachher trägt die neue Form, das Attribut ist nicht als verglichen genannt | Wächter vor der Formbildung | Unit |
+| WF-2 | Änderung mit abweichendem Klartext, je Verfahren | als verglichen genannt, Nachher trägt die neue Form | Nachher mit Klartext | Unit |
+| WF-3 | Änderung mit gleichem Klartext, je Verfahren | genannt, Nachher trägt die gespeicherte Form; geschrieben wird nach `SPEC-235` Nr. 7 a) | neue Form im Nachher | Unit |
+| WF-4 | Änderung ohne Ergebnis des Vergleichs | nicht genannt, Nachher trägt die neue Form | als verglichen genannt | Unit |
+| WF-5 | zwei gebundene Wächter; Aufruf ändert ein Attribut, ein anderes pseudonymisiertes bleibt ungenannt | beide erhalten dieselben Formen; das ungenannte steht mit seiner gespeicherten Form | allein der erste Wächter erhält Formen | Unit |
+| WF-6 | ein Wächter weist ab, je Befehl und Verfahren | nichts geschrieben, kein Tresoreintrag, Audit ohne Wert und Form | Tresoreintrag bleibt | Unit |
+| WF-7 | Pseudonymisierung nicht verfügbar; a) Wächter ließe zu, b) Wächter wiese ab | Ausgang nach dem ergänzten Satz, nichts geschrieben | Klartext an den Wächter statt Fehler | Unit |
+| WF-8 | Wert verletzt zugleich Wächter und Eindeutigkeit | Abweisung des Wächters, kein Hinweis auf den anderen Träger des Werts | Eindeutigkeit vor dem Wächter | Unit |
+| WF-9 | Gegenfälle: Attribut ohne Pseudonymisierung; Prozessbefehl; Löschen; Beziehungen | wie im Bestand | Klartextwert ohne Pseudonymisierung umgewandelt | Unit |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-366` Nr. 1 a): gleich, abweichend, ohne Ergebnis | WF-3, WF-2, WF-4; Anlage: WF-1 |
+| `SPEC-366` Nr. 1 a): Vorher und Nachher tragen alle Attribute | WF-5 |
+| `SPEC-366` Nr. 1 a): die gespeicherte Form gilt allein für die Prüfung | WF-3 |
+| `SPEC-440` Nr. 5 i), j), ergänzt | WF-7, WF-8 |
+| `SPEC-235` Nr. 4: fail-closed, kein Klartext-Fallback | WF-6, WF-7 |
+| Prozessbefehl, Löschen, Beziehungen | Bestand, WF-9 |
+| DoD Form am Wächter / Reihenfolge und Fehler | WF-1 bis WF-5 / WF-6 bis WF-9 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Freigabe:** Der Nutzer hat Planung und Bau am 2027-01-01 freigegeben.
+
+**Start** (`next` → `in-progress`), alle Bedingungen:
+
+- [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`
+  (erfüllt).
+- Der ergänzte Satz in `SPEC-440` Nr. 5 liegt gegengelesen auf `main`.
+- Ein unabhängiges Planreview ist eingearbeitet.
+- Kein Slice in `in-progress/` nennt in §3 `ObjectComponent.kt` oder `EngineObjectWriter.kt`. Das betrifft
+  [slice-822](slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md); die Folge beider
+  ist frei.
+
+**Bindung nach außen:** Dieser Slice geht jedem weiteren Wächter voraus:
+[slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) (Zugriffsschranke) und dem Wächter der
+Provisionierung. Dieser Slice liegt vor dem ersten Release in `done/`
+([Roadmap](../in-progress/roadmap.md#nächste-wellen), `wave-008-release`).
+
+**Rückführungen:**
+
+- `in-progress` → `next`: Der Bau verlangt eine Änderung am Vertrag von `MutationGuard` oder am Tresor.
+- `in-progress` → `open`: Die ergänzte Reihenfolge widerspricht einer anderen Stelle; der Architect entscheidet.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist grün, Review und Verifikation liegen vor, und die Closure-Notiz nennt
+den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Eine abgewiesene Änderung bildet künftig Formen und berührt den Tresor, wo bisher der Wächter vorher abwies. WF-6
+  prüft, dass nichts bleibt. — **Ausgang:** bei der Closure.
+- Eine Anwendung, deren Wächter am Objektport den Klartext liest, verliert ihn. Die Festlegung sagte ihn nie zu, und ein
+  Release gibt es noch nicht. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice ändert
+`blf-engine` und das Testkit.
+
+**Vorgelagert — offene Beobachtungen sichten:** Einschlägig ist
+`BEO-ALL/regel-gilt-nur-an-einem-von-zwei-waechtern`. Die übrigen Einträge sichtet
+der Übergang nach `next/`.
+
+Alle berührten Sub-Areas GF.

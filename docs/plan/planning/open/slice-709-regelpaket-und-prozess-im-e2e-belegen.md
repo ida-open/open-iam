@@ -162,6 +162,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
+[slice-834](slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) liegt in `done/`;
+U9 liest `author` im Audit der Regelpakete.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) beginnt, das die Fälle in der

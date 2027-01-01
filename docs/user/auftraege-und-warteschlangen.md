@@ -122,6 +122,21 @@ Ein Fehler setzt den Auftrag mit wachsendem Abstand auf `PENDING` zurück. Errei
 geht er in `QUARANTINED`. Aus dieser Quarantäne holt ihn nur eine berechtigte, auditierte Entscheidung.
 Fällt die Policy aus oder erreicht sie ihre Grenze, wartet der Auftrag, ohne dass ein Versuch zählt.
 
+**Ausfall der Policy:** Endet ein Durchlauf mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, zählt er nicht als
+Versuch. Der Auftrag bleibt `PENDING` und kommt deshalb nicht in `QUARANTINED`; die Wartezeit wächst bis auf höchstens
+5 Minuten.
+
+- **Erkennen:** Der Zähler `blf.recalculation.deferred` steigt je Durchlauf um 1; `code` nennt die Ursache. Je Durchlauf
+  gibt es einen Logeintrag mit `tenant_id`, `job_id` und `code`. Alarmieren Sie, wenn der Zähler fortgesetzt steigt.
+  Ohne gebundenen Beobachtungs-Adapter gibt es nur die Logeinträge.
+- **Beheben:** Gehen Sie nach [Wenn die Policy ausfällt](autorisierung-einrichten.md#wenn-die-policy-ausfällt) vor.
+  `POLICY_UNAVAILABLE` steht auch dann, wenn das Berechtigungsmodell nicht lädt.
+- **Danach** ist nichts zu tun: Der Auftrag läuft spätestens nach 5 Minuten weiter.
+- **Ausnahme:** Bricht ein Worker im letzten erlaubten Versuch ab, etwa durch einen Absturz, und fällt danach die Policy
+  aus, bleibt der Auftrag in `IN_PROGRESS`, und der Zähler steigt für ihn nicht. Antwortet die Policy wieder, geht er in
+  `QUARANTINED`; nehmen Sie ihn dann wieder auf. Lädt dagegen nur das Berechtigungsmodell nicht, gilt die Ausnahme
+  nicht: Der Auftrag geht auf `PENDING`, zählt wie oben und läuft weiter, sobald das Modell wieder lädt.
+
 **Wenn es scheitert:** [Gescheiterte Neuberechnungen wiederaufnehmen oder
 verwerfen](komposition.md#gescheiterte-neuberechnungen-wiederaufnehmen-oder-verwerfen). Der Abschnitt nennt auch die
 Metrik, die die Aufträge in `QUARANTINED` zählt.
@@ -413,7 +428,23 @@ weiter, auch die desselben Mandanten.
   nicht passt, und `RULE_PACKAGE_INTEGRITY_FAILED`, wenn der Inhalt vom freigegebenen abweicht; dann schreibt jeder
   Durchlauf auch ein Audit-Ereignis.
 - **Beheben:** Binden Sie die fehlende Deklaration bzw. den Befehl wieder, oder stellen Sie den Paketstand her. Oder
-  legen Sie den Abbruch der Definition mit `processAborts` fest; er braucht den alten Stand nicht.
+  legen Sie den Abbruch der Definition mit `processAborts` in einer neuen `version` fest. Das gelingt ohne den alten
+  Stand, wenn ein anderer früherer Stand des Pakets lesbar ist und die Definition führte. Führte allein der alte Stand
+  sie, gehen Sie in zwei Schritten vor: Aktivieren Sie eine `version`, die die Definition führt, ohne sie abzubrechen,
+  und brechen Sie sie mit der nächsten ab. Fehlt die Entgegennahme des alten Stands, stellen Sie sie zuerst wieder her.
+- **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter.
+
+**Der aktive Stand eines anderen Pakets lädt nicht:** Ein Schritt kann auch an einem Regelpaket warten, aus dem sein
+Prozess nicht stammt. Hat die Instanz selbst ein Attribut geschrieben und hängt davon ab, wessen Angaben in ein
+berechnetes Attribut eingehen, braucht sie dazu alle aktiven Regelpakete des Mandanten. Lädt eines davon nicht, hält der
+Schritt nichts fest, kein Versuch zählt, und ein Entzug wartet mit.
+
+- **Erkennen:** `blf.process.step.deferred` steigt je Durchlauf um 1, mit einem Logeintrag wie oben und `code` gleich
+  `RULE_SNAPSHOT_UNAVAILABLE` oder `RULE_PACKAGE_INTEGRITY_FAILED`. Fehlt der Inhalt des Stands oder weicht er vom
+  freigegebenen ab, nennt ein Audit-Ereignis je Durchlauf Paket und Version.
+- **Beheben:** Ist der gespeicherte Inhalt beschädigt oder fehlt er, stellen Sie ihn wieder her, etwa aus der Sicherung.
+  Passt der Inhalt nicht zu den gebundenen Modulen, binden Sie die passende Fassung wieder. Oder
+  [ersetzen Sie das Paket](regelpakete.md#ein-paket-ersetzen-dessen-aktiver-stand-nicht-lädt) durch eine neue `version`.
 - **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter.
 
 **Die Prozessarbeit eines Mandanten scheitert:** Lässt sich etwa seine Datenhaltung nicht lesen, laufen die übrigen
