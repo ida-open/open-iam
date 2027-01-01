@@ -102,6 +102,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `tools/repo/integration-probe.sh` | update | A13 und A15: Agent allein mit Schalter, Probelauf lässt `stempel/` byte-gleich |
 | `gradle/libs.versions.toml`, `build-logic/build.gradle.kts` | update | A: ASM in der schon geprüften Version 9.10.1 und die Launcher-Schnittstelle von JUnit 6.1.3 ausdrücklich erklärt; beide aus `mavenCentral`, `asm`, `asm-tree` und `asm-commons` schon über `org.jacoco.core` mit Prüfsumme eingetragen. `verification-metadata.xml` bleibt unverändert; eine Signatur prüft der Build nicht |
 | `tools/repo/aufzeichnung-probe.sh`, `repo.mk` | create, update | Proben ohne Docker, eigenes Target |
+| `tools/repo/aufzeichnung/werte-check.sh`, `repo.mk` | create, update | A: Gate über die Listen wechselnder Werte; ein Geheimnis unter `wert` ist ein Befund |
 | `tools/repo/aufzeichnung/ausnahmen.tsv` | create | B: dauerhafte Ausnahmen, beim Anlegen leer |
 | `messbericht.md` in einem eigenen Ordner unter `docs/plan/adr/belege/` | create | C: Messwerte und Auswertung je Slice |
 | `aufzeichnung.md` unter `harness/sensors/`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | create, update | Aufruf, Ablage, Grenze |
@@ -125,6 +126,10 @@ wird mit einem kleinen Kindprozess im eigenen Testlauf der Proben.
 
 **Testprozesse.** Jeder Testprozess hat seine eigene Ablage mit eigenem `init` und `einmalig`; die Auswertung führt sie
 zusammen.
+
+**Abschnitt `initialisierung`.** Trägt eine Zeile der Liste diesen Namen, zählt die Arbeit der Methode wie eine
+statische Initialisierung: für jede Testklasse, die die Klasse der Methode benutzt, auch wenn eine andere sie auslöste.
+Das gilt für einen Wert, den ein statisches Objekt ab dem ersten Aufruf behält.
 
 **Benannter Abschnitt.** Eine Zeile der Liste kann statt `einmalig` einen Namen tragen. Was in dieser Methode lief,
 zählt weiter zur Testklasse und ist zusätzlich mit dem Namen gekennzeichnet. `slice-845` misst damit den Aufbau der

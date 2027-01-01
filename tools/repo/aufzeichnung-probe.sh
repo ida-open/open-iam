@@ -93,6 +93,7 @@ mkdir "$arbeit/fremd"
 	"$quelle/fremd/kotlin/gestellt/Lader.java" || die "javac scheitert an Leser"
 printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komposition	projekt	Probe" \
 	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
+	"$P.Behalten	rechnen	initialisierung	projekt	Probe" \
 	"$P.Starter	starten	einmalig	projekt	Probe" "$P.Wechsel	starten	einmalig	projekt	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	projekt	Probe" >"$arbeit/einmalig.tsv"
 
 # uebersetzen <baum>: <baum>/projekt/src/test/{java,kotlin} nach <baum>/projekt/build/classes/{java,kotlin}/test und
@@ -304,6 +305,7 @@ ersetzen "$j/NameZiel.java" 'a = 1;' 'a = 2;'
 ersetzen "$j/DienstAnbieter.java" 'return 1;' 'return 2;'
 ersetzen "$j/NeueInnereTest.java" '^}' '    @Nested class Neu { @Test void neu() { } } }'
 ersetzen "$j/GemerktHilfe.java" 'return 3;' 'return 4;'
+ersetzen "$j/BehaltenHilfe.java" 'return 3;' 'return 4;'
 printf 'package %s;\n\nclass Spaeter {\n}\n' "$P" >"$anders/$j/Spaeter.java"
 echo anders >"$anders/$r/probe/eins.txt"
 echo neu >"$anders/$r/probe/spaeter.txt"
@@ -464,6 +466,13 @@ liste() {
 liste A23 "$P.Eintrag.<clinit>()V" EintragAusloeserTest EintragLeserTest
 liste A24 "$P.Starter.starten()I" StartInitTest TrennungEinsTest
 liste "A24 lazy" "$P.GelistetB.wert_delegate\$lambda\$0()I" LazyGelistetTest TrennungEinsTest
+# Abschnitt initialisierung: Der behaltene Wert zaehlt fuer beide Benutzer, in jeder Reihenfolge, und fuer sonst keine.
+liste "A24 behalten" "$P.BehaltenHilfe.rechnen()I" BehaltenEinsTest BehaltenZweiTest
+lauf "$basis" "$arbeit/behalten" BehaltenEinsTest BehaltenZweiTest TrennungEinsTest
+abschliessen "$basis" "$arbeit/behalten"
+vorschau "$arbeit/v-behalten" "$arbeit/behalten" "$basis.stand" "$anders.stand"
+ist "A24 behalten allein" "$(grep -F BehaltenHilfe "$arbeit/v-behalten/vorschau.tsv" | cut -f1 | sort | paste -sd' ')" \
+	"$P.BehaltenEinsTest $P.BehaltenZweiTest"
 printf '%s\n' "$P.Eintrag	<clinit>	komposition	projekt	Probe" >"$arbeit/einmalig-name.tsv"
 cp "$arbeit/einmalig.tsv" "$arbeit/einmalig.merk"
 cp "$arbeit/einmalig-name.tsv" "$arbeit/einmalig.tsv"
@@ -832,9 +841,11 @@ werteliste=("probe.lauf	verzeichnis	/.*/tmp\.[A-Za-z]+	<lauf>	Ordner des Laufs" 
 	"*	teil	(?<=-iam-)[0-9a-f]{6}	<nummer>	Nummer im Namen einer Gruppe" \
 	"probe.nummer	teil	[0-9a-f]{6}	<nummer>	dieselbe Nummer" \
 	"PROBE_GEHEIM	teil	[0-9a-f]{32}	<geheimnis>	je Lauf gezogen" \
-	"Datei <lauf>/cid	teil	[0-9a-f]{64}	<container>	Kennung des Containers")
+	"Datei <lauf>/cid	teil	[0-9a-f]{64}	<container>	Kennung des Containers" \
+	"probe.gesetzt	gesetzt	-	<gesetzt>	je Lauf gezogen" \
+	"probe.pfade	pfade	-	<fremd>	Ordner des Rechners")
 liste_schreiben() { printf '%s\n' "$@" >"$arbeit/wechselnd.tsv"; }
-# wechsellauf <name> <ordner> <ziffer> <datenbank>: ein Lauf, dessen wechselnde Werte alle aus <ziffer> bestehen.
+# wechsellauf <name> <ordner> <ziffer> <datenbank> [<gesetzt> [<fremde Datei>]]: ein Lauf, dessen wechselnde Werte alle aus <ziffer> bestehen.
 wechsellauf() {
 	local z
 	z="$(printf "$3%.0s" {1..64})"
@@ -842,7 +853,8 @@ wechsellauf() {
 	[ -f "$2/datei" ] || echo inhalt >"$2/datei"
 	echo "$z" >"$2/cid"
 	ARGUMENTE=("-Dprobe.lauf=$2" "-Dprobe.projekt=probe-${z:0:8}" "-Dprobe.nummer=${z:0:6}"
-		"-Dprobe.jdbc=jdbc:x://127.0.0.1:${z:0:4}/$4")
+		"-Dprobe.jdbc=jdbc:x://127.0.0.1:${z:0:4}/$4" "-Dprobe.gesetzt=${5-zufall$3}"
+		"-Dprobe.pfade=$basis/a.jar:/rechner$3/${6:-b.jar},/rechner$3/c.jar:frei")
 	WECHSELND="$arbeit/wechselnd.tsv" PROBE_GEHEIM="${z:0:32}" lauf "$basis" "$arbeit/$1" WechselndTest TrennungEinsTest
 	ist "B11 Lauf $1" "$rc" 0
 	ARGUMENTE=()
@@ -865,6 +877,10 @@ echo anders >"$lauf_b/datei"
 wechsellauf w-vier "$lauf_b" 2 haupt
 ist "B11 Inhalt" "$(verschieden w-eins w-vier)" "o	Datei <lauf>/datei"
 echo inhalt >"$lauf_b/datei"
+wechsellauf w-leer "$lauf_b" 2 haupt ""
+ist "B11 gesetzt" "$(verschieden w-eins w-leer)" "JVM	Systemeigenschaft probe.gesetzt"
+wechsellauf w-pfad "$lauf_b" 2 haupt zufall d.jar
+ist "B11 pfade" "$(verschieden w-eins w-pfad)" "JVM	Systemeigenschaft probe.pfade"
 # Jede Zeile der Liste ist noetig: Ohne sie unterscheiden sich die beiden Laeufe.
 for i in "${!werteliste[@]}"; do
 	liste_schreiben "${werteliste[@]:0:i}" "${werteliste[@]:i+1}"
@@ -885,6 +901,8 @@ werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	.+	<a>	x"
 werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	[0-9]*	<a>	x"
 werteliste_falsch "das Muster ist ungültig" "a	teil	[	<a>	x"
 werteliste_falsch "unbekannte Regel 'nichts'" "a	nichts	ab	<a>	x"
+werteliste_falsch "die Regel gesetzt hat als Muster allein -" "a	gesetzt	ab	<a>	x"
+werteliste_falsch "PROBE_TOKEN benennt ein Geheimnis" "PROBE_KEYCLOAK_PROJEKT	wert	ab	<a>	x" "PROBE_TOKEN	wert	ab	<a>	x"
 werteliste_falsch "der Ersatz 'a' hat nicht die Form" "a	teil	ab	a	x"
 werteliste_falsch "die Regel wert braucht einen Namen" "*	wert	ab	<a>	x"
 werteliste_falsch "erwartet Name, Regel, Muster, Ersatz und Grund" "a	teil	ab	<a>"

@@ -286,6 +286,13 @@ vorabversion-probe: ## Ablage der Vorabversion pruefen und mit je einem Verbrauc
 aufzeichnung-probe: ## Proben der Aufzeichnung je Testklasse und ihrer Vorschau an gestellten Testklassen, ohne Netz und Docker — KEIN Gate
 	@bash tools/repo/aufzeichnung-probe.sh
 
+.PHONY: aufzeichnung-werte-check
+
+aufzeichnung-werte-check: ## Listen wechselnder Werte der Aufzeichnung: Form, und kein Geheimnis unter der Regel wert — in gates
+	@bash tools/repo/aufzeichnung/werte-check.sh
+
+GATE_CHECKS += aufzeichnung-werte-check
+
 # Integrationsstufe (SPEC-542 Anm. 10 Nr. 2 bis 4 und Nr. 8; ADR-0102). Kein Gate: braucht Docker. Laeuft nach make test
 # und make contract-test, deren Huelle und Bericht es liest.
 .PHONY: integration-test integration-test-blf-archive-postgresql integration-ddl-schreiben-blf-archive-postgresql \
