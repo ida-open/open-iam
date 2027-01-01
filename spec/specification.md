@@ -643,7 +643,8 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   `DISCARDED`.
 - b) Übergänge: `PENDING → IN_PROGRESS` (ein Worker übernimmt den fälligen Auftrag mit einer Lease, `leaseVersion` und
   `attempts` steigen; `attempts` wird per Compare-and-Set auf die `leaseVersion` vor Beginn der Verarbeitung
-  persistiert, sodass auch ein Absturz oder ein Lease-Ablauf einen Versuch zählt),
+  persistiert, sodass auch ein Absturz oder ein Lease-Ablauf einen Versuch zählt, außer nach j), „Prüfung des letzten
+  Versuchs ohne Ergebnis“),
 - c) `IN_PROGRESS → COMPLETED`,
 - d) `IN_PROGRESS → PENDING` (Fehler: `nextRunAt` folgt dem Backoff; oder die Lease ist nach einem Worker-Absturz
   abgelaufen, und der Auftrag wird erneut zugestellt; ein Auftrag, der den Worker jedes Mal abstürzen lässt, erreicht so
@@ -661,8 +662,8 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   vereinigten Urhebern, auch den offenen (SPEC-386 Nr. 8 b) und e), Nr. 9 a)). `POLICY_UNAVAILABLE` und
   `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7). Jeder solche Durchlauf zählt in
   `blf.recalculation.deferred` (SPEC-1000) und erzeugt einen Logeintrag mit `job_id` und `code`, ohne Werte (SPEC-128).
-  Ebenso zählt die Prüfung des letzten Versuchs nach abgelaufener Lease, wenn sie den Auftrag ohne Versuch nach
-  `PENDING` setzt; lässt sie ihn unverändert (j)), ist sie kein Durchlauf und zählt nicht. Die Wartezeit nach einem
+  Ebenso zählt die Prüfung des letzten Versuchs nach abgelaufener Lease, wenn sie den Auftrag nach j) ohne Versuch nach
+  `PENDING` setzt. Die Wartezeit nach einem
   solchen Durchlauf ist das Backoff nach SPEC-166 für die so vielte Übernahme des Auftrags, wie `leaseVersion` nennt;
   sie wächst damit bis zur Höchstwartezeit, obwohl `attempts` gleich bleibt. Nach einem gezählten Versuch folgt sie
   `attempts`.
@@ -694,13 +695,18 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   Vermerk- und Auditwirkungen in einem Commit; scheitert er, entfällt alles. Bei `POLICY_UNAVAILABLE` gilt der
   Wiederholungsweg ohne Wirkung nach SPEC-386 Nr. 9 a) (3). Das Verwerfen folgt l), das Beenden eines Vermerks durch
   Bestätigen SPEC-403 Nr. 4.
+  - **Prüfung des letzten Versuchs ohne Ergebnis:** Hat `attempts` eines Auftrags `MAX_RECALC_ATTEMPTS` erreicht, ist
+    seine Lease abgelaufen und endet die Prüfung dieses Versuchs mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`,
+    zählt die abgelaufene Übernahme nicht als Versuch. Dieselbe Transaktion setzt den Auftrag nach `PENDING`, `attempts`
+    auf den Wert vor ihr und `nextRunAt` nach h) und entfernt die Lease. Das gilt auch, wenn das Berechtigungsmodell
+    nicht lädt, gleich ob wegen einer Abweisung oder einer Ausnahme (`POLICY_UNAVAILABLE`); verlangt SPEC-041 i) ein
+    Ereignis, schreibt sie es mit. Werte, Vermerke und offene Tilgungen ändert sie nicht. Der Auftrag zählt in der
+    Gruppe, und die Übernahme liest hinter ihm weiter. Seine nächste Übernahme rechnet erneut.
   - **Gelesen und unverändert (Lesart der Spezifikation, vom Operator am 2026-12-17 bestätigt):** Einen fälligen
     Auftrag, den die Übernahme liest, aber weder übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter ihm
     weiter, bis die Gruppe voll ist, sie nach SPEC-486 Nr. 5 e) vor einem Auftrag endet oder kein weiterer fälliger
-    Auftrag folgt. Unverändert bleibt etwa ein Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS` erreicht hat und dessen
-    Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`
-    endet. Verlangt SPEC-041 i) dabei ein Ereignis, weil das Berechtigungsmodell nicht lädt, schreibt die Transaktion es
-    und setzt den Auftrag ohne Versuch nach `PENDING`.
+    Auftrag folgt. Unverändert bleibt etwa ein Auftrag mit abgelaufener Lease, solange der Platz nach SPEC-486 Nr. 5 e)
+    belegt ist.
     Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein solche Aufträge fällig, meldet
     der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das Lastenheft regelt die Reihenfolge der
     Übernahme nicht; [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) sagt im Happy
@@ -4962,8 +4968,14 @@ So bleibt ein Entzug, den die Instanz bewirken soll, geschuldet, und einer aus e
 außer wenn er die Frage nach SPEC-457 Nr. 6 i) stellen muss.
 Ist ihr Versuchsbudget erschöpft, gilt stattdessen der Abschluss nach SPEC-005 Nr. 4 a); ohne ladbare Definition ist es
 nicht feststellbar, und die Instanz gilt nicht als erschöpft. Lädt der Stand wieder, setzt die nächste Übernahme den
-Schritt fort; abbrechen lässt sie sich nach SPEC-005 Nr. 4. Jeder andere Fehler der Übernahme, auch eine Zeile, die sich
-nicht lesen lässt, ist ein Scheitern des Mandanten (SPEC-486 Nr. 1 b)).
+Schritt fort; abbrechen lässt sie sich nach SPEC-005 Nr. 4. Eine Ausnahme in der Prüfung nach dem letzten Versuch
+beendet allein diese Instanz (SPEC-486 Nr. 5 f)). Endet die Prüfung mit `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`
+oder `PSEUDONYMIZATION_UNAVAILABLE`, bleibt die Instanz stattdessen `RUNNING`, und die abgelaufene Übernahme zählt nicht
+als Versuch: Der Kern setzt `stepAttempts` auf den Wert vor ihr, entfernt die Lease, erhöht `stepDeferrals` um 1 und
+setzt `nextRunAt` wie im nächsten Absatz. Die übrigen fälligen Instanzen übernimmt derselbe Aufruf; die wiederholte
+zählt in seiner Gruppe. `advance` liefert `WAIT` mit der Wartezeit. Die nächste Übernahme führt den Schritt erneut aus.
+Jeder andere Fehler der Übernahme, auch eine Zeile, die sich nicht lesen lässt, ist ein Scheitern des Mandanten
+(SPEC-486 Nr. 1 b)).
 
 `stepDeferrals` zählt die aufeinanderfolgenden Durchläufe des laufenden Schritts, die ohne Versuch wiederholt werden.
 Ein solcher Durchlauf setzt, wenn er die Instanz übernommen hatte, mit gültiger Lease `stepAttempts` auf den Wert vor
@@ -9583,7 +9595,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
    | `DISCARDED` (SPEC-004 l)) | schon mit `QUARANTINED` geendet | bleibt unbestimmt | schon getilgt | schon getilgt |
    | Das Objekt der Position wird selbst gelöscht | ja, die Position entfällt | entfällt | entfallen mit dem Objekt | SPEC-125 e) |
    | `POLICY_UNAVAILABLE` | nein, wird ohne Versuch wiederholt | bleibt | bleiben | bleiben |
-   | Vorübergehender Fehler oder abgelaufene Lease (SPEC-004 d)) | nein, zählt einen Versuch | bleibt | bleiben | bleiben |
+   | Vorübergehender Fehler oder abgelaufene Lease (SPEC-004 d)) | nein, zählt einen Versuch, außer nach SPEC-004 j), „Prüfung des letzten Versuchs ohne Ergebnis“ | bleibt | bleiben | bleiben |
    | Position ausgelassen (Nr. 3 a)) | nein, wird ohne Versuch nachgeholt | bleibt | bleiben | bleiben |
    | Ergebnis nach dem Vorrang ausgelassen (SPEC-004 j)) | nein, neuer Auftrag am aktiven Stand (Nr. 3) | bleibt | bleiben | bleiben |
    | Ein gelesenes Objekt ist inzwischen gelöscht (SPEC-997 Nr. 3) | nein, rechnet erneut | bleibt | bleiben | bleiben |
@@ -12258,7 +12270,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      vom Wert von `stepAttempts` vor der abgelaufenen aus; `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` zählen nicht
      (SPEC-382 Nr. 7), ebenso `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124), die Frage nach SPEC-457 Nr. 6 i) (2) ohne
      Antwort und das Warten auf eine Neuberechnung (SPEC-401 Nr. 4 a) (4)), dessen Ergebnis wie das der Frage `WAIT`
-     mit der Wartezeit aus `stepDeferrals` (SPEC-124) ist. Beide Kandidaten, die
+     mit der Wartezeit aus `stepDeferrals` (SPEC-124) ist. Endet die Prüfung nach dem letzten Versuch mit einem dieser
+     drei Codes, zählt die abgelaufene Übernahme ebenso wenig (SPEC-124). Beide Kandidaten, die
      Wahl und ein etwaiger Wegwechsel nach SPEC-401 Nr. 4 gehören zum selben `APPLY_COMMAND`-Schritt. Der Commit hält
      Weg, Wegwechselzahl, Rückwechselgrenze, Befehlsergebnis, Folgeanlage und Auswahl-Audit jeweils für die
      eingetretenen Folgen mit der gültigen Lease fest. Bei einem Wechsel mit fälligem Ziel liefert der Aufruf `CONTINUE`
@@ -18802,7 +18815,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    durch erneute Zustellung wieder aufgenommen; `unfinished` zählt es. Eine Einheit mit Lease, die so offen bleibt,
    zählt nach ihrem Abschnitt wie nach einem Absturz. War es ihr letzter Versuch, gilt statt der Wiederaufnahme, was ihr
    Abschnitt für diesen Fall festlegt; eine Prozessinstanz endet dann in `FAILED`, und ein Entzug, den sie bewirken
-   sollte, bleibt aus. Wartete die Einheit bei `RECALCULATION` oder `PROCESS_STEP` hinter einer anderen derselben
+   sollte, bleibt aus, außer ihre Prüfung endet nach SPEC-124 ohne Versuch. Wartete die Einheit bei `RECALCULATION` oder
+   `PROCESS_STEP` hinter einer anderen derselben
    Übernahme auf ihren Lauf, verliert sie nach SPEC-486 Nr. 5 e) allein diesen Versuch, und er ist nie ihr letzter.
    Danach ist `state` `CLOSED`; ein weiterer Aufruf hat keine Wirkung. Während `INITIALIZING` bricht `shutdown` die
    Initialisierung nach dem laufenden Schritt ab, außer das Merkmal des Brokers ist mit Nr. 3 h) festgeschrieben: Dann
@@ -19081,8 +19095,9 @@ WorkResult     { processed: Int, more: Boolean }
      die dieselbe Transaktion übernommen hat, ohne Lauf diesen Versuch. Damit keine von ihnen an einer fremden endet,
      bildet eine Einheit mit Zählung eine eigene Gruppe, wenn ihre vorige Lease ohne Ausgang ablief oder der Versuch
      nach der Höchstzahl ihr letzter wäre: Steht sie unter den fälligen vorn, übernimmt der Aufruf im Mandanten allein
-     sie, sonst endet die Gruppe vor ihr, und `more` ist wahr. Eine Einheit, die der Aufruf ohne Übernahme abschließt
-     oder unverändert lässt, zählt dabei nicht. Je Replikat und Arbeit läuft zugleich höchstens eine Einheit, deren
+     sie, sonst endet die Gruppe vor ihr, und `more` ist wahr. Eine Einheit, die der Aufruf ohne Übernahme abschließt,
+     ohne Versuch zurückstellt oder unverändert lässt, zählt dabei nicht. Je Replikat und Arbeit läuft zugleich
+     höchstens eine Einheit, deren
      vorige Lease ohne Ausgang ablief. Eine übernommene belegt diesen Platz, bis ihr Lauf endet oder ihre neue Lease
      abläuft, eine nach f) geprüfte, bis die Prüfung samt der weiteren Transaktion endet, auch mit einem Fehler,
      längstens für `ORDER_LEASE_DURATION` (SPEC-164) ab Beginn der Prüfung. Endet der Lauf oder die Prüfung mit einem
@@ -19100,6 +19115,15 @@ WorkResult     { processed: Int, more: Boolean }
      `leaseVersion` und dieselbe abgelaufene Lease hat und ihr Mandant `ACTIVE` ist; sonst ändert sie nichts. Danach
      verlässt der `Error` den Aufruf, und es gilt a) bzw. b). So hält die Einheit weder ihre Arbeit an, noch startet der
      Prozess an ihr immer wieder neu. Gelingt die weitere Transaktion nicht, prüft der nächste Aufruf erneut.
+     Eine Ausnahme in dieser Prüfung beendet die Einheit ebenso: Die Transaktion der Übernahme endet ohne Wirkung, und
+     eine weitere beendet die Einheit unter denselben Bedingungen. Danach übernimmt derselbe Aufruf die übrigen fälligen
+     Einheiten; die beendete zählt in seiner Gruppe. Bei `advance` ist die Antwort der Zustand der beendeten Instanz.
+     Ausgenommen sind der Abbruch des aufrufenden Fadens, ein Ausfall der Datenhaltung (`TransactionFailed` oder
+     `PERSISTENCE_UNAVAILABLE`), der nach Nr. 1 b) ein Scheitern des Mandanten ist, und jeder Fehler, dessen Ausgang der
+     Abschnitt der Arbeit selbst nennt: eine Abweisung beim Laden, `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`, bei
+     der Neuberechnung auch, wenn das Berechtigungsmodell wegen einer Ausnahme nicht lädt (SPEC-004 j)), und beim
+     Prozessschritt auch `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124). Gelingt die weitere Transaktion nicht, ist auch das
+     ein Scheitern des Mandanten, und der nächste Aufruf prüft erneut.
 
 ### SPEC-531 — Driving Port der Hintergrundarbeit der IAM-Module
 Technische Ausführung von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) für die Worker
@@ -38451,3 +38475,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Neuberechnung ohne Versuch: Die Prüfung des letzten Versuchs nach abgelaufener Lease zählt in `blf.recalculation.deferred`, wenn sie den Auftrag nach `PENDING` setzt, nicht, wenn sie ihn unverändert lässt; lädt das Berechtigungsmodell dabei nicht und ist ein Ereignis geschuldet, schreibt dieselbe Transaktion es; die Wartezeit eines Durchlaufs ohne Versuch folgt `leaseVersion`, die eines gezählten `attempts` (SPEC-004 h) und j)) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
 | 2027-01-01 | Genannter Typ und Befunde am lesbaren Bestand: Ein Objekt gilt allein unter dem genannten oder von der Relationsart verlangten Typ als vorhanden, und bei einer nicht deklarierten Relationsart entscheidet immer die Typebene (SPEC-126, SPEC-383 Nr. 4 b), SPEC-440 Nr. 2 b) und Nr. 4 c)); `validate` nennt Befunde am gespeicherten Stand nur mit Leserecht und trägt `restrictedToReadable`, das auch bei `evaluate` allein den Rechten folgt; `evaluate` scheitert nicht mehr an nicht genannten Werten, ein verborgenes neues Ziel gilt als nicht vorhanden, eine Relationsart mit ausgeschlossenem Lesen ist `ACCESS_DENIED`, betroffene Objekte stehen nur bei lesbarem Weg (SPEC-456 Nr. 3 und Nr. 6, SPEC-025); Kardinalität beim Schreiben ist auch in SPEC-010 und SPEC-235 Nr. 4 `RELATION_INVALID`; was die Schemaprüfung eines ändernden Aufrufs zeigt, steht in SPEC-383 Nr. 4 f) und THR-048; neu SEC-133 und SEC-134 ([LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)). |
 | 2027-01-01 | Klargestellt, Fehler beim Lesen über einen Relationspfad: Ein `TransactionFailed` aus dem Lesen des Speichers oder der Lesesicht verlässt die Auswertung sofort, auch bei einem nicht gelesenen Pfad, weil die Transaktion abgebrochen ist (SPEC-461 Nr. 6, SPEC-441 Nr. 2 a)) ([LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
+| 2027-01-01 | Ausnahme in der Prüfung nach dem letzten Versuch: Sie beendet allein ihre Einheit, die übrigen fälligen übernimmt derselbe Aufruf (SPEC-486 Nr. 5 e) und f), SPEC-124); endet sie am Prozessschritt mit `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` oder `PSEUDONYMIZATION_UNAVAILABLE`, wartet die Instanz, und die abgelaufene Übernahme zählt nicht als Versuch (SPEC-124, SPEC-454 Nr. 3 c), SPEC-428 Nr. 7); endet sie bei der Neuberechnung mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, auch weil das Berechtigungsmodell nicht lädt, geht der Auftrag nach `PENDING`, die abgelaufene Übernahme zählt nicht als Versuch, und er rechnet erneut (SPEC-004 b), h) und j), SPEC-998 Nr. 4) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)). |
