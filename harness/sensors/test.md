@@ -55,6 +55,23 @@ und ihrer Eingänge am Auslösertyp. Der Lauf prüft unabhängige Berechnungen, 
 und über Paketgrenzen in beiden Ladefolgen sowie einen Weg über einen anderen Typ mit gleichnamigem
 Attribut. Jede Abfrage erhält eine Transaktion mit dem Geltungsraum des jeweiligen Mandanten.
 Derselbe Lader liest nach einem Standwechsel und beim Wechsel des Mandanten die aktiven Stände.
+`CalculationInputsContractTest` ruft die Abfrage über den Vertrag `ProcessCandidateCauseEvaluation` und weist jeden
+Zugriff auf Objekt-, Relations- und Urheberspeicher ab. Ein nicht ladbarer aktiver Stand eines anderen Pakets beendet
+sie mit seinem Code, nie mit einer kleineren Menge.
+
+`CalculatedInputCausesTest` in `blf-process` hält, wann der Prozesskern nach diesen Eingängen fragt, und die Urheber
+eines eigenen Eintrags, den allein ein berechnetes Attribut liest: am Befehlsfeld, an der Regel einer Verzweigung, im
+nächsten Eintrag und am möglichen Entzug bei offener Position. N zählt keinen Eintrag. Die Antwort stellt der Test, die
+Stufen prüfen die Fälle in `blf-engine`. `CalculationInputsUnavailableTest` fährt Zuweisung, Entzug, Relation,
+Schreibung und Regelschritt ohne Antwort über die Höchstzahl der Versuche: Wartezeit, Zähler, Logeintrag,
+Audit-Ereignis und unveränderte Instanz, danach die Wirkung mit der genauen Menge. `OpenCommandCausesTest` hält die
+Urheber aller Felder eines Befehls mit einem offenen Feld; `ProcessStepReadCausesTest` in `blf-testing` fährt sie mit
+der echten Auswertung.
+
+`RecalculationDeferralSignalsTest` in `blf-engine` hält Zähler und Logeintrag je Durchlauf einer Neuberechnung ohne
+Versuch, auch mit unbestimmt gesetztem Attribut und bei der Prüfung einer abgelaufenen letzten Lease, erst nach dem
+Commit. Gezählte Versuche, verlorene Lease, gesperrter Mandant und gescheiterte Buchung zählen nicht; ein werfender
+oder fehlender Port ändert den Ausgang nicht.
 
 `ForeignCommandRecordTest` prüft das Verwerfen fremder Kommandoaufzeichnungen vor Frist und Digest,
 den Ausfall bei einem anderen Schlüssel desselben Mandanten und die Wiedergabe mit wertgleicher Kopie.

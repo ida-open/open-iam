@@ -7,9 +7,13 @@ import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 
-/** Was ein gescheiterter Durchlauf über seine Quelle nennt; ohne [StepSourceFailure] fehlen Code und Ereignis. */
+/**
+ * Was ein gescheiterter Durchlauf über seine Quelle nennt. Code und Ereignis hat allein eine [StepSourceFailure] oder
+ * eine [CalculationInputsUnavailable].
+ */
 internal class StepFailure(failure: RuntimeException) {
-    private val source = (failure as? StepSourceFailure)?.failure
+    private val unanswered = failure as? CalculationInputsUnavailable
+    private val source = unanswered?.failure ?: (failure as? StepSourceFailure)?.failure
     private val rejection = source as? CommandRejected
     private val code: String? =
         if (source is RejectedModelLoad) ErrorCode.POLICY_UNAVAILABLE.name
@@ -31,8 +35,8 @@ internal class StepFailure(failure: RuntimeException) {
         else -> null
     }
 
-    /** Der Code, wenn der Durchlauf nicht als Versuch zählt (SPEC-382 Nr. 7, SPEC-124). */
-    val deferral: String? get() = code?.takeIf { it in DEFERRAL_CODES }
+    /** Der Code, wenn der Durchlauf nicht als Versuch zählt (SPEC-382 Nr. 7, SPEC-124, SPEC-457 Nr. 6 i) (2)). */
+    val deferral: String? get() = code?.takeIf { unanswered != null || it in DEFERRAL_CODES }
 
     /** Eine Abweisung ohne Wiederholung (SPEC-401 Nr. 3 e) (3), SPEC-402 Nr. 8). */
     val final: Boolean get() = code in FINAL_CODES

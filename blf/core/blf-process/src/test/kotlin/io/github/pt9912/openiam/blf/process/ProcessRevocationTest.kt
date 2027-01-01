@@ -493,7 +493,8 @@ internal class ProcessRevocationTest : ProcessRevocationFixture() {
         steps = process(*chain.toTypedArray(), end.replace("halt", "danach1"), *later.toTypedArray())
         val id = first("label" to "0")
         val subject = CandidateSubject(latest(), 1, evaluatedAttributes = emptySet())
-        val routes = OpenRevocations(definition, instance(id), subject, emptyList())
+        val recorded = RecordedCauses.none(instance(id).causes)
+        val routes = OpenRevocations(definition, instance(id), subject, emptyList(), recorded)
         val prefix = definition.steps.takeWhile { it.stepId != "entzug" }
         var scans = 0
         prefix.forEachIndexed { index, step ->
@@ -543,7 +544,8 @@ internal class ProcessRevocationTest : ProcessRevocationFixture() {
         val o = locked.copy(instance = latest().copy(properties = values))
         val steps = ObservedSteps(definition.steps, observed)
         val counted = definition.copy(steps = steps)
-        val routes = OpenRoutes(counted, current, n.path, o, setOf("label"), emptyMap()) { step, results ->
+        val routes = OpenRoutes(counted, current, n.path, o, setOf("label"), emptyMap(),
+            RecordedCauses(current.originalState.orEmpty(), current.causes) { it }) { step, results ->
             evaluateCandidateWithCauses(candidates, tx, definition, current, step, o, results)
         }
         routes.search()

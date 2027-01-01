@@ -81,14 +81,19 @@ internal fun nodeReads(
 /** Erneute Auswertung eines Felds auf gespeicherten Eingaben. */
 internal typealias RecordedEvaluation = (StepRef, String, RecordedFieldInputs) -> ObjectValue
 
+/** Eingänge berechneter Attribute nach den aktiven Ständen. */
+internal typealias CalculationInputs = (Transaction, TenantId, String, Set<String>) -> Set<String>
+
 /**
  * [evaluation] eines Kandidaten mit der Urheberausgabe [reads]; mit Positionsbeobachtung steht allein `observed`.
- * [nodes] nennt die Lesungen je Knoten, [recorded] wertet gespeicherte Eingaben aus.
+ * [nodes] nennt die Lesungen je Knoten, [recorded] wertet gespeicherte Eingaben aus. [calculated] nennt die Eingänge
+ * berechneter Attribute, ohne Angabe wie ein Graph ohne Regeln.
  */
 internal fun withCandidateCauses(
     evaluation: ProcessCandidateEvaluation,
     nodes: (StepRef, CandidateSubject) -> Map<String, List<CandidateNodeReads>> = { _, _ -> emptyMap() },
     recorded: RecordedEvaluation = { _, _, _ -> error("nicht gebraucht") },
+    calculated: CalculationInputs = { _, _, _, attributeIds -> attributeIds },
     reads: (StepRef, CandidateStepInputs) -> StepReadCauses,
 ): ProcessCandidateCauseEvaluation = if (evaluation is ObservedProcessCandidateEvaluation) {
     object : ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation by evaluation {
@@ -105,6 +110,10 @@ internal fun withCandidateCauses(
         override fun evaluateRecorded(
             tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
         ) = recorded(step, field, inputs)
+
+        override fun calculationInputs(
+            tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>,
+        ) = calculated(tx, tenantId, typeId, attributeIds)
     }
 } else {
     object : ProcessCandidateCauseEvaluation, ProcessCandidateEvaluation by evaluation {
@@ -119,5 +128,9 @@ internal fun withCandidateCauses(
         override fun evaluateRecorded(
             tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
         ) = recorded(step, field, inputs)
+
+        override fun calculationInputs(
+            tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>,
+        ) = calculated(tx, tenantId, typeId, attributeIds)
     }
 }

@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.process
 
-import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -26,11 +25,13 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
@@ -39,6 +40,7 @@ import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
@@ -55,9 +57,13 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordViolation
 import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
+import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.Span
+import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.StepReadCauses
@@ -66,6 +72,7 @@ import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TraceContext
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -73,6 +80,7 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Step
 import java.lang.reflect.Proxy
@@ -162,13 +170,23 @@ abstract class StandwahlFixture {
     protected var ruleCondition: String? = null
     protected var extraCondition: String? = null
 
-    protected val read by lazy {
+    private var bound: ReadPackage? = null
+
+    /** Das Paket aus den beim ersten Zugriff gesetzten Schritten und Bedingungen. */
+    protected val read get() = bound ?: readPackage().also { bound = it }
+
+    /** Der nächste Zugriff bildet das Paket neu. */
+    protected fun redefine() {
+        bound = null
+    }
+
+    private fun readPackage(): ReadPackage {
         val condition = ruleCondition?.let { """ "when":$it,""" }.orEmpty()
         val extra = extraCondition?.let {
             """,{"ruleId":"extra","typeId":"identity","when":$it,
                 "effect":{"kind":"DECIDE","decision":"D","explanation":"Zusatz"}}"""
         }.orEmpty()
-        RulePackageReader.read(
+        return RulePackageReader.read(
             """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
             "rules": [{"ruleId": "r", "typeId": "identity",$condition
               "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}$extra],
@@ -180,7 +198,7 @@ abstract class StandwahlFixture {
             )).copy(eventTypes = EVENTS),
         )
     }
-    protected val stand by lazy { RuleStand("p", "1", read.digest, 1) }
+    protected val stand get() = RuleStand("p", "1", read.digest, 1)
 
     protected val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
@@ -366,6 +384,9 @@ abstract class StandwahlFixture {
         { ref, _ -> subjectReads(read.content.stepOf(ref)) }
     private var candidateVersion = 0L
 
+    /** Antwort auf die Frage nach den Eingängen berechneter Attribute; die Vorgabe kennt keine Regel. */
+    internal var calculationInputs: CalculationInputs = { _, _, _, attributeIds -> attributeIds }
+
     /** Je Kandidatenauswertung die Transaktion und die ausgewertete Objektversion, in der Reihenfolge der Aufrufe. */
     protected val evaluatedIn = mutableListOf<Pair<Transaction, Long>>()
 
@@ -376,10 +397,11 @@ abstract class StandwahlFixture {
         try {
             candidateInputs(step, candidate, results)
         } catch (read: OpenRead) {
-            if (this.read.content.stepOf(step) is Step.EvaluateRule) read.record(candidateReads(step, candidateVersion))
+            read.record(candidateReads(step, candidateVersion))
             throw read
         }
     }, { ref, candidate -> candidateNodes(ref, candidate) }, { ref, field, inputs -> recordedValue(ref, field, inputs) },
+        { tx, owner, type, reads -> calculationInputs(tx, owner, type, reads) },
     ) { ref, _ -> candidateReads(ref, candidateVersion) }
 
     protected open fun candidateNodes(step: StepRef, candidate: CandidateSubject) =
@@ -477,6 +499,10 @@ abstract class StandwahlFixture {
         ) = error("nicht gebraucht")
     }
 
+    /** Zähler mit Name, Zuwachs und Attributen sowie die Logeinträge des Kerns. */
+    protected val counted = mutableListOf<Triple<String, Long, Map<String, String>>>()
+    protected val logged = mutableListOf<LogEntry>()
+
     /** Die Ereignisse, die `EMIT_EVENT` erzeugte. */
     protected val emitted = mutableListOf<EventDraft>()
 
@@ -547,7 +573,19 @@ abstract class StandwahlFixture {
             ) = latest()
         },
         state = { LifecycleState.READY },
+        observability = signals(),
     )
+
+    private fun signals() = object : ObservabilityPort {
+        override fun currentTraceContext(): TraceContext? = null
+        override fun startSpan(span: SpanStart): Span = error("nicht gebraucht")
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) {
+            counted += Triple(name, delta, attributes)
+        }
+        override fun record(name: String, value: Double, attributes: Map<String, String>) = error("nicht gebraucht")
+        override fun gauge(name: String, read: () -> List<Sample>): Registration = error("nicht gebraucht")
+        override fun log(entry: LogEntry) { logged += entry }
+    }
 
     protected fun actor(principal: String, identity: UUID) = ActorRecord("test", principal, identityId = identity)
 

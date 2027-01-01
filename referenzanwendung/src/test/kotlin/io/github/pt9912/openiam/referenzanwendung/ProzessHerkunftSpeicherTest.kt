@@ -496,6 +496,10 @@ private class HerkunftsKomposition(
         override fun evaluateRecorded(
             tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
         ) = evaluation.evaluateRecorded(tx, tenantId, step, field, inputs)
+
+        override fun calculationInputs(
+            tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>,
+        ) = evaluation.calculationInputs(tx, tenantId, typeId, attributeIds)
     }
 
     private fun beobachteteHistorie() = object : ObjectVersionProvenanceStore by objects {

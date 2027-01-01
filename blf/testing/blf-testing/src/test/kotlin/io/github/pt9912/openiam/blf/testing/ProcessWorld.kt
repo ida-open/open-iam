@@ -230,6 +230,10 @@ internal class ProcessWorld(
         override fun evaluateRecorded(
             tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
         ): ObjectValue = throw UnsupportedOperationException()
+
+        override fun calculationInputs(
+            tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>,
+        ): Set<String> = attributeIds
     }
 
     /** Die Urheber von `$id` des auslösenden Objekts sind [CAUSES]; die Ausdrücke lesen keinen weiteren Stand. */

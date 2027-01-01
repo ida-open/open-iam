@@ -87,6 +87,8 @@ import java.util.UUID
  * ergab. `evaluateRecorded` wertet ein Feld auf solchen gespeicherten Eingaben aus (SPEC-401 Nr. 4 a) (2)); ein
  * Objekt eines anderen Mandanten darin ist `EVALUATION_ERROR` vor dem ersten Zugriff.
  *
+ * `calculationInputs` nennt die Eingänge berechneter Attribute nach den aktiven Ständen ([ActiveCalculationInputs]).
+ *
  * Grenze: Mittelbar über berechnete Attribute erreichte ruhende Beziehungen führen hier zu keiner Neuberechnung
  * der Eingaben (slice-643). Die Auswertung nennt in `resultSteps` je Feld jeden gelesenen Regelschritt
  * einmal, auch wenn sein Ergebnis fehlt. Die erneute Auswertung eines pseudonymisierten
@@ -108,6 +110,7 @@ class ProcessStepEvaluation(
     private val sources = EvaluationSources(this.objects, relations.checked(), standCauses)
     private val candidateReads = CandidateReads(sources)
     private val views = ProcessEqualityViews(stands, evaluation, clearForms)
+    private val activeInputs = ActiveCalculationInputs(stands)
 
     /**
      * Vergleich des Vorschlags mit einer Position für die Eintragsbildung (SPEC-401 Nr. 4 a) (8)).
@@ -190,7 +193,7 @@ class ProcessStepEvaluation(
         val observed = try {
             observed(tx, tenantId, step, subject, results, reads)
         } catch (failure: RuntimeException) {
-            if (failure is OpenConditionReads && reads.condition) {
+            if (failure is OpenConditionReads && reads.recorded) {
                 failure.record(reads.causes(tx, tenantId, candidateReads.of(tx).standCauses))
             }
             throw failure
@@ -227,6 +230,10 @@ class ProcessStepEvaluation(
                 ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Feld $field ohne Wert",
             )
     }
+
+    override fun calculationInputs(
+        tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>,
+    ): Set<String> = activeInputs.forReads(tx, tenantId, typeId, attributeIds)
 
     private fun stored(
         tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?,
@@ -336,7 +343,7 @@ class ProcessStepEvaluation(
                 Evaluator.evaluateCandidate(
                     expr, candidate, uuidAttributes, budget, bound.decimalChoices, observe = observations != null,
                     related = related, stands = read, equality = equality, results = references,
-                    rule = field == null && reads != null,
+                    collectOpen = reads != null,
                 )
             } finally {
                 if (reads != null) {
@@ -404,12 +411,23 @@ class ProcessStepEvaluation(
 
     /**
      * Feldwerte eines Befehls; mit [chosen] trägt jedes Feld die Abhängigkeiten der Standwahl. Er scheitert erst nach
-     * der Auswertung aller Felder; ein unbestimmter Wert, auch in einem Feld `properties`, geht einem fehlenden vor.
+     * der Auswertung aller Felder; ein unbestimmter Wert, auch in einem Feld `properties`, geht einem fehlenden vor und
+     * eine offene Position beiden. Ihre Ausnahme ist die des ersten Felds, das sie liest.
      */
     private fun commanded(
         step: StepRef, command: Step.ApplyCommand, chosen: Boolean, evaluate: (Expr, String) -> InputValue,
     ): CandidateStepInputs {
-        val fields = command.fields.mapValues { (name, expr) -> evaluate(expr, name) }
+        var open: RuntimeException? = null
+        val fields = command.fields.mapValues { (name, expr) ->
+            try {
+                evaluate(expr, name)
+            } catch (failure: RuntimeException) {
+                if (failure !is OpenConditionReads) throw failure
+                if (open == null) open = failure
+                InputValue(null, null)
+            }
+        }
+        open?.let { throw it }
         fields.entries.firstOrNull { (name, field) -> field.value == null || !isFieldValue(name, field.value) }
             ?.let { (name, _) ->
                 val message = "${step.definitionId}/${step.stepId}: Feld $name ohne Wert"
@@ -447,7 +465,9 @@ class ProcessStepEvaluation(
     private class StandReads {
         var subject: UsedStand? = null
         private var rule: Set<UsedStand>? = null
-        val condition: Boolean get() = rule != null
+
+        /** Die Auswertung hat eine Regel oder ein Feld gelesen. */
+        val recorded: Boolean get() = rule != null || fields.isNotEmpty()
         private class Field(val stands: Collection<UsedStand>, val results: Evaluator.ResultReads)
         private val fields = linkedMapOf<String, Field>()
         val nodes = linkedMapOf<String, List<CandidateNodeReads>>()

@@ -341,31 +341,63 @@ internal class ProcessStepReadCausesTest {
         for ((other, expected) in requested) for (condition in listOf(
             equal(other, attr("note")), equal(attr("note"), other),
         )) {
-            val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
-            val (rules, step) = rule(condition)
-            val stand = catalog.activate(TENANT, """{"formatVersion":"1","packageId":"lesungen","version":"1",
-                "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[$rules],
-                "processes":[{"id":"lesen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$PERSON"},
-                  "steps":[$step]}]}""")
-            val engine = ProcessStepEvaluation(
-                RuleStands(catalog, DECLARATIONS), world.objects, world.relations, world.standCauses,
-            )
-            val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
-            val reads = mutableListOf<StepReadCauses>()
-            class Open : RuntimeException(), OpenConditionReads {
-                override fun record(causes: StepReadCauses) { reads += causes }
-            }
-            in_ { tx ->
-                val instance = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, forUpdate = false))
-                val values = object : Map<String, ObjectValue> by instance.properties {
-                    override fun get(key: String) = if (key == "note") throw Open() else instance.properties[key]
-                }
-                val candidate = CandidateSubject(instance.copy(properties = values), 1, evaluatedAttributes = emptySet())
-                assertThrows<Open> { engine.evaluateWithCauses(tx, TENANT, ref, candidate, emptyMap(), "c") }
-            }
-            assertEquals(Causes(causes("person-id")), reads.single().subject)
-            assertEquals(Causes(expected), checkNotNull(reads.single().rule).stands)
+            val reads = openReads(rule(condition))
+            assertEquals(Causes(causes("person-id")), reads.subject)
+            assertEquals(Causes(expected), checkNotNull(reads.rule).stands)
         }
+    }
+
+    /**
+     * Die offene Position steht im ersten oder zweiten Feld, allein oder neben einer weiteren Lesung desselben Felds.
+     *
+     * @spec SPEC-401 Nr. 4 a) (3) Satz 1 Jedes Feld nennt seine Urheber, auch nach einem offenen.
+     */
+    @Test
+    fun `ein offenes Feld laesst die Urheber der uebrigen Felder nicht aus`() {
+        connect(MEMBER, person, department, "member")
+        unite(StandKey.Position(PERSON, person, "note"), "note")
+        val open = causes("person-id", "note")
+        val label = causes("person-id", "label")
+        val name = causes("person-id", "member", "dept-id", "dept-name")
+        for ((known, expected) in listOf(attr("label") to label, attr("name", MEMBER) to name)) {
+            for ((fields, order) in listOf(
+                (attr("note") to known) to (open to expected), (known to attr("note")) to (expected to open),
+            )) {
+                val reads = openReads(command(fields.first, fields.second))
+                assertEquals(Causes(order.first), reads.fields.getValue("first").stands)
+                assertEquals(Causes(order.second), reads.fields.getValue("second").stands)
+            }
+        }
+        val both = """{"op":"coalesce","args":[${attr("note")},${attr("label")}]}"""
+        assertEquals(Causes(causes("person-id", "note", "label")),
+            openReads(command(both, attr("note"))).fields.getValue("first").stands)
+    }
+
+    /** Urheberausgabe eines Schritts, dessen Auswertung an der offenen Position `note` endet. */
+    private fun openReads(definition: Pair<String, String>): StepReadCauses {
+        val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
+        val (rules, step) = definition
+        val stand = catalog.activate(TENANT, """{"formatVersion":"1","packageId":"lesungen","version":"1",
+            "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[$rules],
+            "processes":[{"id":"lesen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$PERSON"},
+              "steps":[$step]}]}""")
+        val engine = ProcessStepEvaluation(
+            RuleStands(catalog, DECLARATIONS), world.objects, world.relations, world.standCauses,
+        )
+        val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
+        val reads = mutableListOf<StepReadCauses>()
+        class Open : RuntimeException(), OpenConditionReads {
+            override fun record(causes: StepReadCauses) { reads += causes }
+        }
+        in_ { tx ->
+            val instance = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, forUpdate = false))
+            val values = object : Map<String, ObjectValue> by instance.properties {
+                override fun get(key: String) = if (key == "note") throw Open() else instance.properties[key]
+            }
+            val candidate = CandidateSubject(instance.copy(properties = values), 1, evaluatedAttributes = emptySet())
+            assertThrows<Open> { engine.evaluateWithCauses(tx, TENANT, ref, candidate, emptyMap(), "c") }
+        }
+        return reads.single()
     }
 
     /**

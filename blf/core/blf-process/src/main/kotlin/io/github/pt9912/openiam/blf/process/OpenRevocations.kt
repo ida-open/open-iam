@@ -17,6 +17,7 @@ internal class OpenRevocations(
     private val current: ProcessInstance,
     private val subject: CandidateSubject,
     private val executed: List<String>,
+    private val recorded: RecordedCauses,
 ) {
     private class Route(
         val path: List<String>,
@@ -47,7 +48,6 @@ internal class OpenRevocations(
     private val evaluations = mutableMapOf<String, BoundCandidateEvaluation>()
     private val openReads = mutableMapOf<String, Set<String>>()
     private val carriers = mutableMapOf<String, List<CauseSet>>()
-    private val recorded = RecordedCauses(current.originalState.orEmpty())
 
     fun evaluated(id: String, call: BoundCandidateEvaluation) {
         evaluations[id] = call
@@ -187,15 +187,14 @@ internal class OpenRevocations(
             if (call != null) {
                 observation.include(call.evaluated)
                 val dependencies = call.evaluated.inputs.ruleDependencies
-                val result = call.reads.resultCauses(results, recorded.of(listOfNotNull(dependencies)))
+                val result = call.reads.resultCauses(results, recorded.of(listOfNotNull(dependencies).attributes()))
                 val value = call.evaluated.inputs.result
                 results += ProcessInstance.StepResult(key, value.matched == true, value.decisionId
                     ?: throw ProcessStandwahl.ProvenanceMissing("fehlende Entscheidung", n.inputObjectVersion),
                     causes = result)
                 continue
             }
-            val contributions = current.originalState.orEmpty()
-                .filter { it.attributeId in openReads[key].orEmpty() }.map { it.causes } +
+            val contributions = recorded.of(openReads[key].orEmpty()) +
                 carriers.getValue(key) + n.causes
             val matched = route.answers[key] == true
             results += ProcessInstance.StepResult(key, matched, null,
@@ -207,7 +206,7 @@ internal class OpenRevocations(
             ProcessDecisionBasis.Candidate.O, way, command.evaluated.inputs.result.values, current.causes,
             subject.inputObjectVersion, emptyList(), reads, subject.positionVersions, observation.complete(reads),
             stands = results.filter { it.stepId in route.answers }.map { it.causeSet() } + n.causes +
-                command.reads.contributions(results) + recorded.of(fields),
+                command.reads.contributions(results) + recorded.of(fields.attributes()),
             fieldInputs = command.fieldInputs(),
         )
     }

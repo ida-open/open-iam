@@ -637,6 +637,8 @@ Lagen liegt die Eingabe an einem Objekt, das erst danach verknüpft wird, sodass
 in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn eine unbeteiligte Person schreibt.
 Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebene Kante sowie Relationsart und Attribut
 einer späteren Schemaversion belegt `make test`.
+Schreibt die Instanz einen Wert, den die begünstigte Person gesetzt hat, und liest der Rollenbefehl allein ein daraus
+über zwei Stufen berechnetes Attribut vor dessen Neuberechnung, entsteht die Rolle nicht; die Gegenprobe wirkt.
 
 ## Deklarierte Ereignisse aus einem Prozess
 

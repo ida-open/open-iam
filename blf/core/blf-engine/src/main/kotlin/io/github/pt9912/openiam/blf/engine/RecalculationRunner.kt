@@ -59,7 +59,8 @@ enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
  * eigene `leaseVersion`. Scheitert das Compare-and-Set, rollt das Zurückschreiben mit zurück, und das Ergebnis ist
  * verworfen. Ein Fehler setzt den Auftrag nach `PENDING` mit Backoff nach `PROVISIONING_BACKOFF` bzw. ab [maxAttempts]
  * nach `QUARANTINED`. `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` stellen den Versuchszähler wieder her
- * (SPEC-382 Nr. 7). In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-301 Nr. 6 a)): Übernahme,
+ * (SPEC-382 Nr. 7); jeden so gebuchten Durchlauf melden nach dem Commit die [RecalculationDeferralSignals]. In einem
+ * Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-301 Nr. 6 a)): Übernahme,
  * Verarbeitung und Fehlerpfad sperren zuerst den Rechtezähler, dann den Mandantensatz. Die Verarbeitung gleicht
  * den vorbereiteten Stand nach den Sperren ab. Ein Konflikt beginnt mit frischer Vorbereitung. Jede Operation
  * versucht ihre Transaktion höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)).
@@ -90,6 +91,7 @@ class RecalculationRunner(
 ) : BackgroundWorkPort {
     private val frameworkLog = FrameworkLog(observability, clock, RecalculationRunner::class.java.name)
     private val barrier = ActivityBarrier(frameworkLog)
+    private val deferralSignals = RecalculationDeferralSignals(observability, clock)
     private val tenantRun = TenantRun(frameworkLog, clock, "blf.work.tenant.failed")
 
     private val jobs = jobs.checked()
@@ -191,7 +193,7 @@ class RecalculationRunner(
             if (tenant.state != TenantState.ACTIVE) return@retrying null
             claimDue(tx, tenantId, slot)
         }
-    }
+    }?.also { batch -> batch.uncounted.forEach { (job, code) -> deferralSignals.deferred(job, code) } }
 
     /**
      * Liest fällige Aufträge in Runden, bis die Gruppe [claimSize] übernommene oder bei abgelaufener letzter Lease
@@ -219,10 +221,11 @@ class RecalculationRunner(
         val now = clock.now()
         private val claimed = mutableListOf<RecalculationJob>()
         val unchanged = mutableSetOf<RecalculationJob>()
+        private val uncounted = mutableListOf<Pair<RecalculationJob, ErrorCode>>()
         private var written = 0
         val remaining get() = claimSize - claimed.size - written
 
-        fun batch() = ClaimBatch(claimed, unchanged)
+        fun batch() = ClaimBatch(claimed, unchanged, uncounted)
 
         /** Falsch beendet das Lesen an der Gruppengrenze (SPEC-486 Nr. 5 e)). */
         fun add(job: RecalculationJob): Boolean {
@@ -244,7 +247,8 @@ class RecalculationRunner(
         /** Beendet ohne Übernahme und ohne eigene Gruppe. Der Platz ist nach der Prüfung wieder frei. */
         private fun finish(job: RecalculationJob, elapsed: Boolean): Boolean {
             if (elapsed && !slot.reserveCheck(ORDER_LEASE_DURATION)) return skip(job)
-            if (!recoverExhausted(tx, job, slot)) return skip(job)
+            val recovered = recoverExhausted(tx, job, slot) ?: return skip(job)
+            recovered.deferral?.let { uncounted += job to it }
             slot.release()
             written++
             return remaining > 0
@@ -258,15 +262,14 @@ class RecalculationRunner(
     }
 
     /**
-     * Die abgelaufene letzte Lease prüft den Ladevorgang erneut und erfasst dessen Ausgang (SPEC-442 Nr. 3). Wahr, wenn
-     * der Ausgang geschrieben ist; bleibt der Auftrag unverändert, falsch.
+     * Die abgelaufene letzte Lease prüft den Ladevorgang erneut und erfasst dessen Ausgang (SPEC-442 Nr. 3). Liefert
+     * den geschriebenen Ausgang; bleibt der Auftrag unverändert, `null`.
      */
-    private fun recoverExhausted(tx: Transaction, job: RecalculationJob, slot: ExpiredLeaseSlot.Attempt): Boolean {
+    private fun recoverExhausted(tx: Transaction, job: RecalculationJob, slot: ExpiredLeaseSlot.Attempt): JobFailure? {
         val failure = if (job.status == RecalculationStatus.IN_PROGRESS) {
             slot.verify({ finishExpired(job) }) { expireFailure(tx, job) }
         } else JobFailure()
-        if (failure == null) return false
-        return recordFailure(tx, job, failure) != JobOutcome.DISCARDED
+        return failure?.takeIf { recordFailure(tx, job, it) != JobOutcome.DISCARDED }
     }
 
     /** Die Folge-Transaktion prüft den gesperrten Stand ohne erneutes Laden der Regeln (SPEC-486 Nr. 5 f)). */
@@ -312,7 +315,7 @@ class RecalculationRunner(
                     val prepared = unitOfWork.execute(scope) { tx -> prepare(tx, job) }
                     unitOfWork.execute(scope) { tx -> complete(tx, job, prepared) }
                 }
-            }
+            }.also { if (it == JobOutcome.RETRY) deferralSignals.deferred(job, ErrorCode.POLICY_LIMIT_EXCEEDED) }
         } catch (inactive: InactiveTenant) {
             JobOutcome.RESTING
         } catch (fenced: Fenced) {
@@ -323,7 +326,7 @@ class RecalculationRunner(
                 load != null -> fail(job, load)
                 failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN ->
                     JobOutcome.DISCARDED
-                else -> fail(job, JobFailure(countsAttempt(failure)))
+                else -> fail(job, JobFailure(deferral(failure)))
             }
         }
     }
@@ -422,7 +425,7 @@ class RecalculationRunner(
         val retry = decision.reason == ErrorCode.POLICY_LIMIT_EXCEEDED
         val settle = {
             if (retry) {
-                if (recordFailure(tx, current, JobFailure(countsAttempt = false)) != JobOutcome.RETRY) throw Fenced()
+                if (recordFailure(tx, current, JobFailure(decision.reason)) != JobOutcome.RETRY) throw Fenced()
             } else {
                 finish(tx, current)
             }
@@ -473,15 +476,17 @@ class RecalculationRunner(
 
     private fun changed() = TransactionFailed(TransactionFailed.Kind.CONFLICT)
 
-    private fun countsAttempt(failure: RuntimeException): Boolean = when ((failure as? BlfException)?.code) {
-        ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED -> false
-        else -> true
-    }
+    /** Der Code, wenn der Durchlauf nicht als Versuch zählt (SPEC-382 Nr. 7). */
+    private fun deferral(failure: RuntimeException): ErrorCode? = (failure as? BlfException)?.code
+        ?.takeIf { it == ErrorCode.POLICY_UNAVAILABLE || it == ErrorCode.POLICY_LIMIT_EXCEEDED }
 
+    /** Mit [deferral] zählt der Durchlauf nicht als Versuch; es ist der Code an Zähler und Logeintrag. */
     private data class JobFailure(
-        val countsAttempt: Boolean = true,
+        val deferral: ErrorCode? = null,
         val rejection: Pair<RejectedStand, ErrorCode>? = null,
-    )
+    ) {
+        val countsAttempt get() = deferral == null
+    }
 
     private fun loadFailure(failure: BlfException): JobFailure? = when {
         !LoadRejections.noted(failure) -> null
@@ -491,10 +496,10 @@ class RecalculationRunner(
     }
 
     private fun modelFailure(failure: RejectedModelLoad) =
-        JobFailure(countsAttempt = false, rejection = failure.stand to failure.code)
+        JobFailure(ErrorCode.POLICY_UNAVAILABLE, rejection = failure.stand to failure.code)
 
     private fun ruleFailure(failure: RejectedRulePackageLoad) =
-        JobFailure(countsAttempt(failure), failure.rejectedStand to failure.code)
+        JobFailure(deferral(failure), failure.rejectedStand to failure.code)
 
     private fun fail(job: RecalculationJob, result: JobFailure): JobOutcome = try {
         retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
@@ -506,7 +511,7 @@ class RecalculationRunner(
         }
     } catch (failure: RuntimeException) {
         JobOutcome.DISCARDED
-    }
+    }.also { outcome -> if (outcome == JobOutcome.RETRY) result.deferral?.let { deferralSignals.deferred(job, it) } }
 
     /** Schreibt Status per Lease-CAS und Ladeaudit atomar. Ein ungezählter Fehler nimmt die Erhöhung zurück. */
     private fun recordFailure(tx: Transaction, current: RecalculationJob, result: JobFailure): JobOutcome {
@@ -558,7 +563,8 @@ class RecalculationRunner(
         throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
     }
 
-    private class ClaimBatch(val claimed: List<RecalculationJob>, val deferred: Set<RecalculationJob>)
+    private class ClaimBatch(val claimed: List<RecalculationJob>, val deferred: Set<RecalculationJob>,
+        val uncounted: List<Pair<RecalculationJob, ErrorCode>>)
     private class Fenced : RuntimeException("Lease nicht mehr gehalten")
     private class InactiveTenant : RuntimeException("Mandant ruht")
 

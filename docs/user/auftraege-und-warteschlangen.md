@@ -122,6 +122,17 @@ Ein Fehler setzt den Auftrag mit wachsendem Abstand auf `PENDING` zurück. Errei
 geht er in `QUARANTINED`. Aus dieser Quarantäne holt ihn nur eine berechtigte, auditierte Entscheidung.
 Fällt die Policy aus oder erreicht sie ihre Grenze, wartet der Auftrag, ohne dass ein Versuch zählt.
 
+**Ausfall der Policy:** Endet ein Durchlauf mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, zählt er nicht als
+Versuch. Der Auftrag bleibt `PENDING` und kommt deshalb nicht in `QUARANTINED`; die Wartezeit wächst bis auf höchstens
+5 Minuten.
+
+- **Erkennen:** Der Zähler `blf.recalculation.deferred` steigt je Durchlauf um 1; `code` nennt die Ursache. Je Durchlauf
+  gibt es einen Logeintrag mit `tenant_id`, `job_id` und `code`. Alarmieren Sie, wenn der Zähler fortgesetzt steigt.
+  Ohne gebundenen Beobachtungs-Adapter gibt es nur die Logeinträge.
+- **Beheben:** Gehen Sie nach [Wenn die Policy ausfällt](autorisierung-einrichten.md#wenn-die-policy-ausfällt) vor.
+  `POLICY_UNAVAILABLE` steht auch dann, wenn das Berechtigungsmodell nicht lädt.
+- **Danach** ist nichts zu tun: Der Auftrag läuft spätestens nach 5 Minuten weiter.
+
 **Wenn es scheitert:** [Gescheiterte Neuberechnungen wiederaufnehmen oder
 verwerfen](komposition.md#gescheiterte-neuberechnungen-wiederaufnehmen-oder-verwerfen). Der Abschnitt nennt auch die
 Metrik, die die Aufträge in `QUARANTINED` zählt.
@@ -414,6 +425,18 @@ weiter, auch die desselben Mandanten.
   Durchlauf auch ein Audit-Ereignis.
 - **Beheben:** Binden Sie die fehlende Deklaration bzw. den Befehl wieder, oder stellen Sie den Paketstand her. Oder
   legen Sie den Abbruch der Definition mit `processAborts` fest; er braucht den alten Stand nicht.
+- **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter.
+
+**Der aktive Stand eines anderen Pakets lädt nicht:** Ein Schritt kann auch an einem Regelpaket warten, aus dem sein
+Prozess nicht stammt. Hat die Instanz selbst ein Attribut geschrieben und hängt davon ab, wessen Angaben in ein
+berechnetes Attribut eingehen, braucht sie dazu alle aktiven Regelpakete des Mandanten. Lädt eines davon nicht, hält der
+Schritt nichts fest, kein Versuch zählt, und ein Entzug wartet mit.
+
+- **Erkennen:** `blf.process.step.deferred` steigt je Durchlauf um 1, mit einem Logeintrag wie oben und `code` gleich
+  `RULE_SNAPSHOT_UNAVAILABLE` oder `RULE_PACKAGE_INTEGRITY_FAILED`. Fehlt der Inhalt des Stands oder weicht er vom
+  freigegebenen ab, nennt ein Audit-Ereignis je Durchlauf Paket und Version.
+- **Beheben:** Ist der gespeicherte Inhalt beschädigt oder fehlt er, stellen Sie ihn wieder her, etwa aus der Sicherung.
+  Passt der Inhalt nicht zu den gebundenen Modulen, binden Sie die passende Fassung wieder.
 - **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter.
 
 **Die Prozessarbeit eines Mandanten scheitert:** Lässt sich etwa seine Datenhaltung nicht lesen, laufen die übrigen

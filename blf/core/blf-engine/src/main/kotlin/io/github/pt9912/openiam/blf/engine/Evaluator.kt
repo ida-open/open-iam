@@ -132,12 +132,12 @@ object Evaluator {
         stands: MutableSet<StandKey>? = null,
         equality: ProtectedEquality? = null,
         results: ResultReads? = null,
-        rule: Boolean = false,
+        collectOpen: Boolean = false,
     ): CandidateValue {
         val positions = if (observe) linkedSetOf<String>() else null
         val input = Input(
             subject.instance, related, uuidAttributes, budget, decimalChoices, positions, subject, stands,
-            equality.takeIf { expr is Expr.Call }, results = results, rule = rule,
+            equality.takeIf { expr is Expr.Call }, results = results, collectOpen = collectOpen,
         )
         val result = evaluate(expr, input)
         input.open?.let { throw it }
@@ -163,7 +163,7 @@ object Evaluator {
         val evaluatedAttributes: Set<String> = candidate?.evaluatedAttributes.orEmpty(),
         val results: ResultReads? = null,
         val invalid: Set<String> = emptySet(),
-        val rule: Boolean = false,
+        val collectOpen: Boolean = false,
     ) {
         var open: RuntimeException? = null
         private val countedPaths = mutableSetOf<List<String>>()
@@ -204,11 +204,11 @@ object Evaluator {
         return result
     }
 
-    /** Bei offener Bedingung lesen auch die weiteren Eingänge ihren Stand. Der Aufruf liefert keinen Wert. */
+    /** Mit `collectOpen` lesen neben einer offenen Position auch die weiteren Eingänge ihren Stand; ein Wert fehlt. */
     private fun conditionAttribute(expr: Expr.Attr, input: Input): Evaluated = try {
         readAttribute(expr, input)
     } catch (failure: RuntimeException) {
-        if (!input.rule || failure !is OpenConditionReads) throw failure
+        if (!input.collectOpen || failure !is OpenConditionReads) throw failure
         if (input.open == null) input.open = failure
         Evaluated(null, emptyList())
     }
