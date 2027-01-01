@@ -505,6 +505,16 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PSEUDO-E2E-020](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
 | [PSEUDO-E2E-023](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 5 |
 | [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 1 | 0 | 0 | 7 |
+| [PTC-CT-01](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-02](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
+| [PTC-CT-04](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
+| [PTC-CT-05](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
+| [PTC-CT-06](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-07](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-12](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-19](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-22](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 2 | 1 | 0 | 0 |
+| [PTC-CT-38](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 1 | 1 | 0 | 0 |
 | [RCG-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [REC-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [REC-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -622,7 +632,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) | 4 | 0 | 0 | 0 |
 | [SPEC-083](../../spec/specification.md#spec-083--e2e-szenarioformat) | 3 | 0 | 0 | 1 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 5 |
-| [SPEC-087](../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery) | 26 | 0 | 0 | 0 |
+| [SPEC-087](../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery) | 31 | 0 | 0 | 0 |
 | [SPEC-094](../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz) | 3 | 0 | 0 | 2 |
 | [SPEC-095](../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) | 9 | 0 | 0 | 0 |
 | [SPEC-101](../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung) | 4 | 0 | 0 | 0 |
@@ -695,7 +705,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-291](../../spec/specification.md#6-externe-verträge) | 1 | 0 | 0 | 0 |
 | [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
-| [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 61 | 0 | 0 | 0 |
+| [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 64 | 0 | 0 | 0 |
 | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 114 | 0 | 6 | 8 |
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 28 | 0 | 0 | 8 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 14 | 0 | 0 | 2 |
@@ -811,6 +821,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-535](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-536](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 1 |
 | [SPEC-542](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | 20 | 0 | 0 | 0 |
+| [SPEC-675](../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) | 3 | 0 | 0 | 0 |
+| [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) | 1 | 0 | 0 | 0 |
+| [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) | 15 | 0 | 0 | 0 |
 | [SPEC-684](../../spec/specification.md#5-metriken-und-tracing-felder) | 2 | 0 | 0 | 4 |
 | [SPEC-992](../../spec/specification.md#5-metriken-und-tracing-felder) | 3 | 0 | 0 | 0 |
 | [SPEC-993](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
@@ -1136,6 +1149,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1012](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-1013](../../spec/specification.md#spec-1013--einschränkungen-einer-externen-fachdomäne-in-der-ablage) |
 | [SPEC-1014](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1015](../../spec/specification.md#spec-1015--lokale-vorabversion) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
 | [SPEC-105](../../spec/specification.md#spec-105--library-first-e2e-oracle) |
@@ -1394,14 +1408,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-672](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-673](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-674](../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration) |
-| [SPEC-675](../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) |
 | [SPEC-676](../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) |
 | [SPEC-677](../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) |
-| [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) |
 | [SPEC-679](../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) |
 | [SPEC-680](../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) |
 | [SPEC-681](../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung) |
-| [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) |
 | [SPEC-683](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-978](../../spec/specification.md#spec-978--fehlerhafte-vermerke-der-ablage-anzeigen-übergabe-und-wirkung) |
 | [SPEC-979](../../spec/specification.md#spec-979--bestätigung-der-übergabe-zu-einem-fehlerhaften-vermerk) |
@@ -1505,9 +1516,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
-| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
-| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
 
