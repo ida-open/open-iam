@@ -296,8 +296,7 @@ in `done/` (erfüllt). Dazu liegen dort
 **Pfadsperre für B.** Kein anderer Slice in
 `in-progress/` nennt in §3 `ProcessReadCauses.kt`, `ProcessStepEvaluation.kt`, `OriginalStateValues.kt`,
 `ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt`, `StepFailure.kt` oder `RecalculationRunner.kt`
-(Ort: die Pläne in
-`in-progress/`). Den Hauptquelltext von `blf-engine` ändert daneben allein
+(Ort: die Pläne in `in-progress/`). Den Hauptquelltext von `blf-engine` ändert daneben allein
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) an seinen eigenen
 Dateien. Das
 [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
@@ -348,8 +347,11 @@ Wegwerfkopien des committeten Stands. Die Erzeugnisse der Läufe bleiben dort.
 **Start von B neben slice-568.** 572, 799, 567, 791 und 776 liegen auf `main` in `done/`, ebenso
 [slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) (erfüllt). Der Zweig hat
 `main` beim Stand `a6d4a8a20` übernommen. B beginnt, sobald das unabhängige Review der Ergänzung in `SPEC-457` Nr. 6 und
-von §3 B und §4 ohne offenen blockierenden Befund vorliegt und der Architect oder Planner diesen Stand samt der
+von §3 B und §4 ohne offenen blockierenden Befund vorliegt und der Architect oder Planner diesen Abschnitt samt der
 Ausnahme in §4 von 568 auf `main` gebracht hat.
+Bis zur Integration dieses Slice liegen der Code aus A, sein Teilnachweis, der ausgearbeitete §3 B und die Ergänzungen
+der Spezifikation auf dem Zweig `slice-642`; auf `main` stehen vorher allein dieser Abschnitt und die Abgrenzungen in
+den Plänen.
 
 **Abgleich mit 568 am 2027-01-01,** Zweigstand `833673e95`, Arbeitsbaum ohne offene Änderung. Gegen `a6d4a8a20` ändert
 568 im Hauptquelltext allein `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectProcessObjectCommands.kt` und
