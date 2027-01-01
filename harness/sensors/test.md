@@ -434,8 +434,9 @@ und Auditfolge fest: je Ursache des Nichtladens, bei ladendem Stand, bei fehlerh
 Wiederholung und bei nicht ladendem anderen Paket. Die Neuberechnung läuft danach bis ohne Rest.
 `RegelpaketAbloesungAbbruchTest` prüft, welcher frühere Stand einen Prozessabbruch belegt.
 `RegelpaketAbloesungAusnahmenTest` stört das Lesen der Stände und Schlüssel und den Zugang zu den Aufträgen; keine
-dieser Ausnahmen gilt als nicht ladender Stand. Der Prozesskern der Fälle ist Teilnehmer der Aktivierung und führt
-keinen Prozessschritt aus. · seit slice-829
+dieser Ausnahmen gilt als nicht ladender Stand. Weist ein Auftrag oder der fehlende Zugang die Ablösung ab, steht das
+Ereignis zum nicht ladenden Stand trotzdem in der Kette. Der Prozesskern der Fälle ist Teilnehmer der Aktivierung und
+führt keinen Prozessschritt aus. · seit slice-829
 
 ## Testbindung der Schema- und Pseudonymformate
 

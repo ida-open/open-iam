@@ -184,6 +184,10 @@ behält ihren Code; jede übrige Ausnahme verlässt den Aufruf unverändert.
 - Die offenen Aufträge früherer Stände liest der Katalog vor der Prüfung, sobald das Paket einen aktiven Stand hat. Ein
   Auftrag eines anderen Mandanten in der Antwort zählt nicht (`SPEC-300` Nr. 5). Ohne gebundenen Zugang ist nicht
   feststellbar, ob einer offen ist; der Katalog lädt P1 dann auch ohne Regel eines berechneten Attributs in P2.
+- Die Ereignisse zu Übergabe und Aktivierung eines Regelpakets tragen `EXECUTED`, `packageId` und `sequence`, aber
+  kein `ruleApproval` mit `RECEIVED` bzw. `ACTIVATED`, Ersteller und Freigebendem. Die Abweichung von `SPEC-041` h)
+  bestand vor diesem Slice, slice-834 behebt sie; die Fälle hier halten `EXECUTED` fest. `docs/user/regelpakete.md`
+  nennt den Stand des Codes.
 - `SPEC-041` i) verlangt für das Ereignis mit `LOADED` allein die Folge in der Kette. Sein `occurredAt` ist der
   Zeitpunkt des Ladens und kann nach dem des Ereignisses der Aktivierung liegen.
 - Q wird vor dem Inhalt von P2 vollständig geprüft, auch gegen die Typen: Bei nicht typprüfbarem Q und geändertem P2
