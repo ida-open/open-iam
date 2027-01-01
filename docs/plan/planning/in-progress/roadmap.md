@@ -129,17 +129,19 @@ Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die vierundfünfzi
 [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md),
 [slice-718](../open/slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) und
 [slice-719](../open/slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md) gehören zu W16 und warten nicht auf die
-Closure von W4; ihre Baufreigabe gibt allein der Nutzer, sie steht aus. Die Welle wird aufgrund des geprüften
-Eröffnungsbeschlusses vorgezogen. Die übrigen gestrichelten Kanten binden nur einen Teil von `wave-005-iam`,
-`wave-006-adapter` und `wave-014-nachtraege-am-kern`: die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte,
-in `wave-006-adapter` allein `slice-554`, in `wave-014-nachtraege-am-kern` allein `slice-519`). Die Kante von W5 nach
-W6 bindet allein die Closure der Connectoren mit Gruppenklasse, nicht ihren Start. Die Kante von W14 nach W5 bindet
-allein `slice-509` (nach `slice-628`), `slice-587` (nach `slice-585`) sowie `slice-529` und `slice-611` (nach
-`slice-522`). Die Kante von W16 nach W17 bindet allein `slice-662`. Die gestrichelten Kanten von W6 und W7 nach W17
-binden allein `slice-601`. Die Kante von W5 nach W17 bindet allein `slice-610`, der nach `slice-609` startet, und
-über ihn `slice-769`; die Closure von W17 wartet damit auf beide. Die Kante von W17 nach W7 bindet allein `slice-512`,
-der nach `slice-769` startet; `slice-610` und `slice-769` warten nicht auf W7. Die Kanten von 605, 606 und 608 binden
-`slice-595` (W17) und `slice-609` (W5), die Kante von W19 allein `slice-539`, `slice-540` und `slice-541` (W16).
+Closure von W4; ihre Baufreigabe gibt allein der Nutzer, sie steht aus. Ebenso wartet
+[slice-824](../open/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) nicht auf sie; sein Bau ist
+freigegeben, und er liegt vor `slice-541`. Die Welle wird aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die
+übrigen gestrichelten Kanten binden nur einen Teil von `wave-005-iam`, `wave-006-adapter` und
+`wave-014-nachtraege-am-kern`: die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter`
+allein `slice-554`, in `wave-014-nachtraege-am-kern` allein `slice-519`). Die Kante von W5 nach W6 bindet allein die
+Closure der Connectoren mit Gruppenklasse, nicht ihren Start. Die Kante von W14 nach W5 bindet allein `slice-509`
+(nach `slice-628`), `slice-587` (nach `slice-585`) sowie `slice-529` und `slice-611` (nach `slice-522`). Die Kante von
+W16 nach W17 bindet allein `slice-662`. Die gestrichelten Kanten von W6 und W7 nach W17 binden allein `slice-601`. Die
+Kante von W5 nach W17 bindet allein `slice-610`, der nach `slice-609` startet, und über ihn `slice-769`; die Closure
+von W17 wartet damit auf beide. Die Kante von W17 nach W7 bindet allein `slice-512`, der nach `slice-769` startet;
+`slice-610` und `slice-769` warten nicht auf W7. Die Kanten von 605, 606 und 608 binden `slice-595` (W17) und
+`slice-609` (W5), die Kante von W19 allein `slice-539`, `slice-540` und `slice-541` (W16).
 
 **Betrieb der Referenzanwendung:** Die Basiskomposition braucht keine verteilte Installation.
 Für den Start aus dem ausgelieferten Paket in
@@ -173,13 +175,12 @@ Parallele Sessions:
 
 - Ab M2 läuft `wave-006-adapter` neben `wave-003-persistenz` bis `wave-005-iam`.
 - Die vorgezogene Eröffnung von `wave-016-fachdomaenenunabhaengiges-blf` ermöglicht die genehmigte technische
-  Vorabfestlegung. Die W16-Produktstränge und `wave-005-iam` laufen nach `wave-004-kern` nebeneinander; die Slices von
-  `wave-005-iam`, die `open-iam-provisioning` ändern, starten erst mit
-  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) in `done/`, weil er die
+  Vorabfestlegung. `slice-824` läuft neben `wave-004-kern`. Die übrigen W16-Produktstränge und `wave-005-iam` laufen
+  nach `wave-004-kern` nebeneinander; die Slices von `wave-005-iam`, die `open-iam-provisioning` ändern, starten erst
+  mit [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) in `done/`, weil er die
   Zustandsmaschine aus `open-iam-provisioning` in `blf-provisioning` zieht.
   [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-  [slice-788](../done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md)
-  (`wave-004-kern`)
+  [slice-788](../done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) (`wave-004-kern`)
   laufen davor. BLF hängt von keinem IAM-Modul ab (`SPEC-674` Nr. 1).
 - Jede Session beansprucht einen Slice durch den `git mv` auf `main` und nennt in `Verantwortlich:` ihren Zweig.
 - Eine Änderung an einem Port nach M2 ist ein eigener Slice, der den Signaturstand und die betroffenen Adapter nennt.
@@ -609,3 +610,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-31 | [slice-798](../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) trennt den Start von S7 (Vertragsfall und Unit-Fall am Double) nach §4 vom E2E-Teil. | Der Fall prüft die Meldung beim Löschen im bestehenden Testkit. 799 behält den Aufbau am Kern. B mit sämtlichen E2E-Fällen und der Wiederholung von S7 folgt erst nach 799. |
 | 2026-12-31 | `wave-004-kern` erhält [slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) (Attributrechte bei jeder Policy fragen, Leserecht vor dem Ändern) nach `slice-567` und `slice-798`. Er geht den Teilen B von `slice-776`, `slice-568` und `slice-642` voraus. | [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) und [ADR-0244](../../adr/0244-leserecht-vor-dem-aendern.md) sind angenommen; die Teile B ändern dieselben Dateien. |
 | 2027-01-01 | `wave-019-pruefregeln-und-pruefwerkzeuge` erhält [slice-823](../open/slice-823-regel-kennungen-im-befund-von-architecture-check.md) (Regel-Kennungen im Befund von `architecture-check`) nach `slice-776`, `slice-568` und `slice-642`. | [ADR-0245](../../adr/0245-regel-kennungen-aus-a-check.md) ist angenommen und verlangt die Umsetzung in einem Slice. |
+| 2027-01-01 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-824](../open/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) (Port-Modul `blf-provisioning-api` mit `TargetConnector` und Connector-Vertrag) vor [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er startet vor der Closure von `wave-004-kern`; `slice-541` im Übrigen, `slice-661` und die folgenden Teile warten weiter auf sie. | Entscheidung des Nutzers: Was von beiden Modulen ohne die offenen Lieferungen von `wave-004-kern` gebaut werden kann, beginnt parallel. Der Schnitt braucht weder `blf-engine` noch den Arbeitsbereich. |
