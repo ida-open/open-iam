@@ -16636,8 +16636,11 @@ unerreichbar macht. Die Probe deckt jede Testinstanz, die der Aufrufer stellt, g
 (Datenbank, Broker, Zielsystem, Verwahrung, Quelle, Schlüsselverwaltung, Ablage, Engine). Jede andere `Exception` des
 Adapters, die das Orakel des Falls nicht erwartet, ist `FAIL`, auch die einer nicht erreichbaren Testinstanz ohne Probe;
 das Detail des Berichts nennt den einfachen Klassennamen der Ausnahme und ihre Meldung, in den Fällen `PTC-CT-*` statt
-der Meldung die Stelle (SPEC-682 Nr. 2 f)). Diese Einstufung regelt den Bericht des Testkits. Wiederholungen dürfen
-fachliche Effekte nicht verdoppeln. Fault Injection muss reproduzierbar und vom Test orchestriert sein.
+der Meldung die Stelle (SPEC-682 Nr. 2 f)). In den Fällen `PTC-CT-*` ist eine Ausnahme, die erst beim Auswerten einer
+schon gelieferten Antwort entsteht, etwa aus einer träge gebildeten Menge, keinem Aufruf zuzuordnen: Der Vergleich ist
+nicht ausführbar, und die Zeile ist `ERROR`, gleich welche Klasse die Ausnahme hat und ob die Antwort vom Connector oder
+von einem Mittel des Aufrufers stammt; das Detail nennt die Stelle (SPEC-682 Nr. 2 f)). Diese Einstufung regelt den
+Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss reproduzierbar und vom Test orchestriert sein.
 
 Die folgende Zuordnung gilt für die bezeichneten Ausfallaufrufe. Ein `java.lang.Error` am Aufruf ergibt `ERROR`.
 Jeder Fall prüft die fachliche Abweisung nach seinem Vertrag, sobald der Adapter eine `Exception` liefert.
@@ -37289,7 +37292,8 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
      `java.lang.Error` und eine Ausnahme aus der Fabrik, einem Mittel des Aufrufers oder dem Schließen des Aufbaus:
      `detail` und Meldung nennen statt ihres Texts die **Stelle**. Das sind die Operation des Ports oder das Mittel des
      Aufrufers, in dem sie auftrat, und für die Ausnahme und jede ihrer Ursachen der einfache Klassenname mit dem
-     obersten Eintrag ihres Stack-Trace (Klasse, Methode, Zeile), soweit es ihn gibt.
+     obersten Eintrag ihres Stack-Trace (Klasse, Methode, Zeile), soweit es ihn gibt. Entsteht die Ausnahme erst beim
+     Auswerten einer Antwort, steht statt der Operation oder des Mittels `Prüfaufbau`.
 
    | Kennung | Fall | Orakel |
    |---|---|---|
@@ -38262,3 +38266,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |
 | 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Untergrenze der Zeilenabdeckung für `blf-provisioning-api` nach der Regel: 95 (SPEC-539) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2027-01-01 | Connector-Vertrag: Eine Ausnahme, die erst beim Auswerten einer schon gelieferten Antwort entsteht, macht die Zeile `ERROR` mit der Stelle `Prüfaufbau` (SPEC-087, SPEC-682 Nr. 2 f)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
