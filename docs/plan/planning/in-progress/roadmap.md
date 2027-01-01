@@ -21,7 +21,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 In Arbeit sind [slice-842](slice-842-eingang-je-testklasse-aufzeichnen.md) und
 [slice-832](slice-832-gespeicherte-form-am-waechter-des-objektports.md) in wave-004-kern.
-[slice-661](slice-661-eigene-datensaetze-externer-module.md) gehört zu
+[slice-661](slice-661-eigene-datensaetze-externer-module.md) und
+[slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) gehören zu
 wave-016-fachdomaenenunabhaengiges-blf.
 
 
@@ -139,7 +140,8 @@ freigegeben, und er liegt vor `slice-541`. Auch
 [slice-839](../open/slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md),
 [slice-840](../open/slice-840-reihenfolge-abweichung-und-entscheidung-der-bibliothek.md),
 [slice-827](../done/slice-827-module-als-lokale-vorabversion-bereitstellen.md) und
-[slice-828](../in-progress/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) warten nicht
+[slice-828](../in-progress/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) warten
+nicht
 auf sie und sind für den Bau freigegeben. Nicht auf sie warten außerdem
 [slice-681](../open/slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md), `slice-673`, `slice-675`,
 `slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734` und `slice-716` sowie `slice-539` und `slice-540`; die

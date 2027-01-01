@@ -21,7 +21,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 `SPEC-651` · `SPEC-652` · `SPEC-658` · `SPEC-659` · `SPEC-279` Nr. 1 · `SPEC-299` Nr. 2, 6 und 7 · `SPEC-087` ·
 `SPEC-532` · `ARC-215`, `ARC-217`, `ARC-218`, `ARC-220`
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-828`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -37,7 +37,8 @@ Vertragsfällen des Testkits, ohne `blf-decision`, ohne `blf-policy` und ohne IA
 **Herkunft:** Der Slice nimmt aus
 [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) die
 Ports und Typen der Entscheidung und aus
-[slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) den Port zur Mitteilung, die
+[slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) den Port zur Mitteilung,
+die
 Typen der Durchsetzung und die Vertragsfälle eines Enforcement Points. Beide bauen darauf die Umsetzung.
 
 **Umfang der Ports:** `AccessDecisionPort`, `EnforcementPort` und `EnforcementPointNotifier`, je mit allen Operationen
@@ -48,7 +49,8 @@ weil `EnforcementPointNotifier.notify` ihn nennt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `EnforcementPointPort` mit `EnforcementPointDraft` und `DEC-CT-14` —
-  [slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md). Registrieren und Freigeben ist
+  [slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md). Registrieren und
+  Freigeben ist
   Sache der
   Verwaltung. Kein Typ der drei Ports nennt ihn, und die Fälle hier geben die Registrierung vor.
 - `SignalSource`, `SignalIntakePort`, `SecuritySourcePort`, `DecisionAdminPort`, `RevocationHandler`,
