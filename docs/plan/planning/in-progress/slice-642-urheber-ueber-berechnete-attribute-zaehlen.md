@@ -95,7 +95,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, parallele Targets,
       Wartezeit ab erster Anfrage und Laufzeit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
@@ -512,10 +512,15 @@ Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/
 
 | Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
-| `make e2e-embedded` | `91b788614` | steht aus | steht aus | steht aus | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | `91b788614` | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make e2e-embedded` | `91b788614` | 2027-01-01, 11:43 bis 12:44 | 0 | 517 | 0,003 s | 3715 s |
+| `make keycloak-e2e-embedded` | `91b788614` | 2027-01-01, 12:44 bis 12:50 | 0 | 15 | keine | 364 s |
 
-- **Betriebsart, Grund, Limits, Rechnerprofil, zeitgleiche Targets:** steht aus.
+- **Betriebsart:** `make e2e-embedded` lief seriell in einer Gruppe über den Runner (`auto --closure`), weil auf dem
+  Rechner kein Freigabelauf für zwei Gruppen vorlag. Build höchstens 300 % CPU und 3 GiB, PostgreSQL 200 % und 1 GiB.
+  `make keycloak-e2e-embedded` lief mit höchstens 300 % CPU und 6 GiB.
+- **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 18 GiB verfügbar.
+- **Zeitgleich:** Gates, Vertrags- und Integrationstests anderer Slices in eigenen Arbeitsbäumen, kein zweites
+  E2E-Target.
 - **Erster Versuch, kein Beleg:** `make e2e-embedded` auf demselben Stand brach mit Exit 143 ab. Vorher war ein Fall in
   `NeuberechnungTest` mit einer `IOException` gescheitert, während die Platte des Rechners fast voll war.
 
