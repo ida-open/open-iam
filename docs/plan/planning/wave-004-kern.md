@@ -800,16 +800,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-561 auch nach slice-434 und nach slice-280; dieser erzeugt dieselben DDL-Stände.
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 → slice-569;
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
-    slice-434 darf neben slice-296 laufen. Nach 789 darf 568 in A gemäß §4 allein den Unit-Fall
-    zur unbekannten Abweisung am gespeicherten Neuberechnungsauftrag ergänzen. 568 B beansprucht
-    bis zur Übergabe keine Pfade. Die Nennungen der Prozessbefehle und der Objektkomponente in B
-    sind in §4 von 699 und 799 abgegrenzt. Die Vorgänger von 568 B (562, 699, 572, 799, 567, 791, 820 und 776) sind
-    abgeschlossen. 569 wartet auf den vollständigen Abschluss von 568.
-    [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) folgt auf 568 und 642,
-    nach der Prüfung durch den Architect; neben 569 nur, wenn §3 beider Pläne keine Datei teilt.
+    slice-434 darf neben slice-296 laufen. 568 ist abgeschlossen: Eine unbekannte Antwort der
+    Rechteprüfung wirkt wie eine nicht erreichbare Policy, und der `ObjectWriter` nimmt mehrere Handelnde an. 569
+    wartet noch darauf, dass kein Slice in `in-progress/` den Hauptquelltext von `blf-engine` ändert.
+    [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) folgt auf
+    568 (erfüllt) und 642, nach der Prüfung durch den Architect; neben 569 nur, wenn §3 beider Pläne keine Datei teilt.
     [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
-    ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. Die Teile B von
-    568 und 642 übernehmen diesen Stand.
+    ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. 568 und der
+    Teil B von 642 übernehmen diesen Stand.
     [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet
     auf keinen Slice. Nach slice-434 folgt
     [slice-783](done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an `blf-engine` nicht neben
@@ -873,8 +871,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     dieser auch nach slice-296 und slice-434. Nach 699 darf 642 gemäß §4 in A die interne
     Abfrage der aktiven Abhängigkeiten samt eigenen Unit-Fällen bauen. Die Abgrenzungen für die
     Basiskomposition, den Prozesskern und die neue Engine-Datei stehen in §4 von 799, 776 und 568.
-    642 B folgt nach 572, 799, 567, 791 und 776 auf `main` und läuft nach §4 neben 568; vor den E2E-Läufen
-    und der Closure übernimmt 642 den Stand von 568. Erst nach Abschluss von 642 folgt
+    642 B folgt nach 572, 799, 567, 791 und 776 auf `main`; vor den E2E-Läufen und der Closure
+    übernimmt 642 den Stand von 568, der abgeschlossen ist. Erst nach Abschluss von 642 folgt
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →

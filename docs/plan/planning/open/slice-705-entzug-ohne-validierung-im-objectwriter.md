@@ -171,7 +171,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet; damit liegen
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
-[slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
+[slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (erfüllt) und
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`,
 die dieselben Dateien ändern.
 [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) liegt ebenfalls in `done/`; er geht
