@@ -11,6 +11,9 @@ Gradle und einer mit Maven sie außerhalb des Checkouts nutzen. Die Anleitung f�
 `make vorabversion` und alles andere in der Probe laufen ohne Netz; Maven lädt beim ersten Lauf der Probe Plugins und
 Kotlin aus Maven Central. Die Gates laufen ohne Netz, deshalb gehört die Probe nicht zu `make gates`.
 
+Der Ablageprüfer hält die Ablage gegen Verzeichnisse und Build-Dateien des Checkouts, nicht gegen die Modulliste von
+Gradle. Persönliche Ignore-Quellen des Benutzers stellt die Probe selbst. · seit slice-827
+
 ## Grenze — was das Grün nicht abdeckt
 
 1. **Betrieb gegen PostgreSQL** — Die Probe lädt Persistenzadapter und JDBC-Treiber und leitet ein Schema ab; sie
@@ -21,6 +24,9 @@ Kotlin aus Maven Central. Die Gates laufen ohne Netz, deshalb gehört die Probe 
    Permanent.
 4. **Plugins des Maven-Verbrauchers** — Ihre Version ist gepinnt, eine Prüfsumme trägt das Repository nicht. Sie gehören
    allein zum Verbraucher der Probe, nicht zum Build, und kein Artefakt enthält sie. Permanent.
+5. **Nicht versionierte `.gitignore`** — Nennt eine solche Datei sich selbst, sieht `make vorabversion` weder sie noch
+   die Dateien, die sie ausblendet; in einem Quellverzeichnis können diese im JAR liegen. Der Fall entsteht allein durch
+   eine eigens dort angelegte Datei, und die Probe stellt ihn nicht. Permanent.
 
 ## Ausgabe und Ausgänge
 
