@@ -638,6 +638,12 @@ in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn e
 Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebene Kante sowie Relationsart und Attribut
 einer späteren Schemaversion belegt `make test`.
 
+## Regelpaket mit nicht ladendem aktiven Stand
+
+`REG-E2E-021` in `RegelpaketAbloesungDurchstichTest` ändert den gespeicherten Inhalt aktiver Stände in PostgreSQL. Der
+spätere Stand desselben Pakets wird aktiv, und die Arbeit berechnet jedes seiner Attribute neu. Das andere Paket wird
+mit einem Ereignis zum nicht ladenden Stand abgewiesen; sind beide Inhalte geändert, wird jedes abgewiesen.
+
 ## Deklarierte Ereignisse aus einem Prozess
 
 `REG-E2E-020` in `ProzessEreignisDurchstichTest` prüft die Ablehnung von Schleifen über Paketgrenzen, die konkurrierende

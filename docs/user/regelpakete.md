@@ -158,6 +158,41 @@ Auftrags gleich. Scheitert der Audit-Commit, meldet der Aufruf `PERSISTENCE_UNAV
 für einen weiteren Versuch offen. Am Ende des Versuchsbudgets prüft die Prozessarbeit den gebundenen Stand bei
 abgelaufener Lease erneut. Eine bestätigte Ladeabweisung hält sie gemeinsam mit dem Endzustand fest.
 
+## Ein Paket ersetzen, dessen aktiver Stand nicht lädt
+
+**Anlass:** Eine Aktivierung oder die Arbeit mit Regeln endet mit `RULE_PACKAGE_INTEGRITY_FAILED`,
+`RULE_PACKAGE_SCOPE_MISMATCH` oder `RULE_SNAPSHOT_UNAVAILABLE`, obwohl der Stand, den Sie übergeben, in Ordnung ist.
+
+**Voraussetzungen:** Sie haben die Paketdatei, beide Unterschriften für eine neue `version` und dürfen Regelpakete
+übergeben und aktivieren. Für das Wiederherstellen brauchen Sie Zugriff auf die Datenhaltung oder ihre Sicherung.
+
+**Schritte:**
+
+1. Bestimmen Sie das Paket, dessen Stand nicht lädt. Im Audit nennt `RULE_PACKAGE_CHANGE` mit `LOADED` und `REJECTED`
+   Paket, `version` und `digest`. `RULE_SNAPSHOT_UNAVAILABLE` hinterlässt kein Ereignis mit `LOADED`: Vergleichen Sie
+   dann die Objekttypen, Ereignistypen und Befehle der aktiven Pakete mit denen, die Ihre Anwendung einbindet.
+2. Laden mehrere Pakete nicht, prüfen Sie zuerst die gemeinsame Ursache: `INSTALLATION_ID`, die Historie der
+   Freigabeschlüssel, die eingebundenen Typen und Deklarationen. Stellen Sie danach Entgegennahmen und Inhalte aus der
+   Sicherung wieder her, bis höchstens ein Paket übrig ist. Solange zwei nicht laden, ist keines von beiden ersetzbar.
+   Ein erneutes `submit` desselben Stands stellt nichts wieder her.
+3. Geben Sie dem übrigen Paket eine neue `version`, [lassen Sie sie unterschreiben](#einen-stand-unterschreiben),
+   übergeben und aktivieren Sie sie. Danach sind auch die anderen Pakete wieder aktivierbar.
+
+**Erfolg:** Der neue Stand ist aktiv. Das Framework berechnet jedes Attribut neu, das er berechnet, auch bei
+unveränderter Regel, und beendet offene Aktivierungsaufträge früherer Stände des Pakets. Hat der ersetzte Stand die
+Prüfung beim Laden nicht bestanden, steht sein Ereignis mit `LOADED` im Audit vor dem der Aktivierung.
+
+**Wenn es scheitert:**
+
+| Fehlerkennung | Ursache | Abhilfe |
+|---|---|---|
+| `RULE_PACKAGE_INTEGRITY_FAILED`, `RULE_PACKAGE_SCOPE_MISMATCH` oder `RULE_SNAPSHOT_UNAVAILABLE` | Ein anderes Paket lädt nicht, oder allein ein nicht lesbarer früherer Stand führte eine Definition aus `processAborts` | Schritt 1; zum Abbruch zuerst eine `version` aktivieren, die die Definition führt, ohne sie abzubrechen, und mit der nächsten abbrechen |
+| `PORT_NOT_CONFIGURED` | Der Regelkatalog hat keinen Zugang zu den Aktivierungsaufträgen | Zugang in der Anwendung einbinden |
+| `PERSISTENCE_UNAVAILABLE` | Datenhaltung nicht lesbar; der aktive Stand bleibt | Datenhaltung prüfen, erneut aktivieren |
+
+**Grenzen:** Lädt der aktive Stand und hält der Auftrag eines früheren Stands die Aktivierungsarbeit auf, hilft keine
+neue `version`: Stellen Sie den früheren Stand wieder her.
+
 ## Prüfen, was Regeln zu einer Änderung sagen
 
 **Anlass:** Sie wollen vor einer Änderung wissen, ob sie abgewiesen würde, oder eine Entscheidung abfragen.

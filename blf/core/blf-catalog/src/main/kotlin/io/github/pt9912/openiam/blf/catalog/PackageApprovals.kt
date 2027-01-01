@@ -284,11 +284,13 @@ internal class PackageApprovals(
     /**
      * Lesen der Schlüssel aus Allowlist oder Anwendung. Eine Abweisung beim Laden, die es wirft, nennt einen Stand, den
      * diese Prüfung nicht geladen hat: sie erreicht den Aufrufer als `BlfException` mit ihrem Code ohne Stand
-     * (SPEC-041 i)).
+     * (SPEC-041 i)). Dasselbe gilt für [ContentNotLoadable].
      */
     private fun <T> keys(read: () -> T): T = try {
         read()
     } catch (failure: RejectedRulePackageLoad) {
+        throw BlfException(failure.code, failure.message ?: failure.code.name)
+    } catch (failure: ContentNotLoadable) {
         throw BlfException(failure.code, failure.message ?: failure.code.name)
     } catch (failure: RejectedModelLoad) {
         throw BlfException(failure.code, failure.message ?: failure.code.name)

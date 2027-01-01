@@ -51,6 +51,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.ActivationJobAccess
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
@@ -304,7 +305,8 @@ private class HerkunftsKomposition(
             override fun declarations() = processes.declarations()
             override fun activated(publication: RegularPublication) = processes.activated(publication)
         }, clock,
-        Basiskomposition.INSTALLATION_ID, allowlist, counters, activationJobs = jobs::insertActivation,
+        Basiskomposition.INSTALLATION_ID, allowlist, counters,
+        activationJobs = ActivationJobAccess(jobs::insertActivation, jobs::openActivations, jobs::updateActivation),
     )
     private val directory = RecordIdentityDirectory(records, relations)
     private val evaluation = ProcessStepEvaluation(

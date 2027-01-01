@@ -316,7 +316,7 @@ internal class CatalogFixture {
     /** Katalog, der Empfang, Aktivierung und Laden gegen den übernommenen Stand von [adopted] prüft. */
     fun catalog(adopted: TenantAllowlist) = RulePackageCatalog(
         unitOfWork, records, authorization, writer, listOf(IDENTITY), null, { now }, INSTALLATION, adopted, counters,
-        activationJobs = { _, _, _ -> },
+        activationJobs = ActivationJobAccess({ _, _, _ -> }, { _, _ -> emptyList() }, { _, _, _, _ -> true }),
     )
 
     private val counters = object : CounterStore {
@@ -352,7 +352,7 @@ internal class CatalogFixture {
         },
         counters,
         maxAttempts = maxAttempts, maxDepth = maxDepth,
-        activationJobs = { _, _, _ -> },
+        activationJobs = ActivationJobAccess({ _, _, _ -> }, { _, _ -> emptyList() }, { _, _, _, _ -> true }),
     )
 
     fun context(vararg permissions: String = arrayOf("rulepackage.submit", "rulepackage.activate")) = SecurityContext(

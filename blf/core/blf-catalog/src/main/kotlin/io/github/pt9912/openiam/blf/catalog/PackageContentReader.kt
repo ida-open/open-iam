@@ -81,6 +81,8 @@ internal class PackageContentReader(
         PackageLoad.read(stored, RejectedStand(stand.packageId, stand.version, stand.digest), declarations)
     } catch (failure: RejectedRulePackageLoad) {
         throw LoadCheckFailed(failure.code, "${stand.packageId}: Prüfung beim Laden")
+    } catch (failure: BlfException) {
+        throw ContentNotLoadable(failure.code, failure.message ?: failure.code.name)
     }
 
     private fun text(record: Record, column: String): String = (record.fields[column] as TypedValue.Text).value
@@ -92,3 +94,10 @@ internal class PackageContentReader(
  * `modelCandidate` den Stand; eine Ausnahme eines anderen Vertrags im selben Block erreicht den Aufrufer ohne ihn.
  */
 internal class LoadCheckFailed(code: ErrorCode, message: String) : BlfException(code, message)
+
+/**
+ * Abweisung des Inhalts durch [PackageLoad] nach bestandener Prüfung beim Laden: Der Stand ist nicht ladbar
+ * (SPEC-041 d), SPEC-463 Nr. 5). Allein [PackageContentReader] wirft sie, und `PackageApprovals` nimmt einer
+ * Ausnahme der Schlüsselquelle diese Art.
+ */
+internal class ContentNotLoadable(code: ErrorCode, message: String) : BlfException(code, message)
