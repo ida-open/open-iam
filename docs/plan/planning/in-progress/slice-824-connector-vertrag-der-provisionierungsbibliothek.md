@@ -169,22 +169,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-provisioning-api/build.gradle.kts` <!-- d-check:ignore (geplante Datei) --> | neu | `openiam.library`, `api(project(":blf-api"))` (`SPEC-674` Nr. 1) |
-| `blf/ports/blf-provisioning-api/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/api/TargetConnector.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Port, `WriteGuard`, Session, Ergebnisse, Deskriptor (`SPEC-678`) |
-| `blf/ports/blf-provisioning-api/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/api/TargetBinding.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Typen, die `TargetSession.binding` erreicht (`SPEC-675` Nr. 1 und Nr. 3) |
-| `blf/ports/blf-provisioning-api/src/test/kotlin/io/github/pt9912/openiam/blf/provisioning/api/ConnectorTypesTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Unit: Pflichtangaben und Wertgleichheit der Typen (A-9) |
+| `blf/ports/blf-provisioning-api/build.gradle.kts` | neu | `openiam.library`, `api(project(":blf-api"))` (`SPEC-674` Nr. 1) |
+| `blf/ports/blf-provisioning-api/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/api/TargetConnector.kt` | neu | Port, `WriteGuard`, Session, Ergebnisse, Deskriptor (`SPEC-678`) |
+| `blf/ports/blf-provisioning-api/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/api/TargetBinding.kt` | neu | Typen, die `TargetSession.binding` erreicht (`SPEC-675` Nr. 1 und Nr. 3) |
+| `blf/ports/blf-provisioning-api/src/test/kotlin/io/github/pt9912/openiam/blf/provisioning/api/ConnectorTypesTest.kt` | neu | Unit: Pflichtangaben und Wertgleichheit der Typen (A-9) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Errors.kt` | update | `CONNECTOR_RETRYABLE`, `CONNECTOR_PERMANENT_FAILURE`, `CAPABILITY_MISSING`, `FIELD_NOT_MANAGED`, `WRITE_LOCKED`, `OWNERSHIP_MISSING`: die Codes, die `SPEC-678` einem Connector zuweist und die fehlen. Jeder weitere Code der Bibliothek kommt mit slice-541 |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/decision/PrincipalRef.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PrincipalRef` mit `issuer` und `principalId` im Paket `io.github.pt9912.openiam.blf.api.decision` (`SPEC-646` Nr. 1 und Nr. 3) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/decision/PrincipalRef.kt` | neu | `PrincipalRef` mit `issuer` und `principalId` im Paket `io.github.pt9912.openiam.blf.api.decision` (`SPEC-646` Nr. 1 und Nr. 3) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Schema.kt` | update | `ValueType` mit `TEXT`, `BOOLEAN`, `INTEGER`, `UUID`, `ENUM` neben `DataType` (`SPEC-001`) |
 | `blf/testing/blf-testing/build.gradle.kts` | update | `api(project(":blf-provisioning-api"))` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Fälle mit `PORT_ID` `target-connector`; der Einstieg liefert den Bericht wie `ProcessExecutionContract` und daneben den Nachweis |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorEvidence.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Nachweis als Daten nach `SPEC-682` Nr. 2: Kontext, `EvidenceGuarantees`, Zeilen, Ergebnis je Zeile (C-7, C-20 bis C-22). Die Garantien stehen auf `NONE`, ohne Grenze und `NONE`, weil hier kein Fall sie belegt; slice-674 setzt die belegten Werte |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractCases.kt` | update | Klassenname und Stelle statt der Meldung einer Ausnahme, allein für `target-connector` (`SPEC-682` Nr. 2 f)); die Diagnose der übrigen Ports bleibt (`SPEC-087`) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorTargetAccess.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Mittel des Aufrufers: Objekte am Ziel setzen und lesen, Zielaufrufe zählen, zwischen Lesen und Schreiben eingreifen, Antwort verlieren, Seite ausfallen lassen; dazu Zielprodukt, Produktversion und `configurationDigest` des Nachweises und der Grund je nicht anwendbarer Zeile. Kein Name beginnt mit `TargetConnector`, soweit es eine Schnittstelle ist (`HEX-05`) |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeTargetConnector.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Fake-Connector mit Ziel im Speicher und wählbarem `ConnectorDefect`; Testquellsatz, nicht veröffentlicht |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Happy, Boundary und Negative: Lauf der Fälle gegen den Fake-Connector in den Ausprägungen der Matrix |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorViolationTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | je Verletzung genau ein roter Fall, Sollmenge wie in `EngineContractViolationTest` |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` (Registrierung der Kataloge des Testkits) | update | Katalog `target-connector` im Bericht von `make contract-test` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorContract.kt` | neu | Fälle mit `PORT_ID` `target-connector`; der Einstieg liefert den Bericht wie `ProcessExecutionContract` und daneben den Nachweis |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorCheck.kt` | neu | Die Prüfungen mit Fall und fester Bezeichnung der Zeile (`SPEC-682` Nr. 2 b)) |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorRows.kt` | neu | Ausgang je Zeile und Fall, Stelle einer Ausnahme (C-20 bis C-22) |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorCase.kt` | neu | Aufrufe des Ports und der Mittel, gemeinsame Orakel |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorContentCases.kt` | neu | `PTC-CT-01` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorBoundaryCases.kt` | neu | `PTC-CT-02`, `04` bis `07` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorConcurrencyCases.kt` | neu | `PTC-CT-12`, `19`, `22`, `38` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorEvidence.kt` | neu | Nachweis als Daten nach `SPEC-682` Nr. 2: Kontext, `EvidenceGuarantees`, Zeilen, Ergebnis je Zeile (C-7, C-20 bis C-22). Die Garantien stehen auf `NONE`, ohne Grenze und `NONE`, weil hier kein Fall sie belegt; slice-674 setzt die belegten Werte |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorTargetAccess.kt` | neu | Mittel des Aufrufers: Objekte am Ziel setzen und lesen, Zielaufrufe zählen, zwischen Lesen und Schreiben eingreifen, Antwort verlieren, Seite ausfallen lassen; dazu Zielprodukt, Produktversion und `configurationDigest` des Nachweises und der Grund je nicht anwendbarer Zeile. Kein Name beginnt mit `TargetConnector`, soweit es eine Schnittstelle ist (`HEX-05`) |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeTargetConnector.kt` | neu | Fake-Connector mit Ziel im Speicher und wählbarem `ConnectorDefect`; Testquellsatz, nicht veröffentlicht |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeTarget.kt` | neu | Ziel im Speicher mit den Störungen der Matrix |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeConnectorWorld.kt` | neu | Aufbau aus Ziel, Connector, Deskriptor und Beispielwerten |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorContractTest.kt` | neu | Happy, Boundary und Negative: Lauf der Fälle gegen den Fake-Connector in den Ausprägungen der Matrix |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorViolationTest.kt` | neu | je Verletzung die genaue Menge der roten Prüfungen und Fälle, Sollmenge wie in `EngineContractViolationTest` |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt` | update | Katalog `target-connector` im Bericht von `make contract-test` |
 | `tools/repo/ports/driven.tsv` | update | Zeile `blf-testing`, `target-connector`, `TargetConnector` (`SPEC-299` Nr. 6) |
 | `tools/repo/ports/port-signaturen.sh`, `tools/repo/ports/signaturprobe.sh`, `tools/repo/ports/signaturstand.txt` | update | drittes Port-Modul zwischen `blf-api` und `open-iam-api` (`SPEC-532`) |
 | `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` | update | `blf-provisioning-api` in der Gruppe `blf/ports` |
@@ -196,6 +203,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/sensors/contract-test.md`, `harness/sensors/test.md` | update | Fälle und Einstieg des Connector-Vertrags |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Zeile unter den Driven Ports und Besonderheiten des Ports (D-1 bis D-4) |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | neu erzeugt, nie von Hand |
+
+`ContractCases.kt` bleibt: Der Connector-Vertrag führt seine Zeilen selbst aus, und die Diagnose der übrigen Ports
+(`SPEC-087`) ändert sich nicht.
 
 Kein Build-Eingang kommt von außen hinzu; `gradle/verification-metadata.xml` bleibt. `ProofInput.java` prüft eine feste
 Modulmenge ohne dieses Modul und bleibt ebenso.
