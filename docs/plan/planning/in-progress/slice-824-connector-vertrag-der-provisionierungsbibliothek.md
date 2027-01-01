@@ -114,34 +114,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Port-Modul:** `blf-provisioning-api` führt `TargetConnector` und die Typen aus §3 mit der einzigen Kante auf
+- [x] **Port-Modul:** `blf-provisioning-api` führt `TargetConnector` und die Typen aus §3 mit der einzigen Kante auf
       `blf-api`. Signaturstand und Architekturregeln kennen das Modul; die Zellen A-1 bis A-9 sind grün, ihre Mutationen
       rot ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
       [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)).
-- [ ] **Connector-Vertrag:** `blf-testing` bietet die Fälle der Zellen C-1 bis C-22 an. Der Fake-Connector besteht sie
+- [x] **Connector-Vertrag:** `blf-testing` bietet die Fälle der Zellen C-1 bis C-22 an. Der Fake-Connector besteht sie
       unter `target-connector`, und jede eingespielte Verletzung lässt genau die Zeilen und Fälle ihrer Sollmenge in
       `TargetConnectorViolationTest` scheitern
       ([LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität),
       [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
-- [ ] **Connector-Dokumentation:** `docs/user/eigenen-adapter-schreiben.md` nennt Port, Einstieg, Aufbau und die
+- [x] **Connector-Dokumentation:** `docs/user/eigenen-adapter-schreiben.md` nennt Port, Einstieg, Aufbau und die
       Regeln D-1 bis D-4 aus §3.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+- [x] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs.
-- [ ] Spec-Review der Festlegungen nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) liegt vor dem
+- [x] Spec-Review der Festlegungen nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) liegt vor dem
       ersten Code-Commit vor; ein Review einer übernommenen ADR zählt für deren Stellen. Die Antworten auf F-1 bis F-3
       (§6) gehören zu seinem Gegenstand.
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] Signaturstand der Ports nachgezogen, der Teil von `open-iam-api` unverändert
+- [x] Signaturstand der Ports nachgezogen, der Teil von `open-iam-api` unverändert
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-- [ ] Untergrenze der Abdeckung von `blf-provisioning-api` aus dem ersten Lauf, gleich in `SPEC-539` und in
+- [x] Untergrenze der Abdeckung von `blf-provisioning-api` aus dem ersten Lauf, gleich in `SPEC-539` und in
       `tools/repo/coverage/untergrenzen.txt` (`SPEC-674` Nr. 5).
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
@@ -153,12 +153,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `--closure`. §7 nennt je Target Exit, Commit und die übrigen verlangten Angaben
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Doku-Update: `harness/README.md` §Sensors und die Sensor-Beschreibungen im Commit, der das Target ändert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update: `harness/README.md` §Sensors und die Sensor-Beschreibungen im Commit, der das Target ändert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -365,10 +365,8 @@ je Operation und je Mittel, die Diagnose in C-22.
 
 ### Gleichwertige Mutationen
 
-Vier Mutationen des Testkits färben keinen Fall rot; je Begründung:
+Drei Mutationen des Testkits färben keinen Fall rot; je Begründung:
 
-- **`withChangeBefore` ohne „apply führt keinen schreibenden Zielaufruf aus“:** Ohne Schreibaufruf läuft der Eingriff
-  nicht, und der folgende Vergleich mit dem Ziel scheitert; verschieden ist nur die Meldung.
 - **Zeilen zu Feldern mit `secret` ohne den Vergleich mit `toString`:** Die Ergebnistypen sind nicht ableitbar, ihre
   Textform legt das Port-Modul fest, und `ConnectorTypesTest` hält sie (A-9).
 - **`expectHidden` ohne den Vergleich mit `toString`:** derselbe Grund; jeden Text, den ein Ergebnis trägt, vergleicht
@@ -575,13 +573,17 @@ dasteht.
   ein Grund zutrifft, prüft kein Lauf: `BEO-ALL/ausnahme-beleg-ohne-pruefung`, akzeptiert, weil `SPEC-678` Nr. 1 es dem
   zuweist, der den Nachweis führt.
 - Ein späterer Teil ändert einen Typ dieses Stands. Das ist bis zum ersten Release zulässig und trifft den
-  Signaturstand, den Fake-Connector und die Fälle. — **Ausgang:** bei der Closure.
+  Signaturstand, den Fake-Connector und die Fälle. — **Ausgang:** weiter offen, Träger
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md): Er verwendet die Typen
+  als Erster und zieht den Signaturstand nach.
 - Während der Arbeit starten slice-781 und slice-823 nicht, und nach dem Merge verfallen die Stempel der Zweige von
-  slice-568, 642 und 776. — **Ausgang:** bei der Closure.
+  slice-568, 642 und 776. — **Ausgang:** entfallen. slice-781 und slice-823 liegen in `open/`; slice-568, 642 und 776
+  waren vor diesem Merge abgeschlossen.
 - `BEO-ALL/vertragsfall-verlangt-verhalten-eines-ziels`: Die Fälle entstehen an einem einzigen Ziel, dem Fake. Dagegen
-  stehen acht Wege des Fake-Connectors. — **Ausgang:** bei der Closure.
+  stehen acht Wege des Fake-Connectors. — **Ausgang:** eingetreten und im Slice behoben (F-2, V-3, V-4, N-1); Beleg im
+  Register.
 - `BEO-ALL/teilvermerk-fehlt-bei-vertragsbruch`: Ein roter Fall mit Teilvermerk muss den Vermerk behalten; C-1 und C-6
-  tragen einen, C-21 prüft ihn. — **Ausgang:** bei der Closure.
+  tragen einen, C-21 prüft ihn. — **Ausgang:** entfallen; C-21 hält den Vermerk auch bei `FAIL`.
 
 ## 7. Closure-Notiz
 
@@ -597,7 +599,82 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2027-01-01** · Die drei Liefer-Punkte sind gebaut. Das [Review](../../../reviews/2027-01-01-slice-824-review.md)
+nennt acht MEDIUM; seine Nachschau schließt sie und nennt V-1 bis V-6. Die
+[Verifikation](../../../reviews/2027-01-01-slice-824-verifikation.md) fand V-7 und V-8, die
+[Nachverifikation](../../../reviews/2027-01-01-slice-824-nachverifikation.md) N-1 bis N-5. Ihre letzte Nachschau ist
+bestanden; der redaktionelle Punkt N-5 ist danach in §3 behoben.
+
+### Geliefert
+
+- `blf-provisioning-api` mit `TargetConnector` und den Typen eines Connectors, einzige Kante auf `blf-api`.
+  Signaturstand und Architekturregeln kennen das Modul. Über `make vorabversion` ist es ohne weitere Änderung Teil der Ablage.
+- Der Vertrag `target-connector` in `blf-testing` mit Bericht und Nachweis je Zeile. Ein Connector kann ihn je Aufbau an
+  einem eigenen oder an einem gemeinsamen Ziel fahren, mit bedingtem Schreiben, mit neuem Lesen oder mit Sperre.
+- Die Anleitung für eigene Connectoren mit den Regeln D-1 bis D-4 und den Pflichten der Mittel.
+
+### E2E-Läufe an der Closure
+
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `settings.gradle.kts` und `build-logic/`. Die Läufe stehen aus; sie
+starten nach der Übernahme von slice-829 auf dem Stand für `main`.
+
+| Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make keycloak-e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
+
+- **Betriebsart, Limits, Rechner, zeitgleiche Läufe:** stehen aus.
+
+### Weitere Belege
+
+- **Läufe auf `a9c8811fe`**, alle Exit 0: `make test`, `make contract-test` mit 649 Fällen, `make integration-test` mit
+  fünf Einheiten, `make spec-abdeckung` ohne Befund, `make stempel-check`. Der Stand enthält `main` bis `d12e9fbc2` mit
+  slice-642 und slice-827. Danach ändern sich bis zur Closure Stempel, Matrix, Dokumente und die Frist in
+  `TargetConnectorWaysTest`.
+- **Läufe auf dem Stand für `main`:** stehen aus (`make gates`, `make spec-abdeckung`, `make stempel-check`).
+- **Mutationen:** 59 Mutationen des Testkits auf `460deaa7b` in einer Wegwerfkopie, jede rot, ohne Mutation 381 Fälle
+  grün. Die Mutation „`list` legt je Aufbau neu an“ endete erst mit einer Frist, die den Lauf abbricht; die Fälle am
+  gemeinsamen Ziel tragen sie jetzt. Gleichwertig bleiben drei (§3).
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Falsche Connectoren gegen den fertigen Vertrag fanden mehr als Mutationen des Testkits. Jede
+  Lücke steht jetzt als Verletzung mit ihrer genauen Sollmenge im Test.
+- **Was ging anders als geplant:**
+  - Zeilen bestanden, obwohl der geprüfte Vorgang nicht gelaufen war (F-3, F-4, V-1, V-7, V-8). Vier Runden schlossen
+    je eine Stelle derselben Klasse. Erst die Abweisung nach Nummer des Zielaufrufs deckt jeden Aufruf ab.
+  - Die Folge der Abweisungen setzte einen gleichbleibenden Bestand voraus und wies einen richtigen Connector an einer
+    gemeinsamen Testinstanz ab (N-1).
+  - Zwei Mutationen standen als gleichwertig im Plan und waren es nicht (N-4, N-5).
+- **Lerneintrag, neuer Sensor:** `TargetConnectorViolationTest`, `TargetConnectorProofTest` und
+  `TargetConnectorWaysTest` halten, dass falsche Connectoren je Zeile auffallen, ein nicht gelaufener Vorgang nicht
+  besteht und zulässige Wege nicht abgewiesen werden; liegt in: `harness/sensors/test.md` `§Prüfungen der Port-Module`
+  · seit slice-824
+- **Gelernt:**
+  - Ein Vertrag braucht beide Gegenproben: den falschen Adapter, der scheitert, und den richtigen auf jedem zulässigen
+    Weg, auch an einem Ziel, das seine Daten behält.
+  - Eine überlebende Mutation ist erst gleichwertig, wenn sie am Endstand läuft und kein Eingriff des Aufrufers sie
+    trennt.
+
+**Grenzen:** Was `snapshot`, `opensWhenEmpty`, `log` und `beforeNextLock` melden, prüft das Testkit nicht (§3). Legt ein
+Connector bei `CREATE` an einem gemeinsamen Ziel so viele Objekte an, dass die Folge nicht endet, ist die Zeile `ERROR`.
+Ein Mittel, das nichts abweist, ist bei `apply` `ERROR`, bei `read` und `list` `FAIL`.
+
+**Beobachtungs-Register:** wieder aufgetreten, je mit Beleg:
+
+- `BEO-ALL/vertragsfall-verlangt-verhalten-eines-ziels` (F-2, V-3, V-4, N-1)
+- `BEO-ALL/pruefumfang-kleiner-als-die-zusage` (F-1, F-3 bis F-6, V-1, V-2, V-7, V-8)
+- `BEO-ALL/tragende-stelle-ohne-fall` (F-7, N-3, N-4)
+
+Die letzten beiden sind verkörpert. Der erste ist offen und über der Schwelle; den Lese-Schritt macht die nächste
+Closure einer Welle.
+
+**Folge-Slices:** keiner neu. Auf diesen Slice warten slice-541, slice-828 und der zweite Teil von slice-661.
+
+**Paarungen:** Der Zielort trägt `seit slice-824`, und jede Kennung des Registers hat ihren Beleg. Das Kästchen in §2
+setzt die Closure der Welle.
+
+**Übernahme:** als Merge, ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
