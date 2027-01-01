@@ -66,13 +66,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Bereitstellen:** `make vorabversion` legt alle Module nach `SPEC-1015` Nr. 2 mit BOM aus einem sauberen Commit
-      als unveränderliche Version ab; die Zellen V-1 bis V-9 sind grün, ihre Mutationen rot
+      als unveränderliche Version ab; die Zellen V-1 bis V-9 und V-14 bis V-19 sind
+      grün, ihre Mutationen rot
       ([LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)).
 - [ ] **Unabhängiger Verbraucher:** `make vorabversion-probe` übersetzt und startet je einen Verbraucher mit Gradle und
       Maven außerhalb dieses Checkouts allein aus der Ablage; die Zellen V-10 bis V-13 sind grün, ihre Mutationen rot
       ([LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)).
 - [ ] **Anleitung:** `docs/developer/bauen-und-testen.md` nennt Ablegen, Einbinden mit Gradle und Maven, Wechsel und
-      Entfernen einer Version und die Grenze zum Release.
+      Entfernen einer Version, das JDK-Ziel der Module, die Kotlin-Version, mit der sie übersetzt sind, und die Grenze
+      zum Release. Beide Versionen nennt sie über ihre Quelle im Build.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -103,7 +105,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `build-logic/src/main/kotlin/openiam.vorabversion.gradle.kts` <!-- d-check:ignore (geplante Datei) --> | neu | Publikation je Modul, Auswahl nach `SPEC-1015` Nr. 2, POM und JAR nach Nr. 4, Einträge des BOM; wirkt allein mit gesetzter Gradle-Eigenschaft |
-| `build-logic/src/main/kotlin/openiam.vertragsverbraucher.gradle.kts` | update | keine Publikation `vertrag`, wenn die Eigenschaft gesetzt ist. Annahme: Zwei Publikationen mit verschiedener Version an einem Modul lassen Gradle die Version einer Projektkante nicht eindeutig bilden; hält sie nicht, entfällt die Änderung |
+| `build-logic/src/main/kotlin/openiam.vertragsverbraucher.gradle.kts` | update | keine Publikation `vertrag`, wenn die Eigenschaft gesetzt ist. Gradle 9.9.3 bricht bei zwei Publikationen mit verschiedenen Koordinaten an einem Modul ab, sobald es eine Projektkante in eine Koordinate umsetzt |
 | `build.gradle.kts` | update | Plugin anwenden |
 | `tools/repo/vorabversion.sh` <!-- d-check:ignore (geplante Datei) --> | neu | Stand prüfen, Version bilden, in ein Zwischenverzeichnis bauen, in einem Schritt umbenennen |
 | `tools/repo/vorabversion-probe.sh` <!-- d-check:ignore (geplante Datei) --> und `tools/repo/vorabversion/` | neu | Verbraucher mit Gradle und Maven, Gegenproben |
@@ -128,6 +130,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | V-11 | Verbraucher mit Maven | dasselbe Ergebnis | BOM-Eintrag entfernt |
 | V-12 | Testkit, beide Verbraucher | ein Vertragsfall läuft gegen eine eigene Umsetzung und besteht; gegen eine verletzende scheitert er | Testkit ohne seine transitiven Abhängigkeiten |
 | V-13 | Herkunft | beide Verbraucher nehmen `io.github.pt9912.openiam` allein aus der Ablage; weder `~/.m2` noch dieser Checkout trägt bei | Ablage leer, Version in `~/.m2` |
+| V-14 | Quellen, Nr. 4 | je JAR ein `-sources.jar` mit `META-INF/LICENSE` und den Hauptquellen des Moduls | `-sources.jar` fehlt; Lizenz darin fehlt |
+| V-15 | Adresse im POM, Nr. 4 | jedes POM, auch das des BOM, nennt die Adresse des Repositorys in `url` und `scm/url` | Adresse fehlt |
+| V-16 | Gradle Module Metadata, Nr. 4 | an der Datei geprüft: je JAR eine `.module` mit denselben Koordinaten und einer Variante für Übersetzen und Laufzeit; das POM trägt den Verweis, mit dem Gradle sie liest. Der Verbraucher aus V-10 belegt das nicht, weil Gradle ohne die Datei das POM nimmt | Erzeugen der Metadaten abgeschaltet |
+| V-17 | anderer Ort, Nr. 5 | die Version liegt allein am genannten Ort; unter der Vorgabe entsteht nichts. Der Lauf setzt `HOME` auf ein leeres Verzeichnis und fährt einmal mit und einmal ohne genannten Ort | Angabe übergangen; an beide Orte geschrieben |
+| V-18 | ausgelassene Module, Nr. 2 | die Ausgabe nennt genau die Module der Matrix ohne Hauptquelle; `blf-model-tests` nennt sie nicht | Ausgabe ohne Nennung; internes Testprojekt genannt |
+| V-19 | ignorierte Datei, Nr. 3 | eine nicht versionierte Datei, die `.gitignore` nennt, hält das Ablegen nicht auf | Prüfung zählt ignorierte Dateien mit |
 
 **Grenze des Nachweises:** Die Probe braucht keine Datenbank und belegt deshalb Auflösen, Übersetzen, Laden und einen
 Aufruf, nicht den Betrieb gegen PostgreSQL. Den belegen die E2E-Läufe der Referenzanwendung auf denselben Modulen. Maven
