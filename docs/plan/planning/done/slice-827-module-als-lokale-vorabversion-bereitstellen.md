@@ -44,7 +44,7 @@ verdrahtet Kern, Policy und Persistenzadapter; ein Adapterprojekt übersetzt all
 - Eine Anwendung braucht neben `blf-api`, `blf-model` und `blf-security` zur Laufzeit Engine, Regeln, Katalog und
   Prozess, eine Umsetzung des Policy-Ports und einen Persistenzadapter. Bis auf die Ablage sind das schon alle Module.
 - Eine Auswahl von Hand müsste jeder spätere Slice pflegen. Nach der Regel kommt `blf-provisioning-api` mit
-  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und `blf-provisioning` mit
+  [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und `blf-provisioning` mit
   [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) von selbst hinzu.
 - Ein Modul ohne Quellen fehlt: Sein leeres JAR täuschte eine Funktion vor.
 
@@ -299,7 +299,7 @@ Die ersten beiden sind verkörpert. Der dritte ist offen und über der Schwelle;
 Closure einer Welle.
 
 **Folge-Slices:** keiner. Kein wartender Plan nennt diesen Slice als Startbedingung.
-[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) übernimmt `main` mit der
+[slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) übernimmt `main` mit der
 Änderung an `openiam.vertragsverbraucher.gradle.kts`.
 
 **Paarungen:** Der Zielort trägt `seit slice-827`, und jede Kennung des Registers hat ihren Beleg. Das Kästchen in §2

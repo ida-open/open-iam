@@ -52,7 +52,7 @@ die Bibliothek ein (G-4, slice-541), und ohne Quelle für Zugangsdaten schreibt 
 - Port-Modul mit `DomainProvisioningPort`, Vorlage und Freigabe einer Bindung, `checkBindings`, Erfassung und
   Zusammenführung des Bedarfs, `OrderStore`, gemeinsamer Commit — geliefert mit slice-541.
 - `TargetConnector`, seine Typen und der Connector-Vertrag am Fake-Connector — geliefert mit
-  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
+  [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
 - Was slice-541 §1 einem späteren Teil zuweist, liegt auch hier dort; die Begründungen gelten unverändert. Für die
   Ausführung sind das vor allem die folgenden Punkte.
 - Verhältnis älterer und jüngerer Aufträge, Umgang mit einer Abweichung und manuelle Entscheidung —

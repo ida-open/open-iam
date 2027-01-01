@@ -31,3 +31,4 @@ blf-testing	clock	Clock
 open-iam-testing	provisioning-target	ProvisioningTarget
 open-iam-testing	target-references	TargetReferences
 open-iam-testing	identity-source	IdentitySource
+blf-testing	target-connector	TargetConnector

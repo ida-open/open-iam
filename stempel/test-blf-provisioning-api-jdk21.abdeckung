@@ -1,0 +1,23 @@
+format 1
+einheit test-blf-provisioning-api-jdk21
+hash cf8139a1f828131df4237fdf25bd34e1b1169fa0739d3074723a1430491d8bf7
+klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001000000010011
+klasse 1113e0dfa58656a8 io/github/pt9912/openiam/blf/api/TenantId$Companion 1001
+klasse c2a0cf92782bf72b io/github/pt9912/openiam/blf/api/TypedValue$Integer 1000000000100
+klasse 66e6ffa88871ac4a io/github/pt9912/openiam/blf/api/TypedValue$Text 11000000010000
+klasse e60dcfa2b007405b io/github/pt9912/openiam/blf/api/ValueType 100011
+klasse 9c203a62377236f8 io/github/pt9912/openiam/blf/provisioning/api/ConfirmedState 11000010000000000000000000000000000
+klasse 1ef3ed5e56236783 io/github/pt9912/openiam/blf/provisioning/api/ContentState 11000100000000000000001001
+klasse 00f605b6dea5bc88 io/github/pt9912/openiam/blf/provisioning/api/FieldDecl 110110000010000000000000000000000000000000
+klasse 66587031e49ee64d io/github/pt9912/openiam/blf/provisioning/api/InventoryItem 1100000000100000000000000000000000000000000000000000000
+klasse 5471393c3f114673 io/github/pt9912/openiam/blf/provisioning/api/InventoryPage$Page 11000100000000000000000000
+klasse bde02886a67f5484 io/github/pt9912/openiam/blf/provisioning/api/LastDemand 100011
+klasse e639dc63530bfe27 io/github/pt9912/openiam/blf/provisioning/api/MergeRule 100011
+klasse 490dbf39ff83b5da io/github/pt9912/openiam/blf/provisioning/api/Operation 100011
+klasse b3a4b140c86c7689 io/github/pt9912/openiam/blf/provisioning/api/Persistence 100011
+klasse c81140e7870449de io/github/pt9912/openiam/blf/provisioning/api/ReadResult$Found 11000000010000000000000000000000000000000000000000
+klasse 2579b6c3a53396c8 io/github/pt9912/openiam/blf/provisioning/api/ResourceClass 110101100000000110000000000000000000000000000000000000000000000000
+klasse 27345683cdd135a0 io/github/pt9912/openiam/blf/provisioning/api/ResourceRef 11000010000000000000001000000
+klasse 71e66abb5b936951 io/github/pt9912/openiam/blf/provisioning/api/UndeclaredContent 100011
+klasse 9f0ca66b166e3f42 io/github/pt9912/openiam/blf/provisioning/api/WriteOperation 1100000000110100000000000000000000000000000000000001000001
+klasse 85a47c52555950ed io/github/pt9912/openiam/blf/provisioning/api/WriteOutcome$Applied 101000000000000

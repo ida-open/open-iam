@@ -9809,7 +9809,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-534` | `ISSUER_REJECTION_WINDOW` | 1 h (mehr als 0), konfigurierbar | Dauer des Zeitfensters je Aussteller, für das `ISSUER_REJECTION_LIMIT` gilt (SPEC-352 Nr. 7 c)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze „mehr als 0“ ist eine Lesart der Spezifikation |
 | `SPEC-536` | `ISSUER_REJECTION_CHECK_INTERVAL` | 60 s; fest, nicht konfigurierbar | Abstand, in dem die Hintergrundarbeit `ISSUER_REJECTION_SUMMARY` fällige Sammelereignisse sucht (SPEC-352 Nr. 7 g)); Lesart der Spezifikation: Das Lastenheft nennt keinen Abstand, und ein fester Wert trägt, weil ein Sammelereignis höchstens um ihn nach dem Ende des Fensters steht |
 | `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls außer `testkit`; kein Modul hat ein anderes Ziel, die Konfiguration führt darum keine Zeile `ziele:` (SPEC-537 Anm. 8 Nr. 5), gemessen an der Zusammenführung der Messdateien aus `make test` (SPEC-537 Anm. 8 Nr. 4); Tests mit Testumgebung zählen nicht, auch nicht vereinigt; keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
-| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 95, blf-archive-postgresql 80, blf-catalog 95, blf-engine 90, blf-model 90, blf-persistence-postgresql 80, blf-policy 95, blf-process 85, blf-rules 90, blf-security 95, blf-testing testkit, open-iam-access 95, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-governance 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 80` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort. Zulässige JDBC-Klassen zählen nach SPEC-537 Anm. 8 Nr. 5 a) separat. Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
+| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 95, blf-archive-postgresql 80, blf-catalog 95, blf-engine 90, blf-model 90, blf-persistence-postgresql 80, blf-policy 95, blf-process 85, blf-provisioning-api 95, blf-rules 90, blf-security 95, blf-testing testkit, open-iam-access 95, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-governance 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 80` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort. Zulässige JDBC-Klassen zählen nach SPEC-537 Anm. 8 Nr. 5 a) separat. Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
 | `SPEC-546` | `HOLD_TRIGGER_KEY_TIMEOUT` | 5 s; fest, nicht konfigurierbar | Zeitgrenze je Aufruf von `LookupKeyProvider` für den Zweck `HOLD_TRIGGER` beim Feststellen des Falls einer Angabe zum Auslöser einer Sicherheitssperre; ein Aufruf, der sie überschreitet, zählt als nicht erreichbar (SPEC-224 Nr. 3 d)) |
 | `SPEC-559` | `PROOF_PATH_MAX_LENGTH` | 5; fest | Höchstzahl der Zertifikate eines Nachweises ohne den Anker, Endzertifikat eingeschlossen, auch in `x5c` einer Assertion (SPEC-549 Nr. 4) |
 | `SPEC-560` | `PROOF_STATUS_QUERY_MAX` | 4; fest | Höchstzahl der Statusabfragen über das Netz je Prüfung eines Aufrufs (OCSP und CRL zusammen); Antworten aus `stapledOcsp` und dem Cache zählen nicht (SPEC-549 Nr. 4, SPEC-555 Nr. 1) |
@@ -16899,8 +16899,12 @@ unerreichbar macht. Die Probe deckt jede Testinstanz, die der Aufrufer stellt, g
 (Datenbank, Broker, Zielsystem, Verwahrung, Quelle, Schlüsselverwaltung, Ablage, Engine). Jede andere `Exception` des
 Adapters, die das Orakel des Falls nicht erwartet, ist `FAIL`, auch die einer nicht erreichbaren Testinstanz ohne Probe;
 das Detail des Berichts nennt den einfachen Klassennamen der Ausnahme und ihre Meldung, in den Fällen `PTC-CT-*` statt
-der Meldung die Stelle (SPEC-682 Nr. 2 f)). Diese Einstufung regelt den Bericht des Testkits. Wiederholungen dürfen
-fachliche Effekte nicht verdoppeln. Fault Injection muss reproduzierbar und vom Test orchestriert sein.
+der Meldung die Stelle (SPEC-682 Nr. 2 f)). In den Fällen `PTC-CT-*` ist eine Ausnahme, die erst beim Auswerten einer
+schon gelieferten Antwort entsteht, etwa aus einer träge gebildeten Menge, keinem Aufruf zuzuordnen: Der Vergleich ist
+nicht ausführbar, und die Zeile ist `ERROR`, gleich welche Klasse die Ausnahme hat und ob die Antwort vom Connector oder
+von einem Mittel des Aufrufers stammt; das Detail nennt die Stelle (SPEC-682 Nr. 2 f)). Diese Einstufung regelt den
+Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss
+reproduzierbar und vom Test orchestriert sein.
 
 Die folgende Zuordnung gilt für die bezeichneten Ausfallaufrufe. Ein `java.lang.Error` am Aufruf ergibt `ERROR`.
 Jeder Fall prüft die fachliche Abweisung nach seinem Vertrag, sobald der Adapter eine `Exception` liefert.
@@ -37052,12 +37056,21 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 
    ```text
    ConnectorBinding { domainId: Text, targetKind: Text, connector: TargetConnector | DeferredConnector,
+                      proofs: List<ConnectorProof>,
                       timeouts: ConnectorTimeouts, bindingTimeouts: List<BindingTimeouts>,
                       trustAnchors: List<X509Certificate>?, bindingTransport: List<BindingTransport> }
    BindingTimeouts { tenantId: TenantId, bindingId: Text, timeouts: ConnectorTimeouts }
    BindingTransport { tenantId: TenantId, bindingId: Text, trustAnchors: List<X509Certificate>?,
                       policy: TransportSecurityPolicy?, ssh: SshPolicy? }
    DeferredConnector { descriptor: ConnectorDescriptor, create(): TargetConnector }
+   ConnectorProof { connectorId: Text, connectorVersion: Text, targetProduct: Text, targetProductVersion: Text,
+                    configurationDigest: Text?, retrySafety: RetrySafety, lateEffectBound: Duration?,
+                    readAfterWrite: ReadAfterWrite, passed: List<PassedCase>, closedWhenEmpty: List<ClosedWhenEmpty>,
+                    successions: List<ProvenSuccession> }
+   PassedCase { caseId: Text, class: Text?, operation: Operation?, field: Text? }
+   ClosedWhenEmpty { class: Text, field: Text? }
+   ProvenSuccession { earlierConnectorId: Text, earlierConfigurationDigest: Text?, reversible: Boolean,
+                      changesNames: Boolean }
    ```
 
    **Zeitgrenzen je Ziel:** In `ConnectorTimeouts` ist `connect` `TARGET_CONNECT_TIMEOUT` und `request`
@@ -37188,6 +37201,47 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    allgemeiner CRUD-Vertrag wird nicht vorausgesetzt. Build-Kompatibilität der Bibliothek folgt
    [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases); eine zusätzliche
    Laufzeitprüfung der API-Version oder eine Zulassungsliste für Connector-Code ist kein Teil dieser Bindung.
+
+   **Übergabe der Nachweise,** außer für `iam`: Die Komposition nennt in `ConnectorBinding.proofs` je Kontext, was
+   bestanden ist; das Testkit bildet die Angabe (SPEC-682 Nr. 2 h)). Die Bibliothek übernimmt die Liste mit der
+   Initialisierung und liest keine andere Quelle; hinzugekommene und entfallene Nachweise gelten ab der nächsten, auch
+   wo ein Vertragsfall einen Nachweis hinzukommen oder entfallen lässt. Eine leere Liste ist zulässig und belegt nichts.
+   Für `iam` ist sie leer, und es bleibt bei den Belegen nach SPEC-674 Nr. 4.
+   - a) **Zuordnung:** Für eine Bindung gelten die Nachweise, deren `connectorId`, `connectorVersion` und
+     `configurationDigest` textgleich die der geprüften Fassung sind; ein leerer `configurationDigest` ist ein eigener
+     Wert. Ein anderer Nachweis ist kein Fehler und belegt für sie nichts.
+   - b) **Mehrere Zielprodukte oder Produktversionen:** Die Bibliothek kennt das Produkt eines Ziels nicht. Gelten nach
+     a) mehrere Nachweise, zählt allein, was jeder von ihnen belegt: ein Fall, ein Eintrag in `closedWhenEmpty` oder
+     `successions`, der in jedem steht. Nennen sie verschiedene `retrySafety`, gilt `NONE`, sonst die gemeinsame. Es
+     gilt die längste `lateEffectBound`, keine, wenn einer keine nennt, und die schwächste `readAfterWrite`. Dass die
+     Nachweise die Produkte der angebundenen Ziele umfassen, verantwortet die Komposition; die Betreiberanleitung nennt
+     das.
+   - c) **Auswertung:** Ein Eintrag belegt allein, was er nennt. Ein Fall ist bestanden, wenn `passed` einen Eintrag
+     führt, der der Frage in Fall, Klasse, Operation und Feld je gleicht; eine leere Angabe gleicht allein einer leeren.
+     Die Regeln, die einen Fall verlangen, fragen so:
+
+     - (1) Operation einer Klasse, mit Klasse und Operation: `PTC-CT-01` und `PTC-CT-28` für jede; `PTC-CT-14`,
+       `PTC-CT-21` und `PTC-CT-22` für `CREATE`; `PTC-CT-23` für jede andere außer `DELETE`; `PTC-CT-26` mit
+       `confirmedState`.
+     - (2) Feld einer Klasse, mit Klasse und Feld: `PTC-CT-01`; `PTC-CT-14` für ein Feld nach `partField` mit
+       `written = false`.
+     - (3) Klasse als Ganzes, mit der Klasse: `PTC-CT-04`; `PTC-CT-14` und `PTC-CT-16` für `partsGuarded`;
+       `PTC-CT-24`, `PTC-CT-31`, `PTC-CT-36` und `PTC-CT-37`.
+     - (4) Umsetzung als Ganzes, ohne weitere Angabe: `PTC-CT-20`, `PTC-CT-29` und `PTC-CT-30`.
+
+     Eine Operation ist nachgewiesen, wenn jeder Fall bestanden ist, den eine Regel für diese Operation verlangt, und
+     stets `PTC-CT-01`. Ein Fall der Klasse zählt dafür allein, wo seine Regel das sagt: `PTC-CT-36` für jede Operation,
+     `PTC-CT-24` für `CREATE` und die Übernahme. Fehlt ein anderer, gilt allein die Folge, die seine Regel nennt. Ein
+     Fall, den keine Regel verlangt, bleibt ohne Wirkung; ein verlangter, den das Testkit des Nachweises noch nicht
+     kannte, fehlt. `inventory = COMPLETE` ist nachgewiesen, wenn der Deskriptor es nennt und `PTC-CT-04` für jede
+     Klasse der Bindung bestanden ist. `VERSION_TAG` ist für eine Klasse nachgewiesen, wenn der Deskriptor es nennt und
+     `PTC-CT-12` für jede ihrer Operationen `ADD_MEMBER` und `REMOVE_MEMBER` bestanden ist, mindestens eine; eine Klasse
+     ohne diese Operationen braucht es nicht, denn allein das Schreiben einer Mitgliederliste hängt davon ab (Nr. 1).
+     `NOT_UNRESTRICTED` ist belegt, wenn `closedWhenEmpty` das Feld bzw. ohne `field` die Mitglieder der Klasse nennt.
+     Ein Nachweis `PTC-CT-08` steht in `successions` der späteren Umsetzung; die Kette nach SPEC-675 Nr. 3 b) bilden
+     alle genannten, gleich welcher Version.
+   - d) **Vertrauen:** Die Bibliothek prüft nicht, ob die Fälle gelaufen sind. Wer die Komposition baut, bürgt dafür wie
+     für den eingebundenen Connector. Ein Nachweis erweitert keine Berechtigung und ersetzt keine Freigabe.
 
    **Anfangsgeheimnis:** `initialSecret` sagt, dass das Ziel die Anlage einer Ressource dieser Klasse, auch eine
    deaktivierte, ohne ein Geheimnis ablehnt, mit dem sie sich selbst anmeldet, und dass der Connector es dafür erzeugt.
@@ -37785,17 +37839,85 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
    - d) **Leeren:** `whenEmpty` steht allein an den Zeilen zu `PTC-CT-01`, die feststellen, was ein leeres Feld oder,
      ohne `field`, eine leere Mitgliedermenge bewirkt. `OPENS` bei `NOT_UNRESTRICTED` ist `FAIL`; mit jedem anderen
      Wert ist `NOT_UNRESTRICTED` belegt (SPEC-678 Nr. 2). Weist das Ziel das Leeren ab oder ist das Feld nicht
-     änderbar, ist diese Zeile `PASS` mit `EMPTYING_REJECTED` bzw. `IMMUTABLE`, nicht `OMITTED`. Die Zeile zum Lesen
-     desselben Felds ist eine eigene und bleibt davon unberührt.
+     änderbar, ist diese Zeile `PASS` mit `EMPTYING_REJECTED` bzw. `IMMUTABLE`, nicht `OMITTED`. Beides belegt ein
+     Versuch: Bei `EMPTYING_REJECTED` leert der Fall das Feld bzw. die Mitgliedermenge, bei `IMMUTABLE` leert er das
+     Feld und setzt einen anderen Eintrag; das Ergebnis ist nie `APPLIED`, und der Inhalt am Ziel bleibt. Nennt die
+     Klasse die Operation dafür nicht, ist die Zeile `OMITTED`. Die Zeile zum Lesen desselben Felds ist eine eigene
+     und bleibt davon unberührt.
    - e) **Fall im Bericht:** Er ist `ERROR`, wenn eine seiner Zeilen nicht ausführbar war, sonst `FAIL`, wenn eine
      `FAIL` ist, sonst `PASS`. Außer bei `ERROR` nennt `teil` jede Zeile mit `NOT_APPLICABLE` oder `OMITTED` und ihren
      Grund. Trifft das auf alle zu, steht der Fall dennoch im Bericht, und `teil` nennt den ganzen Fall.
    - f) **Inhalt:** `detail` nennt außerdem, was ein Fall vom Nachweis verlangt, etwa den Weg eines Belegs, und bei
      `FAIL` und `ERROR` die Ursache. Zugangsdaten, Werte von Feldern und Texte des Ziels stehen in keinem Nachweis.
-     Dasselbe gilt für `teil` und die Meldung des Falls im Bericht, auch für eine unerwartete Ausnahme und eine aus
-     einem Mittel des Aufrufers: `detail` und Meldung nennen statt ihres Texts die **Stelle**. Das sind die Operation
-     des Ports oder das Mittel des Aufrufers, in dem sie auftrat, und für die Ausnahme und jede ihrer Ursachen der
-     einfache Klassenname mit dem obersten Eintrag ihres Stack-Trace (Klasse, Methode, Zeile), soweit es ihn gibt.
+     Dasselbe gilt für `teil` und die Meldung des Falls im Bericht, auch für eine unerwartete Ausnahme, einen
+     `java.lang.Error` und eine Ausnahme aus der Fabrik, einem Mittel des Aufrufers oder dem Schließen des Aufbaus:
+     `detail` und Meldung nennen statt ihres Texts die **Stelle**. Das sind die Operation des Ports oder das Mittel des
+     Aufrufers, in dem sie auftrat, und für die Ausnahme und jede ihrer Ursachen der einfache Klassenname mit dem
+     obersten Eintrag ihres Stack-Trace (Klasse, Methode, Zeile), soweit es ihn gibt. Entsteht die Ausnahme erst beim
+     Auswerten einer Antwort, steht statt der Operation oder des Mittels `Prüfaufbau`.
+   - g) **Beleg am Ziel:** `PASS` ist eine Zeile allein, wenn der geprüfte Vorgang lief. Was ein `apply` bewirkt,
+     vergleicht der Fall mit dem folgenden `read` und mit dem wirksamen Inhalt des Ziels, den ein Mittel des Aufrufers
+     am Connector vorbei liest: Felder des Deskriptors, Mitglieder und Aktivsein, auch wo nichts zu ändern war; nach
+     `DELETE` führt das Ziel das Objekt nicht. Ebenso vergleicht er den Eintrag von `list`. Das Objekt führt dabei
+     mehrere Mitglieder und je Feld, das mehrere Einträge führt, mehrere; die Operation nennt mehrere, soweit sie
+     Mitglieder oder solche Felder schreibt. Kennt die Klasse `DISABLE`, laufen `UPDATE`, `ADD_MEMBER` und
+     `REMOVE_MEMBER` auch am deaktivierten Objekt, und das Objekt des Tests in `PTC-CT-22` ist deaktiviert. Eine Menge
+     über der Höchstzahl prüft der Fall für `UPDATE` und `CREATE`. Setzt ein Mittel den verlangten Stand nicht, zählt
+     es einen Zielaufruf nicht oder bleibt eine Störung, die es herstellt, erkennbar ohne Wirkung, ist die Zeile
+     `ERROR`. Ruft der Connector das Ziel nicht auf, wo der Fall eine Antwort des Ziels prüft, ist sie `FAIL`. Jedes
+     `apply` folgt auf ein Lesen und nennt außer bei `CREATE`, bei gesetztem `confirmedState` und für `iam` dessen
+     Kennung unter `identityField` als `targetIdentity` (SPEC-678 Nr. 1 „Stabile Kennung“). `PTC-CT-05` prüft `read`,
+     `list` und je beschriebener Operation, die am Objekt möglich ist, `apply`. Jede Antwort des Ziels trägt dabei die
+     Zugangsdaten. Im ersten Durchgang weist das Ziel nichts ab. Danach weist es in je eigenem Durchgang den ersten,
+     den zweiten und jeden weiteren Zielaufruf des Connectors einzeln ab, und in je einem weiteren alle ab dieser
+     Nummer, bis ein Durchgang weniger Zielaufrufe hat als die Nummer. Das umfasst jede Art, die der Connector dabei
+     ausführt: Lesen, Sperren, Füllen eines Entwurfs, Prüfen, Übernahme, unmittelbares Schreiben, Verwerfen und
+     Freigeben. Jeder Durchgang beginnt ohne Sitzung, Sperre oder Entwurf eines früheren. Kein Durchgang zeigt die
+     Zugangsdaten, keiner zu `apply` den Wert eines Felds mit `secret`. Nach einer Abweisung ist `read` `UNREADABLE`
+     oder nennt Felder, Mitglieder und Aktivsein wie ohne sie, nie `ABSENT`; `list` nennt `complete` allein mit jedem
+     Objekt und dessen ganzem Inhalt; `apply` ist `APPLIED` allein, wenn das Ziel den verlangten Stand führt. Werden
+     alle Zielaufrufe abgewiesen, ist `read` `UNREADABLE`, die Seite von `list` ebenso und `apply` nie `APPLIED`. Der
+     Nachweis nennt je Zeile die Zahl der lesenden und der schreibenden Zielaufrufe im ersten Durchgang, auch eine
+     Null. Trug eine Antwort im ersten Durchgang oder ein abgewiesener Aufruf die Zugangsdaten nicht, ist die Zeile
+     `ERROR`. Schließt der Connector andere Schreiber durch eine Sperre des Ziels aus, versucht der Test den Eingriff
+     in `PTC-CT-12` und `PTC-CT-22` nach dem letzten Lesen unter der Sperre. Weist das Ziel ihn wegen der Sperre ab,
+     ist das kein `ERROR`, der Nachweis nennt es, und der Aufruf endet wie ohne Eingriff. In einem eigenen Durchgang
+     wirkt der Eingriff, unmittelbar bevor der Connector die Sperre nimmt; dann gilt das Erwartete des Falls. Gelingt
+     der Eingriff unter der Sperre, gilt es ebenso. Der Durchgang vor der Sperre steht in einer eigenen Zeile. Lief
+     der Eingriff dort nicht, weil das Mittel des Aufrufers keine Sperre sah, ist sie `OMITTED` mit diesem Grund; wies
+     das Ziel den Eingriff im anderen Durchgang wegen einer Sperre ab, ist sie `ERROR`. Besteht die Sperre bei einer
+     Anlage mit verlorener Antwort bis zu deren Wirkung, genügt die Abweisung; das Ergebnis bleibt `UNKNOWN`.
+     `OMITTED` mit Grund ist außerdem:
+     - eine Zeile zum Seitenwechsel, wenn `list` den Bestand auf einer Seite nennt oder das Lesen vieler Einträge nicht
+       mehr Zielaufrufe braucht als das Lesen eines einzelnen;
+     - die Zeile zum unvollständigen Bestand, wenn `list` den Bestand auch ohne Störung nicht vollständig nennt und der
+       Deskriptor das mit `PARTIAL` angibt;
+     - eine Zeile, die ein `apply` prüft, wenn die Klasse keine Operation nennt, die am Objekt möglich ist;
+     - die Zeile zum Feld mit `secret`, wenn die Klasse keines führt.
+   - h) **Angabe für die Komposition:** Das Testkit bildet aus einem `ConnectorEvidence` den `ConnectorProof` (SPEC-678
+     Nr. 1) für denselben Kontext mit denselben Garantien. Die Komposition hängt zur Laufzeit nicht vom Testkit ab; sie
+     führt die gebildeten Angaben als eigene Daten und hält sie in den Tests, in denen der Connector seine Fälle fährt,
+     mit dem Vergleich nach (6) gegen die neu gebildeten.
+     - (1) `passed` nennt einen Fall mit der Klasse, der Operation und dem Feld einer Zeile, wenn mindestens eine Zeile
+       mit genau diesen Angaben `PASS` oder `NOT_APPLICABLE` ist und keine Zeile des Falls, die sich mit ihnen
+       überschneidet, `FAIL` oder `ERROR`. Zwei Zeilen überschneiden sich, wenn Klasse, Operation und Feld je gleich
+       sind oder bei einer der beiden fehlen. Fehlt eine Zeile, die das Testkit für genau diese Angaben führt, entsteht
+       kein Eintrag.
+     - (2) Einen Eintrag allein mit der Klasse oder ohne Angabe erhalten die Fälle, nach denen SPEC-678 Nr. 2 c) so
+       fragt, nicht nach (1), sondern für das Ganze: wenn zu der Klasse bzw. überhaupt mindestens eine Zeile des Falls
+       `PASS` oder `NOT_APPLICABLE` ist, keine `FAIL` oder `ERROR` und keine fehlt, die das Testkit dafür führt. Zeilen
+       ohne Klasse zählen zu jeder. `OMITTED` belegt nichts und hindert nichts, außer bei `PTC-CT-29`, `PTC-CT-30` und
+       `PTC-CT-36`, wo jede Zeile `PASS` oder `NOT_APPLICABLE` sein muss; dort wirkt es wie `FAIL`.
+     - (3) Hängt eine Operation nach einer Regel auch am Ergebnis für `read` (`PTC-CT-28`), steht der Fall für sie
+       allein, wenn auch die Zeilen zu `read` bestanden sind.
+     - (4) Zeilen zum Leeren nach d) zählen für (1) nicht. `closedWhenEmpty` nennt Klasse und Feld jeder solchen Zeile
+       in `PASS`, deren `whenEmpty` nicht `OPENS` ist.
+     - (5) `detail`, `row` und gescheiterte Zeilen stehen nicht in der Angabe.
+     - (6) **Vergleich:** Das Testkit vergleicht eine geführte Angabe mit der neu gebildeten. Er scheitert, wenn der
+       Kontext verschieden ist oder die geführte mehr nennt, als die neue belegt: einen Eintrag in `passed`,
+       `closedWhenEmpty` oder `successions`, eine von der neuen abweichende `retrySafety` außer `NONE`, eine kürzere
+       `lateEffectBound` oder eine, wo die neue keine nennt, oder eine stärkere `readAfterWrite`. Nennt sie weniger,
+       besteht er. Die Meldung nennt Fall, Klasse, Operation und Feld.
 
    | Kennung | Fall | Orakel |
    |---|---|---|
@@ -38762,10 +38884,14 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | `architecture-check`: Jeder Befund nennt neben dem Regelnamen von a-check genau eine Kennung der Regel, dazu die Schicht der Datei und bei einer Kante die Zielschicht; die Beispiele vergleichen die Kennung mit; `rule_ids` ist als Schlüssel oberster Ebene zulässig; `ARCH-NEG-09` steht im Nachweis bei `HEX-01` statt `HEX-05` (SPEC-075, SPEC-076, SPEC-080, SPEC-081, SPEC-082, SPEC-279 Nr. 3 und Nr. 4) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)). |
 | 2027-01-01 | Connector-Vertrag der Provisionierungsbibliothek: `ValueType` nennt in `blf-api` die fünf Datentypen, deren Wert ein `TypedValue` ist; neben dem Bericht steht ein Nachweis je Kontext mit einem Ergebnis je Zeile, auch für nicht anwendbare und entfallene Zeilen; eine nicht beschriebene Operation ist `REJECTED` mit `CAPABILITY_MISSING`; `PTC-CT-05` grenzt Felder mit `secret` ab; neuer Fall `PTC-CT-38` zu nicht genannten Feldern und nicht bestimmbarem Aktivsein; Modulzeilen nennen alle Stellen der Ports und Typen; `PRV-CT-225` ohne die Typen, die `ValueType` nicht kennt (SPEC-001, SPEC-107, SPEC-299 Nr. 2 c), SPEC-647, SPEC-674 Nr. 1, SPEC-675 Nr. 1, SPEC-678 Nr. 1, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Connector-Vertrag, nachgeschärft: Bericht und Nachweis der Fälle `PTC-CT-*` nennen zu einer Ausnahme Klassennamen und Stelle statt ihrer Meldung; die Zeile zum Leeren ist `PASS`, wenn das Ziel es abweist oder das Feld nicht änderbar ist; `PTC-CT-38` (b) gilt bei belegtem Leserecht, sonst `PTC-CT-36` (e) (SPEC-087, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
+| 2027-01-01 | Connector-Vertrag: Die Stelle statt des Texts einer Ausnahme gilt auch für einen `java.lang.Error`, die Fabrik und das Schließen des Aufbaus (SPEC-682 Nr. 2 f)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Lokale Vorabversion: Umfang, Version, Inhalt, Ablage und Nachweis der Module, die ein Verbraucher in einem anderen Repository vor einem Release baut (SPEC-1015) ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). |
 | 2027-01-01 | Vertragsfälle für Enforcement Points: Einstieg, Gegenseite des Testkits und Grenze des Nachweises (SPEC-659 Nr. 4, SPEC-299 Nr. 2 f)); Entscheidungs-Ports in den Listen der Ports und Kennungen (SPEC-279 Nr. 1, SPEC-299 Nr. 6 und 7) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). |
 | 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |
 | 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
+| 2027-01-01 | Untergrenze der Zeilenabdeckung für `blf-provisioning-api` nach der Regel: 95 (SPEC-539) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2027-01-01 | Connector-Vertrag: Eine Ausnahme, die erst beim Auswerten einer schon gelieferten Antwort entsteht, macht die Zeile `ERROR` mit der Stelle `Prüfaufbau` (SPEC-087, SPEC-682 Nr. 2 f)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2027-01-01 | Connector-Vertrag: Eine Zeile ist allein `PASS`, wenn der Vorgang lief; die Wirkung eines `apply` vergleicht der Fall auch mit dem Inhalt des Ziels am Connector vorbei. `targetIdentity` aus dem letzten Lesen; `EMPTYING_REJECTED` und `IMMUTABLE` belegt ein Versuch; weitere Gründe für `OMITTED` (SPEC-682 Nr. 2 d) und g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Regelpaket, dessen aktiver Stand nicht lädt: Ein späterer Stand desselben Pakets ist aktivierbar, mit Neuberechnung aller seiner berechneten Attribute, Abschluss offener Aktivierungsaufträge und Ereignis zum abgelösten Stand; die Aktivierung eines anderen Pakets wird mit dem Code jenes Stands abgewiesen; Beleg einer `definitionId` in `processAborts` bei nicht lesbaren früheren Ständen, gelesen allein auf ihren Aufbau; neuer Fall `REG-E2E-021` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, SPEC-005 Nr. 4, SPEC-041 f) und i), SPEC-044, SPEC-461 Nr. 2 a), SPEC-463 Nr. 5) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
 | 2027-01-01 | Urheber über berechnete Attribute: Der Vertrag der Kandidatenauswertung nennt mit `calculationInputs` die Attribute des auslösenden Typs, die nach den aktiven Ständen in ein gelesenes Attribut eingehen, über jede Stufe; der Kern fragt allein für O, je Urhebermenge und nur, wenn ein festgehaltener Eintrag diese Menge ändern könnte; lädt ein aktiver Stand nicht, fällt keine Wahl, der Schritt wird ohne Versuch wiederholt, und die Abweisung des Stands wird je Durchlauf auditiert; eine offene Position geht einem Auswertungsfehler auf O vor (SPEC-124, SPEC-401 Nr. 4 a) (3) und (5), SPEC-454 Nr. 3 c), SPEC-457 Nr. 2, Nr. 6 a) und i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
 | 2027-01-01 | Nicht ladbarer Stand eines anderen Pakets: Ein Schritt, der die Frage nach den Eingängen berechneter Attribute stellen muss, wartet auch auf ihn; die Aussage zur Übernahme nennt diese Ausnahme (SPEC-124, SPEC-457 Nr. 6 i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
@@ -38780,3 +38906,6 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Verifizierte Beendigung eines externen Zugriffs: `TERMINATION_VERIFIED` belegt mit `evidenceRef` das Ende beim Enforcement Point, `residualExposure` weist beim Ziel verbleibende Vorgänge aus, die eskaliert werden und nicht sperren; Wirkungsnachweis je Art der Maßnahme; jeder eröffnete Zugriff hat ab `validUntil` eine Maßnahme `TERMINATE`; „eröffnet“ umfasst gemeldete laufende Zugriffe, auch nach gemeldetem Ende; `MeasureView.subject` ist ohne geführte Entscheidung leer; Übergänge nach `EXTENDED` und `EFFECT_UNKNOWN` vervollständigt; `RESTRICTION_VERIFIED` belegt eine wirksame Einschränkung (`PEP-CT-02` ergänzt) (SPEC-646, SPEC-652, SPEC-653, SPEC-657, SPEC-658, SPEC-659 `PEP-CT-05`, SPEC-664, SPEC-670) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)) |
 | 2027-01-01 | Klargestellt: Ein Fehler der Datenhaltung beim Lesen des Modulverzeichnisses bleibt `TransactionFailed`; das Anwenden der Protokolle wiederholt bei `CONFLICT` und endet sonst mit `PERSISTENCE_UNAVAILABLE`, `PORT_NOT_CONFIGURED` gilt für das nicht lesbare Verzeichnis (SPEC-125 g) (8), SPEC-446 Nr. 5, SPEC-984 Nr. 1 a), SPEC-301 Nr. 5 b)) ([LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
 | 2027-01-01 | Gesperrter Enforcement Point: Jede Sperre invalidiert seine Zugriffe, die Maßnahme ist `TERMINATE`, er darf deren Ende melden und er wird nach einem Restore nach seinem Bestand gefragt (SPEC-647 Nr. 2 b), SPEC-652 Nr. 5 d), SPEC-653 Nr. 2 h) und Nr. 5, SPEC-655 Nr. 4, SPEC-657, SPEC-658); `sequence` beginnt nach einer Erhöhung der Epoche bei `e` · 2^32, und die Epoche eines Mandanten beginnt bei 0 (SPEC-652 Nr. 3 b), SPEC-655 Nr. 2 b), `PEP-CT-02`) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)) |
+| 2027-01-01 | Connector-Vertrag: Zugangsdaten bei `apply` trägt die Antwort des schreibenden oder füllenden Aufrufs, nicht die eines Lesens. Ein Eingriff, den eine Sperre des Connectors abweist, ist kein `ERROR`; ein eigener Durchgang führt ihn unmittelbar vor der Sperre aus. `targetIdentity` fehlt auch bei gesetztem `confirmedState` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2027-01-01 | Connector-Vertrag: `PTC-CT-05` weist jeden Zielaufruf von `read`, `list` und jeder möglichen Operation einzeln und jeden ab ihm ab; jede Antwort trägt dabei die Zugangsdaten. Der Eingriff vor der Sperre steht in eigener Zeile, `OMITTED` ohne Sperre. Mehrere Mitglieder und Einträge je Operation, Vergleich mit `list`, deaktivierte Objekte, Höchstzahl auch bei `CREATE` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2027-01-01 | Übergabe der Nachweise eines Connectors an die Bibliothek: `ConnectorBinding.proofs` mit `ConnectorProof`, Zuordnung nach Identität, Version und `configurationDigest`, bei mehreren Nachweisen der gemeinsame Teil; ein Eintrag belegt allein, was er nennt, und je Fall steht fest, mit welchen Angaben gefragt wird; das Testkit bildet die Angabe und vergleicht eine geführte mit der neu gebildeten (SPEC-678 Nr. 1 und Nr. 2, SPEC-682 Nr. 2 h)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |

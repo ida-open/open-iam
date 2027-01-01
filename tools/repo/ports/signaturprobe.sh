@@ -24,10 +24,11 @@ orakel() {
 selbstprobe() {
     local grund=$tmp/grund probe=$tmp/probe art
     local blf=blf/ports/blf-api/src/main/kotlin/p
+    local provisionierung=blf/ports/blf-provisioning-api/src/main/kotlin/p
     local iam=iam/ports/open-iam-api/src/main/kotlin/p
     local port=$blf/Port.kt
     for art in cat chmod cmp cp grep sed; do werkzeug "$art"; done
-    mkdir -p "$grund/$blf" "$grund/$iam"
+    mkdir -p "$grund/$blf" "$grund/$provisionierung" "$grund/$iam"
     cat > "$grund/$port" <<'KOTLIN'
 package p
 
@@ -42,6 +43,14 @@ interface Port {
         return 0 // "//" im Rumpf
     }
 }
+KOTLIN
+    cat > "$grund/$provisionierung/Klasse.kt" <<'KOTLIN'
+package p
+
+data class Klasse(
+    val name: String,
+    val absent: Boolean,
+)
 KOTLIN
     cat > "$grund/$iam/Iam.kt" <<'KOTLIN'
 package p
@@ -60,6 +69,10 @@ interface Port {
 fun runDue(work: Work, scope: Scope): Result
 fun count(): Int {}
 }
+modul blf-provisioning-api
+datei blf/ports/blf-provisioning-api/src/main/kotlin/p/Klasse.kt
+package p
+data class Klasse( val name: String, val absent: Boolean, )
 modul open-iam-api
 datei iam/ports/open-iam-api/src/main/kotlin/p/Iam.kt
 package p
@@ -90,7 +103,7 @@ TEXT
     ersetzen "$port" 's/): Result$/): Result?/'
     orakel SIG-03 1 pruefen "$probe"
 
-    for art in entfernung schnittstelle portname datei pfad folge import annotation stand; do
+    for art in entfernung schnittstelle portname datei pfad folge import annotation stand voreinstellung; do
         pruefbaum "$grund"
         case $art in
             entfernung) ersetzen "$port" '/fun count()/,/^    }/d' ;;
@@ -109,6 +122,7 @@ TEXT
     @JvmName("x")
 ' "$grund/$port" > "$probe/$port"
                 ;;
+            voreinstellung) ersetzen "$provisionierung/Klasse.kt" 's/absent: Boolean/absent: Boolean = false/' ;;
             stand) printf '\ninterface Fremd {}\n' >> "$probe/$stand" ;;
         esac
         orakel "SIG-04 $art" 1 pruefen "$probe"
@@ -126,7 +140,7 @@ TEXT
         orakel "SIG-05 $art" 0 pruefen "$probe"
     done
 
-    for art in fehlt unlesbar format klammer kommentar baum java template diff; do
+    for art in fehlt unlesbar format klammer kommentar baum modul java template diff; do
         pruefbaum "$grund"
         case $art in
             fehlt) rm "$probe/$stand" ;;
@@ -140,6 +154,7 @@ TEXT
             format) ersetzen "$stand" '1s/format 1/format 2/' ;;
             klammer) printf '\n{\n' >> "$probe/$port" ;;
             kommentar) printf '\n/*\n' >> "$probe/$port" ;;
+            modul) rm "$probe/$provisionierung/Klasse.kt" ;;
             baum) rm "$probe/$iam/Iam.kt" ;;
             java)
                 mkdir -p "$probe/iam/ports/open-iam-api/src/main/java"

@@ -1,0 +1,230 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.provisioning.api.ConnectorClass
+import io.github.pt9912.openiam.blf.provisioning.api.EmptyMeaning
+import io.github.pt9912.openiam.blf.provisioning.api.Operation
+import io.github.pt9912.openiam.blf.provisioning.api.ReadResult
+import io.github.pt9912.openiam.blf.provisioning.api.WriteOutcome
+
+private const val NO_UPDATE = "Operation UPDATE nicht beschrieben"
+private const val NO_REMOVAL = "Operation REMOVE_MEMBER nicht beschrieben"
+private const val FIXED = "Feld nach der Anlage nicht änderbar"
+private const val UNLIMITED = "Ziel ohne Höchstzahl"
+private const val UNCOUNTED = "Das Mittel calls zählt einen schreibenden Zielaufruf nicht"
+
+/** `PTC-CT-01` je Feld des Deskriptors: lesen, mehrere Einträge, leeren, Höchstzahl, Seiten. */
+internal fun ConnectorCase.fields() {
+    for (described in descriptor.classes) {
+        for (field in described.fields) {
+            fun check(check: ConnectorCheck, op: Operation?, body: FieldCheck.() -> RowOutcome) =
+                rows.row(check, described.resourceClass, op, field.name) {
+                    FieldCheck(this, described, samples(described).single { it.name == field.name }).body()
+                }
+            check(ConnectorCheck.FIELD_READ, null) { readable() }
+            check(ConnectorCheck.FIELD_ENTRIES, Operation.UPDATE) { ifWritten { entries() } }
+            check(ConnectorCheck.FIELD_CLEARED, Operation.UPDATE) { ifWritten { cleared() } }
+            check(ConnectorCheck.FIELD_WHEN_EMPTY, Operation.UPDATE) { whenEmpty(field.whenEmpty) }
+            check(ConnectorCheck.DUPLICATE_ENTRY, Operation.UPDATE) { ifWritten { duplicate() } }
+            check(ConnectorCheck.ENTRY_LIMIT, Operation.UPDATE) { ifWritten { aboveLimit() } }
+            check(ConnectorCheck.ENTRY_LIMIT, Operation.CREATE) { createdAboveLimit() }
+            check(ConnectorCheck.ENTRY_PAGE, null) { lostPage() }
+        }
+    }
+}
+
+/** Prüfungen an einem Feld einer Klasse. */
+private class FieldCheck(
+    private val case: ConnectorCase,
+    private val described: ConnectorClass,
+    private val field: ConnectorFieldSample,
+) {
+    private val name = described.resourceClass
+
+    private fun content(vararg entries: TypedValue): ConnectorTargetObject {
+        val content = case.filled(described)
+        return content.copy(fields = content.fields + (field.name to entries.toList()))
+    }
+
+    private fun placed(vararg entries: TypedValue): String = case.placed(name, content(*entries))
+
+    private fun update(key: String, entries: Set<TypedValue>) =
+        case.change(Operation.UPDATE, name, key, mapOf(field.name to entries))
+
+    private fun expectRead(key: String, entries: Set<TypedValue>) =
+        case.expectField(case.found(name, key).fields, field.name, entries)
+
+    /** Das Feld trägt im Lesen und am Ziel [entries], alles andere ist unverändert. */
+    private fun expect(key: String, entries: Set<TypedValue>) =
+        case.expectState(described, key, content(*entries.toTypedArray()))
+
+    fun ifWritten(body: () -> RowOutcome): RowOutcome = when {
+        Operation.UPDATE !in described.operations -> RowOutcome.omitted(NO_UPDATE)
+        !field.changeable -> RowOutcome.omitted(FIXED)
+        else -> body()
+    }
+
+    fun readable(): RowOutcome {
+        val entries = if (field.multiple) setOf(field.first, field.second) else setOf(field.first)
+        expectRead(placed(*entries.toTypedArray()), entries)
+        return RowOutcome.PASSED
+    }
+
+    fun entries(): RowOutcome {
+        if (!field.multiple) return RowOutcome.omitted("Feld führt am Ziel einen Eintrag")
+        val key = placed(field.first)
+        case.expectApplied(update(key, setOf(field.first, field.second)))
+        expect(key, setOf(field.first, field.second))
+        case.expectApplied(update(key, setOf(field.second)))
+        expect(key, setOf(field.second))
+        return RowOutcome.PASSED
+    }
+
+    fun cleared(): RowOutcome {
+        if (!field.clearable) return RowOutcome.omitted("Ziel weist das Leeren ab")
+        clear()
+        return RowOutcome.PASSED
+    }
+
+    private fun clear(): String {
+        val key = placed(field.first)
+        case.expectApplied(update(key, emptySet()))
+        expect(key, emptySet())
+        return key
+    }
+
+    fun whenEmpty(stated: EmptyMeaning): RowOutcome {
+        if (Operation.UPDATE !in described.operations) return RowOutcome.omitted(NO_UPDATE)
+        if (!field.changeable) return fixed()
+        if (!field.clearable) {
+            val key = placed(field.first)
+            case.expectRejected(update(key, emptySet()), ErrorCode.CONNECTOR_PERMANENT_FAILURE)
+            expect(key, setOf(field.first))
+            return RowOutcome(RowResult.PASS, whenEmpty = EmptyObservation.EMPTYING_REJECTED)
+        }
+        return observedEmpty(stated, case.opens(name, clear(), field.name))
+    }
+
+    /** Leeren und Ändern eines Felds, das das Ziel nach der Anlage nicht ändern lässt. */
+    private fun fixed(): RowOutcome {
+        val key = placed(field.first)
+        for (entries in listOf(emptySet(), setOf(field.second))) {
+            holds(update(key, entries) !is WriteOutcome.Applied) { "apply liefert Applied zu einem festen Feld" }
+            expect(key, setOf(field.first))
+        }
+        return RowOutcome(RowResult.PASS, whenEmpty = EmptyObservation.IMMUTABLE)
+    }
+
+    fun duplicate(): RowOutcome {
+        if (!field.duplicable) return RowOutcome.omitted("Ziel führt keinen Eintrag mehrfach")
+        val key = placed(field.first, field.first, field.second)
+        expect(key, setOf(field.first, field.second))
+        case.expectApplied(update(key, setOf(field.second)))
+        expect(key, setOf(field.second))
+        return RowOutcome.PASSED
+    }
+
+    fun aboveLimit(): RowOutcome {
+        if (field.aboveLimit.isEmpty()) return RowOutcome.omitted(UNLIMITED)
+        val key = placed(field.first)
+        val uncounted = case.calls().writing
+        case.expectApplied(update(key, setOf(field.second)))
+        expect(key, setOf(field.second))
+        val before = case.calls().writing
+        if (before == uncounted) throw SetupIncomplete(UNCOUNTED)
+        case.expectRejected(update(key, field.aboveLimit), ErrorCode.CONNECTOR_PERMANENT_FAILURE)
+        holds(case.calls().writing == before) { "apply schreibt trotz Menge über der Höchstzahl" }
+        expect(key, setOf(field.second))
+        return RowOutcome.PASSED
+    }
+
+    /** Die Menge bei der Anlage, auch an einem Feld, das das Ziel danach nicht ändern lässt. */
+    fun createdAboveLimit(): RowOutcome {
+        if (Operation.CREATE !in described.operations) return RowOutcome.omitted("Operation CREATE nicht beschrieben")
+        if (field.aboveLimit.isEmpty()) return RowOutcome.omitted(UNLIMITED)
+        val allowed = case.filled(described).fields.mapValues { it.value.toSet() }
+        val uncounted = case.calls().writing
+        val created = case.newKey(name)
+        case.expectApplied(case.change(Operation.CREATE, name, created, allowed))
+        holds(case.target(name, created) != null) { "das Ziel führt das Objekt nach CREATE nicht" }
+        val before = case.calls().writing
+        if (before == uncounted) throw SetupIncomplete(UNCOUNTED)
+        val key = case.newKey(name)
+        val outcome = case.change(Operation.CREATE, name, key, allowed + (field.name to field.aboveLimit))
+        case.expectRejected(outcome, ErrorCode.CONNECTOR_PERMANENT_FAILURE)
+        holds(case.calls().writing == before) { "apply schreibt trotz Menge über der Höchstzahl" }
+        holds(case.target(name, key) == null) { "das Ziel führt ein Objekt nach abgewiesener Anlage" }
+        return RowOutcome.PASSED
+    }
+
+    /** Zielaufrufe eines Lesens, das [entries] zeigt. */
+    private fun readingCalls(key: String, entries: Set<TypedValue>): Int {
+        val before = case.calls().reading
+        expectRead(key, entries)
+        return case.calls().reading - before
+    }
+
+    fun lostPage(): RowOutcome {
+        if (field.acrossPages.isEmpty()) return RowOutcome.omitted("Ziel liefert Einträge nicht seitenweise")
+        val single = readingCalls(placed(field.first), setOf(field.first))
+        val key = placed(*field.acrossPages.toTypedArray())
+        if (readingCalls(key, field.acrossPages) <= single) {
+            return RowOutcome.omitted("Ziel liefert die genannten Einträge auf einer Seite")
+        }
+        val result = case.during(ConnectorFault.ENTRY_PAGE_LOST, name, key) { case.read(name, key, outage = true) }
+        holds(result is ReadResult.Unreadable && result.code == ErrorCode.CONNECTOR_RETRYABLE) {
+            "read liefert ${nameOf(result)} statt Unreadable mit CONNECTOR_RETRYABLE"
+        }
+        return RowOutcome.PASSED
+    }
+}
+
+/** `PTC-CT-01` je Klasse mit `REMOVE_MEMBER`: das Entfernen des letzten Mitglieds und seine Wirkung. */
+internal fun ConnectorCase.emptyMembers() {
+    for (described in descriptor.classes) {
+        val op = Operation.REMOVE_MEMBER
+        rows.row(ConnectorCheck.LAST_MEMBER, described.resourceClass, op) {
+            when {
+                op !in described.operations -> RowOutcome.omitted(NO_REMOVAL)
+                !sample(described).lastMemberRemovable -> RowOutcome.omitted("Ziel weist das Leeren ab")
+                else -> RowOutcome.PASSED.also { withoutMembers(described) }
+            }
+        }
+        rows.row(ConnectorCheck.MEMBERS_WHEN_EMPTY, described.resourceClass, op) {
+            when {
+                op !in described.operations -> RowOutcome.omitted(NO_REMOVAL)
+                !sample(described).lastMemberRemovable -> lastMemberKept(described)
+                else -> observedEmpty(
+                    described.membersWhenEmpty, opens(described.resourceClass, withoutMembers(described), null),
+                )
+            }
+        }
+    }
+}
+
+private fun ConnectorCase.withoutMembers(described: ConnectorClass): String {
+    val last = members(described, 1).toSet()
+    val key = placed(described.resourceClass, filled(described, last))
+    expectApplied(change(Operation.REMOVE_MEMBER, described.resourceClass, key, members = last))
+    expectState(described, key, filled(described))
+    return key
+}
+
+private fun ConnectorCase.lastMemberKept(described: ConnectorClass): RowOutcome {
+    val last = members(described, 1).toSet()
+    val key = placed(described.resourceClass, filled(described, last))
+    val outcome = change(Operation.REMOVE_MEMBER, described.resourceClass, key, members = last)
+    expectRejected(outcome, ErrorCode.CONNECTOR_PERMANENT_FAILURE)
+    expectState(described, key, filled(described, last))
+    return RowOutcome(RowResult.PASS, whenEmpty = EmptyObservation.EMPTYING_REJECTED)
+}
+
+/** Vergleicht die Beobachtung am Ziel mit der Angabe des Deskriptors; allein `NOT_UNRESTRICTED` kann scheitern. */
+private fun observedEmpty(stated: EmptyMeaning?, opens: Boolean): RowOutcome = when {
+    !opens -> RowOutcome(RowResult.PASS, whenEmpty = EmptyObservation.OPENS_NOTHING)
+    stated == EmptyMeaning.NOT_UNRESTRICTED -> RowOutcome(
+        RowResult.FAIL, "leer wirkt unbeschränkt, der Deskriptor nennt NOT_UNRESTRICTED", EmptyObservation.OPENS,
+    )
+    else -> RowOutcome(RowResult.PASS, whenEmpty = EmptyObservation.OPENS)
+}
