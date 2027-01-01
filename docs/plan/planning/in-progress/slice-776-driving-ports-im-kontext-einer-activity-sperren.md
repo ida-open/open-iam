@@ -216,6 +216,22 @@ Restore und Mandant greift. Kontrollfälle ohne Kontext halten die einfache Warn
 Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_INITIALIZED` und vor jeder anderen, bei
 `runDue` vor der Prüfung von `work` und `scope` und vor `TenantRun`.
 
+**Gebaute Fälle und gesehene Mutationen.** Der Lauf fuhr in einer Wegwerfkopie des Commits `1fd6698c5`, je Mutation
+mit genau einem Treffer ihres Musters je Datei; alle 119 wurden rot.
+
+| Zelle | Fälle | Rote Mutationen |
+|---|---|---|
+| A1, A2 | `ActivityAllowlistTest`, `ActivityPortsTest` | Sperre fehlt, steht vor der Bereitschaft, nach der Installationskennung oder nach der Kopie der Liste. Warnung nach der Sperre oder doppelt, falscher Geltungsraum, Eingabe im Log. |
+| A3, A4, G2, G4 | `ActivityAllowlistTest`, `ActivityPortsTest`, `ActivityObjectPortTest` | Marke nicht vererbt, im ganzen Prozess, Ende nur am ersten Thread, Ende nur nach Rückkehr, gemeinsame Marke, äußere Marke gelöscht. |
+| G1 | `ActivityPortsTest`, `ActivityObjectPortTest` | Je Operation jeder Umsetzung: Sperre fehlt. Je Eingang: Sperre vor der Bereitschaft und, wo er Form oder Mandant prüft, danach. Transaktion oder Audit bei der Abweisung, kein Log, Mandant ohne Form oder falscher Geltungsraum im Log, zusätzlicher Text der Ausnahme. |
+| G1a | `ActivityPortsTest` | Je `runDue`: `work` oder `scope` zuerst geprüft. Am `RecalculationRunner` Sperre erst in `TenantRun`, am `ProcessKernel` allein `PROCESS_STEP` gesperrt. |
+| G1b | `ActivityPortsTest` | Sperre vor der Bereitschaft, beide Varianten von `admittedWhen` ohne Bereitschaft, Installationskennung zuerst. |
+| G1c | `ActivityPortsTest` | Sperre überspringt die Warnung, Warnung doppelt, Listen vor der Sperre gelesen, Sperre erst hinter Restore- und Mandantensperre. |
+| G1d | `ActivityPortsTest` | Je Operation der Rückführung, an `resume` und `record`: Sperre fehlt. Kopie der Merkmale oder Mandantenprüfung zuerst, Installationskennung an `record` zuerst, Lesungen der Läufe gesperrt. |
+| G3 | `ActivityPortsTest`, `ActivityObjectPortTest`, `ActivityDoublesTest` | Kontext im ganzen Prozess, Lesungen am Objektport und an den Doubles gesperrt. |
+| G6 | `DrivingPortInventoryTest` | Operation oder Port ohne Einordnung, neue Operation am Port, neue Umsetzung, Umsetzung ohne Eintrag. |
+| Doubles | `ActivityDoublesTest`, `ActivityObjectPortTest` | Je Double und Operation: Sperre fehlt; an zwei Doubles Sperre vor der Bereitschaft. |
+
 **Satztabelle:**
 
 | Satz | Ausgang |
