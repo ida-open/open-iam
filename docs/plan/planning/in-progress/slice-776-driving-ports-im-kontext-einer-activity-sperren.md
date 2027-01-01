@@ -225,7 +225,9 @@ Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_I
 `runDue` vor der Prüfung von `work` und `scope` und vor `TenantRun`.
 
 **Gebaute Fälle und gesehene Mutationen.** Der Lauf fuhr in einer Wegwerfkopie des Commits `1fd6698c5`, je Mutation
-mit genau einem Treffer ihres Musters je Datei; alle 119 wurden rot.
+mit genau einem Treffer ihres Musters je Datei; alle 119 wurden rot. Nach dem Review kamen 63 Mutationen zu G1c, G1e
+und den Doubles dazu, in einer Kopie, die dem Commit `a58f7f3a6` bis auf den Umbruch von `harness/sensors/test.md`
+gleicht; alle wurden rot.
 
 | Zelle | Fälle | Rote Mutationen |
 |---|---|---|
@@ -236,9 +238,11 @@ mit genau einem Treffer ihres Musters je Datei; alle 119 wurden rot.
 | G1b | `ActivityPortsTest` | Sperre vor der Bereitschaft, beide Varianten von `admittedWhen` ohne Bereitschaft, Installationskennung zuerst. |
 | G1c | `ActivityPortsTest` | Sperre überspringt die Warnung, Warnung doppelt, Listen vor der Sperre gelesen, Sperre erst hinter Restore- und Mandantensperre. |
 | G1d | `ActivityPortsTest` | Je Operation der Rückführung, an `resume` und `record`: Sperre fehlt. Kopie der Merkmale oder Mandantenprüfung zuerst, Installationskennung an `record` zuerst, Lesungen der Läufe gesperrt. |
+| G1c vor der Bereitschaft | `ActivityPortsTest` | Warnung erst nach der Bereitschaft oder erst nach der Sperre, doppelt oder ohne Angabe; Sperre vor der Bereitschaft. |
+| G1e | `ActivityPortsTest`, `ActivityObjectPortTest`, `ActivityDoublesTest` | Je Formprüfung zuerst geprüft: 15 Eingaben der Objektbefehle je an Kern und Double, Relationstypen an `create` und `update` vor Bereitschaft und Sperre, ganze Formprüfung zwischen Bereitschaft und Sperre, `correlationId` je Eingang, Modulanlage, Paketangaben, Rückführung, `resume`, entfernte Bindung, Kopffelder. An den übrigen Doubles je Form von Kennung, Liste oder Digest. |
 | G3 | `ActivityPortsTest`, `ActivityObjectPortTest`, `ActivityDoublesTest` | Kontext im ganzen Prozess, Lesungen am Objektport und an den Doubles gesperrt. |
 | G6 | `DrivingPortInventoryTest` | Operation oder Port ohne Einordnung, neue Operation am Port, neue Umsetzung, Umsetzung ohne Eintrag. |
-| Doubles | `ActivityDoublesTest`, `ActivityObjectPortTest` | Je Double und Operation: Sperre fehlt; an zwei Doubles Sperre vor der Bereitschaft. |
+| Doubles | `ActivityDoublesTest`, `ActivityObjectPortTest` | Je Double und Operation: Sperre fehlt; an zwei Doubles Sperre vor der Bereitschaft. Form entfernter Relationstypen und entfernter Bindungen nicht geprüft; beide prüfen sie jetzt wie der Kern. |
 
 **Satztabelle:**
 
