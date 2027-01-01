@@ -72,3 +72,29 @@ Plan · Zelle ohne Liefer-Punkt
 **Merge-blockierend:** ja — F-1 und F-2 vor dem Bau beheben. F-3 bis F-6 sind Textkorrekturen und blockieren nicht.
 
 **Übergabe:** an den Architect als Verfasser; danach eine Nachschau zu F-1 und F-2.
+
+## Nachschau
+
+**Gegenstand:** `93e106820..904f6845f` · **Datum:** 2027-01-01 · die einzige Nachschau. Gelesen, ohne eigene Testläufe.
+
+| ID | Ausgang |
+|---|---|
+| F-1 | behoben: `SPEC-005` Nr. 4 liest frühere Stände allein auf ihren Aufbau, wie `PackageContentReader.historical` ohne Deklarationen und Typprüfung. Ein Stand, der allein an Typen oder Ereignistypen scheitert, belegt seine Definitionen. RP-13 prüft das, RP-14 nennt die Art je Fall. Der Weg in zwei Schritten setzt die Entgegennahme voraus, passend zu Nr. 4 a) |
+| F-2 | behoben: Die Tabelle je Aufrufstelle deckt P1, den neuen Stand, andere Pakete, frühere Stände, Aufträge, Teilnehmer und Audit. Geduldet wird nach Herkunft, nicht nach Code. RP-5, RP-16 und RP-17 lösen die Fehler an diesen Stellen aus, und die Mutation „jede `BlfException` wird geduldet“ wird rot |
+| F-3 | behoben: §4 nennt beide Kompositionen |
+| F-4 | behoben: `SPEC-041` f) (5) nennt jede Ursache und die Grenze der erneuten Übergabe; §3 legt die Schritte der Anwenderdoku fest |
+| F-5 | behoben: Grenze in `SPEC-041` f) (4), Schritt 4 der Anwenderdoku |
+| F-6 | behoben: RP-15 steht beim dritten Liefer-Punkt |
+
+**Fehlende Entgegennahme eines früheren Stands:** am Code bestätigt. `readHistorical` wirft `RejectedRulePackageLoad`
+außerhalb von `checkedLoad`; die Abweisung ist deshalb nicht in `LoadRejections` vermerkt, und `Rejection.unless` bildet
+das Ereignis nach `SPEC-041` h) statt nach i). Der Plan führt die Stelle, RP-14 hat dafür eine eigene Mutation.
+
+**Neue Befunde:** keine, die blockieren.
+
+**Beim Bau mitzunehmen (INFO):** Der Zugang des Katalogs zu den Aufträgen ist heute optional, und ein fehlender endet
+mit `PORT_NOT_CONFIGURED`, sobald ein Auftrag anzulegen ist. Die Tabelle je Aufrufstelle nennt diesen Ausgang für
+`openActivations` und `updateActivation` nicht. Er gilt dort ebenso, wenn P1 nicht lädt: Die Aktivierung wird
+abgewiesen, der Abschluss nicht still übergangen. Eine Zeile in der Tabelle und ein Aufbau in RP-17 genügen.
+
+**Merge-blockierend:** nein. Der Plan ist startreif.
