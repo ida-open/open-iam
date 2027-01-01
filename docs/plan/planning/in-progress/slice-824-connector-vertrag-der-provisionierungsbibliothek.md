@@ -608,7 +608,8 @@ bestanden; der redaktionelle Punkt N-5 ist danach in §3 behoben.
 ### Geliefert
 
 - `blf-provisioning-api` mit `TargetConnector` und den Typen eines Connectors, einzige Kante auf `blf-api`.
-  Signaturstand und Architekturregeln kennen das Modul. Über `make vorabversion` ist es ohne weitere Änderung Teil der Ablage.
+  Signaturstand und Architekturregeln kennen das Modul. Über `make vorabversion` ist es ohne weitere Änderung
+  Teil der Ablage.
 - Der Vertrag `target-connector` in `blf-testing` mit Bericht und Nachweis je Zeile. Ein Connector kann ihn je Aufbau an
   einem eigenen oder an einem gemeinsamen Ziel fahren, mit bedingtem Schreiben, mit neuem Lesen oder mit Sperre.
 - Die Anleitung für eigene Connectoren mit den Regeln D-1 bis D-4 und den Pflichten der Mittel.
