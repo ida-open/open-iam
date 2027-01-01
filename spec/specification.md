@@ -660,6 +660,11 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   vereinigten Urhebern, auch den offenen (SPEC-386 Nr. 8 b) und e), Nr. 9 a)). `POLICY_UNAVAILABLE` und
   `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7). Jeder solche Durchlauf zählt in
   `blf.recalculation.deferred` (SPEC-1000) und erzeugt einen Logeintrag mit `job_id` und `code`, ohne Werte (SPEC-128).
+  Ebenso zählt die Prüfung des letzten Versuchs nach abgelaufener Lease, wenn sie den Auftrag ohne Versuch nach
+  `PENDING` setzt; lässt sie ihn unverändert (j)), ist sie kein Durchlauf und zählt nicht. Die Wartezeit nach einem
+  solchen Durchlauf ist das Backoff nach SPEC-166 für die so vielte Übernahme des Auftrags, wie `leaseVersion` nennt;
+  sie wächst damit bis zur Höchstwartezeit, obwohl `attempts` gleich bleibt. Nach einem gezählten Versuch folgt sie
+  `attempts`.
   Das Warten der Aufgabe eines Vermerks auf Zwischenwerte (SPEC-386 Nr. 9 a) (3)) ist kein Fehler und zählt dort nicht.
   `PERSISTENCE_UNAVAILABLE` zählt einen Versuch wie
   jeder andere Fehler, auch wenn es aus dem Warten am Vorrat der Verbindungen folgt (SPEC-441 Nr. 2 h) (3)).
@@ -693,7 +698,9 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
     weiter, bis die Gruppe voll ist, sie nach SPEC-486 Nr. 5 e) vor einem Auftrag endet oder kein weiterer fälliger
     Auftrag folgt. Unverändert bleibt etwa ein Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS` erreicht hat und dessen
     Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`
-    endet. Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein solche Aufträge fällig, meldet
+    endet. Verlangt SPEC-041 i) dabei ein Ereignis, weil das Berechtigungsmodell nicht lädt, schreibt die Transaktion es
+    und setzt den Auftrag ohne Versuch nach `PENDING`.
+    Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein solche Aufträge fällig, meldet
     der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das Lastenheft regelt die Reihenfolge der
     Übernahme nicht; [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) sagt im Happy
     Path zu, dass der Zielwert eines entstandenen Auftrags aktualisiert wird. Ein Auftrag, den die Übernahme nicht
@@ -6092,6 +6099,13 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        wenn jeder mögliche Weg zu ihm darüber führt. Für einen Eintrag vereinigt sie die Urheber aller Schritte, die sie
        bis zum fälligen Schritt oder bis zum Ende eines Wegs besucht, der ihn nicht erreicht.
 
+       **Vorrang der offenen Position:** Liest ein Ausdruck der Regel bzw. eines Felds des Befehls auf O eine offene
+       Position, wird für diesen Schritt auf O nichts berechnet; gelesen werden allein die Eingänge aller seiner
+       Ausdrücke, und ihre Urheber zählen vollständig. Das gilt unabhängig von der Reihenfolge der Ausdrücke und Felder.
+       Ein `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT` oder `EVALUATION_BASIS_DORMANT` auf O
+       geht der offenen Position nie vor und kostet keinen Entzug nach den folgenden Punkten. Ein Fehler der
+       Datenhaltung behält seine Folge.
+
        Liest O eine offene Position, gilt der erste zutreffende Punkt:
        - N wirkt, wenn sein Befehl `END_ASSIGNMENT` oder `DELETE_RELATION` ist oder wenn der N-Zweig nicht nach e)
          gesperrt ist und weder der Befehl von N noch ein Befehl, zu dem O bei irgendeinem Wert der offenen Position
@@ -10988,7 +11002,7 @@ ProcessDeclarations {                               // von ActivationParticipant
 2. **Fehler:** `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT`, `EVALUATION_BASIS_DORMANT`,
    `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-238 Nr. 1 f), SPEC-235 Nr. 3), `RULE_SNAPSHOT_UNAVAILABLE` und
    `RULE_PACKAGE_INTEGRITY_FAILED`; der Schritt scheitert damit, bei `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch
-   (SPEC-124).
+   (SPEC-124). Liest der Kandidat O eine offene Position, gilt SPEC-401 Nr. 4 a) (5).
 3. **Prüfung der Definitionen:** Struktur, Ausdrücke und Typen prüft `blf-catalog` mit `blf-rules` bei Übergabe und
    Aktivierung gegen `ProcessDeclarations`; `blf-process` prüft nicht selbst. Ohne Teilnehmer prüft die Übergabe allein
    die Struktur, und die Aktivierung folgt SPEC-440 Nr. 6 g).
@@ -11281,12 +11295,16 @@ ProcessDeclarations {                               // von ActivationParticipant
      Aufrufers allein den Regelkatalog, weder Objekte noch Relationen, Aufträge oder Urhebermengen, wertet nichts aus
      und schreibt nichts. Lädt ein aktiver Stand nicht, endet er mit `RULE_SNAPSHOT_UNAVAILABLE` oder
      `RULE_PACKAGE_INTEGRITY_FAILED`, nie mit einer kleineren Menge.
-     - (1) **Wann gefragt wird:** Der Kern fragt allein für O, und nur, wenn O Attribute des auslösenden Objekts liest
-       und `originalState` der Instanz einen Eintrag an einer nicht gelesenen Position führt, der die Urheber von O
-       änderte: Die Vereinigung der Urheber der Instanz und der Einträge an den gelesenen Positionen ist ohne ihn eine
-       andere als mit ihm. Sonst steht die Menge ohne die Frage fest, und der Schritt hängt an keinem weiteren Stand.
-       Nach der Antwort zählen für O die Urheber jedes Eintrags, dessen Position im Ergebnis steht (SPEC-401 Nr. 4 a)
-       (3)).
+     - (1) **Wann gefragt wird:** O trägt je Regelresultat und für den Befehl eine eigene Menge von Urhebern; der Kern
+       entscheidet für jede getrennt. Gelesen sind dabei die Attribute des auslösenden Objekts, die die Regel bzw. die
+       Felder des Befehls lesen. Er fragt allein für O, und nur, wenn es solche Attribute gibt und `originalState` der
+       Instanz einen Eintrag an einer dort nicht gelesenen Position führt, der die Menge änderte: Die Vereinigung der
+       Urheber der Instanz und der Einträge an den gelesenen Positionen ist ohne ihn eine andere als mit ihm. Sonst
+       steht diese Menge ohne die Frage fest; fragt der Kern für keine Menge, hängt der Schritt an keinem weiteren
+       Stand. Nach der Antwort zählen für die Menge die Urheber jedes Eintrags, dessen Position im Ergebnis steht
+       (SPEC-401 Nr. 4 a) (3)). Alle Fragen einer Transaktion des Schritts gelten denselben aktiven Ständen: Sie hält
+       den Rechtezähler bis zum Commit, und jede Aktivierung eines Regelpakets erhöht ihn (SPEC-386 Nr. 6). Bleibt eine
+       ohne Antwort, gilt (2) für den ganzen Schritt.
      - (2) **Ohne Antwort:** Endet die Frage mit einem der beiden Codes, fällt abweichend von Nr. 2 keine Wahl. Der
        Schritt hält nichts fest, auch kein Regelresultat, keinen Eintrag und keinen Wegwechsel, lässt keinen Befehl nach
        SPEC-401 Nr. 4 k) aus und wird ohne Versuch wiederholt (SPEC-124), gleich welchen Typ er und sein Befehl haben,
@@ -38335,5 +38353,6 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |
 | 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Regelpaket, dessen aktiver Stand nicht lädt: Ein späterer Stand desselben Pakets ist aktivierbar, mit Neuberechnung aller seiner berechneten Attribute, Abschluss offener Aktivierungsaufträge und Ereignis zum abgelösten Stand; die Aktivierung eines anderen Pakets wird mit dem Code jenes Stands abgewiesen; Beleg einer `definitionId` in `processAborts` bei nicht lesbaren früheren Ständen, gelesen allein auf ihren Aufbau; neuer Fall `REG-E2E-021` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, SPEC-005 Nr. 4, SPEC-041 f) und i), SPEC-044, SPEC-461 Nr. 2 a), SPEC-463 Nr. 5) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
-| 2027-01-01 | Urheber über berechnete Attribute: Der Vertrag der Kandidatenauswertung nennt mit `calculationInputs` die Attribute des auslösenden Typs, die nach den aktiven Ständen in ein gelesenes Attribut eingehen, über jede Stufe; der Kern fragt allein für O und nur, wenn ein festgehaltener Eintrag die Urheber ändern könnte; lädt ein aktiver Stand nicht, fällt keine Wahl, der Schritt wird ohne Versuch wiederholt, und die Abweisung des Stands wird je Durchlauf auditiert (SPEC-124, SPEC-401 Nr. 4 a) (3), SPEC-454 Nr. 3 c), SPEC-457 Nr. 6 a) und i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
+| 2027-01-01 | Urheber über berechnete Attribute: Der Vertrag der Kandidatenauswertung nennt mit `calculationInputs` die Attribute des auslösenden Typs, die nach den aktiven Ständen in ein gelesenes Attribut eingehen, über jede Stufe; der Kern fragt allein für O, je Urhebermenge und nur, wenn ein festgehaltener Eintrag diese Menge ändern könnte; lädt ein aktiver Stand nicht, fällt keine Wahl, der Schritt wird ohne Versuch wiederholt, und die Abweisung des Stands wird je Durchlauf auditiert; eine offene Position geht einem Auswertungsfehler auf O vor (SPEC-124, SPEC-401 Nr. 4 a) (3) und (5), SPEC-454 Nr. 3 c), SPEC-457 Nr. 2, Nr. 6 a) und i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
 | 2027-01-01 | Nicht ladbarer Stand eines anderen Pakets: Ein Schritt, der die Frage nach den Eingängen berechneter Attribute stellen muss, wartet auch auf ihn; die Aussage zur Übernahme nennt diese Ausnahme (SPEC-124, SPEC-457 Nr. 6 i)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)). |
+| 2027-01-01 | Neuberechnung ohne Versuch: Die Prüfung des letzten Versuchs nach abgelaufener Lease zählt in `blf.recalculation.deferred`, wenn sie den Auftrag nach `PENDING` setzt, nicht, wenn sie ihn unverändert lässt; lädt das Berechtigungsmodell dabei nicht und ist ein Ereignis geschuldet, schreibt dieselbe Transaktion es; die Wartezeit eines Durchlaufs ohne Versuch folgt `leaseVersion`, die eines gezählten `attempts` (SPEC-004 h) und j)) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
