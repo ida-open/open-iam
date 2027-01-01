@@ -122,6 +122,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | A3 | Gleicher Ausdruck in anderer Schreibweise derselben Datei (Reihenfolge der Felder, Leerraum) | nicht genannt | Vergleich der Bytes statt des Inhalts | U |
 | A4 | `revision` bei einer Aktivierung, die den Rechtezähler erhöht | Zähler dieser Transaktion | Zähler vor der Erhöhung | U |
 | A5 | Fortschreiben des Lesezeigers und Abschluss durch den Worker | `attributeIds`, `revision`, `causes` samt `onlyBy` unverändert | Worker schreibt den Auftrag ohne die Felder | U |
+| A7 | Der abgelöste Stand lädt nicht, der neue ändert eine von zwei Regeln des Typs | beide genannt | allein die geänderte | U |
 | A6 | Aktivierung scheitert nach dem Auftrag | kein Auftrag, Zähler unverändert | Auftrag in eigener Transaktion | U |
 | B1 | Bestand ohne die Felder, offen und abgeschlossen; Upgrade zweimal | lesbar ohne `attributeIds` und mit 0; zweiter Lauf ohne Änderung | fehlend wird zu leerer Liste | I |
 | D1 | Aktivierung in der Basiskomposition mit geänderter und unveränderter Regel | Auftrag nennt allein die geänderte | wie A1 | D |
@@ -139,7 +140,8 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | `SPEC-386` Nr. 9 a) (1): Fehlen dem Auftrag die Felder, gelten jedes berechnete Attribut des Typs und 0 | B1 für das Lesen; die Wirkung: [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) |
 | `SPEC-300` Nr. 5: fremde Zeile verworfen, bevor etwas entsteht | H1 |
 | [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md), Fitness Function | Ausnahme: prüft die Berechnung — [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) |
-| DoD Schreiben / Lesen / Bestand | A1 bis A6, D1 / P1 / B1 |
+| `SPEC-041` f) (4): Lädt der abgelöste Stand nicht, gilt jede Regel als geändert | A7 |
+| DoD Schreiben / Lesen / Bestand | A1 bis A7, D1 / P1 / B1 |
 
 ## 4. Trigger
 
@@ -151,8 +153,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-625](slice-625-beitraege-eines-vermerks-speichern.md) und
 [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) liegen in `done/`, die angenommenen
 [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) und
-[ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) liegen auf `main`, und kein Slice in
-`in-progress/` nennt in §3 `RulePackageCatalog.kt` oder ändert den Port `RecalculationStore`.
+[ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) liegen auf `main`,
+[slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md)
+liegt in `done/`, und kein Slice in `in-progress/` nennt in §3 `RulePackageCatalog.kt`
+oder ändert den Port `RecalculationStore`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) beginnt.
@@ -180,8 +184,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Vorgänger ist nicht ladbar, die Aktivierung soll trotzdem gelingen; dann gelten alle Attribute als geändert.
-  Das ist strenger und verletzt keinen Satz der Spezifikation — **Ausgang:** bei der Closure.
+- Lädt der Vorgänger nicht, gelten nach `SPEC-041` f) (4) alle Attribute als geändert; den Ablauf baut
+  [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md),
+  A7 prüft `attributeIds`. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
