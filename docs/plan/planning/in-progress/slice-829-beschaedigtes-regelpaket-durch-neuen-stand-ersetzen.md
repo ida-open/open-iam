@@ -71,10 +71,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Ablösen:** Ein späterer Stand desselben Pakets wird aktiviert, obwohl der aktive nicht lädt; jeder Typ mit
+- [x] **Ablösen:** Ein späterer Stand desselben Pakets wird aktiviert, obwohl der aktive nicht lädt; jeder Typ mit
       einer Regel eines berechneten Attributs erhält einen Auftrag, offene frühere Aufträge des Pakets sind
       abgeschlossen. Ein Fehler der Datenhaltung wird dabei nie geduldet (RP-1 bis RP-7, RP-17).
-- [ ] **Nachweis:** Das Ereignis zum nicht ladenden Stand entsteht je Stand einmal, mit der Aktivierung oder mit ihrer
+- [x] **Nachweis:** Das Ereignis zum nicht ladenden Stand entsteht je Stand einmal, mit der Aktivierung oder mit ihrer
       Abweisung (RP-1, RP-8, RP-9).
 - [ ] **Anderes Paket und Abbruchangaben:** Der nicht ladende Stand eines anderen Pakets und ein unbelegter Abbruch
       weisen mit dem festgelegten Code ab; ein belegter Abbruch gelingt. Der Weg läuft im E2E (RP-10 bis RP-16).
@@ -84,20 +84,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
 - [ ] Der Diff ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] Anwenderdoku nach §3 angepasst.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Anwenderdoku nach §3 angepasst.
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
+- [x] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -290,11 +290,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Wer den ersetzenden Stand aktiviert oder unterschreibt, ist danach Urheber auch der Werte, deren Regel gleich blieb;
-  bei vielen Objekten entsteht je Objekt eine Aufgabe. — **Ausgang:** bei der Closure.
+  bei vielen Objekten entsteht je Objekt eine Aufgabe. — **Ausgang:** eingetreten wie festgelegt: RP-1 und RP-7 zeigen
+  es, und `docs/user/regelpakete.md` nennt die Neuberechnung aller Attribute. Träger ist
+  [slice-626](../open/slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md), der die geänderten Attribute je
+  Auftrag speichert und für diesen Fall alle nennt (dort A7).
 - Der Nachweis der Prozessübergänge (`make process-proof-check`) lässt den Abschluss der Aufträge im Katalog nicht zu,
-  weil `RegularPublication` allein neue Aufträge führt. — **Ausgang:** bei der Closure.
+  weil `RegularPublication` allein neue Aufträge führt. — **Ausgang:** entfallen: Der Nachweis ist grün, `soll.tsv` ist
+  neu abgeleitet, `AuthorityRules.java` unverändert.
 - Ein offener Auftrag eines schon früher abgelösten Stands, der nicht lädt, bleibt offen, solange der aktive Stand des
-  Pakets lädt (Grenze in `SPEC-041` f) (4)). Ein solcher Bestand ist nicht beobachtet. — **Ausgang:** bei der Closure.
+  Pakets lädt (Grenze in `SPEC-041` f) (4)). Ein solcher Bestand ist nicht beobachtet. — **Ausgang:**
+  weiter offen, `BEO-ALL/auftrag-eines-frueheren-nicht-ladenden-stands-bleibt-offen`; die Abhilfe nennt
+  `docs/user/regelpakete.md` unter „Grenzen“.
 
 ## 7. Closure-Notiz
 
@@ -310,14 +316,92 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+**2027-01-01** · Alle drei Liefer-Punkte sind gebaut; der Weg im E2E ist bis zu seinem Lauf offen. Das
+[Review](../../../reviews/2027-01-01-slice-829-review.md) nennt zwei MEDIUM (F-1, F-2), drei LOW und ein INFO. F-1 bis
+F-5 sind behoben, F-6 ist in §3 geklärt; die Nachschau hat nichts Blockierendes. Die
+[Verifikation](../../../reviews/2027-01-01-slice-829-verifikation.md) ist bis auf den E2E bestanden, V-1, V-3 und V-4
+sind nachgetragen. Vor dem Bau las ein [Planreview](../../../reviews/2027-01-01-slice-829-plan-review.md) den Plan.
 
-Vorgemerkt aus der Verifikation:
+### Geliefert
 
-- **V-2:** Review und Nachschau liefen ohne den zusätzlichen Lauf von `make e2e-embedded`, den die DoD davor verlangt.
-  Der Lauf danach erfüllt den Punkt der Sache nach.
-- **V-5:** Der erste Lauf von `make integration-test` endete an der Einheit des Keycloak-Connectors mit `ERROR`, vor
-  dem ersten Fall: Das gepinnte Image fehlte auf dem Rechner. Nach dem Holen ist der Lauf mit gleichem Eingang `PASS`.
+- Lädt der aktive Stand eines Regelpakets nicht, ersetzt ihn ein späterer, vollständig geprüfter Stand desselben Pakets.
+  Alle berechneten Attribute des neuen Stands werden neu berechnet, offene Aufträge früherer Stände des Pakets enden.
+- Geduldet wird nach der Herkunft der Abweisung, nie nach ihrem Code. Ein Fehler der Datenhaltung oder der
+  Schlüsselquelle löst keinen Stand ab.
+- Das Ereignis zum nicht ladenden Stand entsteht je Stand einmal, auch wenn die Aktivierung danach abgewiesen wird.
+- Lädt ein anderes Paket nicht, ist die Aktivierung mit dem Code zu dessen Stand abgewiesen. Ein Prozessabbruch gelingt,
+  wenn ein lesbarer früherer Stand ihn belegt.
+
+### E2E-Läufe an der Closure
+
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/`. Der Stand `1ce453386` enthält `main`
+bis `55c02e04c`.
+
+| Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `1ce453386` | offen | offen | offen | offen | offen |
+| `make keycloak-e2e-embedded` | `1ce453386` | offen | offen | offen | offen | offen |
+
+- **Betriebsart und Grund des Runners:** offen.
+- **Rechner und gleichzeitige Läufe:** offen.
+- **Rote Mutationen zu RP-15:** offen; je eine zu RP-1 und RP-10 am Fall von `RegelpaketAbloesungDurchstichTest`.
+
+Seit `1ce453386` ändern sich allein Stempel und Markdown-Dateien. Sie fallen unter die Ausnahme nach `SPEC-542`
+Anm. 10 Nr. 6.
+
+### Weitere Belege
+
+- **Gates:** `make gates` Exit 0 auf `40e6249c0`. Danach ändern sich Dokumentation, Spezifikation und Pläne; auf dem
+  letzten Stand des Zweigs läuft es vor dem Übergang nach `main` noch einmal.
+- **Verträge und Integration:** `make contract-test` Exit 0 auf `1ce453386`. `make integration-test` dort mit fünf
+  Einheiten `PASS`, davon drei gefahren und zwei übernommen; `make stempel-check` Exit 0 auf `40e6249c0`.
+- **Mutationen:** Jede Zelle außer RP-15 hat ihre roten Mutationen (§3). Von 60 Mutationen bleibt allein M13 grün; sie
+  ist gleichwertig, M13b an derselben Stelle ist rot. Die Verifikation fuhr zwölf eigene; grün blieb allein A7 (V-1),
+  und A7 ist mit dem Fall aus `9b6a61156` rot.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Die Tabelle der Ausnahmen je Aufrufstelle stand vor dem Bau. Sie trennt den nicht ladenden
+  Stand vom Ausfall der Datenhaltung und gab jeder Zelle ihre Mutation.
+- **Was ging anders als geplant:**
+  - Wies die Anlage oder der Abschluss eines Auftrags die Ablösung ab, fehlte das Ereignis zum nicht ladenden Stand
+    (F-1). Der Plan hatte „ohne Ereignis“ festgelegt, gegen `SPEC-041` i); Plan und Code sind berichtigt.
+  - Vier tragende Stellen hatten zunächst keinen Fall (F-2 bis F-4, V-1).
+  - Der zusätzliche Lauf von `make e2e-embedded` liegt nach Review und Nachschau, nicht davor (V-2). Der Lauf in der
+    Tabelle oben erfüllt den Punkt der Sache nach.
+  - Der erste Lauf von `make integration-test` endete an der Einheit des Keycloak-Connectors mit `ERROR`, vor dem ersten
+    Fall: Das gepinnte Image fehlte auf dem Rechner (V-5). Nach dem Holen ist der Lauf mit gleichem Eingang `PASS`.
+- **Lerneintrag, neuer Sensor:** `RegelpaketAbloesungTest`, `RegelpaketAbloesungAusnahmenTest` und
+  `RegelpaketAbloesungAbbruchTest` halten in `make test` die Ablösung, die Ausnahmen je Aufrufstelle und die Belege
+  eines Abbruchs;
+  liegt in: `harness/sensors/test.md` `§Testbindung der Katalognachweise` · seit slice-829
+- **Gelernt:**
+  - Merkt ein Vorgang ein Ereignis vor, prüft ein Fall je späterem Ausgang, ob es ankommt, auch bei einem Fehler nach
+    bestandener Prüfung.
+  - Ein Vergleich von Aufträgen mit `containsAll` übersieht zurückgebliebene. Wer Abschluss prüft, vergleicht die genaue
+    Menge.
+
+**Beobachtungs-Register:** neu sind `BEO-ALL/auftrag-eines-frueheren-nicht-ladenden-stands-bleibt-offen` (drittes Risiko
+aus §6), `BEO-ALL/zusaetzlicher-e2e-lauf-nach-dem-review` (V-2) und `BEO-ALL/gepinntes-image-fehlt-vor-dem-lauf` (V-5).
+Wieder aufgetreten, je mit Beleg, und schon verkörpert:
+
+- `BEO-ALL/tragende-stelle-ohne-fall` (F-2 bis F-4, V-1)
+- `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (F-1)
+- `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (F-5)
+- `BEO-ALL/plan-tabelle-neben-dem-code` (V-3)
+
+**Folge-Slices:** [slice-834](../open/slice-834-freigabenachweis-im-audit-jedes-regelpakets-fuehren.md) trägt den
+Freigabenachweis im Audit (V-4) und mit FN-11 das Ereignis zu einer `BlfException` nach bestandener Prüfung, wenn alle
+Stände laden (N-1 der Nachschau). Danach folgt
+[slice-626](../open/slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md).
+[slice-831](../open/slice-831-beziehungen-trotz-beschaedigtem-regelpaket-entfernen.md) wartet außerdem auf slice-705,
+die Annahme seiner ADR und die Freigabe des Baus,
+[slice-836](../open/slice-836-nicht-lesbare-zeile-einer-faelligen-einheit.md) auf die Vorgänger in seinem §4.
+
+**Paarungen:** Der Zielort trägt `seit slice-829`, jede Kennung des Registers hat ihren Beleg, und die genannten
+Folge-Slices liegen in `open/`. Das Kästchen in §2 setzt die Closure der Welle.
+
+**Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
