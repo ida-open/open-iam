@@ -19,7 +19,8 @@ erster Teil)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3), (4) und h) · `SPEC-004` h) · `SPEC-128` · `SPEC-1000` ·
 `SPEC-461` Nr. 2 a) und b) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert. `SPEC-457` Nr. 6 a) und i)
-und der Satz zum nicht ladbaren Stand in `SPEC-401` Nr. 4 a) (3) — ergänzt am 2027-01-01 für §3 B.
+und die Sätze zum nicht ladbaren Stand in `SPEC-401` Nr. 4 a) (3), `SPEC-124` und `SPEC-454` Nr. 3 c) — ergänzt am
+2027-01-01 für §3 B. `SPEC-041` d) und i), `SPEC-442` Nr. 1 c), `SPEC-684` — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-642)
 
@@ -75,7 +76,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Urheber:** Die Urheber eines Eintrags zählen für O auch dann, wenn O allein ein daraus berechnetes Attribut
-      liest, über jede Stufe (V1 bis V3, W8, W9).
+      liest, über jede Stufe (V1 bis V5, W8, W9).
 - [ ] **Sichtbar:** Eine ohne Versuch wiederholte Neuberechnung zählt in `blf.recalculation.deferred` und schreibt einen
       Logeintrag (W7).
 
@@ -200,7 +201,8 @@ fun calculationInputs(tx: Transaction, tenantId: TenantId, typeId: String, attri
   [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md); sie gilt unverändert. Modulkanten,
   Ports und Zusagen ändern sich nicht.
 - **Testkit:** Der Vertrag ist intern (`SPEC-457` Nr. 6 a)) und hat kein Double und keinen Fall im ausgelieferten
-  Testkit. V1 und V2 binden die Umsetzung in `blf-engine`. Die Doubles der eigenen Tests ziehen nach:
+  Testkit. V1 und V2 binden die Umsetzung in `blf-engine`, V3 bis V5 den Kern. Die Doubles der eigenen Tests
+  ziehen nach:
   `CauseEvaluations.kt` (`blf-process`), `ProcessWorld.kt` (`blf-testing`) und
   `ProzessHerkunftSpeicherTest.kt` (Referenzanwendung); wer delegiert, erbt die Operation.
 
@@ -209,12 +211,13 @@ fun calculationInputs(tx: Transaction, tenantId: TenantId, typeId: String, attri
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessReadCauses.kt`, `tools/repo/ports/signaturstand.txt` | update | Operation `calculationInputs` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | Umsetzung über `ActiveCalculationInputs` |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`) | update | Urheber der Einträge über die Eingänge, je Stufe; einzige Stelle dieser Regel |
-| `ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` in `blf-process` | update | `RecordedCauses` mit der Abfrage bilden; die eigenen Filter an offenen Positionen durch `RecordedCauses` ersetzen |
+| `ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` in `blf-process` | update | `RecordedCauses` mit der Abfrage bilden; die eigenen Filter an offenen Positionen durch `RecordedCauses` ersetzen; ein Ladefehler der Frage verlässt den Kandidaten O und gilt nicht als dessen Auswertungsfehler |
+| `StepFailure.kt` in `blf-process` | update | Ladefehler dieser Frage als Durchlauf ohne Versuch mit Code und, wo verlangt, Ereignis; Ladefehler anderer Quellen behalten ihre Folge |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt`, neue Klasse für die Signale daneben | update, neu | Zähler und Logeintrag nach dem Commit, auch nach `writeCompared`; Muster ist `StepDeferralSignals.kt` in `blf-process` |
-| neue Testklassen: V1, V2 (Vertrag) und W7 in `blf-engine`; V2 (Kern), V3, W8 und W9 in `blf-process` | neu | Zellen der Stufe Unit |
+| neue Testklassen: V1, V2 (Vertrag) und W7 in `blf-engine`; V3 bis V5, W8 und W9 in `blf-process` | neu | Zellen der Stufe Unit |
 | `CauseEvaluations.kt`, `ProcessWorld.kt`, `ProzessHerkunftSpeicherTest.kt` | update | Doubles setzen die Operation um |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessUrheberDurchstichTest.kt` | update | W8 in der Stufe E2E |
-| `docs/user/auftraege-und-warteschlangen.md` | update | `blf.recalculation.deferred`, seine `code` und was hilft |
+| `docs/user/auftraege-und-warteschlangen.md` | update | `blf.recalculation.deferred`, seine `code` und was hilft; beim Prozessschritt: Auch ein nicht ladbarer aktiver Stand eines anderen Pakets kann ihn aufhalten |
 | `tools/repo/process-proof/soll.tsv` | update, falls das Gate es verlangt | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -222,22 +225,36 @@ fun calculationInputs(tx: Transaction, tenantId: TenantId, typeId: String, attri
 Auswahl der Urheber steht in `RecordedCauses`, nicht in der Standwahl. `ProcessKernel` wächst nicht; das Herauslösen
 eines Teils ist hier nicht geschuldet.
 
-**Nicht ladbarer aktiver Stand.** Ließe der Ladefehler den Schritt scheitern, endete eine Instanz mit ausstehendem
-`END_ASSIGNMENT` nach erschöpften Versuchen am Stand eines fremden Pakets, und der Entzug bliebe aus. Zählen stattdessen
-die Urheber aller Einträge, ist die Menge nie zu klein. Der Preis: Solange der Stand nicht lädt, kann eine Zuweisung an
-jemanden unterbleiben, dessen Angabe nicht in den Befehl einging (V2).
+**Nicht ladbarer aktiver Stand.** Der Kern fragt allein, wenn ein Eintrag an einer nicht gelesenen Position die Menge
+von O änderte. Bleibt die Antwort aus, fällt keine Wahl, und der Schritt wird ohne Versuch wiederholt
+(`SPEC-457` Nr. 6 i) (2)). Abgewogen:
+
+| Weg | Folge |
+|---|---|
+| Gezählter Versuch | Nach erschöpften Versuchen endet die Instanz, und ein Entzug bleibt für immer aus |
+| Jeder Schritt läuft mit den Urhebern aller Einträge weiter | Eine Zuweisung scheitert endgültig an jemandem, der nichts beitrug; das widerspricht [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) („Urheber, vollständig“) |
+| Allein Entzüge laufen so weiter | Der Entzug wirkt sofort. Seine Urheber gehen aber in die Zuweisungslage ein (`SPEC-402` Nr. 7 b) und c) (3)), und diese Menge wächst nur: Wer nichts beitrug, erhielte die Rolle auch nach der Reparatur aus keinem Prozess mehr. Derselbe Widerspruch; der Weg braucht eine Folge-ADR |
+| **Ohne Versuch wiederholen** (gewählt) | Nichts Falsches wird festgehalten, und nach der Reparatur entscheidet die genaue Menge. Der Preis: Ein Entzug wartet, solange der Stand nicht lädt und die Menge offen ist, wie bei `PSEUDONYMIZATION_UNAVAILABLE` (`SPEC-124`) |
+
+Dass ein Entzug ein Verbot beendet, braucht keine eigene Regel: Er wartet wie jeder andere Befehl, und danach prüft ihn
+die genaue Menge. Sichtbar ist ein dauerhaft defekter Stand je Durchlauf in `blf.process.step.deferred`, im Logeintrag
+und, wo `SPEC-041` i) es verlangt, im Audit. Das Backoff wächst bis zur Höchstwartezeit von 300 s (`SPEC-166`); eine
+weitere Begrenzung der Ereignisse wäre eine Ausnahme von „je abgewiesenem Vorgang“ und entsteht hier nicht.
 
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| V1 | `calculationInputs` an `ProcessStepEvaluation`, gerufen über den Typ `ProcessCandidateCauseEvaluation`: `k` aus `s` im Stand 1, danach Stand 2 mit `k` aus `w` aktiv; `k` zweistufig über ein Attribut eines anderen Typs; ein gelesenes Attribut ohne Regel | Genau die gelesenen Attribute und ihre Eingänge nach dem aktiven Stand; kein Zugriff auf Objekt-, Relations- und Urheberspeicher | Unit | allein `attributeIds` zurückgeben; Eingänge des ersten Stands festhalten; Typ oder Mandant vertauscht weitergeben |
-| V2 | wie V1, ein aktiver Stand lädt nicht: a) Inhalt fehlt, b) Inhalt weicht vom `digest` ab | Der Vertrag endet mit a) `RULE_SNAPSHOT_UNAVAILABLE`, b) `RULE_PACKAGE_INTEGRITY_FAILED`. Im Kern zählen für O die Urheber aller Einträge: Eine Zuweisung an U unterbleibt, auch wenn der Eintrag von U nicht eingeht; ein `END_ASSIGNMENT` wirkt; kein Ereignis nach `SPEC-041` i) | Unit | im Vertrag den Stand auslassen; im Kern allein die unmittelbar gelesenen Positionen zählen; den Schritt scheitern lassen |
-| V3 | Kern mit einer Auswertung, deren `calculationInputs` jeden Aufruf scheitern lässt: a) Instanz mit leerem `originalState`, b) ohne `originalState`, c) mit Einträgen, O liest kein Attribut des auslösenden Objekts; Gegenprobe d) mit Einträgen, O liest eines, Fehler ist `TransactionFailed` | a) bis c) Ergebnis wie ohne die Abfrage, kein Aufruf; d) der Fehler behält seine Folge, keine Wirkung | Unit | bei jedem Schritt fragen; jeden Fehler wie einen Ladefehler behandeln |
-| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE`, auch weil das Berechtigungsmodell nicht lädt (`RejectedModelLoad`, `code` ist auch dann `POLICY_UNAVAILABLE`); ebenso mit `POLICY_LIMIT_EXCEEDED`, auch wenn derselbe Commit das Attribut unbestimmt setzt; Gegenprobe: ein gezählter Versuch; Lease vor der Buchung verloren; Mandant inzwischen gesperrt; Prüfung einer abgelaufenen letzten Lease, die den Auftrag unverändert lässt: nichts davon zählt | `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; die Gegenprobe zählt dort nicht | Unit | Signal fehlt; jeder Fehler zählt; Signal vor dem Commit; zählt ohne Buchung; Code der Ladeabweisung am Zähler |
+| V1 | `calculationInputs` an `ProcessStepEvaluation`, gerufen über den Typ `ProcessCandidateCauseEvaluation`: `k` aus `s` im Stand 1, danach Stand 2 mit `k` aus `w` aktiv; `k` zweistufig über ein Attribut eines anderen Typs; ein gelesenes Attribut ohne Regel; ein zweiter Typ und ein zweiter Mandant führen `k` mit anderen Eingängen | Genau die gelesenen Attribute und ihre Eingänge nach dem aktiven Stand; kein Zugriff auf Objekt-, Relations- und Urheberspeicher | Unit | allein `attributeIds` zurückgeben; Eingänge des ersten Stands festhalten; Typ oder Mandant vertauscht weitergeben |
+| V2 | wie V1, ein aktiver Stand eines fremden Pakets, in diesem Lauf noch nicht geladen: a) Inhalt fehlt, b) Inhalt weicht vom `digest` ab, c) Inhalt ist gegen die Typen nicht prüfbar | a) und c) `RULE_SNAPSHOT_UNAVAILABLE`, b) `RULE_PACKAGE_INTEGRITY_FAILED`; nie eine kleinere Menge | Unit | den Stand auslassen; allein die gelesenen Attribute zurückgeben |
+| V3 | Kern mit einer Auswertung, deren `calculationInputs` jeden Aufruf scheitern lässt: a) Instanz mit leerem `originalState`, b) ohne `originalState`, c) mit Einträgen, O liest kein Attribut des auslösenden Objekts, d) alle Einträge an gelesenen Positionen, e) ein Eintrag an einer nicht gelesenen Position mit Urhebern, die schon an der Instanz oder einer gelesenen Position stehen; Gegenproben f) wie e), der Eintrag nennt U zusätzlich, g) ebenso mit `unknown`; h) wie f), Fehler ist `TransactionFailed` | a) bis e) Ergebnis wie ohne die Abfrage, kein Aufruf; f) und g) Aufruf; h) der Fehler behält seine Folge, keine Wirkung | Unit | bei jedem Schritt fragen; bei jedem Eintrag fragen; allein bekannte Personen vergleichen; jeden Fehler wie einen Ladefehler behandeln |
+| V4 | wie V3 f), die Frage endet mit a) bis c) aus V2. Der Schritt ist `ASSIGN_ROLE` für U, deren Eintrag nicht eingeht; `END_ASSIGNMENT`; `END_ASSIGNMENT`, das ein Verbot gegen U beendet; `DELETE_RELATION`; `UPDATE_OBJECT`; `EVALUATE_RULE`; O und N mit gleichem und mit verschiedenem Befehl; O auf einem anderen Weg; die Voraussetzungen von `SPEC-401` Nr. 4 k) liegen vor; je auch mit offener Position über `OpenRoutes` und `OpenRevocations`; mehr Durchläufe als `MAX_ATTEMPTS`; Gegenprobe: der gebundene Stand lädt nicht | `WAIT`; `stepAttempts` unverändert, `stepDeferrals` um 1 höher, Wartezeit wächst bis zur Höchstwartezeit; kein Regelresultat, Eintrag, Wegwechsel, Auslassen und keine Urhebermenge geschrieben; die Instanz bleibt `RUNNING`; `blf.process.step.deferred` um 1 mit dem Code; Ereignis mit `LOADED` bei a) und b) genau eines je Durchlauf, bei c) keines; die Gegenprobe behält ihre Folge | Unit | allein die Ladeabweisung fangen; als Versuch zählen; endgültig abweisen; als Auswertungsfehler von O behandeln; mit den Urhebern aller Einträge weiterlaufen; Entzug ausnehmen; Ereignis fehlt oder entsteht doppelt; Zähler fehlt; jeden Ladefehler so behandeln |
+| V5 | V4, danach lädt der Stand wieder, ebenso: ein anderer Stand ist an seiner Stelle aktiv | U erhält die Rolle, wenn ihr Eintrag nicht eingeht, und keine, wenn er eingeht; der Entzug wirkt genau einmal, ohne Urheber, die nicht eingehen; das Verbot gegen U endet, wenn ihr Eintrag nicht eingeht; eine spätere Zuweisung derselben Rolle an U scheitert nicht an V4; `stepDeferrals` beginnt beim nächsten Schritt bei 0 | Unit | Menge aller Einträge aus dem Durchlauf ohne Antwort behalten; die gescheiterte Frage merken |
+| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE`, auch weil das Berechtigungsmodell nicht lädt (`RejectedModelLoad`, `code` ist auch dann `POLICY_UNAVAILABLE`); ebenso mit `POLICY_LIMIT_EXCEEDED`, auch wenn derselbe Commit das Attribut unbestimmt setzt; Gegenprobe: ein gezählter Versuch; Lease vor der Buchung verloren; Mandant inzwischen gesperrt; Prüfung einer abgelaufenen letzten Lease, die den Auftrag unverändert lässt: nichts davon zählt; der Port wirft oder fehlt | `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; die Gegenprobe zählt dort nicht; wirft oder fehlt der Port, bleiben Ausgang und Buchung unverändert, und ohne Port geht der Eintrag an den Logger des JDK | Unit | Ausnahme des Ports erreicht den Lauf; ohne Port kein Logeintrag; Signal fehlt; jeder Fehler zählt; Signal vor dem Commit; zählt ohne Buchung; Code der Ladeabweisung am Zähler |
 | W8 | allein O las die Angabe von U; ein daraus berechnetes Attribut liest a) ein Befehlsfeld, b) die Regel eines `BRANCH`, c) ein Feld, dessen Ergebnis als weiterer Eintrag in die Zuweisung eingeht; je ein- und zweistufig, die zweite Stufe auch über ein Attribut eines anderen Objekts; Neuberechnung offen bzw. fertig; a) und b) auch, wenn eine weitere Position auf O offen ist, mit der Wahl über `OpenRoutes` und `OpenRevocations` | U erhält keine Rolle | Unit; E2E für a) zweistufig | nur die Urheber des berechneten Attributs zählen; nur eine Stufe; allein Befehlsfelder zählen; allein Regeln zählen; Zwischenattribute eines anderen Typs übergangen; an offenen Positionen weiter nur die unmittelbare Position zählen |
-| W9 | wie W8, N liest dasselbe Attribut | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
+| W8 d) | ein eigenes `UPDATE_OBJECT` schreibt mehrere Felder aus verschiedenen Positionen, auf O ist eine davon offen und eine bekannt, je in beiden Reihenfolgen der Felder; die bekannte Position trägt eine Angabe von U, in der Gegenprobe die offene; ein späterer Befehl liest a) das Feld aus der bekannten, b) das aus der offenen Position, c) ein daraus berechnetes Attribut | Der Eintrag jedes Felds trägt die Urheber aller direkt gelesenen Positionen, auch wenn eine davon offen ist; U erhält keine Rolle | Unit | bei einer offenen Position die Urheber der übrigen Felder auslassen; die der offenen auslassen; Urheber allein des eigenen Felds eintragen |
+| W9 | wie W8, N liest dasselbe Attribut; auch nach Durchläufen ohne Antwort (V4) | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
 
 **Satztabelle:**
 
@@ -245,8 +262,11 @@ gesperrte Stand):
 |---|---|
 | `SPEC-461` Nr. 2 a) und b), `SPEC-401` Nr. 4 a) (4), aktive Abhängigkeiten über jede Stufe | A1 bis A4 prüfen die Lesung des Graphen. Typprüfung und Prüfung auf Zyklen bleiben beim Katalog und Regelprüfer. V1 und V2 prüfen sie am Vertrag, W8 ihre Wirkung. |
 | `SPEC-457` Nr. 6 i): Ergebnis, aktive Stände, reine Kataloglesung | V1 |
-| `SPEC-457` Nr. 6 i): nicht ladbarer Stand, auch (3) letzter Fall; jeder andere Fehler | V2; V3 d) |
-| `SPEC-457` Nr. 6 i): Der Kern fragt allein für O und nur bei Einträgen | V3; W9 |
+| `SPEC-457` Nr. 6 i): nicht ladbarer Stand, nie eine kleinere Menge; jeder andere Fehler | V2; V3 h) |
+| `SPEC-457` Nr. 6 i) (1): Wann gefragt wird; welche Einträge zählen | V3, W9; W8, V5 |
+| `SPEC-457` Nr. 6 i) (2), `SPEC-401` Nr. 4 a) (3) letzter Satz, `SPEC-124`, `SPEC-454` Nr. 3 c): ohne Antwort keine Wahl, kein Versuch; danach die genaue Menge | V4; V5 |
+| `SPEC-457` Nr. 6 i) (3): Ereignis je Durchlauf, Abstand aus dem Backoff | V4 |
+| `SPEC-401` Nr. 4 a) (3) Satz 1, `SPEC-402` Nr. 7 e), Feld- und Wegursachen eines Befehls mit mehreren Feldern | W8 d) |
 | `SPEC-457` Nr. 6 i): Pfad zu einem anderen Objekt desselben Typs | A3 (die Abfrage kennt allein Typen) |
 | (3) Satz 3: Urheber zählen über berechnete Attribute in jeder Stufe; N unberührt | W8, W9 |
 | (4) Satz 1: kein Kandidat berechnet selbst | bestehender Fall; W8 |
@@ -254,7 +274,7 @@ gesperrte Stand):
 | (4) „Warten“, (7) und seine Signale | Ausnahme: [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) |
 | `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „der Leser liest allein ein daraus berechnetes Attribut“ (`make test`, `make e2e-embedded`) | W8 |
-| DoD Urheber / Sichtbar | V1 bis V3, W8, W9 / W7 |
+| DoD Urheber / Sichtbar | V1 bis V5, W8, W9 / W7 |
 
 ## 4. Trigger
 
@@ -275,7 +295,8 @@ in `done/` (erfüllt). Dazu liegen dort
 
 **Pfadsperre für B.** Kein anderer Slice in
 `in-progress/` nennt in §3 `ProcessReadCauses.kt`, `ProcessStepEvaluation.kt`, `OriginalStateValues.kt`,
-`ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` oder `RecalculationRunner.kt` (Ort: die Pläne in
+`ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt`, `StepFailure.kt` oder `RecalculationRunner.kt`
+(Ort: die Pläne in
 `in-progress/`). Den Hauptquelltext von `blf-engine` ändert daneben allein
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) an seinen eigenen
 Dateien. Das
@@ -339,9 +360,13 @@ Sensorangaben, `signaturstand.txt`, Matrix und Stempel. `ObjectCommandsFixture.k
 `ProcessStepDeferralTest.kt` und `RecalculationUnknownRejectionTest.kt` gehören 568; B legt seine Fälle in eigene
 Klassen und ändert sie nicht.
 
+**Abgleich mit slice-824 und slice-574.** slice-824 ändert in `blf-api` andere Dateien und ebenfalls
+`signaturstand.txt`; wer als Zweiter integriert, erzeugt den Stand mit `make port-signaturen-schreiben` neu. slice-574
+berührt keinen Pfad aus §3 B.
+
 **Zusammenführung.** Wer als Zweiter nach `main` geht, übernimmt den Stand des Ersten und testet neu. 568 liegt auf
 `main` in `done/` und ist in diesen Zweig übernommen, bevor die E2E-Läufe und die Closure von B beginnen. Danach laufen
-`make gates`, A1 bis A4, V1 bis V3 und W7 bis W9 erneut, dazu RC-2 aus 568, weil W7 denselben Lauf des Auftrags ändert.
+`make gates`, A1 bis A4, V1 bis V5 und W7 bis W9 erneut, dazu RC-2 aus 568, weil W7 denselben Lauf des Auftrags ändert.
 Signaturstand, Matrix und Stempel entstehen auf diesem Stand neu; ein Stempel wird nie von Hand zusammengeführt. Muss B
 vor 568 nach `main`, entscheidet die Koordination und dreht die Reihenfolge in beiden Plänen um.
 
