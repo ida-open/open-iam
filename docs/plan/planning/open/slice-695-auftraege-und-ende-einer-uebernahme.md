@@ -110,7 +110,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 Die Pfade in `blf-provisioning` legt
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
-`blf-provisioning-api` legen [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+`blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

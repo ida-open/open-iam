@@ -42,7 +42,7 @@ Die Typen legt slice-824 an. Der Operator hat Schnitte als Planung freigegeben, 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Neue Typen — geliefert mit
-  [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md);
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md);
   die Werte in der Session (ZG-10) — geliefert mit
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 - Verlängern der Lease und Ablauf ohne schreibenden Aufruf — geliefert mit slice-541; hängender Aufruf nach der

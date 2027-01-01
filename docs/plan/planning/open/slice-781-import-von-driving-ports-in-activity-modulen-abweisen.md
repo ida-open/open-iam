@@ -128,7 +128,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-401` Nr. 3 d): Kein Modul einer Activity nennt einen Driving Port; Modul ist der Ort der Klasse | T1, T2 |
 | `SPEC-401` Nr. 3 d), übrige Sätze | Ausnahme: [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) |
 | `SPEC-299` Nr. 2 g): jede Klasse am Ort jeder Activity, weitere Orte; Meldung mit Ort, Klasse und Port | T2, T5 |
-| `SPEC-299` Nr. 2 g): Ports je Testkit | T3, T6; Ports aus `blf-provisioning-api`: Ausnahme, [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); mit den Driving Ports dort wird T6 rot, bis sie in der Liste stehen. Das Port-Modul aus [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) führt allein einen Driven Port |
+| `SPEC-299` Nr. 2 g): Ports je Testkit | T3, T6; Ports aus `blf-provisioning-api`: Ausnahme, [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); mit den Driving Ports dort wird T6 rot, bis sie in der Liste stehen. Das Port-Modul aus [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) führt allein einen Driven Port |
 | `SPEC-299` Nr. 2 g): Fehler des Aufrufs | T4 |
 | `SPEC-299` Nr. 2 g): Grenze | Ausnahme: hingenommen (§1); Anwenderdokumentation |
 | `SPEC-082`, `ARCH-NEG-19` | T1 bis T5 für Anwendungen; T7 für dieses Repository |

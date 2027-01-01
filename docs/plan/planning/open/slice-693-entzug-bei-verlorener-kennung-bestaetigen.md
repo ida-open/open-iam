@@ -42,7 +42,7 @@ hat Schnitte als Planung freigegeben, nicht den Bau.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `confirmedState` mit `ConfirmedState` und `ContentState` als Typen —
-  [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
 - Ende von Befund und Bestätigung mit einer Ablösung —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Zweite Person beim Löschen über zwei Anmeldekonten derselben Person —
@@ -103,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 Die Pfade in `blf-provisioning` legt
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
-`blf-provisioning-api` legen [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+`blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

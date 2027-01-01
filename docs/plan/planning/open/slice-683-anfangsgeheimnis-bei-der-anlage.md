@@ -38,7 +38,7 @@ freigegeben, nicht den Bau.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `initialSecret` und `initialSecretClasses` als Typen —
-  [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
 - Neue Fassung und erneute Vorlage einer geltenden Bindung —
   [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
 - Anlage ohne Wirkung auf ein vorhandenes Objekt (`PTC-CT-22`) — slice-824; Änderung ohne Wirkung auf ein gesetztes
@@ -96,7 +96,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 Die Pfade in `blf-provisioning` legt
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
-`blf-provisioning-api` legen [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+`blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

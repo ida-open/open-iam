@@ -70,7 +70,7 @@ verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 übrigen stehen in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn
 der spätere. Der Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
-**Vorläufer:** [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) legt `blf-provisioning-api`
+**Vorläufer:** [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) legt `blf-provisioning-api`
 mit `TargetConnector` und den Typen an, die ein Connector liest oder nennt, und baut den Connector-Vertrag mit dem
 Fake-Connector. Dieser Slice ergänzt das Port-Modul um die Driving Ports und die Ports der Fachdomäne und baut
 `blf-provisioning`.
@@ -90,7 +90,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 
 - `TargetConnector`, seine Typen und die Fälle `PTC-CT-01` (ohne den Teil von slice-678), `PTC-CT-02`, `PTC-CT-04` bis
   `PTC-CT-07`, `PTC-CT-12`, `PTC-CT-19`, `PTC-CT-22` und `PTC-CT-38` am Fake-Connector —
-  [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) davor.
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) davor.
 - Situationsklassifikation, Vollständigkeitsbeleg, letzter Bedarf und Erstübernahme —
   [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md).
 - Schutzmaßnahme, Erweiterungssperre und Bedarf mit `DISABLED` (`PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156`) —
@@ -571,7 +571,7 @@ liegt nach der Vorlage unter `docs/reviews/`.
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - Die Welle ist eröffnet, und [wave-004-kern](../wave-004-kern.md) liegt in `done/`.
-- [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
+- [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
   [slice-661](slice-661-eigene-datensaetze-externer-module.md),
   [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
   [slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.

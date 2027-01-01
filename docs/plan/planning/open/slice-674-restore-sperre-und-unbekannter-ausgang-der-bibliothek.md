@@ -125,7 +125,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 Die Pfade in `blf-provisioning` legt
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
-`blf-provisioning-api` legen [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+`blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
@@ -137,7 +137,7 @@ und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-52` bis `PRV-CT-57`, Teilfälle aus `PRV-CT-42`, `PRV-CT-48` und `PRV-CT-58` |
 | Läufe beider Vertragsdateien, Beispiel-Fachdomäne und eine Test-Fachdomäne mit `RestoreHold` | update | Lauf gegen die Bibliothek; Fake-Connector mit steuerbarer Spätwirkung |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-03` und `PTC-CT-15` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorEvidence.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PTC-CT-03` und `PTC-CT-15` setzen die belegten Werte in `EvidenceGuarantees` (`SPEC-682` Nr. 2 a)); bis dahin stehen sie auf `NONE` und ohne Grenze ([slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md), C-7) |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ConnectorEvidence.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PTC-CT-03` und `PTC-CT-15` setzen die belegten Werte in `EvidenceGuarantees` (`SPEC-682` Nr. 2 a)); bis dahin stehen sie auf `NONE` und ohne Grenze ([slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md), C-7) |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
