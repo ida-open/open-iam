@@ -70,7 +70,8 @@ Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
 - `EnforcementPort` und `EnforcementPointNotifier` mit ihren Typen, der simulierte Enforcement Point und der Einstieg
   für
   `PEP-CT-01` bis `PEP-CT-07` —
-  [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md). Hier laufen diese
+  [slice-828](../in-progress/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
+  Hier laufen diese
   Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu
   `PEP-CT-08`, `DEC-CT-12`, mit `EnforcementPointPort` `DEC-CT-14` und die Ergebnisse und Ausnahmen nach `SPEC-652`
   Nr. 5. Maßnahme, Sperre und verbleibende Exposition nach `SPEC-652` Nr. 6 und `SPEC-653` Nr. 5 e) und f) baut dieser
@@ -254,7 +255,8 @@ Der eigenständige Harness-Träger
 liegt ebenfalls in `done/` (erfüllt);
 seine belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
 
-[slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) liegt in `done/`.
+[slice-828](../in-progress/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) liegt
+in `done/`.
 
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
 Hauptcode-Datei, die auch dieser Slice ändert.

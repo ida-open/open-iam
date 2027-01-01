@@ -241,7 +241,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Reihenfolge zu Slices mit denselben Dateien.** Mehrere Pläne in `open/` ändern `.a-check.yml`, etwa
 [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md),
 [slice-598](slice-598-reflection-nur-in-der-zone-pruefen.md),
-[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und
+[slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
 mit slice-839. Keiner wartet auf diesen Slice.
 Schließt einer vorher, ordnet dieser Slice dessen Muster, Schichten und Beispiele mit zu und misst den Bestand neu;

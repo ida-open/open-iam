@@ -59,7 +59,7 @@ liegt in slice-734, weil beide zusammen für ein Review zu groß waren. Am 2026-
 - Löschen eines Objekts mit fremden Objekten darin —
   [slice-731](slice-731-loeschen-eines-objekts-mit-fremden-objekten-darin-festlegen.md) legt es erst fest.
 - Neue Typen — das Ergebnis und `lateEffectBound` stehen seit
-  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) im Signaturstand.
+  [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) im Signaturstand.
 
 ## 2. Definition of Done
 
@@ -111,7 +111,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
 Den Connector-Vertrag und den Fake-Connector legt
-[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade
+[slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird
 die Tabelle gegen den Bestand gelesen.
 

@@ -74,7 +74,7 @@ Aufträge, Abweichung und manuelle Entscheidung. Reihenfolge und Lieferwert der 
 Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release. Den Anlass der
 Teilung nennt das [Plan-Review](../../../reviews/2027-01-01-slice-541-plan-review.md) (F-2).
 
-**Vorläufer:** [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) legt
+**Vorläufer:** [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) legt
 `blf-provisioning-api` mit `TargetConnector` und den Typen an, die ein Connector liest oder nennt, und baut den
 Connector-Vertrag mit dem Fake-Connector. Dieser Slice ergänzt das Port-Modul um `DomainProvisioningPort` und die Ports
 der Fachdomäne und legt `blf-provisioning` an.
@@ -99,7 +99,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
   groß.
 - `TargetConnector`, seine Typen und die Fälle `PTC-CT-01` (ohne den Teil von slice-678), `PTC-CT-02`, `PTC-CT-04` bis
   `PTC-CT-07`, `PTC-CT-12`, `PTC-CT-19`, `PTC-CT-22` und `PTC-CT-38` am Fake-Connector —
-  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) davor.
+  [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) davor.
 - Situationsklassifikation, Vollständigkeitsbeleg, letzter Bedarf und Erstübernahme —
   [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md).
 - Schutzmaßnahme, Erweiterungssperre und Bedarf mit `DISABLED` (`PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156`) —
@@ -505,7 +505,7 @@ Teilung](../../../reviews/2027-01-01-slice-541-839-840-plan-review.md); dessen B
 - Die Welle ist eröffnet. Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung (Entscheidung des
   Nutzers vom 2027-01-01); der Slice setzt nichts aus ihren offenen Lieferungen voraus. Dasselbe gilt für
   die Teile von 681 bis 716; die Teile ab 671 warten auf sie.
-- [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
+- [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
   [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md),
   [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
   [slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) (erfüllt) liegen in
@@ -527,7 +527,7 @@ Teilung](../../../reviews/2027-01-01-slice-541-839-840-plan-review.md); dessen B
 - Kein Slice in `in-progress/` ändert `.a-check.yml` oder den Signaturstand der Ports; das betrifft
   [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md),
   [slice-823](slice-823-regel-kennungen-im-befund-von-architecture-check.md) und
-  [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
+  [slice-828](../in-progress/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md).
 - Erfüllt: Der Nutzer hat den Bau dieses Slice am 2027-01-01 freigegeben; die Freigabe umfasst auch slice-839 und
   slice-840.
 

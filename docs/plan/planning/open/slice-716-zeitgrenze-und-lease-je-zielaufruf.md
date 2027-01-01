@@ -41,7 +41,7 @@ Typen des Connectors legt slice-824 an, `BindingTimeouts` slice-541.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Neue Typen — geliefert mit [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
+- Neue Typen — geliefert mit [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md),
   `BindingTimeouts` mit slice-541;
   die Werte in der Session (ZG-10) — geliefert mit
   [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md).

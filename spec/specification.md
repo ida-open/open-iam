@@ -37056,12 +37056,21 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 
    ```text
    ConnectorBinding { domainId: Text, targetKind: Text, connector: TargetConnector | DeferredConnector,
+                      proofs: List<ConnectorProof>,
                       timeouts: ConnectorTimeouts, bindingTimeouts: List<BindingTimeouts>,
                       trustAnchors: List<X509Certificate>?, bindingTransport: List<BindingTransport> }
    BindingTimeouts { tenantId: TenantId, bindingId: Text, timeouts: ConnectorTimeouts }
    BindingTransport { tenantId: TenantId, bindingId: Text, trustAnchors: List<X509Certificate>?,
                       policy: TransportSecurityPolicy?, ssh: SshPolicy? }
    DeferredConnector { descriptor: ConnectorDescriptor, create(): TargetConnector }
+   ConnectorProof { connectorId: Text, connectorVersion: Text, targetProduct: Text, targetProductVersion: Text,
+                    configurationDigest: Text?, retrySafety: RetrySafety, lateEffectBound: Duration?,
+                    readAfterWrite: ReadAfterWrite, passed: List<PassedCase>, closedWhenEmpty: List<ClosedWhenEmpty>,
+                    successions: List<ProvenSuccession> }
+   PassedCase { caseId: Text, class: Text?, operation: Operation?, field: Text? }
+   ClosedWhenEmpty { class: Text, field: Text? }
+   ProvenSuccession { earlierConnectorId: Text, earlierConfigurationDigest: Text?, reversible: Boolean,
+                      changesNames: Boolean }
    ```
 
    **Zeitgrenzen je Ziel:** In `ConnectorTimeouts` ist `connect` `TARGET_CONNECT_TIMEOUT` und `request`
@@ -37192,6 +37201,47 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    allgemeiner CRUD-Vertrag wird nicht vorausgesetzt. Build-Kompatibilität der Bibliothek folgt
    [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases); eine zusätzliche
    Laufzeitprüfung der API-Version oder eine Zulassungsliste für Connector-Code ist kein Teil dieser Bindung.
+
+   **Übergabe der Nachweise,** außer für `iam`: Die Komposition nennt in `ConnectorBinding.proofs` je Kontext, was
+   bestanden ist; das Testkit bildet die Angabe (SPEC-682 Nr. 2 h)). Die Bibliothek übernimmt die Liste mit der
+   Initialisierung und liest keine andere Quelle; hinzugekommene und entfallene Nachweise gelten ab der nächsten, auch
+   wo ein Vertragsfall einen Nachweis hinzukommen oder entfallen lässt. Eine leere Liste ist zulässig und belegt nichts.
+   Für `iam` ist sie leer, und es bleibt bei den Belegen nach SPEC-674 Nr. 4.
+   - a) **Zuordnung:** Für eine Bindung gelten die Nachweise, deren `connectorId`, `connectorVersion` und
+     `configurationDigest` textgleich die der geprüften Fassung sind; ein leerer `configurationDigest` ist ein eigener
+     Wert. Ein anderer Nachweis ist kein Fehler und belegt für sie nichts.
+   - b) **Mehrere Zielprodukte oder Produktversionen:** Die Bibliothek kennt das Produkt eines Ziels nicht. Gelten nach
+     a) mehrere Nachweise, zählt allein, was jeder von ihnen belegt: ein Fall, ein Eintrag in `closedWhenEmpty` oder
+     `successions`, der in jedem steht. Nennen sie verschiedene `retrySafety`, gilt `NONE`, sonst die gemeinsame. Es
+     gilt die längste `lateEffectBound`, keine, wenn einer keine nennt, und die schwächste `readAfterWrite`. Dass die
+     Nachweise die Produkte der angebundenen Ziele umfassen, verantwortet die Komposition; die Betreiberanleitung nennt
+     das.
+   - c) **Auswertung:** Ein Eintrag belegt allein, was er nennt. Ein Fall ist bestanden, wenn `passed` einen Eintrag
+     führt, der der Frage in Fall, Klasse, Operation und Feld je gleicht; eine leere Angabe gleicht allein einer leeren.
+     Die Regeln, die einen Fall verlangen, fragen so:
+
+     - (1) Operation einer Klasse, mit Klasse und Operation: `PTC-CT-01` und `PTC-CT-28` für jede; `PTC-CT-14`,
+       `PTC-CT-21` und `PTC-CT-22` für `CREATE`; `PTC-CT-23` für jede andere außer `DELETE`; `PTC-CT-26` mit
+       `confirmedState`.
+     - (2) Feld einer Klasse, mit Klasse und Feld: `PTC-CT-01`; `PTC-CT-14` für ein Feld nach `partField` mit
+       `written = false`.
+     - (3) Klasse als Ganzes, mit der Klasse: `PTC-CT-04`; `PTC-CT-14` und `PTC-CT-16` für `partsGuarded`;
+       `PTC-CT-24`, `PTC-CT-31`, `PTC-CT-36` und `PTC-CT-37`.
+     - (4) Umsetzung als Ganzes, ohne weitere Angabe: `PTC-CT-20`, `PTC-CT-29` und `PTC-CT-30`.
+
+     Eine Operation ist nachgewiesen, wenn jeder Fall bestanden ist, den eine Regel für diese Operation verlangt, und
+     stets `PTC-CT-01`. Ein Fall der Klasse zählt dafür allein, wo seine Regel das sagt: `PTC-CT-36` für jede Operation,
+     `PTC-CT-24` für `CREATE` und die Übernahme. Fehlt ein anderer, gilt allein die Folge, die seine Regel nennt. Ein
+     Fall, den keine Regel verlangt, bleibt ohne Wirkung; ein verlangter, den das Testkit des Nachweises noch nicht
+     kannte, fehlt. `inventory = COMPLETE` ist nachgewiesen, wenn der Deskriptor es nennt und `PTC-CT-04` für jede
+     Klasse der Bindung bestanden ist. `VERSION_TAG` ist für eine Klasse nachgewiesen, wenn der Deskriptor es nennt und
+     `PTC-CT-12` für jede ihrer Operationen `ADD_MEMBER` und `REMOVE_MEMBER` bestanden ist, mindestens eine; eine Klasse
+     ohne diese Operationen braucht es nicht, denn allein das Schreiben einer Mitgliederliste hängt davon ab (Nr. 1).
+     `NOT_UNRESTRICTED` ist belegt, wenn `closedWhenEmpty` das Feld bzw. ohne `field` die Mitglieder der Klasse nennt.
+     Ein Nachweis `PTC-CT-08` steht in `successions` der späteren Umsetzung; die Kette nach SPEC-675 Nr. 3 b) bilden
+     alle genannten, gleich welcher Version.
+   - d) **Vertrauen:** Die Bibliothek prüft nicht, ob die Fälle gelaufen sind. Wer die Komposition baut, bürgt dafür wie
+     für den eingebundenen Connector. Ein Nachweis erweitert keine Berechtigung und ersetzt keine Freigabe.
 
    **Anfangsgeheimnis:** `initialSecret` sagt, dass das Ziel die Anlage einer Ressource dieser Klasse, auch eine
    deaktivierte, ohne ein Geheimnis ablehnt, mit dem sie sich selbst anmeldet, und dass der Connector es dafür erzeugt.
@@ -37844,6 +37894,30 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
        Deskriptor das mit `PARTIAL` angibt;
      - eine Zeile, die ein `apply` prüft, wenn die Klasse keine Operation nennt, die am Objekt möglich ist;
      - die Zeile zum Feld mit `secret`, wenn die Klasse keines führt.
+   - h) **Angabe für die Komposition:** Das Testkit bildet aus einem `ConnectorEvidence` den `ConnectorProof` (SPEC-678
+     Nr. 1) für denselben Kontext mit denselben Garantien. Die Komposition hängt zur Laufzeit nicht vom Testkit ab; sie
+     führt die gebildeten Angaben als eigene Daten und hält sie in den Tests, in denen der Connector seine Fälle fährt,
+     mit dem Vergleich nach (6) gegen die neu gebildeten.
+     - (1) `passed` nennt einen Fall mit der Klasse, der Operation und dem Feld einer Zeile, wenn mindestens eine Zeile
+       mit genau diesen Angaben `PASS` oder `NOT_APPLICABLE` ist und keine Zeile des Falls, die sich mit ihnen
+       überschneidet, `FAIL` oder `ERROR`. Zwei Zeilen überschneiden sich, wenn Klasse, Operation und Feld je gleich
+       sind oder bei einer der beiden fehlen. Fehlt eine Zeile, die das Testkit für genau diese Angaben führt, entsteht
+       kein Eintrag.
+     - (2) Einen Eintrag allein mit der Klasse oder ohne Angabe erhalten die Fälle, nach denen SPEC-678 Nr. 2 c) so
+       fragt, nicht nach (1), sondern für das Ganze: wenn zu der Klasse bzw. überhaupt mindestens eine Zeile des Falls
+       `PASS` oder `NOT_APPLICABLE` ist, keine `FAIL` oder `ERROR` und keine fehlt, die das Testkit dafür führt. Zeilen
+       ohne Klasse zählen zu jeder. `OMITTED` belegt nichts und hindert nichts, außer bei `PTC-CT-29`, `PTC-CT-30` und
+       `PTC-CT-36`, wo jede Zeile `PASS` oder `NOT_APPLICABLE` sein muss; dort wirkt es wie `FAIL`.
+     - (3) Hängt eine Operation nach einer Regel auch am Ergebnis für `read` (`PTC-CT-28`), steht der Fall für sie
+       allein, wenn auch die Zeilen zu `read` bestanden sind.
+     - (4) Zeilen zum Leeren nach d) zählen für (1) nicht. `closedWhenEmpty` nennt Klasse und Feld jeder solchen Zeile
+       in `PASS`, deren `whenEmpty` nicht `OPENS` ist.
+     - (5) `detail`, `row` und gescheiterte Zeilen stehen nicht in der Angabe.
+     - (6) **Vergleich:** Das Testkit vergleicht eine geführte Angabe mit der neu gebildeten. Er scheitert, wenn der
+       Kontext verschieden ist oder die geführte mehr nennt, als die neue belegt: einen Eintrag in `passed`,
+       `closedWhenEmpty` oder `successions`, eine von der neuen abweichende `retrySafety` außer `NONE`, eine kürzere
+       `lateEffectBound` oder eine, wo die neue keine nennt, oder eine stärkere `readAfterWrite`. Nennt sie weniger,
+       besteht er. Die Meldung nennt Fall, Klasse, Operation und Feld.
 
    | Kennung | Fall | Orakel |
    |---|---|---|
@@ -38834,3 +38908,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Gesperrter Enforcement Point: Jede Sperre invalidiert seine Zugriffe, die Maßnahme ist `TERMINATE`, er darf deren Ende melden und er wird nach einem Restore nach seinem Bestand gefragt (SPEC-647 Nr. 2 b), SPEC-652 Nr. 5 d), SPEC-653 Nr. 2 h) und Nr. 5, SPEC-655 Nr. 4, SPEC-657, SPEC-658); `sequence` beginnt nach einer Erhöhung der Epoche bei `e` · 2^32, und die Epoche eines Mandanten beginnt bei 0 (SPEC-652 Nr. 3 b), SPEC-655 Nr. 2 b), `PEP-CT-02`) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)) |
 | 2027-01-01 | Connector-Vertrag: Zugangsdaten bei `apply` trägt die Antwort des schreibenden oder füllenden Aufrufs, nicht die eines Lesens. Ein Eingriff, den eine Sperre des Connectors abweist, ist kein `ERROR`; ein eigener Durchgang führt ihn unmittelbar vor der Sperre aus. `targetIdentity` fehlt auch bei gesetztem `confirmedState` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Connector-Vertrag: `PTC-CT-05` weist jeden Zielaufruf von `read`, `list` und jeder möglichen Operation einzeln und jeden ab ihm ab; jede Antwort trägt dabei die Zugangsdaten. Der Eingriff vor der Sperre steht in eigener Zeile, `OMITTED` ohne Sperre. Mehrere Mitglieder und Einträge je Operation, Vergleich mit `list`, deaktivierte Objekte, Höchstzahl auch bei `CREATE` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2027-01-01 | Übergabe der Nachweise eines Connectors an die Bibliothek: `ConnectorBinding.proofs` mit `ConnectorProof`, Zuordnung nach Identität, Version und `configurationDigest`, bei mehreren Nachweisen der gemeinsame Teil; ein Eintrag belegt allein, was er nennt, und je Fall steht fest, mit welchen Angaben gefragt wird; das Testkit bildet die Angabe und vergleicht eine geführte mit der neu gebildeten (SPEC-678 Nr. 1 und Nr. 2, SPEC-682 Nr. 2 h)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |

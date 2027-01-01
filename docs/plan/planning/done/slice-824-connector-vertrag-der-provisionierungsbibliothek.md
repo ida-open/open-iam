@@ -147,16 +147,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). `settings.gradle.kts` und `build-logic/`
       sind Eingang jeder Einheit, der Lauf ist also zu erwarten.
-- [ ] Der Diff ändert den Rahmen nach `SPEC-513` Anm. 6 Satz 3 und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7:
+- [x] Der Diff ändert den Rahmen nach `SPEC-513` Anm. 6 Satz 3 und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7:
       Die Closure fährt jedes E2E-Target einmal nacheinander auf dem Stand für `main`; `make e2e-embedded` läuft über
       den [Budget-Runner](../../../developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen) im Modus `auto` mit
       `--closure`. §7 nennt je Target Exit, Commit und die übrigen verlangten Angaben
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Doku-Update: `harness/README.md` §Sensors und die Sensor-Beschreibungen im Commit, der das Target ändert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
@@ -603,7 +603,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 nennt acht MEDIUM; seine Nachschau schließt sie und nennt V-1 bis V-6. Die
 [Verifikation](../../../reviews/2027-01-01-slice-824-verifikation.md) fand V-7 und V-8, die
 [Nachverifikation](../../../reviews/2027-01-01-slice-824-nachverifikation.md) N-1 bis N-5. Ihre letzte Nachschau ist
-bestanden; der redaktionelle Punkt N-5 ist danach in §3 behoben.
+bestanden; der redaktionelle Punkt N-5 ist danach in §3 behoben. Die
+spätere Änderung der Frist in `TargetConnectorWaysTest` (`1d396cce8`) hat der Verifier gelesen und bestätigt.
 
 ### Geliefert
 
@@ -616,25 +617,34 @@ bestanden; der redaktionelle Punkt N-5 ist danach in §3 behoben.
 
 ### E2E-Läufe an der Closure
 
-Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `settings.gradle.kts` und `build-logic/`. Die zählenden
-Läufe stehen aus; sie fahren den Stand nach der Übernahme von slice-825.
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `settings.gradle.kts` und `build-logic/`. Beide Targets liefen
+nacheinander auf `5ab7b0785`; der Stand enthält `main` bis `068462d02`, und `main` blieb während der Läufe dort stehen.
 
 | Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
-| `make e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make e2e-embedded` | `5ab7b0785` | 2027-01-01, Ende 18:45:03 | 0 | 518 | 0,2 s | 1634 s |
+| `make keycloak-e2e-embedded` | `5ab7b0785` | 2027-01-01, Ende 18:49:04 | 0 | 15 | nicht erfasst | nicht erfasst |
 
-- **Betriebsart, Limits, Rechner, zeitgleiche Läufe:** stehen aus.
+- **Betriebsart:** `make e2e-embedded` lief über den Runner (`auto`, `--closure`) in zwei Gruppen mit 99 Klassen, Profil
+  „Freigabe“. Der Freigabelauf lief am selben Tag auf `068462d02` mit denselben 518 Fällen und geprüftem Abbruch: zwei
+  Gruppen in 1399 s, serielle Kontrolle in 2435 s.
+- **Fälle von `make keycloak-e2e-embedded`:** 14 mit Keycloak und einer über den ganzen Weg.
+- **Limits:** Build 600 % CPU und 3 GiB; je Gruppe PostgreSQL 200 % und 1 GiB, die übrigen Dienste je 100 % und 256 oder
+  384 MiB. Die Limits von `make keycloak-e2e-embedded` sind nicht erfasst.
+- **Rechner:** 33,4 GB RAM, davon beim Start 17,0 GB verfügbar.
+- **Zeitgleich:** kein anderes E2E-Target, aber Probe- und Integrationsläufe anderer Slices. Ihre genauen Zeiten sind
+  nicht erfasst.
 - **Frühere Läufe, zählen nicht:** Auf `6cb873692` endeten beide Targets mit Exit 0, `make e2e-embedded` mit 518 Fällen
   in 3372 s, `make keycloak-e2e-embedded` mit 15 Fällen. Während der Läufe kam slice-825 mit Code nach `main`
   (`SPEC-542` Anm. 10 Nr. 6 b)).
 
 ### Weitere Belege
 
-- **Läufe auf `09f91f4a2`**, alle Exit 0: `make test`, `make contract-test` mit 0 Fällen, `make integration-test` mit
+- **Läufe auf `09f91f4a2`**, alle Exit 0: `make test`, `make contract-test` mit 649 Fällen, `make integration-test` mit
   fünf Einheiten, `make spec-abdeckung` ohne Befund, `make stempel-check`. Der Stand enthält `main` bis `068462d02`
   mit slice-642, slice-825, slice-827 und slice-829.
-- **Gates:** `make gates` auf dem folgenden Stand, der allein Stempel, Matrix und diese Notiz ändert.
+- **Gates:** `make gates` Exit 0 auf `5ab7b0785`, der gegenüber `09f91f4a2` allein Stempel, Matrix und diese Notiz
+  ändert. Danach kommen allein Markdown-Dateien unter `docs/` hinzu.
 - **Mutationen:** 59 Mutationen des Testkits auf `460deaa7b` in einer Wegwerfkopie, jede rot, ohne Mutation 381 Fälle
   grün. Die Mutation „`list` legt je Aufbau neu an“ endete erst mit einer Frist, die den Lauf abbricht; die Fälle am
   gemeinsamen Ziel tragen sie jetzt. Gleichwertig bleiben drei (§3).
@@ -649,6 +659,8 @@ Läufe stehen aus; sie fahren den Stand nach der Übernahme von slice-825.
   - Die Folge der Abweisungen setzte einen gleichbleibenden Bestand voraus und wies einen richtigen Connector an einer
     gemeinsamen Testinstanz ab (N-1).
   - Zwei Mutationen standen als gleichwertig im Plan und waren es nicht (N-4, N-5).
+  - Während der ersten E2E-Läufe ging Code eines anderen Slice nach `main`. Beide Läufe waren grün und
+    zählten nicht; sie liefen erneut.
 - **Lerneintrag, neuer Sensor:** `TargetConnectorViolationTest`, `TargetConnectorProofTest` und
   `TargetConnectorWaysTest` halten, dass falsche Connectoren je Zeile auffallen, ein nicht gelaufener Vorgang nicht
   besteht und zulässige Wege nicht abgewiesen werden; liegt in: `harness/sensors/test.md` `§Prüfungen der Port-Module`
@@ -658,12 +670,14 @@ Läufe stehen aus; sie fahren den Stand nach der Übernahme von slice-825.
     Weg, auch an einem Ziel, das seine Daten behält.
   - Eine überlebende Mutation ist erst gleichwertig, wenn sie am Endstand läuft und kein Eingriff des Aufrufers sie
     trennt.
+  - Während ein E2E-Lauf für eine Closure läuft, geht kein Merge mit Code nach `main`, bis der Slice dort liegt.
 
 **Grenzen:** Was `snapshot`, `opensWhenEmpty`, `log` und `beforeNextLock` melden, prüft das Testkit nicht (§3). Legt ein
 Connector bei `CREATE` an einem gemeinsamen Ziel so viele Objekte an, dass die Folge nicht endet, ist die Zeile `ERROR`.
 Ein Mittel, das nichts abweist, ist bei `apply` `ERROR`, bei `read` und `list` `FAIL`.
 
-**Beobachtungs-Register:** wieder aufgetreten, je mit Beleg:
+**Beobachtungs-Register:** neu ist `BEO-ALL/code-nach-main-waehrend-eines-closure-e2e` (erste E2E-Läufe). Wieder
+aufgetreten, je mit Beleg:
 
 - `BEO-ALL/vertragsfall-verlangt-verhalten-eines-ziels` (F-2, V-3, V-4, N-1)
 - `BEO-ALL/pruefumfang-kleiner-als-die-zusage` (F-1, F-3 bis F-6, V-1, V-2, V-7, V-8)
