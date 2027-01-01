@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-082`, `SPEC-658`, `SPEC-677`, `SPEC-681` (bestehende Vertrags- und
 Prüfgrundlagen, lesender Abgleich).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (slice-574)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-22.
 
