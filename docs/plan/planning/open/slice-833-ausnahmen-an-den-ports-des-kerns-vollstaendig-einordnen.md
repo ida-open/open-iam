@@ -49,8 +49,7 @@ dann `POLICY_UNAVAILABLE`, und ein Auftrag, ein Schritt und ein Ereignis buchen 
 
 - Die Einstufung eines SQL-Fehlers an der Lesung —
   [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
-  baut sie im Adapter.
-  `TransactionFailed` erreicht hier jede Stelle wie bisher.
+  hat sie im Adapter gebaut. `TransactionFailed` behält hier an jeder Stelle seinen bisherigen Weg (§3).
 - Der Ausgang der Prüfung nach dem letzten Versuch — [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) baut
   ihn nach diesem Slice; er ist allein lieferbar und trägt die neuen Sätze der Spezifikation.
 - `lastCode` am Auftrag — [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
@@ -117,7 +116,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
 
-**Gelesen werden:** `spec/specification.md` (Stellen im Kopf), `RelationExpressionReads.kt`, `TenantRun.kt`.
+**Gelesen werden:** `spec/specification.md` (Stellen im Kopf), `RelationExpressionReads.kt`, `TenantRun.kt`;
+dazu aus slice-825 `GuardReadFailureTest` (`blf-policy`), `UnreadPathFailureTest` und `ProcessCommandReadFailureTest`
+(`blf-engine`) sowie `RightsReadFailureTest` (`blf-testing`). Sie belegen den Weg von `TransactionFailed` und bleiben
+grün; AE-2 ergänzt beim Wächter, was dort fehlt.
 
 **Zuordnung je Aufrufstelle und Art der Ausnahme.** An jeder Stelle gehen `TransactionFailed`, `ScopeViolation`, die
 vermerkten Ladeabweisungen und `Error` ihren bisherigen Weg; die Spalte „Abbruch“ gilt für `InterruptedException`.
@@ -196,14 +198,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) liegt in `done/` (erfüllt); er
   ändert `RecalculationRunner.kt`, `ProcessKernel.kt` und die Auswertung der Engine.
 - [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
-  liegt in `done/`. Erst damit ist
-  ein Konflikt oder Verbindungsverlust schon an der Lesung als `TransactionFailed` zu erkennen; vorher nähmen die
-  Stellen der Zuordnung ihn als Ausnahme des Ports.
+  liegt in `done/` (erfüllt). Ein Konflikt oder Verbindungsverlust ist damit schon an der Lesung `TransactionFailed`
+  und keine Ausnahme des Ports im Sinn der Zuordnung.
 - Das unabhängige Planreview ist bestanden ([Nachschau](../../../reviews/2027-01-01-slice-833-834-835-nachschau.md),
   erfüllt).
 - Kein anderer laufender Slice ändert eine der genannten Hauptdateien.
 
-**Platz:** der zweite Platz von `wave-004-kern`, neben der Folge
+**Platz:** der zweite Platz von `wave-004-kern`, sobald er frei ist, neben der Folge
 [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md),
 [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md),
 [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
