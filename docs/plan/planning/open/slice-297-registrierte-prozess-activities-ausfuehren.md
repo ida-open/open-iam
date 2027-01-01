@@ -47,7 +47,7 @@ und führt die Befehle, die sie gibt, nach ihrer Rückkehr gemeinsam mit dem End
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md)): Den
 Ausführungskontext und die Sperre der Driving Ports baut
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 Wie die Activity zur Transaktion steht,
 entscheidet [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md). Mehrere Fäden im Worker, das Abschalten
 mit Frist und die Sperre des Mandanten, die nicht als Versuch zählt, baut
@@ -252,7 +252,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | `SPEC-401` Nr. 1 e) (5): Parameter und Werte | D2, D3 |
 | `SPEC-462` Nr. 5 h) | R1, R4, B4 |
 | `SPEC-401` Nr. 1 e), Nr. 3 b), c), e) | B6; B5, B7; B1; B2, B4 |
-| `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), Import [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); `SEC-57` mit laufender Activity S1 |
+| `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), Import [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); `SEC-57` mit laufender Activity S1 |
 | `SPEC-401` Nr. 4 a) (4) | D5 |
 | `SPEC-401` Nr. 4 a) (7) | V4 |
 | `SPEC-401` Nr. 4 a) (5), Entzug im Zweifel, Teil `INVOKE_ACTIVITY` | V6 |
@@ -269,7 +269,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eigene Transaktion je Befehl“ | B1, B2 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Abbruch allein beim Start geprüft“ | A1 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Urheber der Parameter fehlen im Abschluss“ | U1 |
-| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Kontext endet nicht mit der Activity, oder er gilt nicht für gestartete Threads“ | [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) G4, G2; S1 |
+| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Kontext endet nicht mit der Activity, oder er gilt nicht für gestartete Threads“ | [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) G4, G2; S1 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Activities dürfen jeden Faden belegen“ | W4 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Der Start wartet nicht auf die Neuberechnung“ | D5 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Der Platz bleibt nach gescheitertem Start belegt“ | W4 |
@@ -291,7 +291,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
 [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt
@@ -319,7 +319,7 @@ des Koordinators am 2026-12-25 freigegeben, nach den genannten Vorgängern.
 [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 gebaut hat (`ProcessClaimGroup`), sind dieselbe Grenze. Dieser Slice nutzt sie.
 
-Aus [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) übernimmt er
+Aus [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) übernimmt er
 `ActivityExecutionContext` in `blf-model`: Die Ausführung ruft `execute` mit `run` darin auf (R8, S1). Der Kontext endet
 mit `execute`, nicht mit der Frist des Schritts. Eine neue Operation oder Umsetzung eines Driving Ports braucht ihren
 Eintrag in `DrivingPorts` und `ActivityPorts` der Referenzanwendung. Ein Lambda an `BackgroundWorkPort`,

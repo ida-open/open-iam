@@ -230,7 +230,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
 [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) liegen in `done/`,
 [ADR-0245](../../adr/0245-regel-kennungen-aus-a-check.md) steht auf `main` auf `Accepted`, und kein Slice in

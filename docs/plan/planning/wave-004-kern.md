@@ -105,7 +105,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   belegt 1266 Sekunden.
   [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) §7
   belegt 1165 Sekunden.
-  [slice-776](in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §7
+  [slice-776](done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §7
   belegt 1403 Sekunden. Alle Messungen außer der von slice-820 liegen über der
   Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
@@ -205,7 +205,7 @@ vergessen wird.
 | [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md)                                                                        | Regelabhängigkeiten abfragen                                                                      | SPEC-456, SPEC-027                                                                                                                                                                                                                             |
 | [slice-797](done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)                                                                | Objekte nach gleichem Wert auswählen (übernimmt slice-305)                                        | SPEC-025, SPEC-238, SPEC-288                                                                                                                                                                                                                   |
 | [slice-279](done/slice-279-produktive-rueckfuehrung-anbinden.md)                                                                    | Produktive Rückführung                                                                            | SPEC-239, SPEC-484                                                                                                                                                                                                                             |
-| [slice-776](in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)                                                      | Driving Ports im Kontext einer Activity sperren                                                   | SPEC-401, SPEC-082                                                                                                                                                                                                                             |
+| [slice-776](done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)                                                      | Driving Ports im Kontext einer Activity sperren                                                   | SPEC-401, SPEC-082                                                                                                                                                                                                                             |
 | [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md)                                              | Fäden, Abschalten und Mandantensperre im Prozess-Worker                                           | SPEC-454, SPEC-1010, SPEC-428, SPEC-301                                                                                                                                                                                                        |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md)                                                           | Registrierte Prozess-Activities ausführen                                                         | SPEC-401, SPEC-454, SPEC-462                                                                                                                                                                                                                   |
 | [slice-303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)                                                      | Entscheidungswirkungen an der Laufzeit                                                            | SPEC-456, SPEC-461, SPEC-462                                                                                                                                                                                                                   |
@@ -751,7 +751,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
     (die übrigen Läufe);
     darauf wartet keiner der anderen.
-  - Activities: [slice-776](in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+  - Activities: [slice-776](done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
     nach slice-775 und
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
     dieser auch nach slice-296, slice-767 und

@@ -38,12 +38,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `make architecture-check` hält die Hauptquellen dieses Repos frei von Activities.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md), F-2): aus
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Erst mit
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Erst mit
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) gibt es `ProcessActivity` und ein Modul mit einer
 Activity.
 
 **Ist:** `SPEC-082` sagt, dass `architecture-check` `ARCH-NEG-19` nicht abweist; das Review hält die Regel. Zur Laufzeit
-sperrt [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
+sperrt [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
 jede ändernde Operation, unabhängig von
 dieser Regel.
 
@@ -54,7 +54,7 @@ diesem Repository enthält kein Hauptquellsatz eine Activity.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Sperre zur Laufzeit — [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+- Keine Sperre zur Laufzeit — [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 - Keine Ausführung einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
 - Keine Erkennung eines Hilfsmoduls, das die Activity ruft und selbst einen Port nennt, und keines erst zur Laufzeit
   gebildeten Namens — hingenommene Grenze; die Sperre zur Laufzeit wirkt auch dort.
@@ -105,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | neue Klasse in `blf-testing`, Ergänzung in `open-iam-testing` | neu | Einstieg, Liste der Ports als Klassenreferenzen, Lesen der Klassendateien ohne neue Abhängigkeit |
 | `.a-check.yml`, `tools/repo/architecture-fixtures.sh`, Beispiele unter `tools/repo/architecture/`, `harness/sensors/architecture-check.md` | update | `ARCH-NEG-19` |
-| Vollständigkeitsfall in `referenzanwendung/src/test/` | update | Beide Listen zusammen gleichen den Driving Ports, die G6 aus [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) einordnet (`DrivingPorts`, gehalten von `DrivingPortInventoryTest`) |
+| Vollständigkeitsfall in `referenzanwendung/src/test/` | update | Beide Listen zusammen gleichen den Driving Ports, die G6 aus [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) einordnet (`DrivingPorts`, gehalten von `DrivingPortInventoryTest`) |
 | `docs/user/komposition.md`, `docs/user/autorisierung-einrichten.md` | update | eigenes Modul für Activities, Aufruf der Prüfung, Grenzen; dazu: „Enthält das Modul Kotlin und Java, legt Gradle beide getrennt ab: Übergeben Sie dann auch das zweite Klassenverzeichnis, oder prüfen Sie das gebaute JAR. Sonst bleibt eine Verletzung dort unbemerkt.“ |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der Regel, Stempel aus den Läufen |
 
@@ -126,7 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-401` Nr. 3 d): Kein Modul einer Activity nennt einen Driving Port; Modul ist der Ort der Klasse | T1, T2 |
-| `SPEC-401` Nr. 3 d), übrige Sätze | Ausnahme: [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) |
+| `SPEC-401` Nr. 3 d), übrige Sätze | Ausnahme: [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) |
 | `SPEC-299` Nr. 2 g): jede Klasse am Ort jeder Activity, weitere Orte; Meldung mit Ort, Klasse und Port | T2, T5 |
 | `SPEC-299` Nr. 2 g): Ports je Testkit | T3, T6; Ports aus `blf-provisioning-api`: Ausnahme, [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); mit dem Modul wird T6 rot, bis sie in der Liste stehen |
 | `SPEC-299` Nr. 2 g): Fehler des Aufrufs | T4 |
@@ -145,7 +145,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 das Modul einer Activity, den Einstieg des Testkits und `ARCH-NEG-19` in dieser Form. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
 liegen in `done/`. Kein Slice in
 `in-progress/` ändert `.a-check.yml` (Ort: die Pläne in `in-progress/`). Das
 [Planreview](../../../reviews/2026-12-25-slice-781-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
