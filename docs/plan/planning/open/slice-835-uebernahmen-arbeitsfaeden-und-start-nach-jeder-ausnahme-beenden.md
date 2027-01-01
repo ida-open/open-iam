@@ -18,7 +18,8 @@ gehören zum gemeinsamen Stand des Kerns, mit dem die Welle schließt.
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)
 
 **Berührte Spec-Stellen:** `SPEC-336` Nr. 1 und Nr. 5 · `SPEC-357` Nr. 2, Nr. 3 und Nr. 5 ·
-`SPEC-486` Nr. 1 b) · `SPEC-428` Nr. 4. Der Slice baut die Texte und ändert sie nicht.
+`SPEC-486` Nr. 1 b) · `SPEC-428` Nr. 4 und Nr. 8 a) · `SPEC-441` Nr. 2 e).
+Der Slice baut die Texte und ändert sie nicht.
 
 **Verantwortlich:** —
 
@@ -37,7 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Nach einer gescheiterten Übernahme der Freigeberschlüssel oder der Betreiberbindungen gilt deren Sperre,
 gleich welche Ausnahme sie beendet hat. Ein Worker setzt seine Arbeit nach jeder Ausnahme fort und endet beim Abbruch.
-Scheitert der Start einer Komposition, gibt sie ihre Ressourcen frei.
+Scheitert der Start einer Komposition, gibt sie ihre Ressourcen frei. Ein Konflikt beim Eintragen der Module, etwa wenn
+zwei Instanzen zugleich starten, beendet den Start erst nach den Wiederholungen.
 
 **Begriffe:** *Geprüfte Ausnahme* ist eine `Exception`, die keine `RuntimeException` ist, in den Zellen vertreten durch
 `IOException`. *Abbruch* ist eine `InterruptedException`.
@@ -53,6 +55,7 @@ Scheitert der Start einer Komposition, gibt sie ihre Ressourcen frei.
   Gegenstand eines gescheiterten Schritts. Die Komposition gibt eine Ausnahme ohne diese Form unverändert weiter, auch
   eine `RuntimeException`. Die Zuordnung von Code und Gegenstand je Schritt betrifft jeden Schritt des Starts und hat
   mit der Freigabe der Ressourcen nichts zu tun.
+- Austragen eines Moduls (`ModuleRegistry.deregister`) — ein Werkzeuglauf des Betreibers, kein Teil des Starts.
 - ADR und Schema — keine Entscheidung zur Architektur, kein neuer Fehlercode und kein neues Feld.
 
 ## 2. Definition of Done
@@ -68,7 +71,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Sperre, bis eine Übergabe gelingt (AE-15 bis AE-18, AE-24).
 - [ ] **Arbeitsfäden:** Ein Worker setzt seine Arbeit nach einer Ausnahme fort und endet beim Abbruch (AE-19, AE-20).
 - [ ] **Start:** Scheitert der Start mit einer geprüften Ausnahme, gibt die Komposition dieselben Ressourcen frei wie
-      nach einer `RuntimeException` (AE-21).
+      nach einer `RuntimeException` (AE-21). Das Eintragen der Module wiederholt nach `CONFLICT` (AE-33).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -108,7 +111,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `RecalculationWorker.kt` (`blf-engine`), `WorkThreads.kt` (`blf-process`), `IssuerRejectionWorker.kt`, `PseudonymizationRunWorker.kt` (`blf-security`), `ProvisioningWorker.kt` (`open-iam-provisioning`) | update | Schleife der Fäden bzw. Lauf |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ArchiveTransport.kt` | update | Schleife des Fadens; Fang je Rückstand |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`Basiskomposition.kt`, `BlfModelComposition.kt`, `ReferenceModuleRegistry.kt`) | update | Freigabe nach gescheitertem Start; Parametertyp von `startFailure` |
-| Testquellen von `blf-engine`, `blf-process`, `blf-security`, `blf-testing`, `open-iam-provisioning`, `referenzanwendung` | create, update | AE-15 bis AE-21, AE-24, in eigenen Klassen neben den vorhandenen; Ports über die gebundenen Doubles des Testkits |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistry.kt` | update | `register` wiederholt die Transaktion nach `CONFLICT` unter derselben Modulbindung, insgesamt höchstens `TRANSACTION_MAX_ATTEMPTS` mal |
+| `ModuleRegistryTest.kt` (`blf-testing`), `ReferenceModuleBindingTest.kt` (`referenzanwendung`) | update | AE-33; „erst die bestaetigte Registrierung gibt die einmalige Startwirkung frei“ erwartet heute nach einem einzelnen `CONFLICT` das Scheitern, künftig das Gelingen; `OUTCOME_UNKNOWN` bleibt dort wie bisher |
+| Testquellen von `blf-engine`, `blf-process`, `blf-security`, `blf-testing`, `open-iam-provisioning`, `referenzanwendung` | create, update | AE-15 bis AE-21, AE-24, in eigenen Klassen neben den vorhandenen (AE-33: Zeile darüber); Ports über die gebundenen Doubles des Testkits |
 | `tools/repo/process-proof/soll.tsv` | update, wenn nötig | Sollform neu abgeleitet, falls sich Aufrufe ändern |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
@@ -128,6 +133,12 @@ Aussagen-Berührung steht hier gar nicht.
 | Schleifen der sechs Worker | `SPEC-486` Nr. 1 b) | Faden bleibt, Wartezeit wie nach einer `RuntimeException` | Faden endet, kein Nachfolger | AE-19, AE-20 |
 | `ArchiveTransport.cycle`: Lieferung je Rückstand | `SPEC-486` Nr. 1 b) | Wiederholung dieses Rückstands (Bestand) | Faden endet, kein weiterer Rückstand beginnt | AE-19, AE-20 |
 | `Basiskomposition` (Initialisierung), `BlfModelComposition.starting` | `SPEC-428` Nr. 4 | Freigabe wie nach einer `RuntimeException`, danach unverändert beim Aufrufer; nach Bindungsverlust `PORT_UNAVAILABLE` mit dieser Ursache | ebenso, Unterbrechungszeichen gesetzt | AE-21 |
+| `ModuleRegistry.register`: Eintragen der Module | `SPEC-441` Nr. 2 e), `SPEC-428` Nr. 8 a) | keine Wiederholung, Modulbindung beendet; Freigabe beim Aufrufer nach der Zeile darüber | ebenso | AE-21, AE-33 |
+
+`TransactionFailed` aus dem Eintragen: `CONFLICT` führt die Transaktion neu aus; nach dem letzten Versuch, bei
+`UNAVAILABLE` und bei `OUTCOME_UNKNOWN` ist die Modulbindung beendet, und `registerForInitialization` meldet
+`PERSISTENCE_UNAVAILABLE` wie im Bestand. Ein Verlust der Bindung bleibt `PORT_UNAVAILABLE`, ein nicht lesbares
+Verzeichnis (`ManifestUnreadable`) bleibt ohne Wiederholung (AE-33).
 
 AE-21 belegt mit `@spec` allein, dass nach einem gescheiterten Start kein Worker läuft und nichts bedient wird. Die Form
 der Ausnahme ist kein Beleg zu `SPEC-428` Nr. 4 (§1).
@@ -144,14 +155,15 @@ der Ausnahme ist kein Beleg zu `SPEC-428` Nr. 4 (§1).
 | AE-20 | je Worker mit eigenem Faden: der Aufruf endet mit einem Abbruch; beim `ArchiveTransport` auch die Lieferung des ersten von zwei Rückständen | der Faden endet mit gesetztem Zeichen, kein Nachfolger, `close` kehrt zurück | Abbruch wie eine andere Ausnahme behandelt | Unit |
 | AE-21 | Start mit einer Umsetzung, die `IOException` wirft, je Komposition a) vor und b) nach dem Anlegen der Modulbindung, c) Abbruch wie a), d) nach Bindungsverlust; Gegenfälle: `RuntimeException`, gelungener Start | Ressourcen frei: Modulbindung beendet; bei `Basiskomposition` auch Verbindungen, Worker und Archivtransport; die Ausnahme erreicht den Aufrufer wie im Bestand, c) Ressourcen frei wie in a), danach Zeichen gesetzt, d) `PORT_UNAVAILABLE`; ein zweiter Start am selben Bestand gelingt; Gegenfälle wie im Bestand | je Komposition: allein `RuntimeException` gefangen | Unit |
 | AE-24 | gelungene Übergabe mit Ziel Z, danach eine ungültige; das Erfassen der Abweisung endet mit `TransactionFailed` je Art, `IllegalStateException`, `IOException` und Abbruch, je für `OPERATOR_BINDING_INVALID` und `OPERATOR_BINDING_ACTOR_MISSING`; Gegenfall: Mandant beim Erfassen nicht mehr `ACTIVE` | `PERSISTENCE_UNAVAILABLE`, bei `CONFLICT` nach den Wiederholungen; der übernommene Stand bleibt gespeichert, diese Instanz gibt keine Zielbindung heraus, bis eine Übergabe gelingt; beim Abbruch Zeichen gesetzt; Gegenfall: Code des Mandanten und Sperre | allein `RuntimeException` sperrt | Unit |
+| AE-33 | Eintragen der Module, am Zugang zum Verzeichnis und am Commit je eigener Lauf: a) `CONFLICT` einmal; b) `CONFLICT` bei jedem Versuch; c) `UNAVAILABLE`; d) `OUTCOME_UNKNOWN` (allein am Commit); e) die Bindung geht zwischen zwei Versuchen verloren; f) Verzeichnis nicht lesbar | a) der Start gelingt, zwei Durchläufe, eine Modulbindung, jedes Artefakt steht einmal im Verzeichnis; b) `PERSISTENCE_UNAVAILABLE` nach genau `TRANSACTION_MAX_ATTEMPTS` Durchläufen, kein Eintrag, Modulbindung beendet, ein späterer Start gelingt; c), d) und f) derselbe Code nach einem Durchlauf; e) `PORT_UNAVAILABLE`, kein weiterer Durchlauf. Vor dem bestätigten Commit gibt `register` keinen Schreibweg frei | `register` wiederholt nicht; Grenze um eins verschoben; jede Art von `TransactionFailed` wiederholt; neue Bindung je Versuch | Unit |
 
 **Beleglage vor dem Bau.** Bis zur Aufnahme nach der DoD ist kein Ablauf gefahren.
 
 | Art | Zellen |
 |---|---|
-| Fangstelle am Code gelesen: gefangene Typen und Reihenfolge der Zweige | AE-15, AE-17, AE-19, AE-20 (`ArchiveTransport`), AE-21, AE-24 |
+| Fangstelle am Code gelesen: gefangene Typen und Reihenfolge der Zweige | AE-15, AE-17, AE-19, AE-20 (`ArchiveTransport`), AE-21, AE-24, AE-33 a), b) und e) |
 | Aus den gelesenen Stellen hergeleitet: Wirkung auf spätere Aktivierungen und Zielaufrufe, Ende des Fadens, verbleibende Ressourcen | die Folgen in AE-15, AE-17, AE-19, AE-20 und AE-21 |
-| Bestand, voraussichtlich schon grün | AE-16 b) und c), AE-18, Gegenfälle in AE-21 |
+| Bestand, voraussichtlich schon grün | AE-16 b) und c), AE-18, Gegenfälle in AE-21, AE-33 c), d) und f) |
 
 **Satztabelle:**
 
@@ -162,8 +174,10 @@ der Ausnahme ist kein Beleg zu `SPEC-428` Nr. 4 (§1).
 | `SPEC-357` Nr. 3: gescheiterte Übergabe | AE-17, AE-18 |
 | `SPEC-357` Nr. 5: keine Zielbindung nach einer Übergabe, die mit `PERSISTENCE_UNAVAILABLE` endete | AE-24 |
 | `SPEC-428` Nr. 4: kein Worker läuft, nichts wird bedient | AE-21 |
+| `SPEC-441` Nr. 2 e): bei `CONFLICT` neu ausführen, höchstens `TRANSACTION_MAX_ATTEMPTS` mal, danach und bei `UNAVAILABLE` oder `OUTCOME_UNKNOWN` `PERSISTENCE_UNAVAILABLE` | AE-33 a) bis d), für das Eintragen der Module |
+| `SPEC-428` Nr. 8 a): Eintragen unter der Modulbindung, weitere Schreibvorgänge erst nach bestätigtem Commit | AE-33 |
 | `SPEC-428` Nr. 4: `InitializationFailed` nennt Code und Gegenstand | Ausnahme: nicht Gegenstand (§1) |
-| DoD Übernahmen / Arbeitsfäden / Start | AE-15 bis AE-18, AE-24 / AE-19 und AE-20 / AE-21 |
+| DoD Übernahmen / Arbeitsfäden / Start | AE-15 bis AE-18, AE-24 / AE-19 und AE-20 / AE-21 und AE-33 |
 
 ## 4. Trigger
 
@@ -176,7 +190,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) liegt in `done/`.
 - Das unabhängige Planreview ist bestanden ([Nachschau](../../../reviews/2027-01-01-slice-833-834-835-nachschau.md),
-  erfüllt).
+  erfüllt). AE-33 kam danach aus slice-825 hinzu; ein Reviewer liest diese Zelle vor dem Start gegen `SPEC-441` Nr. 2 e)
+  und `SPEC-428` Nr. 8 a).
 - Kein anderer laufender Slice ändert eine der genannten Hauptdateien.
 
 **Reihenfolge:** Die Folge ist

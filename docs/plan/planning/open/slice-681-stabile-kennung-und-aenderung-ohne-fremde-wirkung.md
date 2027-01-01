@@ -33,7 +33,7 @@ demselben Namen neu entstanden ist. Operationen ohne diesen Nachweis sendet die 
 außerdem, ob ein Objekt Inhalte trägt, die seine Klasse nicht deklariert. Verschweigt das Ziel etwas, meldet er das
 Lesen als nicht lesbar, nie als fehlend.
 
-**Herkunft:** einer von neununddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die Typen und `PTC-CT-22` liegen in slice-824;
 beide übrigen Fälle hätten ihn wieder zu groß gemacht.
@@ -90,9 +90,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541 und 839 bleiben grün, auch G-1 bis G-4 und „Anlage nur mit Nachweis“; ihre
+- [ ] Bestand: Die Fälle aus slice-541, 839 und 840 bleiben grün, auch G-1 bis G-4 und „Anlage nur mit Nachweis“; ihre
       Umsetzungen führen dafür auch `PTC-CT-23` und `PTC-CT-24` als bestanden. Den Übergangsfall „Stabile Kennung bis
-      slice-681“ ersetzen K-1 bis K-3; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+      slice-681“ ersetzen K-1 bis K-3; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`). Aus „Übrige Nachweise bis zu ihrem
+      Slice“ (slice-839) entfällt hier der Teil zu `PTC-CT-36`, soweit ein Fall dieses Slice ihn verlangt.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -207,9 +208,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat K-1 bis K-25 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`. K-13 in der geänderten Form und K-16 bis K-25 sind noch ungeprüft.
 
-**Start** (`next` → `in-progress`): [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) liegt
-in `done/`, und mit ihm slice-541. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau
-am 2027-01-01 freigegeben (erfüllt).
+**Start** (`next` → `in-progress`): [slice-840](slice-840-reihenfolge-abweichung-und-entscheidung-der-bibliothek.md)
+liegt in `done/`, und mit ihm slice-541 und slice-839. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`. Der
+Nutzer hat den Bau am 2027-01-01 freigegeben (erfüllt).
 
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
 Hauptcode-Datei, die auch dieser Slice ändert.

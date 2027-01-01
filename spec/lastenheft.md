@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.138.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.139.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-31
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2027-01-01
 
 ---
 
@@ -6755,6 +6755,10 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   als Schutzmaßnahme nach k) autorisiert sind; technische Grenzen bleiben bestehen.
 - e) Entscheidung, angeforderte Maßnahme, technische Bestätigung und verifizierte Wirkung sind getrennte Zustände.
   Unbekannte oder teilweise Wirkung, nicht erreichbare PEPs und verbleibende Exposition werden sichtbar und eskaliert.
+  Verifiziert beendet ist ein Zugriff, wenn nachgewiesen ist, dass über den Enforcement Point mit ihm nichts mehr
+  möglich ist. Vorgänge, die er vorher beim Ziel ausgelöst hat und die dort noch laufen können, sind verbleibende
+  Exposition: Sie werden getrennt ausgewiesen und eskaliert, und sie sperren neue Freigaben nicht. Eine dauerhafte
+  Zieländerung braucht ihren eigenen Wirkungsnachweis.
   Eine gesendete Nachricht oder API-Bestätigung allein beweist keinen Entzug. Keine Zusage sofortiger globaler
   Durchsetzung oder systemübergreifender Atomarität. Ein bereits begonnener Zugriff kann bis zur wirksamen Einschränkung
   fortbestehen; diese Grenze ist dokumentiert.
@@ -6830,6 +6834,12 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
 - **Boundary:** Eine Schutzmaßnahme scheitert wiederholt; nach der begrenzten Zahl von Versuchen wird sie
   quarantänisiert und nach der vereinbarten Frist eskaliert, und neue betroffene Freigaben bleiben bis zum
   Wirkungsnachweis gesperrt.
+- **Boundary (verbleibende Exposition):** Gegeben: Ein entzogener Zugriff, der beim Ziel einen Vorgang ausgelöst hat,
+  der dort noch läuft, und keine offene dauerhafte Zieländerung für dasselbe Subjekt und dieselbe Ressource. Wenn: Der
+  Enforcement Point weist nach, dass über ihn mit diesem Zugriff nichts mehr möglich ist. Dann: Der Zugriff ist
+  verifiziert beendet, der Vorgang ist als verbleibende Exposition ausgewiesen und wird, besteht sie fort, nach der
+  vereinbarten Frist eskaliert, und eine neue Entscheidung für dasselbe Subjekt und dieselbe Ressource ist wegen des
+  beendeten Zugriffs nicht gesperrt. Ohne diesen Nachweis bleibt sie gesperrt.
 - **Negative:** Ein PEP kann Aufzeichnung oder Ablauf nicht erzwingen; keine Freigabe. Ein Entzug scheitert oder bleibt
   ungewiss; kein verifizierter Erfolg, verbleibende Exposition wird gemeldet.
 - **Negative:** Eine Entscheidung wird für andere Ressource, Aktion, Mandant oder Zugriff wiederverwendet; sie wird
@@ -8645,3 +8655,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.136.0 | 2026-12-25 | Sperre eines Mandanten während eines Auftrags: Nach dem Sperren beginnt kein Aufruf an ein Zielsystem mehr; ein schon begonnener kann noch wirken, und was das Zielsystem darauf belegt, etwa die Kennung eines angelegten Kontos, oder dass der Ausgang ungeklärt ist, wird festgehalten (LH-FA-37 b), ergänzt, und „Boundary (Sperre während eines Auftrags)“ und „Boundary (ungeklärter Ausgang während der Sperre)“, neu) | — |
 | 0.137.0 | 2026-12-25 | Einträge einer Fachdomäne zu ihren Einschränkungen: Die Fachdomäne darf sie nach der Initialisierung auswerten; bis dahin beginnt in ihr keine erweiternde Änderung, Entzüge laufen, außer in einem gesperrten Mandanten (LH-FA-09 und LH-FA-62 j), ergänzt, und „Boundary (Einträge noch nicht ausgewertet)“, neu) | — |
 | 0.138.0 | 2026-12-31 | Leserecht vor dem Ändern: Über die Objektverwaltung ändert oder löscht nur, wer das Objekt lesen darf, setzt oder entfernt ein Attribut nur, wer es dort lesen darf, und Beziehungen verlangen das Leserecht an dem Objekt, von dem sie ausgehen, beim Entfernen an beiden; das Anlegen eines Objekts verlangt keines, Befehle von Prozessen sind ausgenommen (LH-FA-06 o) und „Negative (Ändern ohne Leserecht)“, neu, „Happy Path“, ergänzt) | — |
+| 0.139.0 | 2027-01-01 | Verifizierte Beendigung eines externen Zugriffs: Verifiziert beendet ist er, wenn über den Enforcement Point mit ihm nachweislich nichts mehr möglich ist; beim Ziel noch laufende Vorgänge sind verbleibende Exposition, werden getrennt ausgewiesen und eskaliert und sperren neue Freigaben nicht; eine dauerhafte Zieländerung braucht ihren eigenen Wirkungsnachweis (LH-FA-61 e), ergänzt, und „Boundary (verbleibende Exposition)“, neu) | — |

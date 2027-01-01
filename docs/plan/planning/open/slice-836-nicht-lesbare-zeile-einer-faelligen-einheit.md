@@ -118,7 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `EventProcessingTest.kt` | read | Ladeabweisung eines anderen `WaitingProcesses` behält Scheitern und Audit |
 | `InMemory.kt`, `RecalculationClaimWindowTest.kt`, `CheckedRecalculationStoreTest.kt`, `RuleGraphCalculationPreviewTest.kt` in `blf-engine` | update | Umsetzungen des Ports in den Tests |
 | `RecalculationStoreContract.kt`, `RecalculationStoreScope.kt`, `RecalculationStoreSupport.kt` | update | `PERS-CT-37` samt Eingriff der Fixture |
-| Signal für `blf.work.row.unreadable` in `blf-engine` und `blf-process` | create | Zähler je Aufruf, Logeintrag höchstens einer je Replikat, Arbeit und Zeile in 300 s |
+| Signal für `blf.work.row.unreadable` in `blf-engine` und `blf-process` | create | Zähler je Aufruf, Logeintrag höchstens einer je Replikat, Arbeit und Zeile in 300 s. Übergehen und Melden nutzt den gemeinsamen Baustein in `blf-model` neben `TenantRun.kt`, mit dem Namen des Zählers als Parameter; wer zuerst baut, dieser Slice oder slice-839, legt ihn an |
 | Signaturstand der Ports | update | `make port-signaturen-schreiben` |
 | Testquellen von `blf-engine`, `blf-process`, `blf-testing`, `blf-persistence-postgresql` | create, update | NZ-1 bis NZ-25 |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Erkennen und Beheben |

@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 was unbekannt ist, warum das Ziel ablehnte und wann es wieder gefragt werden darf. Ein Feld, das das Ziel nicht zeigt,
 wird nicht freigegeben.
 
-**Herkunft:** einer von neununddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-824 an. Das Verhalten
 steht hier, weil slice-541 schon zu groß war und die Tabelle der Ausgänge die Klassifikation (slice-673) und den
@@ -86,10 +86,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673, 675 und 674 bleiben grün, auch G-1 bis G-4 und der Übergangsfall
-      „Rest der Lease und Startprüfung bis slice-716“. Die Übergangsfälle „Ausgang eines Zielaufrufs bis slice-678“ aus
-      slice-839 und „Gründe und Felder des Deskriptors bis slice-678“ aus slice-541 ersetzen X-1 bis X-18; „Fall → Ziel“
-      nennt beide (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675 und 674 bleiben grün, auch G-1 bis G-4 und der
+      Übergangsfall „Rest der Lease und Startprüfung bis slice-716“. Die Übergangsfälle „Ausgang eines Zielaufrufs bis
+      slice-678“ aus slice-839 und „Gründe und Felder des Deskriptors bis slice-678“ aus slice-541 ersetzen X-1 bis
+      X-18; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -132,6 +132,8 @@ gegen den Bestand gelesen.
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-01` je Feld, `PTC-CT-17` ohne (a) bis (k) und noch ohne Eintrag im Bericht, `PTC-CT-18`; das Testkit zeichnet die Folge aus `beforeWrite` und Zielaufrufen auf |
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Fälle in `make contract-test`; Matrix neu erzeugt |
+
+Der Slice löst NW-4 (slice-839) ab, soweit danach schon die Freigabe einer Klasse mit Feldern ohne Nachweis scheitert.
 
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, C der
 Connector-Vertrag am Fake-Connector in `make contract-test`. „Ohne“ und „mit“ heißt: ohne und mit `PROCEED` in dieser

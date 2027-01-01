@@ -79,9 +79,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aller vorigen Teile der Bibliothek und aus slice-717 und slice-718 bleiben grün, auch
-      G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Der Fake-Connector führt dafür `PTC-CT-29` als bestanden
-      (`SPEC-682`, Einleitung).
+- [ ] Bestand: Die Fälle aller vorigen Teile der Bibliothek und aus slice-717 und slice-718 bleiben grün, auch G-1 bis
+      G-3 und G-4 mit der Ausnahme aus slice-667. Der Fake-Connector führt dafür `PTC-CT-29` als bestanden (`SPEC-682`,
+      Einleitung). Aus „Übrige Nachweise bis zu ihrem Slice“ (slice-839) entfällt der Teil zu `PTC-CT-29`; von NW-4
+      (slice-839) ersetzt TB-11 den Ausgang `QUARANTINED`, und WE-7 (slice-840) gilt danach allein für einen Nachweis,
+      dem nicht dieser Fall fehlt.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -121,6 +123,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/betrieb-transportabsicherung.md` | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Zeilen der geänderten Läufe; Matrix neu erzeugt |
+
+Der Slice löst NW-4 (slice-839) ab: Der Auftrag einer freigegebenen Bindung ohne Nachweis steht in `RETRYABLE` statt
+`QUARANTINED` (`PRV-CT-212`).
 
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne in `make test`, C der Connector-Vertrag am
 Beispiel-Connector in `make contract-test`. Der Wortlaut der Fälle steht in `SPEC-682`.

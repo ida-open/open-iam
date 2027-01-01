@@ -36,7 +36,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von neununddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für einen Lauf und ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md),
 F-6).
@@ -58,7 +58,7 @@ F-6).
   Aufruf in der Transaktion, und die Anwenderdokumentation verlangt die Sperre.
 - Rückführung einer Abweichung unter der Restore-Sperre —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-12). Bis dahin gilt die Zelle „Ohne Vorlage“
-  aus slice-839.
+  aus slice-840.
 - `InitializationHoldCheck`, Teilfall aus `PRV-CT-10`, und die Sperre der Bindung nach `SPEC-677` Nr. 6 —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - Warten einer Bindung nach dem Restore wegen ihrer Konfiguration (`SPEC-675` Nr. 3 b)) —
@@ -95,10 +95,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 839, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle
-      „Unbekannter Ausgang bis slice-674“ aus slice-839 und „Restore bis slice-674“ aus slice-541 ersetzen die Zellen
-      unten, „Maßnahme unter der Schreibsperre bis slice-674“ aus slice-675 ersetzt Z-03; der Ausgang des Auftrags in
-      ZL-2 folgt danach ZL-4; „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle
+      „Unbekannter Ausgang bis slice-674“ aus slice-839, „Nach unbekanntem Ausgang bis slice-674“ (WE-8) aus slice-840
+      und „Restore bis slice-674“ aus slice-541 ersetzen die Zellen unten, „Maßnahme unter der Schreibsperre bis
+      slice-674“ aus slice-675 ersetzt Z-03; der Ausgang des Auftrags in ZL-2 folgt danach ZL-4; „Fall → Ziel“ nennt sie
+      (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -221,7 +222,7 @@ ist 10 Minuten, die Uhr gestellt.
 
 | Stelle | Aussage | Zelle oder Ausnahme mit Grund |
 |---|---|---|
-| Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-839 (ZL-2, „Laufender Aufruf“), bleibt grün |
+| Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-839 (ZL-2) und slice-840 („Laufender Aufruf“), bleibt grün |
 | Satz 2 | Übernahme durch einen anderen Worker; der gesendete Aufruf folgt `SPEC-677` Nr. 3 | ZL-4, Z-14, „Worker endet ohne Ergebnis“ |
 | übrige Sätze | Senden nach dem Ende der Frist oder nach einem Stillstand; Auftrag bleibt `VERIFIED` | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek; slice-716 nennt sie dem Betreiber |
 

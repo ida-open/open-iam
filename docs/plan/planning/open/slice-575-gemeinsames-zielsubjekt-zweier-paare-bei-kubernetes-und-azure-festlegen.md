@@ -76,7 +76,7 @@ Mögliche Folge: Jedes Paar entzieht, was allein das andere verlangt.
   [slice-503](slice-503-connectoren-der-cloud-und-infrastruktur-ziele-bauen.md) führt beide
   Module und nimmt die Pflichtfälle dieses Slice auf (§4 dort).
 - Bau der gemeinsamen Provisionierungsbibliothek und des IAM-Anschlusses —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), slice-839 und
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), slice-839, slice-840 und
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); berührt die Festlegung dessen Zellen, zieht
   dieser Slice sie dort nach, gebaut werden sie dort.
 - Ziele mit eigenen Konten — dort trägt `SPEC-365` Nr. 2 d) und e) die Voraussetzung nach dem Ergebnis der Nachschau R3;
@@ -103,11 +103,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Pflichtfälle:** Zu jeder Zelle nennt die Spezifikation einen Fall mit Ablauf und Orakel. §3 von
       [slice-503](slice-503-connectoren-der-cloud-und-infrastruktur-ziele-bauen.md) führt die Fälle je Modul, §3 von
       [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
-      [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) und
-      [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) die der Bibliothek und
-      §3 von [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) die des
-      IAM-Anschlusses; ist einer der fünf in `done/`, trägt sie ein benannter Bau-Slice in `open/`. Kein Fall
-      gilt durch diesen Slice als erbracht.
+      [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md),
+      [slice-840](slice-840-reihenfolge-abweichung-und-entscheidung-der-bibliothek.md) und
+      [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) die der Bibliothek und §3 von
+      [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) die des IAM-Anschlusses; ist einer der
+      sechs in `done/`, trägt sie ein benannter Bau-Slice in `open/`. Kein Fall gilt durch diesen Slice als erbracht.
 - [ ] Spec-Review unter `docs/reviews/` vor der Annahme: Entwurf der Spezifikation und ADR gemeinsam, unabhängig
       (`.harness/skills/reviewer.md`), kein Self-Review; danach unabhängige Verifikation der DoD.
 - [ ] `make gates` grün.
@@ -166,7 +166,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
-slice-839, [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) und
+slice-839, slice-840, [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) und
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegen nicht in `in-progress/`, und kein
 anderer Slice dort führt `SPEC-137`, `SPEC-365`, `SPEC-450`, `SPEC-452` oder `SPEC-676` in seiner Datei-Tabelle als
 Änderung.

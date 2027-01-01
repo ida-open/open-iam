@@ -78,13 +78,14 @@ aus. Auch [slice-824](in-progress/slice-824-connector-vertrag-der-provisionierun
 Closure: Der Nutzer hat Schnitt und Bau am 2027-01-01 freigegeben. Dasselbe gilt für
 [slice-661](open/slice-661-eigene-datensaetze-externer-module.md) und
 [slice-541](open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
-[slice-839](open/slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md), für
+[slice-839](open/slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) und
+[slice-840](open/slice-840-reihenfolge-abweichung-und-entscheidung-der-bibliothek.md), für
 [slice-827](done/slice-827-module-als-lokale-vorabversion-bereitstellen.md) und für
 [slice-828](open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md), die andere
-Repositorys zuerst brauchen; alle fünf setzen nichts aus den offenen Lieferungen von W4 voraus. Zusätzlich gelten die
+Repositorys zuerst brauchen; alle sechs setzen nichts aus den offenen Lieferungen von W4 voraus. Zusätzlich gelten die
 individuellen Starttrigger und Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
 [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende Entscheidung
-zum Restore, und für 538, 540, 541 und 839 liegt
+zum Restore, und für 538, 540, 541, 839 und 840 liegt
 [slice-578](done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (`wave-004-kern`) in `done/`; er
 nimmt die Restore-Angabe entgegen, die ihre Fälle voraussetzen. Die frühe Eröffnung ermöglicht den weiteren bereits
 freigegebenen Spec-Slice 573.
@@ -144,7 +145,8 @@ vergessen wird.
 | [slice-824](in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) | Connector-Vertrag der Provisionierungsbibliothek | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität); SPEC-674/675/678/682; PTC-CT-01 ohne den Teil von 678, 02, 04–07, 12, 19, 22, 38; die Typen, die ein Connector liest oder nennt; allgemeine Regel zu `notApplicable` ([ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md)) |
 | [slice-827](done/slice-827-module-als-lokale-vorabversion-bereitstellen.md) | Module als lokale Vorabversion bereitstellen | [LH-FA-16](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-17](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases); SPEC-1015 |
 | [slice-541](open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) | Provisionierung als optionale BLF-Bibliothek herauslösen: Bindung, Bedarf und Auftrag | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-674–676/678/681/682; PRV-CT-12, 16, 20, 28, 30, 31, 33, 34, 103, 211 und 141 (Liste) ohne die Teilfälle der folgenden Teile, PTC-CT-* des Grundumfangs in 824; [ADR-0186](../adr/0186-schutz-der-teile-beim-schreiben.md), [ADR-0173](../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), [ADR-0120](../adr/0120-provisionierung-als-optionale-blf-bibliothek.md), [ADR-0154](../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md); Typen, soweit nicht in 824, aus [ADR-0193](../adr/0193-anfangsgeheimnis-bei-der-anlage.md) und [ADR-0194](../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md); Typen aus [ADR-0195](../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md), [ADR-0197](../adr/0197-abwesenheit-einer-ressource-bestaetigen.md), [ADR-0198](../adr/0198-zielbindung-ohne-ressourcenklassen.md); Typen aus [ADR-0199](../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) und [ADR-0201](../adr/0201-warten-auf-ein-belegtes-ziel.md); Typen aus [ADR-0205](../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md); Typen aus [ADR-0219](../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md); Prüfung des Deskriptors aus PRV-CT-227 ([ADR-0238](../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md)) |
-| [slice-839](open/slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) | Aufträge der Provisionierungsbibliothek ausführen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-119/301/486/674–679/681/682/1016; PRV-CT-01–03, 05, 11, 13, 14, 18, 21–24, 26, 29, 37–39, 98–100, 114, 141 (Art `target`), 209, 225 und 229 ohne die Teilfälle der folgenden Teile; [ADR-0173](../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), [ADR-0154](../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md), [ADR-0193](../adr/0193-anfangsgeheimnis-bei-der-anlage.md) |
+| [slice-839](open/slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) | Aufträge der Provisionierungsbibliothek ausführen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-119/301/486/674–679/681/682/1016; PRV-CT-01–03, 05, 11, 13, 14, 18, 21, 22, 24, 26, 29, 37–39, 98–100, 114, 141 (Art `target`), 225 und 229 ohne die Teilfälle der folgenden Teile; [ADR-0173](../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), [ADR-0154](../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md), [ADR-0193](../adr/0193-anfangsgeheimnis-bei-der-anlage.md) |
+| [slice-840](open/slice-840-reihenfolge-abweichung-und-entscheidung-der-bibliothek.md) | Reihenfolge, Abweichung und manuelle Entscheidung der Provisionierungsbibliothek | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-119/674/677/679/682; PRV-CT-23; Teilfälle aus PRV-CT-05, 21, 38, 39, 98–100, 209 und 229; [ADR-0173](../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) |
 | [slice-838](open/slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) | Nicht lesbare Zeile in Provisionierung, Zuweisung und Rollenneuberechnung | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf); SPEC-119/308/315/424/451/486/531/674 |
 | [slice-681](open/slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md) | Stabile Kennung und Änderung ohne fremde Wirkung | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-675/677/678; PTC-CT-23/24; [ADR-0193](../adr/0193-anfangsgeheimnis-bei-der-anlage.md); PTC-CT-31 ([ADR-0219](../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md)); PTC-CT-36, SEC-540 am Connector ([ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md)) |
 | [slice-673](open/slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) | Klassifikation und Vollständigkeitsbeleg der Bibliothek | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs); SPEC-675–677; PRV-CT-04, 40–46, 48, 49, 58 und 60–68 ohne die Teilfälle der folgenden Teile, Teilfälle aus 13/102/103/141; [ADR-0156](../adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md); PRV-CT-162 aus [ADR-0193](../adr/0193-anfangsgeheimnis-bei-der-anlage.md); PRV-CT-170 aus [ADR-0196](../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) Teil B |
@@ -212,7 +214,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - **Vorgezogene Eröffnung:** Die W4-Closure ist Voraussetzung der in §2 genannten W16-Produktstarts, nicht für 541, 661,
-  824, 827, 828 und 839, für 681, 673, 675, 674, 678, 733, 741, 734 und 716 sowie für 539 und 540. Die
+  824, 827, 828, 839 und 840, für 681, 673, 675, 674, 678, 733, 741, 734 und 716 sowie für 539 und 540. Die
   dokumentarische Vorabfestlegung 559 und die anschließende technische Festlegung 573 sind
   erbracht, 573 in einem eigenen Zweig
   und eigenem Worktree. Die vorherigen Operatorfreigaben und vollständigen Spec-Closure-Pflichten gelten.
@@ -235,14 +237,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) und
   [slice-823](open/slice-823-regel-kennungen-im-befund-von-architecture-check.md), weil alle drei `.a-check.yml` ändern.
 - **559 → 573 → 541:** Die erste Festlegung und der anschließende eigenständig geprüfte Spec-Slice liefern die
-  vollständigen Norm- und Prüfzellen. 541 und 839 übernehmen mit 559 und 573 in `done/` den Produktbau. Die minimale
+  vollständigen Norm- und Prüfzellen. 541, 839 und 840 übernehmen mit 559 und 573 in `done/` den Produktbau. Die
+  minimale
   `RestoreHold`-Bindung für `iam` in 660 wird in 535 zur vollständigen IAM-Bindung ausgebaut.
-- **541 → 839 →
+- **541 → 839 → 840 →
   681 → 673 → 675 → 674 → 678 → 733 → 741 → 734 → 716 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 →
   683 → 684 → 685 → 688 → 721 → 778 → 660 → 679 → 656 → 810 → 657 → 720 → 725 → 729 → 686 → 658 → 801 → 802 → 689 → 803
-  → 690 → 692 → 693 → 659 → 697 → 698 → 694 → 687:** Die achtundvierzig Slices laufen nacheinander; 720, 721, 725,
+  → 690 → 692 → 693 → 659 → 697 → 698 → 694 → 687:** Die neunundvierzig Slices laufen nacheinander; 720, 721, 725,
   729, 778, 801, 802, 803 und 810 kommen mit eigener Festlegung hinzu, die übrigen sind die Teile des bisherigen 541.
   541 baut Bindung, Bedarf und Auftrag ohne Zielaufruf, 839 den Ablauf eines Auftrags mit der Anlage nur mit Nachweis,
+  840 Reihenfolge mehrerer Aufträge, Abweichung und manuelle Entscheidung,
   681 die stabile Kennung und Änderungen
   ohne fremde Wirkung, 673 Klassifikation und Vollständigkeitsbeleg, 675 Schutzmaßnahme und Form eines entziehenden
   Bedarfs, 674 Restore-Sperre und unbekannten Ausgang, 678 Ausgang und Grund je Zielaufruf, 733 den Schutz eines
@@ -264,7 +268,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   verlorenen Kennung, 693 den bestätigten Entzug, 697 die Stilllegung einer Zielbindung mit Rest, 698 den belegten
   Bereich danach, 694 den Vergleich von Personen, 687 als letzter die Zielbindung ohne Klassen. Der Vertrag von
   `blf-provisioning-api` ist mit 687 vollständig; davor gibt es kein Release, auch nicht des Umzugs. Jeder Teil braucht
-  für den Bau eine eigene Freigabe des Nutzers; für 541, 839, 681, 673, 675, 674, 678, 733, 741, 734 und 716
+  für den Bau eine eigene Freigabe des Nutzers; für 541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734 und 716
   liegt sie vor.
 - **800 → 801, 661 und 658 → 801:** 800 baut Port und Tabelle der Ablage für die Einträge einer Fachdomäne, 801 den
   Zugang über den Arbeitsbereich. 800 braucht die Bibliothek nicht und kann nach der W4-Closure neben ihr laufen, aber
@@ -295,12 +299,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - **827:** Der Slice ist abgeschlossen: `make vorabversion` stellt die BLF-Module als lokale Vorabversion für andere
   Repositorys bereit. Spätere Module kommen ohne Änderung daran hinzu.
 - **838:** [slice-838](open/slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) trägt
-  die Regel für nicht lesbare Zeilen fälliger Einheiten außerhalb des Kerns und liefert ihre Vertragsfälle. Die
+  die Regel für nicht lesbare Zeilen fälliger Einheiten außerhalb des Kerns und liefert die Vertragsfälle der
+  IAM-Arbeiten; `BGW-SC-10` und das Signal für die Aufträge der Bibliothek baut 839, der vor 838 liegt. Die
   Festlegung steht in der Spezifikation; 541 wartet darauf nicht mehr. 838 liegt vor
   [slice-507](open/slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md),
   [slice-508](open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
   [slice-623](open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) (`wave-005-iam`) und vor
-  dem ersten Release in `done/`. Der Bau ist freigegeben und beginnt nach der W4-Closure. Die Regel bauen 541, 839, 674,
+  dem ersten Release in `done/`. Der Bau ist freigegeben und beginnt nach der W4-Closure. Die Regel bauen 541, 839, 840,
+  674,
   666, 695, 697 und 660 sowie in W005 507, 508, 535, 587 und 623.
 - **661 → 541, 824 → zweiter Teil von 661:** 661 baut den Arbeitsbereich für eigene Datensätze externer Module, 541 den
   gemeinsamen Commit mit Bedarf und Auftrag. 661 kann neben 824 beginnen; der Arbeitsbereich braucht `PrincipalRef` aus
@@ -312,7 +318,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   liegt dort; die Closure dieser Welle wartet nicht auf ihn und nennt ihn als offen.
 - W005 und die Produktstränge von W016 können nach W4-Closure nebeneinander laufen; was nach §2 nicht auf sie wartet,
   beginnt früher. Die Slices von W005, die
-  `open-iam-provisioning` ändern, beginnen mit 660 in `done/`; insbesondere gilt 541 → 839 →
+  `open-iam-provisioning` ändern, beginnen mit 660 in `done/`; insbesondere gilt 541 → 839 → 840 →
   681 → 673 → 675 → 674 → 678 →
   733 → 741 → 734 → 716 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 → 683 → 684 → 685 → 688 → 721 → 778 → 660
   → 535.
@@ -332,7 +338,7 @@ Die §6-Risiken der Slice-Pläne werden bei ihrem Start erneut gegen den gemergt
 | `BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung` (offen, zwei Belege) und `BEO-ALL/generierte-methoden-verlieren-binaersignatur` (offen, zwei Belege) | 536 §6: vollständiger Merkmalsvertrag und bestehende API-/Binärsignaturen; 539/660 §6: Erhalt der tatsächlich betroffenen bestehenden öffentlichen Formen. |
 | `BEO-ALL/freigabeweg-an-der-ausnahme-vorbei` (offen, ein Beleg) | 538 und 540 §6: die normierte autorisierte Schutzoperation samt vollständigem Abgleich der geltenden Entscheidungsgrenzen. |
 | `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle` (offen, zwei Belege) | 660 §6: gleichzeitige Migration und vollständige Pflichtfall-/Pflichtlaufzuordnung; bestehende IAM- und neue Bibliotheksverträge laufen. |
-| `BEO-ALL/schluessel-ohne-dimension-des-datenmodells` (offen, zwei Belege) | 540, 541 und 839 §6: vollständige Mandanten-, Quellen-/Bindungs- und Versionsdimensionen, Abgleich mit den geltenden Vertrags-/Persistenzfällen. |
+| `BEO-ALL/schluessel-ohne-dimension-des-datenmodells` (offen, zwei Belege) | 540, 541, 839 und 840 §6: vollständige Mandanten-, Quellen-/Bindungs- und Versionsdimensionen, Abgleich mit den geltenden Vertrags-/Persistenzfällen. |
 | `BEO-ALL/lesart-einer-port-klausel-auf-andere-ports-uebertragen` (offen, ein Beleg) | 559/573: eigene normative Festlegungen und gemeinsame Prüfung von ADR und Spec, anschließende konkrete Vertragszellen in 541 und 839. |
 
 Die Sichtung gleicht die vier einschlägigen offenen Schwellenbeobachtungen mit den tatsächlichen bestehenden
@@ -363,7 +369,8 @@ kein neuer W16-Zieladapter ist dadurch vorausgesetzt. Die Eröffnung zählt kein
 festgestelltes konkretes wiederkehrendes Defizit erhält nach dem Regelwerk seinen eigenen Folge-Slice.
 
 Die bereits verkörperten Einträge zur vollständigen Herkunft von Abhängigkeiten, zu Randfällen, zu vertragsgeprüften
-Doubles, Testumzügen und steuerbarer Zeit bleiben über die bestehenden Regeln in 537, 539, 540, 541, 839, 656 bis 661,
+Doubles, Testumzügen und steuerbarer Zeit bleiben über die bestehenden Regeln in 537, 539, 540, 541, 839, 840,
+656 bis 661,
 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723 bis 725, 729, 733, 734, 741, 778 und 800 bis 803
 und 810 wirksam, die für Randfälle und Doubles ebenso in 717 bis 719. Die Sichtung fügt keinen neuen Produktgegenstand
 hinzu.
@@ -384,8 +391,8 @@ der Closure-Trigger unerreichbar wird.
   Die weiteren IAM-Fach- und Zieladapterlieferungen bleiben in ihren W005-/W006-/W014-Slices.
 - Der eigenständige Antwortvorgang an Open NET und externe Fachdomänenanwendungen stehen außerhalb des Wellenumfangs.
   Die technische Festlegung und ihre reguläre Abnahme im BLF und in der bestehenden IAM-Provisionierung werden
-  vollständig in 559, 573, 541, 839, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716 bis 721, 723
-  bis 725, 729, 733, 734, 741, 778, 800 bis 803, 810 und 824 getragen.
+  vollständig in 559, 573, 541, 839, 840, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716 bis 721,
+  723 bis 725, 729, 733, 734, 741, 778, 800 bis 803, 810 und 824 getragen.
 
 ## 7. Closure-Notiz
 
