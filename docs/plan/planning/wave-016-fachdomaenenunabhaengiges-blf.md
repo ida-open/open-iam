@@ -71,7 +71,8 @@ einer der Produkt-Slices 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 6
 bis 725, 729, 733, 734, 741, 778, 800 bis 803 und 810 in `in-progress/` wechselt. 717, 718 und 719 warten nicht auf
 diese Closure: Sie setzen nichts aus ihr voraus, und 717 schließt eine Lücke im heutigen Keycloak-Connector. Ihre
 Baufreigabe gibt allein der Nutzer; sie steht aus. Auch
-[slice-824](in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) wartet nicht auf diese Closure: Der
+[slice-824](in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) wartet nicht auf diese Closure:
+Der
 Nutzer hat Schnitt und Bau am 2027-01-01 freigegeben. Zusätzlich gelten die individuellen Starttrigger und
 Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
 [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende Entscheidung

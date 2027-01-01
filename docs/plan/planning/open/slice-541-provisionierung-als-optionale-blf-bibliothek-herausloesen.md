@@ -70,7 +70,8 @@ verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 übrigen stehen in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn
 der spätere. Der Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
-**Vorläufer:** [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) legt `blf-provisioning-api`
+**Vorläufer:** [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) legt
+`blf-provisioning-api`
 mit `TargetConnector` und den Typen an, die ein Connector liest oder nennt, und baut den Connector-Vertrag mit dem
 Fake-Connector. Dieser Slice ergänzt das Port-Modul um die Driving Ports und die Ports der Fachdomäne und baut
 `blf-provisioning`.

@@ -23,6 +23,8 @@ In Arbeit sind
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) in wave-004-kern.
 [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) gehört zu keiner Welle.
+[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) gehört zu
+wave-016-fachdomaenenunabhaengiges-blf.
 
 
 

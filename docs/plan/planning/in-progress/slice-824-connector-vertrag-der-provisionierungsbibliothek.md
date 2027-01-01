@@ -38,7 +38,7 @@ allein die Form der Typen: [ADR-0177](../../adr/0177-vertragsmodul-und-konfigura
 Nr. 3 (`PrincipalRef`) · `SPEC-087` ·
 `ARC-222`, `ARC-223`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (slice-824)
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -56,7 +56,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Wer einen Connector für ein Ziel baut, hat den Port `TargetConnector` mit allen Typen, die er liest oder
 nennt, und prüft seine Umsetzung mit den ersten Vertragsfällen des Testkits, ohne IAM und ohne die Bibliothek.
 
-**Herkunft:** Der Slice nimmt aus [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+**Herkunft:** Der Slice nimmt aus
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
 das Port-Modul `blf-provisioning-api`, soweit ein Connector es braucht, und den Connector-Vertrag in `blf-testing`. 541
 baut darauf die Bibliothek. Der Nutzer hat am 2027-01-01 entschieden, dass dieser Schnitt neben
 [wave-004-kern](../wave-004-kern.md) gebaut wird.
@@ -68,7 +69,8 @@ Zielsystem wird darüber beschrieben.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Bibliothek `blf-provisioning` mit Aufträgen, Worker, Verifikation, Schema und `PRV-CT-*` —
-  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Sie braucht `blf-engine`, den
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Sie braucht
+  `blf-engine`, den
   Arbeitsbereich aus slice-661 und den Stand nach der Closure von `wave-004-kern`.
 - Driving Ports, Ports der Fachdomäne, `ConnectorBinding`, `BindingTimeouts`, `DeferredConnector` und
   `ConnectorAdmission` — slice-541. Kein Connector liest oder nennt sie; hier hätten sie keinen Fall.
@@ -80,11 +82,13 @@ Zielsystem wird darüber beschrieben.
 - Wirkung des Entfernens, `confirmationMaxAge`
   ([slice-658](../open/slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md)), `replaces`
   ([slice-659](../open/slice-659-zielbindungen-abloesen-und-stilllegen.md)) und der Zustand `RETIRED`
-  ([slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)) — die Gründe stehen in §3 von slice-541.
+  ([slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)) — die Gründe stehen in §3 von
+  slice-541.
 - Setzen, Ändern und Entfernen je Feld aus `PTC-CT-01`, dazu `PTC-CT-17` und `PTC-CT-18` —
   [slice-678](../open/slice-678-ausgang-und-grund-eines-zielaufrufs.md).
   Der Bericht trägt den fehlenden Teil als Teilvermerk.
-- Beigelegte Beschreibung aus `PTC-CT-06` — [slice-689](../open/slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md).
+- Beigelegte Beschreibung aus `PTC-CT-06` —
+  [slice-689](../open/slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md).
 - Alle übrigen `PTC-CT-*` — die Slices aus der Satztabelle in §3; jeder Fall kommt mit der Wirkung, die er belegt.
 - Ein Connector für ein wirkliches Ziel — die Connector-Slices; vor slice-658 schließt keiner.
 - Veröffentlichung und Inhalt des BOM — `wave-008-release`; `blf-bom` führt heute keinen Eintrag.
