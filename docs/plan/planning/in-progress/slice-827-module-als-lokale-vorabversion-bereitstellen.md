@@ -87,7 +87,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt jedes E2E-Target einmal
+- [x] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt jedes E2E-Target einmal
       nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [x] `make gates` grün.
@@ -225,27 +225,35 @@ ein MEDIUM, drei LOW und ein INFO; seine Nachschau gibt den Stand frei. Die
 
 ### E2E-Läufe an der Closure
 
-Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `build-logic/`, `build.gradle.kts` und `repo.mk`. Beide Targets laufen
-nacheinander auf dem Stand, der nach `main` geht, nach der letzten Übernahme von `main`.
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch `build-logic/`, `build.gradle.kts` und `repo.mk`. Beide Targets liefen
+nacheinander auf `47824c6b4`; der Stand enthält `main` bis `1f709dbfe` mit slice-642.
 
 | Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
-| `make e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | steht aus | steht aus | steht aus | steht aus | steht aus | steht aus |
+| `make e2e-embedded` | `47824c6b4` | 2027-01-01, 12:59 bis 13:49 | 0 | 517 | 0,002 s | 3020 s |
+| `make keycloak-e2e-embedded` | `47824c6b4` | 2027-01-01, 13:49 bis 13:55 | 0 | 15 | nicht erfasst | 304 s |
 
-- **Betriebsart, Grund, Limits, Rechnerprofil, zeitgleiche Targets:** steht aus.
-- **Nach der Übernahme von `main`:** `make gates`, `make stempel-check` und, falls es eine Einheit nennt,
-  `make integration-test`: steht aus.
+- **Betriebsart:** `make e2e-embedded` lief über den Runner in einer Gruppe mit 98 Klassen und 508 Methoden. Grund nach
+  seiner Ausgabe: „keine Freigabe: kein Freigabelauf“.
+- **Limits:** Build höchstens 300 % CPU und 3 GiB, PostgreSQL 200 % und 1 GiB, sechs weitere Grenzen mit je 100 % und
+  256 oder 384 MiB. Die Limits von `make keycloak-e2e-embedded` sind nicht erfasst.
+- **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 20,8 GiB verfügbar.
+- **Zeitgleich:** zeitweise Gates, Tests, Vertrags- und Integrationstests anderer Slices in eigenen Arbeitsbäumen und
+  Läufe eines anderen Projekts. Ihre genauen Zeiten sind nicht erfasst.
+
+Danach kam `main` bis `921b67e1e` hinzu. Seit `47824c6b4` ändern sich allein Markdown-Dateien unter `docs/` und `spec/`.
+Sie fallen unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6 und lösen keinen neuen Lauf aus.
 
 ### Weitere Belege
 
-- **Gates:** `make gates` Exit 0 auf `8e240391b`. Danach ändern sich bis zu dieser Notiz allein Stempel und Dateien
-  unter `docs/` und `harness/`.
-- **Integration:** `make integration-test` mit fünf Einheiten `PASS`, Stempel in `917dbc8bc`. `make stempel-check`
-  nennt auf `14f36c4ba` keine Integrations- oder Generator-Einheit (Verifikation).
+- **Gates:** `make gates` Exit 0 auf dem Inhalt von `a0a2811bc`, der slice-642 enthält. Bis `47824c6b4` ändern sich
+  danach allein drei Integrationsstempel und Markdown-Dateien unter `docs/`.
+- **Integration:** `make integration-test` mit fünf Einheiten `PASS`, drei gefahren und zwei übernommen; Stempel in
+  `495d62af7`. `make stempel-check`, `make contract-test` mit 639 Fällen und `make spec-abdeckung` ohne Befund liefen
+  danach auf demselben Stand.
 - **Probe:** `make vorabversion-probe` ohne Mutation auf `917dbc8bc`, jede Zelle `PASS` (Verifikation).
-- **Mutationen (N-1 der Verifikation):** Jede Mutation aus §3 war rot, aber nicht jede lief am Endstand. Der gebaute
-  Code ist seit `d1349f786` unverändert.
+- **Mutationen (N-1 der Verifikation):** Jede Mutation aus §3 war rot, aber nicht jede lief am Endstand. Der
+  Code dieses Slice ist seit `d1349f786` unverändert.
 
   | Stand | Mutationen |
   |---|---|
