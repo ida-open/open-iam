@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis.Candidate
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection.Reason
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Expr
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,6 +22,17 @@ internal class CalculatedInputCausesTest : CalculationInputsFixture() {
         { if ("berechnet" in it) it + "zwischen" + "angabe" else it },
         { if ("berechnet" in it) it + "marke" + "angabe" else it },
     )
+
+    private val openAndCalculated =
+        Expr.Call("and", listOf(equal("label", "3"), equal("berechnet", "$role")))
+
+    /** Stellt die Auswertung je Regelschritt; für [openAndCalculated] trägt auch die Regel im Paket die Bedingung. */
+    private fun read(conditions: Map<String, Expr>) {
+        this.conditions = conditions
+        ruleCondition = call("and", call("eq", attr("label"), lit("3")), call("eq", attr("berechnet"), lit("$role")))
+            .takeIf { openAndCalculated in conditions.values }
+        redefine()
+    }
 
     private fun granted(id: UUID) {
         assertEquals(StepOutcome.STEPPED, stepAssign(id))
@@ -175,10 +187,11 @@ internal class CalculatedInputCausesTest : CalculationInputsFixture() {
             branch("zweite", "entzug", "behalten", "weiter"))
         for ((conditions, route) in listOf(
             mapOf("frage" to open) to arrayOf(*single, revoke, keep),
+            mapOf("frage" to openAndCalculated) to arrayOf(*single, fixed, keep),
             mapOf("frage" to open, "zweite" to known) to arrayOf(*double, fixed, keep),
         )) for (stage in stages + unrelated) {
             reset()
-            this.conditions = conditions
+            read(conditions)
             val id = ownOpen(*route, author = causes(p1, p4), changedBy = p2)
             steps(id, conditions.size)
             clear()
@@ -194,6 +207,37 @@ internal class CalculatedInputCausesTest : CalculationInputsFixture() {
                 assertTrue(p4 in authors())
                 assertEquals(emptyList<Any>(), applied)
             }
+        }
+    }
+
+    /**
+     * `label` ist auf O offen, und N wählt den Befehl. Das berechnete Attribut liest die offene Regel selbst, eine
+     * weitere Regel oder ein Feld des Befehls.
+     *
+     * @spec SPEC-401 Nr. 4 a) (3) Satz 1 Urheber über berechnete Attribute am Eintrag bei offenem Weg
+     */
+    @Test
+    fun `bei offener Position traegt der Eintrag den Urheber der Angabe weiter`() {
+        val open = equal("label", "3")
+        val known = equal("berechnet", "$role")
+        val single = arrayOf(rule("frage"), branch("frage", "behalten", "merken"))
+        val double = arrayOf(rule("frage"), rule("zweite"), branch("frage", "behalten", "weiter"),
+            branch("zweite", "merken", "behalten", "weiter"))
+        val fixed = update("merken", "notiz" to lit("x"), next = "halt")
+        for ((conditions, route) in listOf(
+            mapOf("frage" to openAndCalculated) to arrayOf(*single, fixed, keep),
+            mapOf("frage" to open, "zweite" to known) to arrayOf(*double, fixed, keep),
+            mapOf("frage" to open) to arrayOf(*single, update("merken", "notiz" to roleId, next = "halt"), keep),
+        )) for (stage in stages + unrelated) {
+            reset()
+            read(conditions)
+            val id = ownOpen(*route)
+            steps(id, conditions.size)
+            answer = stage
+            steps(id)
+            val entry = entries(id).last()
+            assertEquals("notiz", entry.attributeId)
+            assertEquals(stage !== unrelated, p2 in entry.causes.actors)
         }
     }
 

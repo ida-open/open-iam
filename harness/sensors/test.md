@@ -60,8 +60,9 @@ Zugriff auf Objekt-, Relations- und Urheberspeicher ab. Ein nicht ladbarer aktiv
 sie mit seinem Code, nie mit einer kleineren Menge.
 
 `CalculatedInputCausesTest` in `blf-process` hält, wann der Prozesskern nach diesen Eingängen fragt, und die Urheber
-eines eigenen Eintrags, den allein ein berechnetes Attribut liest: am Befehlsfeld, an der Regel einer Verzweigung, im
-nächsten Eintrag und am möglichen Entzug bei offener Position. N zählt keinen Eintrag. Die Antwort stellt der Test, die
+eines eigenen Eintrags, den allein ein berechnetes Attribut liest: am Befehlsfeld, an der Regel einer Verzweigung und im
+nächsten Eintrag. Bei offener Position hält sie den möglichen Entzug und den neuen Eintrag, wenn die offene Regel, eine
+weitere Regel oder ein Feld das berechnete Attribut liest. N zählt keinen Eintrag. Die Antwort stellt der Test, die
 Stufen prüfen die Fälle in `blf-engine`. `CalculationInputsUnavailableTest` fährt Zuweisung, Entzug, Relation,
 Schreibung und Regelschritt ohne Antwort über die Höchstzahl der Versuche: Wartezeit, Zähler, Logeintrag,
 Audit-Ereignis und unveränderte Instanz, danach die Wirkung mit der genauen Menge. `OpenCommandCausesTest` hält die
