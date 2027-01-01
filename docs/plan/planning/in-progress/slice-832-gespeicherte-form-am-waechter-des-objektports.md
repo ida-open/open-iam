@@ -97,9 +97,16 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze liegen auf `main` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` (`applyWrite`) | update | Formen vor den Wächtern bilden, Wächter mit `guardedPlan` rufen, Eindeutigkeit und MAC danach |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | gemeinsamer Weg für Objektport und Prozessbefehl; KDoc zu `plan` und `formVersion` |
-| `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectMutationCommandRightsTest.kt`) | update | WF-1 bis WF-11 am Kern |
-| `blf/testing/blf-testing/src/main/`, `src/testFixtures/`, `src/test/` (Szenarien, Double und Verletzungen der Objektbefehle) | update | Vertragsfall zu WF-1 und WF-2 mit gezielter Verletzung |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | gemeinsamer Weg für Objektport und Prozessbefehl: `proposeVersion`, `guardedPlan`, `requireUnique`; `formVersion` entfällt; KDoc |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/PseudonymVersionForms.kt` | update | `form` entfällt: kein Weg des Kerns ruft es mehr, `propose` gilt für beide |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ObjectPseudonymForms.kt` | update | Umsetzung ohne `form`; die Bindung bleibt |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ObjectVersionProvenancePostgresTest.kt` | update | der gestellte Formbildner nennt seine Form in `propose` |
+| `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectCommandsFixture.kt`, `ObjectProcessObjectCommandsTest.kt`) | update | WF-2 bis WF-4 mit gestellter Formbildung; Doubles ohne `form` |
+| `blf/testing/blf-testing/src/test/` (`ObjectPseudonymGuardTest.kt`) | neu | WF-1 bis WF-11 am Kern mit Formbildung, Tresor und Sperren aus `blf-security` |
+| `blf/testing/blf-testing/src/test/` (`ObjectPortKernelPseudonyms.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortViolationTest.kt`) | update | Formbildung ohne `form`; beobachtete Wächter am Kern; Verletzungen |
+| `blf/testing/blf-testing/src/main/` (`ObjectPseudonymFixture.kt`, `ObjectPseudonymFailureScenarios.kt`, `ObjectCommandScenarios.kt`), neu `ObjectPseudonymGuardProbe.kt` | update | WF-1 bis WF-5 und WF-7 a) in den Vertragsfällen `OCP-SC-20` (stabil) und `OCP-SC-21` (rückführbar) |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryObjectCommands.kt`, `ObjectWorld.kt`, `ObjectPortDefect.kt`), neu `MemoryObjectGuards.kt` | update | Wächter am Double; je Zusage eine Verletzung |
+| `docs/user/pseudonymisierung.md`, `docs/developer/bauen-und-testen.md` | update | eigene Wächter sehen die gespeicherte Form; Beschreibung der Fixture |
 | `tools/repo/process-proof/soll.tsv` | update, wenn nötig | Sollform neu abgeleitet, falls sich Aufrufe ändern |
 | `harness/README.md`, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Zeilen der geänderten Targets, Matrix und Stempel aus den Läufen |
 
@@ -107,6 +114,20 @@ Aussagen-Berührung steht hier gar nicht.
 `record` beim Schreiben. Lässt sich eine Form nicht bilden, endet der Aufruf, bevor er einen Wächter ruft. Ein
 Platzhalter für den Wächter wäre falsch: `SPEC-366` Nr. 1 a) verlangt die gespeicherte oder neue Form, und der Wächter
 urteilte über einen Wert, der nie geschrieben wird.
+
+**Vertragsfälle ohne neue Kennung:** Der Bereich `OCP-SC` der Spezifikation endet bei `26`. Die Wächterzellen stehen
+deshalb in den beiden Fällen, die schon den Ausfall je Verfahren prüfen. Das Double lässt jede Änderung zu und nennt
+allein die Objektänderung; die Abweisungen (WF-6, WF-8, WF-10) prüft der Kern.
+
+**Aufrufe an Driven Ports, deren Stelle sich ändert** (`ObjectComponent.applyWrite`):
+
+| Aufruf | Ausnahme | Satz | Ausgang | Fall |
+|---|---|---|---|---|
+| `propose` (Schlüsselverwaltung, Tresor lesend und bindend) | Ausfall, als `BlfException` | `SPEC-440` Nr. 5 i), `SPEC-236` Nr. 5 | `PSEUDONYMIZATION_UNAVAILABLE` vor jedem Wächter | WF-7 |
+| `propose` | `TransactionFailed` | `SPEC-236` Nr. 8 | wie jede Datenhaltung: `CONFLICT` wiederholt | Bestand `ObjectPseudonymFailureTest` |
+| `record` (Siegeln, Tresor schreibend) | Ausfall, als `BlfException` | `SPEC-440` Nr. 5 l) | `PSEUDONYMIZATION_UNAVAILABLE`, nichts geschrieben | WF-10 a) |
+| `record` | `CONFLICT` mit `PseudonymConflict` | `SPEC-237` Nr. 4 | eine Wiederholung des ganzen Aufrufs | Bestand `ObjectPseudonymFailureTest`, `OCP-SC-25` |
+| `propose`, `record` | `ScopeViolation` | `SPEC-236` Nr. 1 | geht unverändert weiter; der Schreiber öffnet im Geltungsraum des Mandanten | Bestand `PseudonymEqualityFormsTest` (fremder Geltungsraum) |
 
 **Zustandsraum:** Befehl (Anlage, Änderung) mal Verfahren (`DETERMINISTIC`, `TOKENIZED`) mal Vergleich (gleich,
 abweichend, ohne Ergebnis, kein gespeicherter Wert); dazu Pseudonymisierung verfügbar, ausgefallen bei `propose`,
