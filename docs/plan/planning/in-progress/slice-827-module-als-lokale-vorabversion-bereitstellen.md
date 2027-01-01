@@ -249,8 +249,8 @@ Sie fallen unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6 und lösen keinen ne
 - **Gates:** `make gates` Exit 0 auf dem Inhalt von `a0a2811bc`, der slice-642 enthält. Bis `47824c6b4` ändern sich
   danach allein drei Integrationsstempel und Markdown-Dateien unter `docs/`.
 - **Integration:** `make integration-test` mit fünf Einheiten `PASS`, drei gefahren und zwei übernommen; Stempel in
-  `495d62af7`. `make stempel-check`, `make contract-test` mit 639 Fällen und `make spec-abdeckung` ohne Befund liefen
-  danach auf demselben Stand.
+  `495d62af7`. `make spec-abdeckung` ohne Befund und `make stempel-check` liefen danach auf diesem Stand,
+  `make contract-test` mit 639 Fällen davor auf `a0a2811bc`.
 - **Probe:** `make vorabversion-probe` ohne Mutation auf `917dbc8bc`, jede Zelle `PASS` (Verifikation).
 - **Mutationen (N-1 der Verifikation):** Jede Mutation aus §3 war rot, aber nicht jede lief am Endstand. Der
   Code dieses Slice ist seit `d1349f786` unverändert.
