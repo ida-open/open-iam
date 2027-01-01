@@ -116,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-catalog/src/test/` (`CatalogFixture.kt`) | update | Zugang in der neuen Form |
 | `blf/testing/blf-testing/src/test/`, eigene Testklassen für Ablösung, Ausnahmen und Abbruchangaben | neu | RP-1 bis RP-14, RP-16, RP-17 an den gebundenen Doubles ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)) |
 | `referenzanwendung/src/durchstich/` | update | RP-15 (`REG-E2E-021`) |
-| `tools/repo/process-proof/soll.tsv`, bei geänderten Kanten `AuthorityRules.java` | update | Aufrufe des Katalogs stehen im Soll; neu abgeleitet, nicht von Hand |
+| `tools/repo/process-proof/soll.tsv`, `JvmProofPolicy.java` | update | Aufrufe des Katalogs stehen im Soll; neu abgeleitet, nicht von Hand. Die Auswahlliste nennt die Methoden, die Belege für Abbrüche lesen; `AuthorityRules.java` bleibt |
 | `docs/user/regelpakete.md`, `docs/user/autorisierung-einrichten.md` | update | neuer Abschnitt zum Ersetzen eines nicht ladenden Pakets, Schritte unten; Abhilfe zu `RULE_PACKAGE_INTEGRITY_FAILED` |
 | `docs/user/auftraege-und-warteschlangen.md` | update | „er braucht den alten Stand nicht“ gilt nur, wenn ein anderer Stand die Definition belegt; Weg in zwei Schritten, solange die Entgegennahme des alten Stands besteht, sonst ist sie zuerst wiederherzustellen (`SPEC-005` Nr. 4); spätere Version als weitere Abhilfe |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
