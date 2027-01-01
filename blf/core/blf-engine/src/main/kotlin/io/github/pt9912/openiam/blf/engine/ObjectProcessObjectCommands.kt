@@ -270,7 +270,7 @@ class ObjectProcessObjectCommands internal constructor(
         return context
     }
 
-    /** Schreibt den vorbereiteten Befehl: Objekt, Teilnehmer, Ereignis und Audit. */
+    /** Schreibt den vorbereiteten Befehl: Objekt, Ereignis, Teilnehmer und Audit. */
     private fun write(tx: Transaction, prepared: Prepared): CommandResult {
         val (context, checked) = prepared.context to prepared.checked
         val effective = prepared.write.copy(actors = listOf(PROCESS_RECORD))

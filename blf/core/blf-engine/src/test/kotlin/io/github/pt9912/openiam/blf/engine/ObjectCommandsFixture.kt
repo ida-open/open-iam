@@ -27,11 +27,13 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OnlyBy
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -41,6 +43,7 @@ import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -60,7 +63,8 @@ import java.util.UUID
  * Instanz trägt die Urheber [TRIGGER] und [CREATOR]; der zweite hat `onlyBy` `OWN_ASSIGNMENT` und zählt nicht als
  * auslösend. `note` führt je Datentyp ein Attribut, `secret` und `pin` pseudonymisiert, `summary` berechnet;
  * `level` ist eine Eingabe des Modells. Der Doppelgänger des Rechtevergleichs weist mit [advantage] ab und hält
- * Änderung und Handelnde fest; der Vergleich pseudonymisierter Werte nennt `geheim` gleich der gespeicherten Form.
+ * Änderung und Handelnde fest; der Vergleich pseudonymisierter Werte nennt `geheim` gleich der gespeicherten Form und
+ * liefert für [UNCOMPARED] kein Ergebnis.
  */
 internal abstract class ObjectCommandsFixture {
     protected val tenant = TenantId("t")
@@ -95,6 +99,9 @@ internal abstract class ObjectCommandsFixture {
     protected var model: ObjectMutationModel? =
         ObjectMutationModel(ModelStand("policy", "1", 1), setOf(CalculatedAttributeRef("note", "level")), emptySet())
     protected var advantage = false
+
+    /** Ist sie gesetzt, antwortet der Rechtevergleich damit, gleich welchen Wert [advantage] hat. */
+    protected var rightsAnswer: RightsCheck? = null
     protected val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
     protected val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
@@ -106,6 +113,7 @@ internal abstract class ObjectCommandsFixture {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             checked += change to actors
+            rightsAnswer?.let { return it }
             return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList()) else RightsCheck.Allow(setOf(0), emptyList())
         }
     }
@@ -154,6 +162,9 @@ internal abstract class ObjectCommandsFixture {
     }
 
     protected val participated = mutableListOf<MutationChange>()
+
+    /** Die Outbox, wie sie beim Aufruf von `applied` des Teilnehmers stand. */
+    protected val outboxWhenApplied = mutableListOf<List<OutboxEntry>>()
     protected val participantContext = mutableListOf<Triple<TenantId, CauseSet, String>>()
     protected val locked = mutableListOf<MutationTargets>()
     protected val participant = object : MutationParticipant {
@@ -170,6 +181,7 @@ internal abstract class ObjectCommandsFixture {
         override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
             requireOwnTenant(tx, tenantId)
             participated += change
+            outboxWhenApplied += state.outbox.map { it.second }
             participantContext += Triple(tenantId, causes, correlationId)
         }
     }
@@ -180,12 +192,14 @@ internal abstract class ObjectCommandsFixture {
         verdict
     }
     protected val equality = PseudonymValueEquality { _, _, _, _, stored, proposed ->
-        stored.form == STORED_SECRET && proposed.value == "geheim"
+        if (proposed.value == UNCOMPARED) null else stored.form == STORED_SECRET && proposed.value == "geheim"
     }
 
     protected fun component(
         bound: ObjectMutationRights? = rights, managedType: String? = null, provenance: ObjectVersionProvenanceStore? = null,
         forms: PseudonymVersionForms? = null, validations: ObjectValidations? = null,
+        counters: CounterStore = this.counters, recalculation: RecalculationScheduler? = null,
+        keys: PseudonymKeyProvider? = null,
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
@@ -193,7 +207,7 @@ internal abstract class ObjectCommandsFixture {
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
         pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
         standCauses = InMemoryStandCauses(state), pseudonymForms = forms,
-        validations = validations,
+        validations = validations, recalculation = recalculation, pseudonymKeys = keys,
     )
 
     protected val stored = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("alt"), "level" to TypedValue.Integer(1)))
@@ -260,6 +274,7 @@ internal abstract class ObjectCommandsFixture {
     companion object {
         const val CREATE = "CREATE_OBJECT"
         const val UPDATE = "UPDATE_OBJECT"
+        const val UNCOMPARED = "unklar"
         const val STORED_SECRET = "D1.gespeichert.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         val PROPOSED = PseudonymizedValue("T1." + "B".repeat(42) + "A")
         val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
@@ -269,6 +284,28 @@ internal abstract class ObjectCommandsFixture {
         )
     }
 }
+
+/** Der Rechtezähler eines Aufrufs am Objektport, in beiden Sperrarten. */
+internal object PortCounter : CounterStore {
+    override fun lock(
+        tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+    ): Long {
+        requireOwnTenant(tx, tenantId)
+        check(counter == CounterKey.Rights)
+        return 0
+    }
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+}
+
+/** Ein Principal am Objektport mit den Berechtigungen aller Objekt- und Relationsbefehle. */
+internal fun portCaller(tenantId: TenantId) = SecurityContext(
+    principalId = "principal", principalType = "USER", issuer = "https://idp.example", tenantId = tenantId.value,
+    identityId = null,
+    permissions = setOf("object.create", "object.read", "object.update", "object.delete", "relation.create",
+        "relation.delete"),
+    authenticatedAt = Instant.EPOCH, correlationId = "00000000-0000-0000-0000-000000000042",
+)
 
 /** Die vorhandenen Befehlsfälle verwenden den aktiven Bestand aus dem Aufbau ihrer Autorisierung. */
 internal fun InMemoryState.activeTenants() = InMemoryTenants(tenants.associateWithTo(mutableMapOf()) { TenantState.ACTIVE })
