@@ -2660,8 +2660,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | `blf_pseudonym_seal_state` (erfasster Siegelschlüssel, SPEC-236 Nr. 7) | `blf-security` | `state_key` (eine Zeile je Mandant) | — |
    | `blf_pseudonymization_run` | `blf-security` | `run_id` | Index `(status, next_run_at)` |
    | `blf_reidentification_grant` | `blf-security` | `grant_id` | Index `(status, expires_at)` |
-   | `blf_restore` (erfasste Restores je Mandant, je mit `position`: der höchsten vorhandenen + 1, ab 1, vergeben unter der Sperre des Kettenkopfs; geschrieben in der Transaktion des Ereignisses `AUDIT_RESTORE`, auch wenn der Prüfpunkt nach SPEC-222 Nr. 5 (g) aussteht; keine Zeile für einen Mandanten in `DELETED`) | `blf-engine` | `restore_id` | Index `position` |
-   | `blf_installation_restore` | `blf-engine` | `restore_id` | — |
+   | `blf_restore` (erfasste Restores je Mandant, je mit `position`: der höchsten vorhandenen + 1, ab 1, vergeben unter der Sperre des Kettenkopfs; geschrieben über `RestoreRecorder` (SPEC-482 Nr. 6) in der Transaktion des Ereignisses `AUDIT_RESTORE`, auch wenn der Prüfpunkt nach SPEC-222 Nr. 5 (g) aussteht; keine Zeile für einen Mandanten in `DELETED`) | `blf-engine` | `restore_id` | Index `position` |
+   | `blf_installation_restore` (erfasste Restores der Installation, geschrieben wie `blf_restore`, ohne `position`) | `blf-engine` | `restore_id` | — |
    | `blf_domain_restriction` (Einträge externer Fachdomänen mit `PENDING` oder `ARCHIVED`, SPEC-1013 Nr. 2) | `blf-engine` | `domain_id`, `entry_id` | Index `(state, occurred_at)` |
    | `blf_installation_module` (Modulverzeichnis mit `keeps_restriction_log`, SPEC-428 Nr. 8 a)) | `blf-engine` | `module_name` | — |
    | `blf_installation_module_lock` (gemeinsamer Verzeichnissperrpunkt, SPEC-428 Nr. 8 c)) | `blf-engine` | `lock_key` (eine Zeile) | — |
@@ -4321,7 +4321,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      `toSequence` gleich r, ist der Bereich leer: Kein Prüfpunkt ging verloren, und `from` und `to` weisen allein den
      Zeitraum aus. `lastKnownSequence` nimmt der Betreiber aus der Metrik oder dem Logeintrag nach Nr. 2.
    - (c) Es fügt das Ereignis `AUDIT_RESTORE` an (`restoreId`, Bereichsgrenzen der Lücke nach (b), wiederhergestellter
-     Kopf `headAuditId`, keine Inhalte; ohne Kopf fehlt `headAuditId`).
+     Kopf `headAuditId`, keine Inhalte; ohne Kopf fehlt `headAuditId`). In derselben Transaktion hält es den Restore
+     über `RestoreRecorder` fest (SPEC-482 Nr. 6).
    - (d) Es erzeugt sofort einen neuen Prüfpunkt mit `sequence` n und dem Feld
      `gap { fromSequence, toSequence, from, to }`; er wird signiert wie jeder Prüfpunkt. Ereignis und Prüfpunkt
      entstehen in einer Transaktion, außer nach (g).
@@ -4673,7 +4674,34 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
    Betreiber wertet ihn aus. Zu jedem Befund `MANIPULATION` und zu jedem Ergebnis `NOT_EXECUTED` entsteht ein Logeintrag
    der Stufe `ERROR` mit Code und `tenant_id`, für die Kette der Installation `scope` gleich `installation` (SPEC-128).
 6. **Restore-Erfassung:** `AuditRecovery` (SPEC-222 Nr. 5, SPEC-352 Nr. 4) ist kein Driving Port, sondern ein Vertrag in
-   `blf-api` (Umsetzung `blf-security`), den allein die Initialisierung ruft.
+   `blf-api` (Umsetzung `blf-security`), den allein die Initialisierung ruft. Den Restore hält sie in der Datenhaltung
+   über den Vertrag `RestoreRecorder` in `blf-api` fest, umgesetzt von `blf-engine` (Tabellen `blf_restore` und
+   `blf_installation_restore`, SPEC-446 Nr. 5) und gerufen allein von `blf-security`; er ist ebenso kein Port:
+
+   ```text
+   RestoreRecorder {
+     recordRestore(tx: Transaction, tenantId: TenantId, restoreId: Text)
+     recordInstallationRestore(tx: Transaction, restoreId: Text)
+   }
+   ```
+
+   - a) **Zeitpunkt:** Gerufen wird er genau einmal je angefügtem `AUDIT_RESTORE`, in derselben Transaktion, unter der
+     Sperre des Kettenkopfs, nach dem Ereignis und vor dem Prüfpunkt: `recordRestore` für die Kette eines Mandanten,
+     `recordInstallationRestore` für die der Installation. Entsteht kein Ereignis, wird er nicht gerufen; das gilt auch,
+     wenn allein ein ausstehender Prüfpunkt nachgeholt wird (SPEC-222 Nr. 5 (g)). Für einen Mandanten in `DELETED` wird
+     er nie gerufen.
+   - b) **Wirkung:** `recordRestore` legt die Zeile mit der nächsten `position` an. Führt die Tabelle die `restoreId`
+     für
+     den Mandanten schon, weil die Aufbewahrung das frühere Ereignis entfernt hat, erhält diese Zeile die nächste
+     `position`, und keine zweite entsteht. `recordInstallationRestore` legt die Zeile an; eine vorhandene bleibt. Ist
+     `tx` keine Transaktion dieses Mandanten bzw. der Installation, wirft er `ScopeViolation` vor jedem Zugriff.
+   - c) **Fehlt er:** Mit `RestoreNotice` verlangt ihn die Initialisierung; ohne ihn endet sie nach SPEC-428 Nr. 3 a)
+     mit
+     `PORT_NOT_CONFIGURED` und `RestoreRecorder`, bevor ein `AUDIT_RESTORE` entsteht.
+   - d) **Scheitert er:** Die Transaktion wird zurückgenommen; weder Ereignis noch Zeile noch Prüfpunkt entstehen. Ein
+     Konflikt wird wie jeder der Restore-Erfassung wiederholt (SPEC-441 Nr. 2), danach und bei einem Ausfall endet die
+     Initialisierung mit `PERSISTENCE_UNAVAILABLE`; jede andere Ausnahme beendet sie ebenso. Ketten, die davor
+     festgeschrieben sind, bleiben es, und der nächste Versuch fügt an ihnen nichts an.
 7. **Fehler:** `NOT_INITIALIZED`, `TENANT_UNKNOWN`, `PERSISTENCE_UNAVAILABLE`, beim Entfernen der Kette eines
    gelöschten Mandanten auch `INSTALLATION_CONFIGURATION_INVALID` (SPEC-123 e)).
 8. **Grenze:** Eine manipulierte Kette hält den Betrieb nicht an; wer weder Bericht noch Log auswertet, bemerkt den
@@ -19040,10 +19068,10 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 
 | Artefakt | Schicht / Rolle | Erlaubte Abhängigkeit (Richtung) | Verboten / Bedingung |
 |---|---|---|---|
-| `blf-api` | BLF-Kern, Port-Modul (SPEC-279 Nr. 2 e)): öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440), `UnitOfWork`, Persistenz-Ports und `RecordStore` (SPEC-441, SPEC-446), Vertrag `ModuleWorkspace` (SPEC-446 Nr. 7) und die Verträge nach SPEC-440 Nr. 6; Driving Ports `FrameworkLifecycle` mit Vertrag `InitializationParticipant` (SPEC-428) und `MessageIntakePort`, Port `MessagePublisher` (SPEC-429); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404), `ProcessCommandHandler` (SPEC-401) und `ProcessActivity` (SPEC-462); `BusinessLogicRuntime` mit seinen Typen (SPEC-025, SPEC-456) und `StepEvaluation` (SPEC-457); Ports `ProcessExecution` und `ProcessStepPort` (SPEC-454), `ObservabilityPort` (SPEC-455) und `AuditKeyProvider` (SPEC-458); Driving Ports `AuditQueryPort` (SPEC-481), `AuditVerifier`, `AuditRetention` (SPEC-482), `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484); Verträge `AuditRecovery` (SPEC-482), `TargetRemovalParticipant`, `TargetBindingParticipant` und `OperatorDeclarations` (SPEC-357), `TenantErasureParticipant` (SPEC-301); Driving Ports `RecalculationJobPort` (SPEC-489), `ProcessInstanceQueryPort` (SPEC-491) und `SchemaQueryPort` (SPEC-255); Vertrag `LocalEventConsumer` (SPEC-492); Ports und Verträge der externen Zugriffsentscheidung samt `DecisionEvaluator` (SPEC-646 Nr. 2, Nr. 3 und Nr. 6, SPEC-648 Nr. 6); Verträge `TransportSecurity` und `TransportSecurityFactory` (SPEC-267 Nr. 1 a)); Vertrag `SshSecurity` (SPEC-1005 Nr. 2) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
+| `blf-api` | BLF-Kern, Port-Modul (SPEC-279 Nr. 2 e)): öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440), `UnitOfWork`, Persistenz-Ports und `RecordStore` (SPEC-441, SPEC-446), Vertrag `ModuleWorkspace` (SPEC-446 Nr. 7) und die Verträge nach SPEC-440 Nr. 6; Driving Ports `FrameworkLifecycle` mit Vertrag `InitializationParticipant` (SPEC-428) und `MessageIntakePort`, Port `MessagePublisher` (SPEC-429); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404), `ProcessCommandHandler` (SPEC-401) und `ProcessActivity` (SPEC-462); `BusinessLogicRuntime` mit seinen Typen (SPEC-025, SPEC-456) und `StepEvaluation` (SPEC-457); Ports `ProcessExecution` und `ProcessStepPort` (SPEC-454), `ObservabilityPort` (SPEC-455) und `AuditKeyProvider` (SPEC-458); Driving Ports `AuditQueryPort` (SPEC-481), `AuditVerifier`, `AuditRetention` (SPEC-482), `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484); Verträge `AuditRecovery` und `RestoreRecorder` (SPEC-482 Nr. 6), `TargetRemovalParticipant`, `TargetBindingParticipant` und `OperatorDeclarations` (SPEC-357), `TenantErasureParticipant` (SPEC-301); Driving Ports `RecalculationJobPort` (SPEC-489), `ProcessInstanceQueryPort` (SPEC-491) und `SchemaQueryPort` (SPEC-255); Vertrag `LocalEventConsumer` (SPEC-492); Ports und Verträge der externen Zugriffsentscheidung samt `DecisionEvaluator` (SPEC-646 Nr. 2, Nr. 3 und Nr. 6, SPEC-648 Nr. 6); Verträge `TransportSecurity` und `TransportSecurityFactory` (SPEC-267 Nr. 1 a)); Vertrag `SshSecurity` (SPEC-1005 Nr. 2) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
 | `blf-model` | BLF-Kern: domänenneutrale Typen; Ausdruck, Regel und Prozessdefinition mit ihrem Lesen aus der kanonischen Form (SPEC-460 bis SPEC-463) | `blf-api` soweit erforderlich | IAM, Framework-Adapter |
 | `blf-rules` | BLF-Kern: deklarative Syntax/Validierung | `blf-api`, `blf-model` | Beliebiger Kunden-Code, I/O |
-| `blf-engine` | BLF-Kern: Auswertung/Dependencies; Umsetzung von `UndeterminedValuePort` (SPEC-403) und `UnknownCausesPort` (SPEC-994) und `FrameworkLifecycle` (SPEC-428); Object-Komponente: `ObjectCommandPort`, `ObjectQueryPort` und `ObjectWriter` (SPEC-440); Umsetzung von `StepEvaluation` (SPEC-457); Umsetzung von `RecalculationJobPort` (SPEC-489); Zustellung ohne Messaging-Adapter (SPEC-492); `EventWriter` (SPEC-440 Nr. 6) | `blf-rules`, `blf-model`, `blf-api` | Kafka, NATS, Spring, Micronaut, DB-Treiber |
+| `blf-engine` | BLF-Kern: Auswertung/Dependencies; Umsetzung von `UndeterminedValuePort` (SPEC-403) und `UnknownCausesPort` (SPEC-994) und `FrameworkLifecycle` (SPEC-428); Object-Komponente: `ObjectCommandPort`, `ObjectQueryPort` und `ObjectWriter` (SPEC-440); Umsetzung von `StepEvaluation` (SPEC-457); Umsetzung von `RecalculationJobPort` (SPEC-489); Zustellung ohne Messaging-Adapter (SPEC-492); `EventWriter` (SPEC-440 Nr. 6); `RestoreRecorder` (SPEC-482 Nr. 6) | `blf-rules`, `blf-model`, `blf-api` | Kafka, NATS, Spring, Micronaut, DB-Treiber |
 | `blf-process` | BLF-Kern: generischer Prozesskern; Umsetzung von `ProcessStepPort` (SPEC-454) und `ProcessInstanceQueryPort` (SPEC-491); `ProcessStarter` und `WaitingProcesses` (SPEC-440 Nr. 6) | `blf-api`, `blf-model` | Konkrete Workflow-Engine |
 | `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge mit Freigabenachweis, Allowlist und Entgegennahme (SPEC-041, SPEC-336); Typregistratur, Snapshot-Ableitung und Vergleich (SPEC-253, SPEC-255); `CatalogView` (SPEC-440 Nr. 6); Umsetzung von `SchemaQueryPort` und `SnapshotComparator` (SPEC-255) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern |
 | `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger`, `OperatorDeclarations`, `TenantErasureParticipant` und `TenantRejectionRecorder` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484); Umsetzung von `TrustProtection` und Aufruf von `DecisionInvalidation` bei Sperren und Fassungen (SPEC-646 Nr. 3 c), SPEC-653 Nr. 2 g)); Umsetzung von `TransportSecurity` und `TransportSecurityFactory` (SPEC-267 Nr. 1 a)); Umsetzung von `SshSecurity` (SPEC-1005 Nr. 2) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
@@ -38175,3 +38203,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Connector-Vertrag, nachgeschärft: Bericht und Nachweis der Fälle `PTC-CT-*` nennen zu einer Ausnahme Klassennamen und Stelle statt ihrer Meldung; die Zeile zum Leeren ist `PASS`, wenn das Ziel es abweist oder das Feld nicht änderbar ist; `PTC-CT-38` (b) gilt bei belegtem Leserecht, sonst `PTC-CT-36` (e) (SPEC-087, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Lokale Vorabversion: Umfang, Version, Inhalt, Ablage und Nachweis der Module, die ein Verbraucher in einem anderen Repository vor einem Release baut (SPEC-1015) ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). |
 | 2027-01-01 | Vertragsfälle für Enforcement Points: Einstieg, Gegenseite des Testkits und Grenze des Nachweises (SPEC-659 Nr. 4, SPEC-299 Nr. 2 f)); Entscheidungs-Ports in den Listen der Ports und Kennungen (SPEC-279 Nr. 1, SPEC-299 Nr. 6 und 7) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). |
+| 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |

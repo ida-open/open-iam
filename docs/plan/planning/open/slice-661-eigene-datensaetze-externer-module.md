@@ -18,7 +18,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Berührte Spec-Stellen:** `SPEC-446` Nr. 1, Nr. 2, Nr. 5 und Nr. 7 · `SPEC-256` Nr. 1, Nr. 5 und Nr. 11 · `SPEC-386`
 Nr. 6 · `SPEC-222` Nr. 5 (a), (c) und (g) · `SPEC-428` Nr. 2 und Nr. 8 b) · `SPEC-441` Nr. 9 · `SPEC-061`, `SPEC-085`,
-`SPEC-123` · `SPEC-682` (`PRV-CT-104`)
+`SPEC-123` · `SPEC-482` Nr. 6 (`RestoreRecorder`) · `SPEC-682` (`PRV-CT-104`)
 
 **Verantwortlich:** —
 
@@ -71,8 +71,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Arbeitsbereich:** `ModuleWorkspace` in `blf-api` und `blf-engine`, Schemaressource unter `ext_<kürzel>_`, Audit
       mit `DOMAIN_RECORD_CHANGE`; die Zellen W-1 bis W-12, W-21 und W-22 sind grün, ihre Mutationen rot.
 - [ ] **Stand nach einem Restore:** `blf_restore` in der Transaktion des Ereignisses `AUDIT_RESTORE` und
-      `lastRestoreId`, dazu `blf_installation_restore` für die Kette der Installation; die Zellen W-13 bis W-20 sind
-      grün, ihre Mutationen rot.
+      `lastRestoreId`, dazu `blf_installation_restore` für die Kette der Installation; die Zellen W-13 bis W-20 und
+      W-23 bis W-26 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Eine Fachdomäne kann Schemaressource, Arbeitsbereich, Audit und den Verbrauch einer
       Genehmigung nach der Anwenderdokumentation umsetzen; der Betreiber findet dort, dass jeder Restore eine neue
       `restoreId` braucht.
@@ -116,18 +116,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ModuleWorkspace.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ModuleWorkspace`, `ModuleAuditEvent` (`SPEC-446` Nr. 7); `PrincipalRef` liegt seit [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) in `blf-api` |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update / neu | Umsetzung mit Zustand des Frameworks und des Mandanten, Sperrreihenfolge, Wiederholung, Audit als letztem Schritt; Träger von `blf_restore` mit `position` und von `blf_installation_restore` |
-| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/StoredAuditRecovery.kt` | update | Sie schreibt `AUDIT_RESTORE` in ihrer eigenen Transaktion unter der Sperre des Kettenkopfs. Ein Anschluss, den die Komposition übergibt und `blf-engine` umsetzt, schreibt die Zeile in derselben Transaktion; `blf-security` hängt dabei nicht von `blf-engine` ab (`SPEC-446` Nr. 5) |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (`Audit.kt`, Anschluss der Zeile) | update / neu | `domainRecord` mit `moduleId`, `recordType`, `transition` und `code` am Audit-Ereignis, Aktion `DOMAIN_RECORD_CHANGE` und Ressourcenart `DOMAIN_RECORD` (`SPEC-123`); Typ des Anschlusses |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update / neu | Umsetzung mit Zustand des Frameworks und des Mandanten, Sperrreihenfolge, Wiederholung, Audit als letztem Schritt; `RestoreRecorder` für `blf_restore` mit `position` und für `blf_installation_restore`; `RestoreInitialization.kt` verlangt ihn mit Restore-Angabe |
+| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/StoredAuditRecovery.kt` | update | Sie schreibt `AUDIT_RESTORE` in ihrer eigenen Transaktion unter der Sperre des Kettenkopfs. In derselben Transaktion ruft sie `RestoreRecorder` (`SPEC-482` Nr. 6), den die Komposition übergibt; `blf-security` hängt dabei nicht von `blf-engine` ab |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (`Audit.kt`, Vertrag `RestoreRecorder`) | update / neu | `domainRecord` mit `moduleId`, `recordType`, `transition` und `code` am Audit-Ereignis, Aktion `DOMAIN_RECORD_CHANGE` und Ressourcenart `DOMAIN_RECORD` (`SPEC-123`); Vertrag nach `SPEC-482` Nr. 6, kein Port und deshalb in keiner Liste nach `SPEC-279` Nr. 1 |
 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/` (Zusatzangaben des Audits) | update | `domainRecord` schreiben und lesen, auch in der Kanonform der Kette |
 | `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/` | update | `blf_restore` und `blf_installation_restore` (`SPEC-256`) |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresSchema.kt`, neutrales Schema und DDL der Integration | update | Präfix, Kürzel und Mandant einer Ressource beim Binden prüfen (`SPEC-446` Nr. 2). Die Bindung lässt heute allein `blf_` und `iam_` zu |
-| `SchemaTableValidation.kt` im selben Modul | update | `ext_` in der Liste der Präfixe, die der Abgleich mit dem Systemkatalog kennt; ohne sie bleibt eine fremde `ext_`-Tabelle unerkannt |
+| `SchemaTableValidation.kt` im selben Modul | update | `ext_` in der Liste der Präfixe. Sie prüft die zusammengesetzte Schemadatei und weist `ext_` heute mit „Unbekannter Tabellenpräfix“ ab. Eine fremde `ext_`-Tabelle in der Datenbank findet der Abgleich schon heute; das bleibt |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreContract.kt` | update | `PERS-CT-36` |
 | `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/RecordDeclarations.kt` | update | dieselben Regeln im Double |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/AuditLogContract.kt` und die Audit-Vektoren der Integration | update | `domainRecord` am Double und am Adapter (W-21) |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ModulArbeitsbereichTest.kt` <!-- d-check:ignore (geplante Datei) --> mit Testmodul | neu | `E2E-067`, `PRV-CT-104` |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | je Modul eine Instanz an dessen Ressource binden; den Anschluss der Zeile an `StoredAuditRecovery` übergeben |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | je Modul eine Instanz an dessen Ressource binden; `RestoreRecorder` an `StoredAuditRecovery` übergeben |
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/komposition.md`, `docs/user/betrieb-restore.md` | update | Arbeitsbereich, Verbrauch einer Genehmigung, neue `restoreId` je Restore |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md` | update | neue Fälle in `make e2e-embedded` |
@@ -156,10 +156,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | W-16 Eine Transaktion | E, `PRV-CT-104` | Abbruch nach dem Schreiben der Zeile, vor dem Commit des Ereignisses `AUDIT_RESTORE`: weder Zeile noch Ereignis; die Wiederholung ergibt je genau eines | Zeile entsteht in eigener Transaktion |
 | W-17 Signaturausfall beim Restore | E, `PRV-CT-104` | Verbrauch vor dem Nachholen des Prüfpunkts: Die Genehmigung gilt nicht; das Nachholen ergibt keine zweite Zeile, `lastRestoreId` bleibt gleich | Zeile entsteht erst mit dem Prüfpunkt; Nachholen legt eine zweite an |
 | W-18 Zweiter Restore bei ausstehendem Prüfpunkt | E, `PRV-CT-104` | Zweiter Restore mit früherem `restoredAt`, Prüfpunkt des ersten steht aus: `lastRestoreId` nennt den zweiten | Auswahl nach `restoredAt` oder nach der Nummer des Prüfpunkts |
-| W-19 Mandant in `DELETED` | Unit, Zusatz nach `SPEC-446` Nr. 5 | Restore mit einem Mandanten in `DELETED`: keine Zeile, auch bei bestehender Kette | Zeile für jeden Mandanten |
-| W-20 Restore der Installation | C und Unit, `SPEC-446` Nr. 5 | Restore-Angabe mit Kette der Installation: genau eine Zeile in `blf_installation_restore` in der Transaktion des Ereignisses; dieselbe `restoreId` erneut: keine zweite; Abbruch vor dem Commit: weder Zeile noch Ereignis | Zeile in eigener Transaktion; zweite Zeile bei der Wiederholung |
+| W-19 Mandant in `DELETED` | Unit, `SPEC-482` Nr. 6 a) | Restore mit einem Mandanten in `DELETED`: keine Zeile, auch bei bestehender Kette | Zeile für jeden Mandanten |
+| W-20 Restore der Installation | C und Unit, `SPEC-482` Nr. 6 a) und b) | Restore-Angabe mit Kette der Installation: genau eine Zeile in `blf_installation_restore` in der Transaktion des Ereignisses; dieselbe `restoreId` erneut: keine zweite; Abbruch vor dem Commit: weder Zeile noch Ereignis | Zeile in eigener Transaktion; zweite Zeile bei der Wiederholung |
 | W-21 Angabe im Audit | C, `AuditLogContract`, `SPEC-123` | `domainRecord` bleibt beim Schreiben und Lesen gleich, mit und ohne `code`, und geht in die Kette ein; `DOMAIN_RECORD_CHANGE` ohne `domainRecord` und `domainRecord` an einer anderen Aktion sind abgewiesen | Angabe beim Lesen verworfen; Kopplung nicht geprüft; Angabe fehlt in der Kanonform |
 | W-22 Herkunft des Moduls | E, `E2E-067` (b) | `moduleId` ist das Modul, an das die Komposition die Instanz bindet, und steht nicht in `ModuleAuditEvent` | `moduleId` aus einer Angabe des Aufrufers |
+| W-23 Anschluss fehlt | Unit, `SPEC-482` Nr. 6 c) | Initialisierung mit Restore-Angabe ohne `RestoreRecorder`: `PORT_NOT_CONFIGURED` mit dem Namen, keine Kette geändert; ohne Restore-Angabe gelingt sie | Restore ohne Zeile erfasst; Prüfung erst nach dem ersten Ereignis |
+| W-24 Anschluss scheitert | Unit mit zwei Mandanten, `SPEC-482` Nr. 6 d) | Ausnahme beim zweiten Mandanten: dort weder Ereignis noch Zeile noch Prüfpunkt, beim ersten alles; der nächste Versuch ergibt je Mandant genau ein Ereignis und eine Zeile. Konflikt: wiederholt | Ausnahme übergangen; Ruf nach dem Commit |
+| W-25 Ruf allein mit Ereignis | Unit, `SPEC-482` Nr. 6 a) | Nachgeholter Prüfpunkt, erneute Angabe und nach dem Restore angelegter Mandant: kein Ruf; Reihenfolge Ereignis, Zeile, Prüfpunkt | Ruf bei jeder Initialisierung mit Angabe |
+| W-26 Schon geführte `restoreId` | C, `SPEC-482` Nr. 6 b) | `recordRestore` für r1, r2, r1: zwei Zeilen, r1 hat die höchste `position`; Transaktion eines anderen Mandanten: `ScopeViolation`, keine Zeile | Zweites Anlegen scheitert; `position` bleibt; Mandant nicht verglichen |
 
 **Fitness Function von** [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md),
 alle Zeilen in `make e2e-embedded`:
@@ -212,9 +216,10 @@ Der Nutzer hat den Bau am 2027-01-01 freigegeben, auch vor der Closure von [wave
 Slice setzt nichts aus den offenen Lieferungen der Welle voraus.
 
 **Während des Baus:** `ModuleAuditEvent` nennt `PrincipalRef`. Dieser Typ kommt mit
-[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md). Der zweite Liefer-Punkt, die
-Präfixregeln (W-1, W-2) und das Audit-Feld (W-21) kommen ohne ihn aus und gehen voran. `ModuleWorkspace` mit den übrigen
-Zellen entsteht, sobald 824 auf `main` liegt und übernommen ist.
+[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md). Vor ihm
+baubar sind allein W-1, W-2, W-19 bis W-21, W-23 bis W-26 und von W-16 der schreibende Teil (weder Zeile noch Ereignis
+nach dem Abbruch). Die übrigen Zellen brauchen `ModuleWorkspace`, auch W-13 bis W-15, W-17 und W-18, die
+`lastRestoreId` lesen; sie entstehen, sobald 824 auf `main` liegt und übernommen ist.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt.

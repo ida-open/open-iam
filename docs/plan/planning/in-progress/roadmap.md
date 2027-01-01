@@ -134,8 +134,10 @@ Closure von W4; ihre Baufreigabe gibt allein der Nutzer, sie steht aus. Ebenso w
 [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) nicht auf sie; sein Bau ist
 freigegeben, und er liegt vor `slice-541`. Auch
 [slice-661](../open/slice-661-eigene-datensaetze-externer-module.md) und
-[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) warten nicht auf sie und
-sind für den Bau freigegeben. Die Welle wird aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+[slice-827](../open/slice-827-module-als-lokale-vorabversion-bereitstellen.md) und
+[slice-828](../open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) warten nicht
+auf sie und sind für den Bau freigegeben. Die Welle wird aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die
 übrigen gestrichelten Kanten binden nur einen Teil von `wave-005-iam`, `wave-006-adapter` und
 `wave-014-nachtraege-am-kern`: die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter`
 allein `slice-554`, in `wave-014-nachtraege-am-kern` allein `slice-519`). Die Kante von W5 nach W6 bindet allein die
@@ -623,4 +625,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2027-01-01 | `wave-004-kern` erhält [slice-825](../open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) (Datenbankfehler beim Lesen der Rechteprüfung weitergeben) nach `slice-568` und `slice-642`. | Der Abgleich aus `slice-574` fand V-1 und V-2 an Wächter, Vorschau und Entscheidung des Kerns. Der Nutzer hat den Bau erlaubt; der Architect prüft vorher den Ort der Einstufung. |
 | 2027-01-01 | [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) baut Teil B neben [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) statt danach. `slice-568` ist vor den E2E-Läufen und der Closure von `slice-642` übernommen. | Beide ändern verschiedene Dateien des Kerns, und der Vertrag für `slice-642` steht ohne neue Bindung in Prozesskern und Kompositionen. |
 | 2027-01-01 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-827](../open/slice-827-module-als-lokale-vorabversion-bereitstellen.md) (Module als lokale Vorabversion bereitstellen). Er startet vor der Closure von `wave-004-kern`; das Release bleibt bei `wave-008-release`. | Entscheidung des Nutzers: Andere Repositorys sollen gegen die BLF-Module bauen können, bevor es ein Release gibt. |
-| 2027-01-01 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-828](../open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) (Entscheidungs-Schnittstellen und Vertragstests für Enforcement Points), herausgelöst aus `slice-539` und `slice-540`. Er startet nach `slice-661` und vor der Closure von `wave-004-kern`; 539 und 540 warten weiter auf sie. | Entscheidung des Nutzers: Ein Enforcement Point in einem anderen Repository braucht den Vertrag, nicht die Umsetzung. |
+| 2027-01-01 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-828](../open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) (Entscheidungs-Schnittstellen und Vertragstests für Enforcement Points), herausgelöst aus `slice-539` und `slice-540`. Er startet nach `slice-824` und vor der Closure von `wave-004-kern`; 539 und 540 warten weiter auf sie. | Entscheidung des Nutzers: Ein Enforcement Point in einem anderen Repository braucht den Vertrag, nicht die Umsetzung. |

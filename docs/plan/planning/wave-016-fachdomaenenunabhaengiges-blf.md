@@ -75,8 +75,11 @@ Baufreigabe gibt allein der Nutzer; sie steht aus. Auch
 Der
 Nutzer hat Schnitt und Bau am 2027-01-01 freigegeben. Dasselbe gilt für
 [slice-661](open/slice-661-eigene-datensaetze-externer-module.md) und
-[slice-541](open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), die andere Repositorys zuerst
-brauchen; beide setzen nichts aus den offenen Lieferungen von W4 voraus. Zusätzlich gelten die individuellen
+[slice-541](open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), für
+[slice-827](open/slice-827-module-als-lokale-vorabversion-bereitstellen.md) und für
+[slice-828](open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md), die andere
+Repositorys zuerst brauchen; alle vier setzen nichts aus den offenen Lieferungen von W4 voraus. Zusätzlich gelten die
+individuellen
 Starttrigger und
 Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
 [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende Entscheidung
@@ -205,16 +208,17 @@ Closure-Pflichten stehen in den jeweiligen Slice-Plänen §2 und §3.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
-- **Vorgezogene Eröffnung:** Die W4-Closure ist Voraussetzung der in §2 genannten W16-Produktstarts, nicht für 541, 661
-  und 824. Die dokumentarische
-  Vorabfestlegung 559 und die anschließende technische Festlegung 573 sind erbracht, 573 in einem eigenen Zweig
+- **Vorgezogene Eröffnung:** Die W4-Closure ist Voraussetzung der in §2 genannten W16-Produktstarts, nicht für 541, 661,
+  824, 827 und 828. Die dokumentarische Vorabfestlegung 559 und die anschließende technische Festlegung 573 sind
+  erbracht, 573 in einem eigenen Zweig
   und eigenem Worktree. Die vorherigen Operatorfreigaben und vollständigen Spec-Closure-Pflichten gelten.
 - **536 → 537 → 538:** 536 benötigt die Freigabe der tatsächlich gemeinsam beanspruchten `Context.kt`- und
   `ModelEvaluation.kt`-Pfade; 537 benötigt 536 und die angenommene
   [ADR-0118](../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md); 538 benötigt 537
   und die angenommene [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md).
-- **824 → 661 → 828 → 539 → 540:** 828 legt die Ports und Typen für Enforcement Points in `blf-api` und ihre
-  Vertragsfälle in `blf-testing` an. Er startet vor der W4-Closure, 539 und 540 danach. Er läuft nicht gleichzeitig mit
+- **824 → 828 → 539 → 540:** 828 legt die Ports und Typen für Enforcement Points in `blf-api` und ihre
+  Vertragsfälle in `blf-testing` an. Er startet nach 824 und vor der W4-Closure, 539 und 540 danach; auf 661 wartet er
+  nicht. Er läuft nicht gleichzeitig mit
   824, 541, 781 und 823, weil alle `.a-check.yml` ändern.
 - **539 → 540:** 539 benötigt den freien gemeinsamen `blf-policy`-Pfad; 540 benötigt die tatsächliche 539-Lieferung
   und [ADR-0119](../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) sowie

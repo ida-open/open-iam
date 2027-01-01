@@ -167,15 +167,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`):
 
 - [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) (legt `PrincipalRef` in
-  diesem Paket an) und [slice-661](slice-661-eigene-datensaetze-externer-module.md) liegen in `done/`.
+  diesem Paket an) liegt in `done/`. Auf [slice-661](slice-661-eigene-datensaetze-externer-module.md) wartet er nicht
+  (Entscheidung des Nutzers vom 2027-01-01).
 - Kein Slice in `in-progress/` ändert `.a-check.yml`. Das betrifft 824, 541,
   [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) und
   [slice-823](slice-823-regel-kennungen-im-befund-von-architecture-check.md).
 - In höchstens drei anderen Arbeitsbäumen wird gearbeitet.
 
 Der Nutzer hat Planung und Bau am 2027-01-01 freigegeben. Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine
-Bedingung; der Slice setzt nichts aus ihren offenen Lieferungen voraus. Der Start nach 661 ist eine Reihenfolge der
-Vorhaben: Fachlich braucht er 661 nicht.
+Bedingung; der Slice setzt nichts aus ihren offenen Lieferungen voraus.
 
 **Bindung nach außen:** in `done/`, bevor 539 und 540 beginnen; beide bleiben hinter der Closure von wave-004-kern.
 
