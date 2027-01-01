@@ -825,7 +825,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     ändert. Er geht vor 709, 626 und 748 (`wave-014-nachtraege-am-kern`) und 712 (`wave-005-iam`).
     [slice-822](open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md) folgt auf
     568 und 642 (beide erfüllt), weil alle drei den Hauptquelltext von `blf-engine` ändern; er läuft nicht neben 569.
-    Mit [slice-832](in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md) teilt er `ObjectComponent.kt`;
+    Mit [slice-832](in-progress/slice-832-gespeicherte-form-am-waechter-des-objektports.md)
+    teilt er `ObjectComponent.kt`;
     beide laufen nacheinander, die Folge ist frei. Beide gehen vor 569.
     [slice-826](open/slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md) folgt auf 822 und 569 und
     läuft neben keinem Slice, der `blf-engine` ändert. Er wartet auf eine Folge-ADR samt Spezifikation und auf die

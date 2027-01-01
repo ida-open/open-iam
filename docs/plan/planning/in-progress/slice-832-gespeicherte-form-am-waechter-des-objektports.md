@@ -18,7 +18,7 @@ dem die Welle schließt.
 **Berührte Spec-Stellen:** `SPEC-366` Nr. 1 a) · `SPEC-440` Nr. 5 i), j) und l) · `SPEC-235` Nr. 4 · `SPEC-236` Nr. 1 ·
 `SPEC-356` Nr. 7. Die Texte liegen auf `main`; der Slice baut sie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-832`.
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -157,11 +157,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Das unabhängige Planreview ist bestanden ([Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md),
   erfüllt).
 - Kein Slice in `in-progress/` nennt in §3 `ObjectComponent.kt` oder `EngineObjectWriter.kt`. Das betrifft
-  [slice-822](../open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md); die Folge beider
+  [slice-822](../open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md);
+  die Folge beider
   ist frei.
 
 **Bindung nach außen:** Dieser Slice geht jedem weiteren Wächter voraus:
-[slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) (Zugriffsschranke) und dem Wächter der
+[slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md)
+(Zugriffsschranke) und dem Wächter der
 Provisionierung. Er geht auch
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) voraus, der an
 derselben Stelle Folge und Fehler von `addRef` belegt. Dieser Slice liegt vor dem ersten Release in `done/`
