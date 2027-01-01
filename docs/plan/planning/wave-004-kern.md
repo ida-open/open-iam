@@ -870,7 +870,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     dieser auch nach slice-296 und slice-434. Nach 699 darf 642 gemäß §4 in A die interne
     Abfrage der aktiven Abhängigkeiten samt eigenen Unit-Fällen bauen. Die Abgrenzungen für die
     Basiskomposition, den Prozesskern und die neue Engine-Datei stehen in §4 von 799, 776 und 568.
-    642 B folgt nach 572, 799, 567, 791, 776 und 568 auf `main`. Erst nach Abschluss von 642 folgt
+    642 B folgt nach 572, 799, 567, 791 und 776 auf `main` und läuft nach §4 neben 568; vor den E2E-Läufen
+    und der Closure übernimmt 642 den Stand von 568. Erst nach Abschluss von 642 folgt
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →

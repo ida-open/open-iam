@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 erster Teil)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3), (4) und h) · `SPEC-004` h) · `SPEC-128` · `SPEC-1000` ·
-`SPEC-461` Nr. 2 a) und b) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert.
+`SPEC-461` Nr. 2 a) und b) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert. `SPEC-457` Nr. 6 a) und i)
+und der Satz zum nicht ladbaren Stand in `SPEC-401` Nr. 4 a) (3) — ergänzt am 2027-01-01 für §3 B.
 
 **Verantwortlich:** Codex (slice-642)
 
@@ -38,10 +39,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Wessen Angabe allein in einen Eintrag von O einging, erhält auch über ein daraus berechnetes Attribut keine
 Rolle. Und eine Neuberechnung, die ohne Versuch wiederholt wird, ist sichtbar.
 
-**Ist, gelesen am 2026-12-31 auf `a49c6856b`.**
+**Ist, gelesen am 2027-01-01 auf `a6d4a8a20`.**
 `RecordedCauses` in `OriginalStateValues.kt` zählt allein die Urheber der Positionen,
-die der Leser unmittelbar liest. `RecalculationRunner` zählt einen Durchlauf ohne Versuch nicht und hat keinen Zugang zu
-`ObservabilityPort`.
+die der Leser unmittelbar liest; `OpenRoutes.kt` und `OpenRevocations.kt` filtern die Einträge an offenen Positionen
+daneben selbst nach derselben Regel. `RecalculationRunner` zählt einen Durchlauf ohne Versuch nicht. Er erhält
+`ObservabilityPort` schon im Konstruktor, und beide Kompositionen binden ihn.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md)): Das Warten auf
 die Neuberechnung baut [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
@@ -73,7 +75,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Urheber:** Die Urheber eines Eintrags zählen für O auch dann, wenn O allein ein daraus berechnetes Attribut
-      liest, über jede Stufe (W8, W9).
+      liest, über jede Stufe (V1 bis V3, W8, W9).
 - [ ] **Sichtbar:** Eine ohne Versuch wiederholte Neuberechnung zählt in `blf.recalculation.deferred` und schreibt einen
       Logeintrag (W7).
 
@@ -81,8 +83,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
-      Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
+- [ ] Ändert der Bau entgegen §3 B den Start oder die Verdrahtung einer Komposition, fährt der Implementer
+      `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der
+      Closure bleiben in jedem Fall geschuldet.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
@@ -175,45 +178,83 @@ die maßgeblichen roten Assertions aus der Testdatei und die beobachteten Mengen
 | A3 | `EarlyFilter` nur Ausgänge am Auslösertyp, `NameOnly` alle Typen gleichgesetzt, `Foreign` Ergebnis ohne Typfilter | 67 · `k` bzw. `k,m,s,w` bzw. `k,m,s` |
 | A4 | `Stale` erste Stände je Mandant festhalten, `Shared` Stände je Paket und Version über Mandantengrenzen teilen | 80 · `k,s` und 81 · `k,s` |
 
-### B. Anschluss der Abfrage, Prozess und Signale nach Übergabe
+### B. Anschluss der Abfrage, Prozess und Signale
 
-Die Nennung in B gibt bis zur Übergabe keinen Anspruch auf eine Datei.
+**Vertrag zwischen den Modulen** (Architect, 2027-01-01). `ProcessCandidateCauseEvaluation` in `blf-api` erhält eine
+dritte Operation, festgelegt in `SPEC-457` Nr. 6 i):
+
+```kotlin
+fun calculationInputs(tx: Transaction, tenantId: TenantId, typeId: String, attributeIds: Set<String>): Set<String>
+```
+
+- **Ohne Vorgabe im Interface:** Eine Umsetzung, die sie nicht führt, übersetzt nicht. Eine Vorgabe, die
+  `attributeIds` zurückgibt, ließe die Urheber über berechnete Attribute still wieder aus.
+- **Umsetzung:** `ProcessStepEvaluation` hält `RuleStands` schon und reicht an
+  `ActiveCalculationInputs.forReads` weiter.
+- **Aufrufer:** `ProcessStandwahl` hält den Vertrag schon. `StandwahlPorts`, `ProcessKernel` und beide Kompositionen
+  bleiben unverändert.
+- **Kein eigener Port:** Er brächte eine weitere Bindung in Prozesskern und Kompositionen für dieselbe Umsetzung. Ein
+  Interface in `blf-process`, das die Komposition füllt, widerspricht `SPEC-457`: `blf-process` erreicht `blf-engine`
+  allein über Verträge in `blf-api`.
+- **Keine ADR:** Die Bindung der internen Verträge entscheidet
+  [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md); sie gilt unverändert. Modulkanten,
+  Ports und Zusagen ändern sich nicht.
+- **Testkit:** Der Vertrag ist intern (`SPEC-457` Nr. 6 a)) und hat kein Double und keinen Fall im ausgelieferten
+  Testkit. V1 und V2 binden die Umsetzung in `blf-engine`. Die Doubles der eigenen Tests ziehen nach:
+  `CauseEvaluations.kt` (`blf-process`), `ProcessWorld.kt` (`blf-testing`) und
+  `ProzessHerkunftSpeicherTest.kt` (Referenzanwendung); wer delegiert, erbt die Operation.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`), `ProcessStandwahl.kt`, `ProcessKernel.kt` (`StandwahlPorts`) | update | Urheber der Einträge über berechnete Attribute, je Stufe |
-| `ActiveCalculationInputs.kt` in `blf-engine` und Anschluss in `blf-api`, `signaturstand.txt` | update | Interner Vertrag nach bestätigter Portentscheidung, ruft die Abfrage aus A auf |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | Zähler und Logeintrag nach dem Commit, auch nach `writeCompared` |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | update | Abfrage an den Prozesskern; `ObservabilityPort` an `RecalculationRunner` |
-| neue Klasse für W8 und W9 in `blf-process`; Fälle zur Anbindung der Abfrage und zu W7 in `blf-engine`; Vertragsfall und Speicher-Double im Testkit, falls ein Port entsteht | neu | Zellen der Stufe Unit |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessReadCauses.kt`, `tools/repo/ports/signaturstand.txt` | update | Operation `calculationInputs` |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | Umsetzung über `ActiveCalculationInputs` |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`) | update | Urheber der Einträge über die Eingänge, je Stufe; einzige Stelle dieser Regel |
+| `ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` in `blf-process` | update | `RecordedCauses` mit der Abfrage bilden; die eigenen Filter an offenen Positionen durch `RecordedCauses` ersetzen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt`, neue Klasse für die Signale daneben | update, neu | Zähler und Logeintrag nach dem Commit, auch nach `writeCompared`; Muster ist `StepDeferralSignals.kt` in `blf-process` |
+| neue Testklassen: V1, V2 (Vertrag) und W7 in `blf-engine`; V2 (Kern), V3, W8 und W9 in `blf-process` | neu | Zellen der Stufe Unit |
+| `CauseEvaluations.kt`, `ProcessWorld.kt`, `ProzessHerkunftSpeicherTest.kt` | update | Doubles setzen die Operation um |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessUrheberDurchstichTest.kt` | update | W8 in der Stufe E2E |
 | `docs/user/auftraege-und-warteschlangen.md` | update | `blf.recalculation.deferred`, seine `code` und was hilft |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/soll.tsv` | update, falls das Gate es verlangt | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe.** Zwei neue Kotlin-Dateien in A. Die bisherigen Pfade für den Anschluss bleiben bei B.
+**Größe.** Zwei neue Kotlin-Dateien in A. `ProcessStandwahl` liegt nahe der Grenze der Klassengröße (`SPEC-180`): Die
+Auswahl der Urheber steht in `RecordedCauses`, nicht in der Standwahl. `ProcessKernel` wächst nicht; das Herauslösen
+eines Teils ist hier nicht geschuldet.
+
+**Nicht ladbarer aktiver Stand.** Ließe der Ladefehler den Schritt scheitern, endete eine Instanz mit ausstehendem
+`END_ASSIGNMENT` nach erschöpften Versuchen am Stand eines fremden Pakets, und der Entzug bliebe aus. Zählen stattdessen
+die Urheber aller Einträge, ist die Menge nie zu klein. Der Preis: Solange der Stand nicht lädt, kann eine Zuweisung an
+jemanden unterbleiben, dessen Angabe nicht in den Befehl einging (V2).
 
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE`; ebenso mit `POLICY_LIMIT_EXCEEDED`; Gegenprobe: ein gezählter Versuch; Lease vor der Buchung verloren; Mandant inzwischen gesperrt: beides zählt nicht | `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; die Gegenprobe zählt dort nicht | Unit | Signal fehlt; jeder Fehler zählt; Signal vor dem Commit; zählt ohne Buchung |
-| W8 | allein O las die Angabe von U; ein daraus berechnetes Attribut liest a) ein Befehlsfeld, b) die Regel eines `BRANCH`, c) ein Feld, dessen Ergebnis als weiterer Eintrag in die Zuweisung eingeht; je ein- und zweistufig, die zweite Stufe auch über ein Attribut eines anderen Objekts; Neuberechnung offen bzw. fertig | U erhält keine Rolle | Unit; E2E für a) zweistufig | nur die Urheber des berechneten Attributs zählen; nur eine Stufe; allein Befehlsfelder zählen; allein Regeln zählen; Zwischenattribute eines anderen Typs übergangen |
+| V1 | `calculationInputs` an `ProcessStepEvaluation`, gerufen über den Typ `ProcessCandidateCauseEvaluation`: `k` aus `s` im Stand 1, danach Stand 2 mit `k` aus `w` aktiv; `k` zweistufig über ein Attribut eines anderen Typs; ein gelesenes Attribut ohne Regel | Genau die gelesenen Attribute und ihre Eingänge nach dem aktiven Stand; kein Zugriff auf Objekt-, Relations- und Urheberspeicher | Unit | allein `attributeIds` zurückgeben; Eingänge des ersten Stands festhalten; Typ oder Mandant vertauscht weitergeben |
+| V2 | wie V1, ein aktiver Stand lädt nicht: a) Inhalt fehlt, b) Inhalt weicht vom `digest` ab | Der Vertrag endet mit a) `RULE_SNAPSHOT_UNAVAILABLE`, b) `RULE_PACKAGE_INTEGRITY_FAILED`. Im Kern zählen für O die Urheber aller Einträge: Eine Zuweisung an U unterbleibt, auch wenn der Eintrag von U nicht eingeht; ein `END_ASSIGNMENT` wirkt; kein Ereignis nach `SPEC-041` i) | Unit | im Vertrag den Stand auslassen; im Kern allein die unmittelbar gelesenen Positionen zählen; den Schritt scheitern lassen |
+| V3 | Kern mit einer Auswertung, deren `calculationInputs` jeden Aufruf scheitern lässt: a) Instanz mit leerem `originalState`, b) ohne `originalState`, c) mit Einträgen, O liest kein Attribut des auslösenden Objekts; Gegenprobe d) mit Einträgen, O liest eines, Fehler ist `TransactionFailed` | a) bis c) Ergebnis wie ohne die Abfrage, kein Aufruf; d) der Fehler behält seine Folge, keine Wirkung | Unit | bei jedem Schritt fragen; jeden Fehler wie einen Ladefehler behandeln |
+| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE`, auch weil das Berechtigungsmodell nicht lädt (`RejectedModelLoad`, `code` ist auch dann `POLICY_UNAVAILABLE`); ebenso mit `POLICY_LIMIT_EXCEEDED`, auch wenn derselbe Commit das Attribut unbestimmt setzt; Gegenprobe: ein gezählter Versuch; Lease vor der Buchung verloren; Mandant inzwischen gesperrt; Prüfung einer abgelaufenen letzten Lease, die den Auftrag unverändert lässt: nichts davon zählt | `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; die Gegenprobe zählt dort nicht | Unit | Signal fehlt; jeder Fehler zählt; Signal vor dem Commit; zählt ohne Buchung; Code der Ladeabweisung am Zähler |
+| W8 | allein O las die Angabe von U; ein daraus berechnetes Attribut liest a) ein Befehlsfeld, b) die Regel eines `BRANCH`, c) ein Feld, dessen Ergebnis als weiterer Eintrag in die Zuweisung eingeht; je ein- und zweistufig, die zweite Stufe auch über ein Attribut eines anderen Objekts; Neuberechnung offen bzw. fertig; a) und b) auch, wenn eine weitere Position auf O offen ist, mit der Wahl über `OpenRoutes` und `OpenRevocations` | U erhält keine Rolle | Unit; E2E für a) zweistufig | nur die Urheber des berechneten Attributs zählen; nur eine Stufe; allein Befehlsfelder zählen; allein Regeln zählen; Zwischenattribute eines anderen Typs übergangen; an offenen Positionen weiter nur die unmittelbare Position zählen |
 | W9 | wie W8, N liest dasselbe Attribut | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-461` Nr. 2 a) und b), `SPEC-401` Nr. 4 a) (4), aktive Abhängigkeiten über jede Stufe | A1 bis A4 prüfen die Lesung des Graphen. Typprüfung und Prüfung auf Zyklen bleiben beim Katalog und Regelprüfer. B bindet die Eingänge in W8 ein. |
+| `SPEC-461` Nr. 2 a) und b), `SPEC-401` Nr. 4 a) (4), aktive Abhängigkeiten über jede Stufe | A1 bis A4 prüfen die Lesung des Graphen. Typprüfung und Prüfung auf Zyklen bleiben beim Katalog und Regelprüfer. V1 und V2 prüfen sie am Vertrag, W8 ihre Wirkung. |
+| `SPEC-457` Nr. 6 i): Ergebnis, aktive Stände, reine Kataloglesung | V1 |
+| `SPEC-457` Nr. 6 i): nicht ladbarer Stand, auch (3) letzter Fall; jeder andere Fehler | V2; V3 d) |
+| `SPEC-457` Nr. 6 i): Der Kern fragt allein für O und nur bei Einträgen | V3; W9 |
+| `SPEC-457` Nr. 6 i): Pfad zu einem anderen Objekt desselben Typs | A3 (die Abfrage kennt allein Typen) |
 | (3) Satz 3: Urheber zählen über berechnete Attribute in jeder Stufe; N unberührt | W8, W9 |
 | (4) Satz 1: kein Kandidat berechnet selbst | bestehender Fall; W8 |
 | `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut | W8 |
 | (4) „Warten“, (7) und seine Signale | Ausnahme: [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) |
 | `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „der Leser liest allein ein daraus berechnetes Attribut“ (`make test`, `make e2e-embedded`) | W8 |
-| DoD Urheber / Sichtbar | W8, W9 / W7 |
+| DoD Urheber / Sichtbar | V1 bis V3, W8, W9 / W7 |
 
 ## 4. Trigger
 
@@ -233,14 +274,11 @@ in `done/` (erfüllt). Dazu liegen dort
 699 liegt ebenfalls in `done/`.
 
 **Pfadsperre für B.** Kein anderer Slice in
-`in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder
-`RecalculationRunner.kt` oder ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das
-betrifft [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
-[slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-[slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
-[slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
-[slice-648](../done/slice-648-entzug-im-zweifel.md) und
-[slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
+`in-progress/` nennt in §3 `ProcessReadCauses.kt`, `ProcessStepEvaluation.kt`, `OriginalStateValues.kt`,
+`ProcessStandwahl.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` oder `RecalculationRunner.kt` (Ort: die Pläne in
+`in-progress/`). Den Hauptquelltext von `blf-engine` ändert daneben allein
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) an seinen eigenen
+Dateien. Das
 [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
 [Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296 und slice-434.
@@ -286,24 +324,29 @@ Matrix und Stempel bleiben gesperrt. Kein Teil geht vorab auf `main`.
 A belegt die Fälle mit dem Bericht von `make test` in `blf-engine` und roten Mutationen in
 Wegwerfkopien des committeten Stands. Die Erzeugnisse der Läufe bleiben dort.
 
-**Übergabe für B.** 572, 799, 567, 791, 776 und 568 liegen auf `main` in `done/`, ebenso
-[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
-Aus ihm übernimmt B beide Kompositionen ohne den Schalter für Attributfragen und den Sollstand des Prozessnachweises.
-Dann gilt die Pfadsperre für B ohne Ausnahme. Die Koordination übergibt ausdrücklich
-beide Kompositionen, Prozesskern, Standwahl, Urheberlesung, Läufer, die Fälle und die gemeinsamen
-Nachweise. Der Implementer nennt hier Hauptzweig-Commit und übergebene Pfade, übernimmt den Stand
-und gleicht alle Pfade erneut ab. Vor einer Portänderung liegen die Entscheidung zum internen
-Vertrag zwischen den Modulen und die geprüfte Zuordnung von Port, Testkit und Vertragsfall in §3 vor.
-B wiederholt A samt Mutationen und führt Sensoren, Matrix und Stempel auf diesem Stand zusammen.
-Die Änderungen am Embedded-Runner bleiben bei 816. B gleicht vor den Läufen die Testauswahl mit dem
-integrierten Stand ab. Bei fehlender Übergabe, Vertragsänderung
-oder Überschneidung ruht die betroffene Arbeit bis zur Klärung und zum erneuten Abgleich.
+**Start von B neben slice-568.** 572, 799, 567, 791 und 776 liegen auf `main` in `done/`, ebenso
+[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) (erfüllt). Der Zweig hat
+`main` beim Stand `a6d4a8a20` übernommen. B beginnt, sobald das unabhängige Review der Ergänzung in `SPEC-457` Nr. 6 und
+von §3 B und §4 ohne offenen blockierenden Befund vorliegt und der Architect oder Planner diesen Stand samt der
+Ausnahme in §4 von 568 auf `main` gebracht hat.
 
-**Berührung:** [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md)
-ändert ebenfalls `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
-`ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
-[Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
-zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
+**Abgleich mit 568 am 2027-01-01,** Zweigstand `833673e95`, Arbeitsbaum ohne offene Änderung. Gegen `a6d4a8a20` ändert
+568 im Hauptquelltext allein `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectProcessObjectCommands.kt` und
+`ObjectProcessRelationCommands.kt` in `blf-engine` und `ObjectWriter.kt` in `blf-api`. Keine dieser Dateien steht in
+§3 B, und B hängt an keinem ihrer Verträge: Die Abfrage liest allein den Katalog, W8 und W9 prüfen die Wahl im
+Prozesskern, W7 die Buchung des Auftrags. Der ganze Teil B kann deshalb neben 568 entstehen. Gemeinsam ändern beide nur
+Sensorangaben, `signaturstand.txt`, Matrix und Stempel. `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt`,
+`ProcessStepDeferralTest.kt` und `RecalculationUnknownRejectionTest.kt` gehören 568; B legt seine Fälle in eigene
+Klassen und ändert sie nicht.
+
+**Zusammenführung.** Wer als Zweiter nach `main` geht, übernimmt den Stand des Ersten und testet neu. 568 liegt auf
+`main` in `done/` und ist in diesen Zweig übernommen, bevor die E2E-Läufe und die Closure von B beginnen. Danach laufen
+`make gates`, A1 bis A4, V1 bis V3 und W7 bis W9 erneut, dazu RC-2 aus 568, weil W7 denselben Lauf des Auftrags ändert.
+Signaturstand, Matrix und Stempel entstehen auf diesem Stand neu; ein Stempel wird nie von Hand zusammengeführt. Muss B
+vor 568 nach `main`, entscheidet die Koordination und dreht die Reihenfolge in beiden Plänen um.
+
+Vor dem ersten Code gleicht der Implementer die Pfade aus §3 B gegen `main` und alle laufenden Zweige ab und nennt hier
+Commit und Ergebnis. Bei Vertragsänderung oder Überschneidung ruht die betroffene Arbeit bis zur Klärung.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
