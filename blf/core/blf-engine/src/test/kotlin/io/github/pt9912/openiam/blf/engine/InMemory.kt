@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.CauseSubject
+import io.github.pt9912.openiam.blf.api.StandMember
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
 import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
 import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
 import io.github.pt9912.openiam.blf.api.StandCauses
@@ -53,6 +56,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -184,7 +188,7 @@ internal fun InMemoryState.seed(instance: ObjectInstance, causes: CauseSet = SET
 
 /** Die Ursachenschreibung des Objekt- und Relationstests gehört zum Snapshot der Transaktion. */
 internal class InMemoryStandCauses(private val state: InMemoryState) : StandCauseStore {
-    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
+    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?): CauseSet {
         requireOwnTenant(tx, tenantId)
         val anchor = when (stand) {
             is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
@@ -198,10 +202,24 @@ internal class InMemoryStandCauses(private val state: InMemoryState) : StandCaus
     }
 
     override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
-        val existing = read(tx, tenantId, stand)
+        val existing = read(tx, tenantId, stand, null)
         state.standCauses[tenantId to stand] = CauseSet.of(existing.origins + causes.origins,
             existing.actors + causes.actors, existing.unknown || causes.unknown)
     }
+
+    override fun unknownSubjects(tx: Transaction, tenantId: TenantId, after: CauseSubject?, limit: Int) =
+        error("keine Bestätigung im Test")
+    override fun unknownStands(
+        tx: Transaction, tenantId: TenantId, subject: CauseSubject, members: Set<StandMember>,
+    ) = error("keine Bestätigung im Test")
+    override fun lockForConfirm(tx: Transaction, tenantId: TenantId, keys: List<StandKey>) =
+        error("keine Bestätigung im Test")
+    override fun confirm(
+        tx: Transaction, tenantId: TenantId, stand: StandKey, actors: CauseSet,
+        confirmedFrom: ConfirmedFrom, expected: CauseSet,
+    ) = error("keine Bestätigung im Test")
+    override fun confirmers(tx: Transaction, tenantId: TenantId, keys: List<StandKey>) =
+        error("keine Bestätigung im Test")
 
     override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) =
         error("kein Einrichtungsfall")
@@ -371,7 +389,10 @@ class RecordingParticipant(private val state: InMemoryState) : MutationParticipa
     }
 }
 
-/** Erlaubt eine Aktion, wenn `permissions` sie nennt; ein unbekannter Mandant ist `TENANT_UNKNOWN`. */
+/**
+ * Erlaubt eine Aktion, wenn `permissions` sie nennt; ein unbekannter Mandant ist `TENANT_UNKNOWN`. Attribute
+ * unterscheidet sie nicht: `attribute.read` folgt `object.read`, `attribute.write` dem Recht zum Ändern bzw. Anlegen.
+ */
 class PermissionAuthorization(private val state: InMemoryState) : AuthorizationStep {
     val questions = mutableListOf<Question>()
 
@@ -388,9 +409,15 @@ class PermissionAuthorization(private val state: InMemoryState) : AuthorizationS
     override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
         this.questions += questions
         return questions.map {
-            if (it.action !in caller.call.permissions) throw BlfException(ErrorCode.ACCESS_DENIED)
+            if (permission(it) !in caller.call.permissions) throw BlfException(ErrorCode.ACCESS_DENIED)
             PolicyDecision(PolicyDecision.Outcome.ALLOW)
         }
+    }
+
+    private fun permission(question: Question) = when (question.action) {
+        "attribute.read" -> "object.read"
+        "attribute.write" -> if (question.resource.kind == ResourceKind.NEW) "object.create" else "object.update"
+        else -> question.action
     }
 }
 

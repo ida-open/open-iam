@@ -231,7 +231,7 @@ internal object ObjectWriteScenarios {
 
     /**
      * Eine fehlende, fremde oder mandantenfremde Kennung in `removeRelations` beantwortet allein das Lesen des
-     * Quelltyps: mit ihm `OBJECT_NOT_FOUND`, auch ohne Recht zum Entfernen, mit Lesen einzelner Objekte
+     * Quell- und des Zieltyps: mit ihm `OBJECT_NOT_FOUND`, auch ohne Recht zum Entfernen, mit Lesen einzelner Objekte
      * `ACCESS_DENIED` (SPEC-440 Nr. 2 c) und Nr. 4 e), SPEC-126).
      */
     private fun ObjectPortsSubject.removalKeepsUnknownRelationsNeutral(
@@ -286,22 +286,44 @@ internal object ObjectWriteScenarios {
 
     private fun ObjectPortsSubject.refusesRemovingRelationToHiddenTarget(source: UUID, link: WrittenRelation) {
         val hidden = ObjectRights(readObjects = setOf(source), update = setOf(ITEM))
+        val removes = hidden.copy(createRelation = setOf(LINK), deleteRelation = setOf(LINK))
         val readable = hidden.copy(readObjects = setOf(source, link.targetId))
+        val missing = listOf(RelationAddition(LINK, lowId(404)))
         val probes = listOf(
-            Triple("entfernt-ohne-zielleserecht", hidden.copy(deleteRelation = setOf(LINK)), ErrorCode.RELATION_INVALID),
-            Triple("entfernt-ohne-beide-rechte", hidden, ErrorCode.RELATION_INVALID),
-            Triple("entfernt-ohne-relationsrecht", readable, ErrorCode.ACCESS_DENIED),
+            Triple("entfernt-ohne-zielleserecht", removes, emptyList()),
+            Triple("entfernt-ohne-beide-rechte", hidden, emptyList()),
+            Triple("entfernt-ohne-relationsrecht", readable, emptyList()),
+            Triple("entfernt-ohne-zielleserecht-neben-fehlendem-ziel", removes, missing),
         )
-        for ((principal, rights, code) in probes) {
+        for ((principal, rights, add) in probes) {
             val context = fixture.principal(A, principal, rights)
             val removal = RelationToRemove(LINK, link.relationId, 1)
-            expectCode(code, "removeRelations: $principal") {
-                commands.update(context, withRelations(source, 2, remove = listOf(removal)))
+            expectCode(ErrorCode.ACCESS_DENIED, "removeRelations: $principal") {
+                commands.update(context, withRelations(source, 2, add = add, remove = listOf(removal)))
             }
         }
+        refusesRemovingAnUndeclaredRelation(source)
         val admin = admin()
         oracle(relationsFrom(admin, source).any { it.relationId == link.relationId } && versionOf(admin, source) == 2L) {
             "ein abgewiesenes removeRelations ändert die Relation oder die Quellversion"
+        }
+    }
+
+    /** Neben dem lesbaren Objekt entscheidet das Lesen der genannten Kennung vor der Version (SPEC-383 Nr. 4 b)). */
+    private fun ObjectPortsSubject.refusesRemovingAnUndeclaredRelation(source: UUID) {
+        val undeclared = ObjectModel.UNDECLARED_LINK
+        val readable = everything.copy(readTypes = ObjectModel.allTypes + undeclared)
+        val answers = listOf(
+            fixture.principal(A, "entfernt-nicht-deklariert", everything) to ErrorCode.ACCESS_DENIED,
+            fixture.principal(A, "entfernt-nicht-deklariert-lesbar", readable) to ErrorCode.SCHEMA_VALIDATION_FAILED,
+        )
+        for ((context, code) in answers) {
+            for (version in listOf(2L, 9L)) {
+                expectCode(code, "removeRelations einer Relationsart ohne Deklaration bei version $version") {
+                    val removal = listOf(RelationToRemove(undeclared, lowId(404), 1))
+                    commands.update(context, withRelations(source, version, remove = removal))
+                }
+            }
         }
     }
 

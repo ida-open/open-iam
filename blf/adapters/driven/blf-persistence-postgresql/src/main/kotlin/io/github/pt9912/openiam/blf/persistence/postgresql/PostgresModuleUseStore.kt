@@ -17,7 +17,8 @@ import java.sql.SQLException
  */
 class PostgresModuleUseStore(private val openSession: () -> Connection) : ModuleUseStore {
     override fun bind(artifacts: Set<String>): ModuleUse {
-        val keys = artifacts.sorted().map(AdvisoryLockKeys::module)
+        val keys = if (artifacts.isEmpty()) emptyList() else
+            listOf(AdvisoryLockKeys.moduleSchema()) + artifacts.sorted().map(AdvisoryLockKeys::module)
         val session = if (keys.isEmpty()) null else openBinding(keys)
         return PostgresModuleUse(session, keys)
     }
@@ -39,6 +40,7 @@ class PostgresModuleUseStore(private val openSession: () -> Connection) : Module
 
     override fun tryExclude(tx: Transaction, artifact: String): Boolean {
         val installation = installation(tx)
+        if (!tx.jdbc(null).tryLock("pg_try_advisory_xact_lock_shared", AdvisoryLockKeys.moduleSchema())) return false
         val key = AdvisoryLockKeys.module(artifact)
         val acquired = tx.jdbc(null).tryLock("pg_try_advisory_xact_lock", key)
         if (acquired) installation.excludedModules.add(artifact)
@@ -48,8 +50,9 @@ class PostgresModuleUseStore(private val openSession: () -> Connection) : Module
     override fun provenEmpty(tx: Transaction, artifact: String): Boolean {
         check(artifact in installation(tx).excludedModules) { "Kein eigener Ausschluss für dieses Modul" }
         val database = JdbcRecordSql(tx.jdbc(null))
-        if (!ModuleOriginProof.exists(database)) return false
         val modules = try {
+            PublicModuleTables.requireSame(tx.jdbc(null), PublicModuleTables.proof)
+            if (!ModuleOriginProof.exists(database)) return false
             ModuleOriginProof.read(database)
         } catch (_: IllegalStateException) {
             return false
@@ -67,7 +70,7 @@ class PostgresModuleUseStore(private val openSession: () -> Connection) : Module
     }
 }
 
-private fun Connection.tryLock(function: String, key: Long): Boolean =
+internal fun Connection.tryLock(function: String, key: Long): Boolean =
     prepareStatement("SELECT $function(?)").use { statement ->
         statement.setLong(1, key)
         statement.executeQuery().use { rows ->

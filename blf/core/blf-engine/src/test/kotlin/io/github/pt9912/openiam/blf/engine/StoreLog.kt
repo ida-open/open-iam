@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.StoreAnswers
 import java.util.logging.Handler
 import java.util.logging.LogRecord
 import java.util.logging.Logger

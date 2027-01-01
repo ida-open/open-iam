@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.model.WorkFailure
 
 /**
  * Zähler `blf.process.step.deferred` (SPEC-684) und Logeintrag (SPEC-128) je Durchlauf eines Schritts, der wegen eines
@@ -13,7 +14,11 @@ import io.github.pt9912.openiam.blf.api.ObservabilityPort
  */
 internal class StepDeferralSignals(private val observability: ObservabilityPort?, private val clock: Clock) {
     /** Der Aufrufer hat die Buchung des Durchlaufs festgeschrieben (SPEC-455 Nr. 2 b)). */
-    fun deferred(instance: ProcessInstance, code: String) {
+    fun deferred(instance: ProcessInstance, code: String) = WorkFailure.uncounted {
+        signal(instance, code)
+    }
+
+    private fun signal(instance: ProcessInstance, code: String) {
         val fields = mapOf(
             "tenant_id" to instance.tenantId.value, "correlation_id" to instance.correlationId,
             "instance_id" to instance.instanceId.toString(), "step_id" to instance.currentStep, "code" to code,
@@ -24,8 +29,16 @@ internal class StepDeferralSignals(private val observability: ObservabilityPort?
             LOG.log(System.Logger.Level.WARNING, line)
             return
         }
-        runCatching { port.count(METRIC, 1, mapOf("code" to code)) }
-        runCatching { port.log(LogEntry(LogLevel.WARN, clock.now(), MESSAGE, fields)) }
+        send { port.count(METRIC, 1, mapOf("code" to code)) }
+        send { port.log(LogEntry(LogLevel.WARN, clock.now(), MESSAGE, fields)) }
+    }
+
+    private fun send(report: () -> Unit) {
+        try {
+            report()
+        } catch (_: Exception) {
+            return
+        }
     }
 
     private companion object {

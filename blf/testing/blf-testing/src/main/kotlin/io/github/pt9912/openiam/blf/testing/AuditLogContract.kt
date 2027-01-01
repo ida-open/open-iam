@@ -5,11 +5,16 @@ import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
+import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.AuditJson
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.time.Instant
@@ -126,7 +131,54 @@ object AuditLogContract {
         val seen = mutableListOf<AuditHead>()
         unitOfWork.execute(tenantA) { tx -> log.append(tx, tenantA, seal(10, tenantA, seen)) }
         oracle(seen.single() == before) { "seal erhielt nach dem Abbruch nicht den Kopf vor dem abgebrochenen append" }
+        selectionChain()
     }
+
+    private const val OLD_HASH = "69f91700c4b73a4d8f0ee76e342717a7d1cf79a1b539c46a89c773e0ca21a0ab"
+
+    /** PERS-CT-07, SPEC-123. Auf die bisherige Auswahl folgt die ausgelassene, ohne Wert oder Attribut im Inhalt. */
+    private fun AuditLogSubject.selectionChain() {
+        val old = draft(11, tenantB).copy(
+            action = "PROCESS_STEP_SELECTION", actor = Actor("system", "process"), outcome = "EXECUTED",
+            objectRef = ObjectRef("PROCESS_INSTANCE", null, contractId(100).toString(), null),
+            processSelection = AuditProcessSelection("apply", AuditProcessSelection.Reason.FOREIGN_CHANGE,
+                3, 5, ProcessDecisionBasis.Candidate.N),
+        )
+        val next = old.copy(auditId = contractId(12), correlationId = "corr-12",
+            processSelection = AuditProcessSelection("apply", AuditProcessSelection.Reason.REJECTED_FALLBACK,
+                3, 5, ProcessDecisionBasis.Candidate.O, rejectedCode = "UNIQUENESS_VIOLATED", omitted = true))
+        val root = Sha256.hex(B.value)
+        val drafts = listOf(old, next)
+        drafts.forEach { draft ->
+            unitOfWork.execute(tenantB) { tx ->
+                log.append(tx, tenantB) { head ->
+                    val previous = head.eventHash ?: root
+                    val hash = Sha256.hex(CanonicalJson.bytes(AuditJson.eventContent(draft, previous)))
+                    AuditRecord(AuditEvent(draft, previous, hash), draft.occurredAt)
+                }
+            }
+        }
+        val events = reader.chain(tenantB).map { it.event }
+        oracle(events.map { it.draft } == drafts) { "die beiden Prozessauswahlen fehlen oder weichen ab" }
+        oracle(events.first() == AuditEvent(old, root, OLD_HASH)) { "die Prüfsumme der bisherigen Auswahl weicht ab" }
+        val last = events.last()
+        val bytes = CanonicalJson.bytes(AuditJson.eventContent(last.draft, last.previousHash))
+        oracle(last.previousHash == OLD_HASH && last.eventHash == Sha256.hex(bytes)) {
+            "die ausgelassene Auswahl schließt nicht an die bisherige an"
+        }
+        oracle(bytes.contentEquals(OMITTED_CONTENT.toByteArray())) {
+            "der kanonische Inhalt der ausgelassenen Auswahl weicht ab"
+        }
+    }
+
+    private const val OMITTED_CONTENT =
+        """{"action":"PROCESS_STEP_SELECTION","actor":{"issuer":"system","principalId":"process"},""" +
+            """"auditId":"00000000-0000-0000-0000-00000000000c","correlationId":"corr-12",""" +
+            """"objectRef":{"id":"00000000-0000-0000-0000-000000000064","kind":"PROCESS_INSTANCE"},""" +
+            """"occurredAt":"2030-01-02T03:04:05.000Z","outcome":"EXECUTED","previousHash":"$OLD_HASH",""" +
+            """"processSelection":{"basisReason":"REJECTED_FALLBACK","candidate":"O","eventObjectVersion":3,""" +
+            """"lockedObjectVersion":5,"omitted":true,"rejectedCode":"UNIQUENESS_VIOLATED","stepId":"apply"},""" +
+            """"tenantId":"contract-b"}"""
 
     private fun AuditLogSubject.concurrentAppends() {
         val appended = Signal(timing)

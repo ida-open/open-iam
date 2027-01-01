@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
+import io.github.pt9912.openiam.blf.testing.memory.MemoryModuleUseStore
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ArchiveReport
 import io.github.pt9912.openiam.blf.api.AuditDecisionJustification
@@ -189,7 +191,7 @@ class RestoreStartReihenfolgeTest {
         private val keys = MemoryAuditKeys(null)
         private val manifest = mutableListOf<MemoryInstallationManifestStore>()
         private val modules = referenceModuleRegistry(
-            work, Basiskomposition.registry(), setOf("open-iam-identity"), emptyMap(),
+            ModuleWriteSession(work, MemoryModuleUseStore(database) { _, _ -> true }), Basiskomposition.registry(), setOf("open-iam-identity"), emptyMap(),
         ) { layouts -> MemoryInstallationManifestStore(RecordDeclarations.load(), layouts).also { manifest += it } }
         var reachable = true
         var deletionFails = false
@@ -213,7 +215,12 @@ class RestoreStartReihenfolgeTest {
         private val state = ArchiveState(work, MemoryRecordStore(null, RecordDeclarations.load()), audit,
             { StoredAuditVerifier.requireInstallationBinding(chain, it) }, INSTALLATION, { now }, null)
 
-        fun start(notice: RestoreNotice?, disabled: Boolean = false): PreparedStart = IdentityArchiveStartup(
+        fun start(notice: RestoreNotice?, disabled: Boolean = false): PreparedStart {
+            modules.close()
+            return startAttempt(notice, disabled)
+        }
+
+        private fun startAttempt(notice: RestoreNotice?, disabled: Boolean): PreparedStart = IdentityArchiveStartup(
             work, tenants, ::checkArchive, null, { true }, { _, category -> category == MarkCategory.SOURCE_BLOCK }, {},
         ).takeUnless { disabled }.initialize(
             modules, restore = notice?.let(::step), replayDeletions = ::delete,

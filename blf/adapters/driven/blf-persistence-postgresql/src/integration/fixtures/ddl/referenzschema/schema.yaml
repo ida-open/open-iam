@@ -494,6 +494,8 @@ tables:
   blf_stand_cause:
     columns:
       causes: { required: true, type: text }
+      confirmed_by: { type: text }
+      confirmed_from: { type: text }
       object_id: { type: uuid }
       object_type_id: { type: text }
       related_object_id: { type: uuid }

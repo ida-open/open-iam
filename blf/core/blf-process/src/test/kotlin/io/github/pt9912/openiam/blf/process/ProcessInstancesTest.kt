@@ -21,6 +21,26 @@ import org.junit.jupiter.api.assertThrows
 
 /** Datensatz der Instanz (SPEC-454 Nr. 11): Lesen der Felder nach SPEC-124 und Textform von `start_key`. */
 class ProcessInstancesTest {
+    /** @spec SPEC-124 afterRejection und omitted an den gespeicherten Einträgen */
+    @Test
+    fun `die Sperre nach einer Abweisung und ein ausgelassenes Feld bleiben beim Lesen erhalten`() {
+        val limit = ProcessInstance.BranchReturn("weg", "links", 2, afterRejection = true)
+        val field = OriginalStateEntry("i:apply:0", "ziel", 2, OriginalValue.Version(1), Events.CAUSES,
+            adoptedCauses = Events.CAUSES, omitted = true)
+        val returns = ProcessInstances.encodeBranchReturns(listOf(limit))
+        val entries = ProcessEvidenceJson.encodeOriginalState(listOf(field))
+        val stored = Record(legacy + mapOf("branch_returns" to returns, "original_state" to entries))
+        val read = instances.decode(tenant, stored)
+        assertEquals(listOf(limit), read.branchReturns)
+        assertEquals(listOf(field), read.originalState)
+        assertEquals(true, "\"afterRejection\":true" in returns.value)
+        assertEquals(true, "\"omitted\":true" in entries.value)
+        assertEquals(false, "afterRejection" in
+            ProcessInstances.encodeBranchReturns(listOf(limit.copy(afterRejection = false))).value)
+        assertEquals(false, "omitted" in
+            ProcessEvidenceJson.encodeOriginalState(listOf(field.copy(omitted = false))).value)
+    }
+
     private val tenant = TenantId("t1")
     private val instances = ProcessInstances(object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =

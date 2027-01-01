@@ -208,7 +208,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
 `done/`; er legt mit `CheckedStores.kt` die Form fest. Kein Slice in `in-progress/` ändert den Hauptquelltext von
 `blf-engine` (Ort: die Pläne in `in-progress/`), auch nicht
-[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) oder
 [slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
 Der Nutzer hat den Bau

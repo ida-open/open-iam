@@ -217,12 +217,12 @@ class StandCauseUpgradePostgresTest {
             rows.forEach { obj ->
                 assertEquals(obj, objects.find(tx, tenant, obj.typeId, obj.id, false))
                 assertEquals(listOf(obj), objects.versions(tx, tenant, obj.typeId, obj.id))
-                assertEquals(expected, store.read(tx, tenant, StandKey.Position(obj.typeId, obj.id)))
+                assertEquals(expected, store.read(tx, tenant, StandKey.Position(obj.typeId, obj.id), null))
                 assertEquals(expected, store.read(tx, tenant,
-                    StandKey.Position(obj.typeId, obj.id, attributes.getValue(obj.typeId))))
+                    StandKey.Position(obj.typeId, obj.id, attributes.getValue(obj.typeId)), null))
                 assertEquals(expected, store.read(tx, tenant,
-                    StandKey.Edges(obj.typeId, obj.id, relations.getValue(obj.typeId))))
-                assertEquals(later, store.read(tx, tenant, StandKey.Position(obj.typeId, obj.id, "later")))
+                    StandKey.Edges(obj.typeId, obj.id, relations.getValue(obj.typeId)), null))
+                assertEquals(later, store.read(tx, tenant, StandKey.Position(obj.typeId, obj.id, "later"), null))
             }
         }
     }
@@ -234,9 +234,9 @@ class StandCauseUpgradePostgresTest {
         assertEquals(first, objects.find(tx, first.tenantId, first.typeId, first.id, false))
         assertEquals(listOf(first), objects.versions(tx, first.tenantId, first.typeId, first.id))
         val expected = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
-        assertEquals(expected, store.read(tx, first.tenantId, StandKey.Position(first.typeId, first.id)))
+        assertEquals(expected, store.read(tx, first.tenantId, StandKey.Position(first.typeId, first.id), null))
         for (attribute in first.properties.keys) {
-            assertEquals(expected, store.read(tx, first.tenantId, StandKey.Position(first.typeId, first.id, attribute)))
+            assertEquals(expected, store.read(tx, first.tenantId, StandKey.Position(first.typeId, first.id, attribute), null))
         }
     }
 
@@ -256,9 +256,9 @@ class StandCauseUpgradePostgresTest {
         assertEquals(listOf(first, updated), objects.versions(tx, tenant, first.typeId, first.id))
         val unknown = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
         val expected = CauseSet.of(unknown.origins + cause.origins, cause.actors, unknown = true)
-        assertEquals(expected, store.read(tx, tenant, StandKey.Position(first.typeId, first.id, "x_given_name")))
-        assertEquals(unknown, store.read(tx, tenant, StandKey.Position(first.typeId, first.id, "x_family_name")))
-        assertEquals(unknown, store.read(tx, tenant, StandKey.Position(first.typeId, first.id)))
+        assertEquals(expected, store.read(tx, tenant, StandKey.Position(first.typeId, first.id, "x_given_name"), null))
+        assertEquals(unknown, store.read(tx, tenant, StandKey.Position(first.typeId, first.id, "x_family_name"), null))
+        assertEquals(unknown, store.read(tx, tenant, StandKey.Position(first.typeId, first.id), null))
     }
 
     private fun setupCount(url: String): Long = DriverManager.getConnection(url).use { connection ->

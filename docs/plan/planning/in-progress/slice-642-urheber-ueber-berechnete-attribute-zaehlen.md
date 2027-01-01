@@ -1,0 +1,334 @@
+# Slice slice-642: Urheber über berechnete Attribute zählen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (vierter Bauschritt,
+erster Teil)
+
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3), (4) und h) · `SPEC-004` h) · `SPEC-128` · `SPEC-1000` ·
+`SPEC-461` Nr. 2 a) und b) — gelesen,
+nicht geändert.
+
+**Verantwortlich:** Codex (slice-642)
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Wessen Angabe allein in einen Eintrag von O einging, erhält auch über ein daraus berechnetes Attribut keine
+Rolle. Und eine Neuberechnung, die ohne Versuch wiederholt wird, ist sichtbar.
+
+**Ist, gelesen am 2026-12-31 auf `a49c6856b`.**
+`RecordedCauses` in `OriginalStateValues.kt` zählt allein die Urheber der Positionen,
+die der Leser unmittelbar liest. `RecalculationRunner` zählt einen Durchlauf ohne Versuch nicht und hat keinen Zugang zu
+`ObservabilityPort`.
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md)): Das Warten auf
+die Neuberechnung baut [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+den letzten Ausgang eines
+Auftrags speichert vorher [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
+Dieser Teil braucht keine und schließt die Sicherheitslücke zuerst: Niemand erhält eine Rolle aus eigener Angabe, auch
+ohne Warten.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Warten und kein `RECALCULATION_PENDING` —
+  [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
+- Kein eigener Wert berechneter Attribute auf O —
+  [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), weil er die Quellmengen aus
+  [slice-581](../open/slice-581-quellmengen-berechneter-werte-fuehren.md) braucht.
+  Der Schutz vor einer Rolle aus eigener Angabe
+  hängt nicht daran und ist hier vollständig.
+- Keine Ausnahme nach zwei Unterschriften — die Auswahl nach `SPEC-402` Nr. 9 baut
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md);
+  die Zelle dazu steht dort.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Urheber:** Die Urheber eines Eintrags zählen für O auch dann, wenn O allein ein daraus berechnetes Attribut
+      liest, über jede Stufe (W8, W9).
+- [ ] **Sichtbar:** Eine ohne Versuch wiederholte Neuberechnung zählt in `blf.recalculation.deferred` und schreibt einen
+      Logeintrag (W7).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, parallele Targets,
+      Wartezeit ab erster Anfrage und Laufzeit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+### A. Eingänge der gelesenen Attribute im aktiven Berechnungsgraphen
+
+| Datei | Art | Aufgabe |
+|---|---|---|
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ActiveCalculationInputs.kt` | neu | Modulinterne Abfrage für W8, A1 bis A4 |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ActiveCalculationInputsTest.kt` | neu | Die produktive Abfrage mit geladenen Regelpaketen auf beiden JDKs prüfen |
+| `RuleStands.kt`, `RecalculationPreparation.kt` und `InMemory.kt` in `blf-engine` | lesen | Aktive Stände, transitive Suche, vorhandener `StubCatalog` |
+| `harness/README.md` §Sensors und `harness/sensors/test.md` | ergänzen | Angaben zu den eigenen Fällen von `make test` im Fall-Commit |
+
+Die Abfrage erhält die Transaktion des Aufrufers, den Mandanten, den Typ des auslösenden Objekts und
+die daran gelesenen Attributkennungen. Sie bildet daraus typisierte Startpositionen. Sie lädt mit
+`RuleStands.active` die Stände des Mandanten und übergibt den gemeinsamen Graphen an
+`readDependencies`. Erst aus dessen Ergebnis wählt sie die Kennungen am Auslösertyp aus.
+Die gelesenen Positionen selbst bleiben enthalten. Die Abfrage liest weder Objektwerte noch Aufträge.
+Sie berechnet keine Werte und fällt keine Entscheidung über Rechte.
+
+Der Unit-Test lädt über `StubCatalog.activate` typprüfbare Pakete mit passenden Snapshots und
+Relationen. Er vergleicht die vollständige Menge mit vorgegebenen Kennungen. Für den Wechsel
+des aktiven Stands löst der Test den alten Stand im Katalog ab, der Lader bleibt derselbe.
+
+| Zelle | Unit-Fall | Erwartung | Rote Mutation |
+|---|---|---|---|
+| A1 | Typ T, `k` aus `s`, unabhängiges `z` aus `w`. Gelesen werden `k` und das einfache `d`, dann allein `d`. | Genau `k, s, d` bzw. `d`. | Nur gelesene Attribute, nur berechnete Attribute oder alle Eingänge des Graphen liefern. |
+| A2 | T.k aus T.m und T.m aus T.s, je im selben und in zwei aktiven Paketen. Zwei Pakete auch in umgekehrter Ladefolge. | Für T.k genau `k, m, s`. | Nur eine Stufe oder nur das erste Paket verfolgen. |
+| A3 | T.k liest über eine Relation F.m, F.m über eine weitere T.s. T.m gleichen Namens liest T.w. | Für T.k genau `k, s`. | Fremdtypen vor der Suche ausschließen, nur nach Kennung verbinden oder F.m als T.m zurückgeben. |
+| A4 | Zwei Mandanten mit verschiedenen Eingängen für T.k. Beim ersten wechselt der aktive Stand von T.s auf T.w. Im zweiten bleibt T.d der Eingang. | Für T.k je genau `k` mit `s`, `w` bzw. `d`. Erneute Abfrage beim ersten liefert weiter `k, w`. | Erste Eingänge am Lader über den Standwechsel oder die Mandantengrenze hinweg wiederverwenden. |
+
+A belegt die Auswahl der Eingänge für W8. B nutzt dieselbe Abfrage bei der Zusammenführung mit
+den Einträgen für O und belegt die Rechtewirkung mit W8 und W9. Für die Zählung der Urheber
+übergibt B die Lesungen am auslösenden Objekt mit passendem Typ und passender Objektkennung.
+Direkte Lesungen und Regelergebnisse bleiben in B getrennt zu prüfen.
+Einen zweiten Graphdurchlauf mit eigener Fachlogik gibt es nicht.
+
+### B. Anschluss der Abfrage, Prozess und Signale nach Übergabe
+
+Die Nennung in B gibt bis zur Übergabe keinen Anspruch auf eine Datei.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`), `ProcessStandwahl.kt`, `ProcessKernel.kt` (`StandwahlPorts`) | update | Urheber der Einträge über berechnete Attribute, je Stufe |
+| `ActiveCalculationInputs.kt` in `blf-engine` und Anschluss in `blf-api`, `signaturstand.txt` | update | Interner Vertrag nach bestätigter Portentscheidung, ruft die Abfrage aus A auf |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | Zähler und Logeintrag nach dem Commit, auch nach `writeCompared` |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | update | Abfrage an den Prozesskern; `ObservabilityPort` an `RecalculationRunner` |
+| neue Klasse für W8 und W9 in `blf-process`; Fälle zur Anbindung der Abfrage und zu W7 in `blf-engine`; Vertragsfall und Speicher-Double im Testkit, falls ein Port entsteht | neu | Zellen der Stufe Unit |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessUrheberDurchstichTest.kt` | update | W8 in der Stufe E2E |
+| `docs/user/auftraege-und-warteschlangen.md` | update | `blf.recalculation.deferred`, seine `code` und was hilft |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Größe.** Zwei neue Kotlin-Dateien in A. Die bisherigen Pfade für den Anschluss bleiben bei B.
+
+**Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
+gesperrte Stand):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE`; ebenso mit `POLICY_LIMIT_EXCEEDED`; Gegenprobe: ein gezählter Versuch; Lease vor der Buchung verloren; Mandant inzwischen gesperrt: beides zählt nicht | `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; die Gegenprobe zählt dort nicht | Unit | Signal fehlt; jeder Fehler zählt; Signal vor dem Commit; zählt ohne Buchung |
+| W8 | allein O las die Angabe von U; ein daraus berechnetes Attribut liest a) ein Befehlsfeld, b) die Regel eines `BRANCH`, c) ein Feld, dessen Ergebnis als weiterer Eintrag in die Zuweisung eingeht; je ein- und zweistufig, die zweite Stufe auch über ein Attribut eines anderen Objekts; Neuberechnung offen bzw. fertig | U erhält keine Rolle | Unit; E2E für a) zweistufig | nur die Urheber des berechneten Attributs zählen; nur eine Stufe; allein Befehlsfelder zählen; allein Regeln zählen; Zwischenattribute eines anderen Typs übergangen |
+| W9 | wie W8, N liest dasselbe Attribut | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-461` Nr. 2 a) und b), `SPEC-401` Nr. 4 a) (4), aktive Abhängigkeiten über jede Stufe | A1 bis A4 prüfen die Lesung des Graphen. Typprüfung und Prüfung auf Zyklen bleiben beim Katalog und Regelprüfer. B bindet die Eingänge in W8 ein. |
+| (3) Satz 3: Urheber zählen über berechnete Attribute in jeder Stufe; N unberührt | W8, W9 |
+| (4) Satz 1: kein Kandidat berechnet selbst | bestehender Fall; W8 |
+| `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut | W8 |
+| (4) „Warten“, (7) und seine Signale | Ausnahme: [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) |
+| `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „der Leser liest allein ein daraus berechnetes Attribut“ (`make test`, `make e2e-embedded`) | W8 |
+| DoD Urheber / Sichtbar | W8, W9 / W7 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Vorgänger für A und B** (`next` → `in-progress`):
+[slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) (nach
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)),
+[slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+und
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen
+in `done/` (erfüllt). Dazu liegen dort
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
+699 liegt ebenfalls in `done/`.
+
+**Pfadsperre für B.** Kein anderer Slice in
+`in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder
+`RecalculationRunner.kt` oder ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das
+betrifft [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
+[slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
+[slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
+[slice-648](../done/slice-648-entzug-im-zweifel.md) und
+[slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
+[Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
+[Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der
+Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296 und slice-434.
+
+**Start von A.** Nach der Integration von 699 gelten für den Parallelstart ausschließlich
+die Pfade aus §3 A. Er setzt die abgestimmten Abgrenzungen in §4 von 799, 776 und 568 auf
+`main` und das unabhängige Planreview zum Parallelstart ohne offenen blockierenden Befund voraus.
+Vor dem Anspruch prüft der Planner §3 und §4 aller laufenden Pläne auf `main` und den Zweigen,
+`git diff --name-only main...<zweig>` sowie `git status --short --untracked-files=all` in
+allen Arbeitsbäumen einschließlich der Prüfbäume und hält das Ergebnis hier fest.
+Beide neuen Pfade müssen frei sein. Kein Lauf ändert die verwendeten Verträge von `RuleStands.active`,
+`readDependencies` oder `StubCatalog`. Der Anspruch liegt vor dem Bau auf `main`.
+Ein eigener Implementer übernimmt den Slice in eigenem Zweig und Arbeitsbaum und wiederholt
+den Abgleich vor dem ersten Code.
+
+**Anspruch für A am 2026-12-31.** Das
+[Planreview zum Parallelstart](../../../reviews/2026-12-31-slice-642-plan-review-parallel.md)
+ist ohne Befund. Der Planner hat nach der Übernahme der Abgrenzungen bei
+`8366de8b5d4f9787c382e97549c49d9e67f94607` auf `main` die Abschnitte 3 und 4 auf dem Hauptzweig
+und den Zweigen von 567, 568, 572, 776, 791, 799 und 816, die Zweigdiffs und die Arbeitsstände
+einschließlich neuer Dateien und der Prüfbäume erneut abgeglichen. Die beiden neuen Kotlin-Pfade
+sind frei. Die Verträge der aktiven Stände, der Abhängigkeitssuche und des Testkatalogs sind
+unverändert. Für die bereits abgezweigten Pläne von 799, 776 und 568 gelten die Abgrenzungen
+aus ihrem jeweiligen §4 auf `main`. 567 bearbeitet die Worker, 572 die Kompositionen.
+Die Importe und Prozesslesungen bleiben bei 791, die Ausführung des Embedded-Laufs bei 816.
+Die gemeinsamen Sensoren erhalten in A nur die Angaben zu A1 bis A4.
+
+**Sperre bis B.** Neben dem eigenen Plan darf A nur die beiden neuen Kotlin-Dateien und die
+eigenen Angaben in den beiden Sensoren ändern. Port, Prozess, bestehender Engine-Code, Worker,
+Kompositionen, gemeinsame Tests und Fixtures, Referenzanwendung, Signaturen, Deskriptoren,
+Matrix und Stempel bleiben gesperrt. Kein Teil geht vorab auf `main`.
+A belegt die Fälle mit dem Bericht von `make test` in `blf-engine` und roten Mutationen in
+Wegwerfkopien des committeten Stands. Die Erzeugnisse der Läufe bleiben dort.
+
+**Übergabe für B.** 572, 799, 567, 791, 776 und 568 liegen auf `main` in `done/`, ebenso
+[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md).
+Aus ihm übernimmt B beide Kompositionen ohne den Schalter für Attributfragen und den Sollstand des Prozessnachweises.
+Dann gilt die Pfadsperre für B ohne Ausnahme. Die Koordination übergibt ausdrücklich
+beide Kompositionen, Prozesskern, Standwahl, Urheberlesung, Läufer, die Fälle und die gemeinsamen
+Nachweise. Der Implementer nennt hier Hauptzweig-Commit und übergebene Pfade, übernimmt den Stand
+und gleicht alle Pfade erneut ab. Vor einer Portänderung liegen die Entscheidung zum internen
+Vertrag zwischen den Modulen und die geprüfte Zuordnung von Port, Testkit und Vertragsfall in §3 vor.
+B wiederholt A samt Mutationen und führt Sensoren, Matrix und Stempel auf diesem Stand zusammen.
+Die Änderungen am Embedded-Runner bleiben bei 816. B gleicht vor den Läufen die Testauswahl mit dem
+integrierten Stand ab. Bei fehlender Übergabe, Vertragsänderung
+oder Überschneidung ruht die betroffene Arbeit bis zur Klärung und zum erneuten Abgleich.
+
+**Berührung:** [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md)
+ändert ebenfalls `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
+`ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
+[Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
+zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
+[slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) beginnen.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): W7 geht als eigener Slice; er hängt nicht an W8 und W9.
+- `in-progress` → `open` (blockiert): Die Abhängigkeit eines berechneten Attributs lässt sich über mehrere Stufen nicht
+  aus den aktiven Ständen ablesen; der Architect entscheidet, wo sie steht.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Bis [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md)
+  entscheidet ein Schritt mit dem alten Wert,
+  wenn die Neuberechnung noch läuft. Ein Recht aus eigener Angabe entsteht nicht, ein Entzug kann ausbleiben —
+  **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-process`,
+`blf-engine` und die Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten.** Das [Register](../observations/README.md) wurde
+am 2026-12-23 und beim Start am 2026-12-31 gesichtet. Für A gilt
+`BEO-ALL/dod-vorbedingung-nicht-am-ausgangsstand-gemessen` beim Pfadabgleich auf `main`.
+Die Regeln zu `BEO-ALL/uebergebener-befund-ohne-traeger`, `BEO-ALL/tragende-stelle-ohne-fall`
+und `BEO-ALL/fake-eines-ports-ohne-vertragslauf` gelten bei Übergabe, Fallprüfung und Portanschluss.
+
+Alle berührten Sub-Areas GF.

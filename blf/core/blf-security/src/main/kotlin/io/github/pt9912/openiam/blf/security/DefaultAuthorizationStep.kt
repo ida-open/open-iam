@@ -62,6 +62,7 @@ class DefaultAuthorizationStep(
         if (context.issuer == SYSTEM_ISSUER) throw BlfException(ErrorCode.ACCESS_DENIED)
         val tenantId = TenantId(context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING))
         val tenant = tenants.find(tx, tenantId, lock)
+        if (tenant != null && tenant.tenantId != tenantId) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
         when (tenant?.state) {
             null, TenantState.DELETED -> throw BlfException(ErrorCode.TENANT_UNKNOWN)
             TenantState.SUSPENDED, TenantState.DELETION_PENDING -> throw BlfException(ErrorCode.TENANT_SUSPENDED)

@@ -483,7 +483,11 @@ private class JdbcLegacyObjectAccess(private val tx: Transaction, private val co
         JdbcStandCauses(connection, tenantId).removeObject(typeId, objectId)
 
     override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) =
-        JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
+        try {
+            JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
+        } catch (failure: TransactionFailed) {
+            throw tx.aborting(failure)
+        }
 
     override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) =
         JdbcStandCauses(connection, instance.tenantId).unitePositions(instance, causes)
@@ -871,8 +875,9 @@ class PostgresRecordStore internal constructor(
 
     /** Der Name des Constraints des Primärschlüssels, gelesen vor dem Schreiben: danach lässt PostgreSQL nichts zu. */
     private fun primaryKeyName(database: RecordSql, table: String): String = primaryKeys.getOrPut(table) {
+        val schema = catalogSchema(table)
         database.query(
-            "SELECT conname FROM pg_constraint WHERE conrelid = to_regclass(?) AND contype = 'p'",
+            "SELECT conname FROM ${schema}pg_constraint WHERE conrelid = ${schema}to_regclass(?) AND contype = 'p'",
             listOf(identifier(table)),
         ) { rows -> if (rows.next()) checkNotNull(rows.text(1)) else "" }
     }
@@ -929,12 +934,16 @@ class PostgresRecordStore internal constructor(
 
     /** Spalten des Primärschlüssels ohne `tenant_id`, in dessen Reihenfolge. */
     private fun keyColumns(database: RecordSql, table: String): List<String> = keys.getOrPut(table) {
-        val sql = "SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = " +
-            "ANY(i.indkey) WHERE i.indrelid = to_regclass(?) AND i.indisprimary ORDER BY " +
-            "array_position(i.indkey::int2[], a.attnum)"
+        val schema = catalogSchema(table)
+        val sql = "SELECT a.attname FROM ${schema}pg_index i JOIN ${schema}pg_attribute a ON a.attrelid = " +
+            "i.indrelid AND a.attnum = ANY(i.indkey) WHERE i.indrelid = ${schema}to_regclass(?) " +
+            "AND i.indisprimary ORDER BY array_position(i.indkey::int2[], a.attnum)"
         val columns = database.query(sql, listOf(identifier(table)), ::columnNames)
         recordColumns(table, columns)
     }
+
+    /** Die Schlüsselquellen des dedizierten Verzeichnisses stammen aus dem Systemkatalog. */
+    private fun catalogSchema(table: String) = if (table in ManifestTables.reserved) "pg_catalog." else ""
 
     private fun columnNames(rows: RecordRows): List<String> =
         buildList { while (rows.next()) add(checkNotNull(rows.text(1))) }

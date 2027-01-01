@@ -4,10 +4,13 @@
 
 Rot heißt: Ein Werkzeug eines Inventars fehlt, weicht vom Soll ab oder hat die Fähigkeit nicht, die ein Skript
 braucht. Das ist ein Befund über die Umgebung, nicht über den Inhalt des Repositorys. Die Prüfung steht in `make gates`
-vor den übrigen Checks. Die vier Werkzeugprüfungen unten laufen vor jedem inhaltlichen Check, durch Ordnungskanten in
-`repo.mk`, auch mit `make -j`; ein Check aus `make gates`, einzeln aufgerufen, fährt sie ebenso zuerst. Außerhalb der
-Gate-Kette liegen `make docs-check` und die `doc-*`-Targets; sie laufen ohne Werkzeugprüfung. Prüfformen, Vergleich
-und Ausgänge legt [`SPEC-487`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest.
+vor den übrigen Checks. Die ersten vier Werkzeugprüfungen unten laufen vor jedem inhaltlichen Check, durch
+Ordnungskanten in `repo.mk`, auch mit `make -j`; ein Check aus `make gates`, einzeln aufgerufen, fährt sie ebenso
+zuerst. Außerhalb der Gate-Kette liegen `make docs-check` und die `doc-*`-Targets; sie laufen ohne Werkzeugprüfung.
+Umfasst ein Aufruf `make architecture-check` oder `make architecture-fixtures`, allein oder wie in `make gates`, läuft
+nach den vier `make a-check-verify` vor jedem inhaltlichen Check dieses Aufrufs; andere Aufrufe fahren es nicht.
+Prüfformen, Vergleich und Ausgänge legt
+[`SPEC-487`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest.
 
 ## Inventar und Soll
 
@@ -17,9 +20,10 @@ und Ausgänge legt [`SPEC-487`](../../spec/specification.md#7-festlegungen-der-h
 | `make environment-check-repo` | `tools/repo/environment-inventory.txt`, Werkzeuge der Repo-Skripte |
 | `make d-check-verify` | Version des abgelegten d-check gegen `d-check.mk` |
 | `make build-tools-verify` | jedes Werkzeug aus `tools/repo/tool-pins.txt` einschließlich JDK-`javac` und `javap` gegen seinen Pin, Gradle gegen die Wrapper-Konfiguration |
+| `make a-check-verify` | Image von a-check unter dem Digest aus `a-check.mk`, Ausgabe von `--version` gegen die Version dort |
 
 Woher das Soll kommt und wo geprüft wird, legt [`MR-003`](../conventions.md#aktive-adaptionen) fest. Fehlt d-check,
-legt `make dcheck-fetch` es ab (braucht Netz).
+legt `make dcheck-fetch` es ab, fehlt das Image von a-check, holt es `make a-check-fetch` (beide brauchen Netz).
 
 ## Lokaler Stempel
 
@@ -39,7 +43,7 @@ will, löscht ihn. Die übrigen Werkzeugprüfungen fahren immer. Die Fälle fäh
    allein beim Laden. `environment-check.sh` trägt diese Prüfung nicht: Seine Prüfform `exakt` sucht im `PATH`, fragt
    mit `<werkzeug> version` und nimmt das Soll aus dem Inventar.
 4. **Keine Isolation:** Weitere Programme im `PATH` bleiben unbemerkt.
-5. **d-check:** Verglichen wird die gemeldete Version, nicht der Digest.
+5. **d-check:** Verglichen wird die gemeldete Version, nicht der Digest. Bei a-check gelten Digest und Version.
 6. **Übernommenes Ergebnis:** Unbemerkt bleiben ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und
    gleichen Zeiten und eine Änderung außerhalb der Werkzeugverzeichnisse, etwa an einer Systembibliothek.
 
@@ -49,7 +53,12 @@ will, löscht ihn. Die übrigen Werkzeugprüfungen fahren immer. Die Fälle fäh
 |---|---|
 | 0 | jedes Pflicht-Werkzeug trägt sein Soll |
 | 1 | Befund über die Umgebung, je Werkzeug eine Zeile |
-| 2 | Inventar unlesbar oder fehlerhaft |
+| 2 | Inventar unlesbar oder fehlerhaft; bei `make a-check-verify` ein fehlender oder fehlerhafter Pin und ein nicht erreichbares Docker |
+
+`make a-check-verify` endet mit Exit 1, wenn das Image fehlt, a-check nicht startet, eine andere Version meldet oder
+seine Ausgabe nicht genau die Zeile `a-check <Version>` ist. Die Meldung nennt gepinnten Digest, gepinnte und gemeldete
+Version, soweit sie vorliegen. `make` selbst endet bei jedem roten Gate mit Exit 2 und nennt den Exit des Gates als
+„Fehler“ bzw. „Error“.
 
 ## Bindung
 

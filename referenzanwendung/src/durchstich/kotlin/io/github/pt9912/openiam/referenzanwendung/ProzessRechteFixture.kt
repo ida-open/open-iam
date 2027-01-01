@@ -417,7 +417,7 @@ internal class ProzessRechteFixture(
 
     /** Der erwartete Stand einer Eingangsposition oder Zuweisungslage wird vor dem Befehl gelesen. */
     fun standCause(stand: StandKey): CauseSet = app.unitOfWork.execute(scope) { tx ->
-        PostgresStandCauseStore(objects).read(tx, tenant, stand)
+        PostgresStandCauseStore(objects).read(tx, tenant, stand, null)
     }
 
     /** Tatsächlich geschriebene Urheber der gebundenen Prüfversion. */

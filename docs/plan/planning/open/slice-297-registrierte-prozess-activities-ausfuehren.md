@@ -204,7 +204,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | R7 | die Activity kehrt mit gesetztem Unterbrechungszeichen zurück | die Befehle wirken; der Faden des Workers läuft weiter | Unit | Zeichen bleibt gesetzt |
 | R8 | die Activity endet mit einem `java.lang.Error` | er verlässt den Aufruf unverändert; kein Befehl wirkt; der Platz ist frei, `submit` und der Kontext sind beendet; die Lease läuft ab | Unit | Platz bleibt belegt; Kontext bleibt offen |
 | B1 | zwei Befehle, beide gelingen; der zweite liest, was der erste schrieb | beide wirken im Commit des Schritts, Kennungen mit den Ordnungszahlen 0 und 1 | Unit, E2E | eigene Transaktion je Befehl; gleiche Kennung; Reihenfolge vertauscht |
-| B2 | der zweite Befehl wird abgewiesen, ein dritter folgt | nichts wirkt, genau ein Ereignis der Abweisung, der dritte läuft nicht, gezählter Versuch | Unit, E2E (`E2E-055`) | Abschluss setzt nach der Abweisung fort |
+| B2 | der zweite Befehl wird abgewiesen, ein dritter folgt; in `E2E-055` darf die auslösende Person K und das geänderte Attribut lesen | nichts wirkt, genau ein Ereignis der Abweisung, der dritte läuft nicht, gezählter Versuch | Unit, E2E (`E2E-055`) | Abschluss setzt nach der Abweisung fort |
 | B3 | Activity gibt Befehle und endet mit einer Ausnahme | nichts wirkt, gezählter Versuch | Unit, E2E | Abschluss auch nach Ausnahme |
 | B4 | `OWN_ADVANTAGE_REJECTED`; `POLICY_UNAVAILABLE`; `PSEUDONYMIZATION_UNAVAILABLE` im Abschluss | `FAILED` ohne Wiederholung; ohne Versuch wiederholt, die Activity läuft erneut | Unit | jede Abweisung zählt gleich |
 | B5 | `submit` nach dem Ende von `execute`, auch aus einem gestarteten Thread und nach einer Ausnahme; `submit` aus einem zweiten Thread während des Laufs; Felder nach `submit` geändert; ein Prüfwert in den Feldern, je bei Erfolg, Abweisung und Ausnahme | `ACCESS_DENIED`, keine Wirkung; angenommen; der Stand bei `submit` wirkt; der Prüfwert steht in keinem Logeintrag | Unit, E2E | Zugang bleibt offen; keine Kopie; Felder im Text der Meldung |
@@ -231,7 +231,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | V5 | Validierung aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md): `UPDATE_OBJECT`, danach ein Befehl, der eine aktive Validierung verletzt; Gegenlauf ohne Verletzung | nichts wirkt, `VALIDATION_RULE_REJECTED` erfasst; im Gegenlauf wirken beide | Unit | allein `prepare` der Standwahl wertet aus |
 | V6 | aus [slice-648](../done/slice-648-entzug-im-zweifel.md): Eine Position auf O ist offen, und der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht. Liegt slice-648 noch nicht in `done/`, ergänzt er die Zelle | Unit | die Suche läuft über die Activity hinweg |
 | V7 | aus [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md): `EVALUATE_RULE`, danach `INVOKE_ACTIVITY` mit zwei Befehlen; dazu eine Wiederholung allein des Abschlusses | die Ereignisse beider Befehle nennen den Regelschritt mit seiner `decisionId`, nach der Wiederholung dieselben | Unit | Befehle einer Activity ohne Einträge |
-| V8 | aus [slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), dort Z1a; gilt, wenn er schon in `done/` liegt, sonst trägt er die Zelle: Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste lässt weiterlaufen, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
+| V8 | aus [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), dort Z1a; gilt, wenn er schon in `done/` liegt, sonst trägt er die Zelle: Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste lässt weiterlaufen, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
 
 Der Abschluss sperrt den Rechtezähler erhöhend, wenn ein Befehl das verlangt, sonst bei mehreren Befehlen ausschließlich
 ohne Erhöhung, bei höchstens einem geteilt. Hält er ihn erhöhend, genügt das jedem Befehl. Was aus `execute` der
@@ -298,12 +298,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` oder ändert den Hauptquelltext
 von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betrifft
 [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
-[slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
-[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
+[slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und
 [slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
@@ -316,9 +316,8 @@ des Koordinators am 2026-12-25 freigegeben, nach den genannten Vorgängern.
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der Spezifikation.
 
 **Berührung:** Die eigene Gruppe einer Activity und die nach `SPEC-486` Nr. 5 e), die
-[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
-baut, sind dieselbe Grenze. Wer als
-Zweiter baut, nutzt die des Ersten.
+[slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+gebaut hat (`ProcessClaimGroup`), sind dieselbe Grenze. Dieser Slice nutzt sie.
 
 **Reihenfolge:**
 [slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)

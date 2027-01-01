@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteValue
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import java.util.Base64
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -31,7 +32,7 @@ import org.junit.jupiter.api.assertThrows
 class PseudonymProposalTest {
     private val tenant = TenantId("vorgesehen")
     private val database = MemoryDatabase()
-    private val work = MemoryUnitOfWork(database)
+    private val work = PeerUnitOfWork(MemoryUnitOfWork(database))
     private val world = ObjectPortKernelPseudonyms(database, work)
     private val forms = world.writes
 

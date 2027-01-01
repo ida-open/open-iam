@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -28,6 +30,9 @@ class MemoryDatabase(
     private val monitor = Any()
     private val committed = LinkedHashMap<Key, Any>()
     val locks = MemoryLocks(defect, clock, lockTimeout)
+
+    /** Offene Transaktion je Faden, gemeinsam für jede [MemoryUnitOfWork] dieses Speichers (SPEC-441 Nr. 2 b)). */
+    internal val active = ThreadLocal<MemoryTransaction?>()
 
     @Volatile
     private var nextCommitFault: TransactionFailed.Kind? = null
@@ -64,6 +69,7 @@ class MemoryDatabase(
  * `MemoryUnitOfWork` schreibt nichts fest.
  */
 class MemoryTransaction(override val scope: TransactionScope, val database: MemoryDatabase) : Transaction {
+    internal val confirmationLocks = mutableSetOf<Pair<TenantId, StandKey>>()
     internal val writes = LinkedHashMap<Key, Any>()
     @Volatile
     private var closed = false
@@ -219,11 +225,14 @@ class MemoryLocks(private val defect: Defect?, private val clock: ContractClock,
 /**
  * `UnitOfWork` im Speicher; die Verletzungen des Commits und des Abbruchs spielt [Defect] ein. Kehrt `work` in einer
  * abgebrochenen Transaktion normal zurück, endet `execute` mit einer `IllegalStateException` und schreibt nichts fest
- * (SPEC-441 Nr. 2 a)).
+ * (SPEC-441 Nr. 2 a)). Ein Aufruf im Faden einer offenen Transaktion desselben Speichers endet sofort mit einer
+ * `IllegalStateException`, gleich über welche Instanz (Nr. 2 b)).
  */
 class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
     override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+        check(database.active.get() == null) { "verschachtelte Transaktionen gibt es nicht (SPEC-441 Nr. 2 b))" }
         val tx = MemoryTransaction(scope, database)
+        database.active.set(tx)
         try {
             val result = if (movedToOtherThread(scope)) elsewhere { work(tx) } else work(tx)
             tx.requireOpen()
@@ -235,6 +244,7 @@ class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
             if (database.defect == Defect.ABORT_ERROR_WRAPPED) throw IllegalStateException("abgebrochen", failure)
             throw failure
         } finally {
+            database.active.remove()
             tx.close()
             database.locks.releaseAll(tx)
         }

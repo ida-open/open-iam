@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditChainStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
@@ -15,6 +16,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
 import java.time.Instant
 
@@ -27,6 +29,9 @@ import java.time.Instant
 internal class SatzWelt(val installation: String = "contract-installation", val clock: Clock = Clock { Instant.EPOCH }) {
     val database = MemoryDatabase()
     val unit = MemoryUnitOfWork(database)
+
+    /** Transaktionen eines gleichzeitigen Aufrufers, auch aus einer offenen Transaktion von [unit]. */
+    val peer: UnitOfWork = PeerUnitOfWork(unit)
     val records = MemoryRecordStore(null, deklarationen)
     val tenants = MemoryTenantRegistry(null)
     val counters = MemoryCounterStore(null)

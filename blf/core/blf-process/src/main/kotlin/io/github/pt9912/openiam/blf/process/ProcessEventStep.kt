@@ -11,15 +11,17 @@ import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.Trigger
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 
 /**
  * Fälliger `EMIT_EVENT` des Kerns (SPEC-462, SPEC-465 Nr. 4): hängt in der Transaktion des Schritts genau ein Ereignis
  * des deklarierten Typs an. `aggregateId` und Schlüssel sind das Objekt der Instanz, ohne eines die `instanceId`;
  * `aggregateVersion` ist die Version des Objekts beim Schritt, ohne bestehendes Objekt 1. Das Objekt liest der Schritt
- * ohne Sperre. `payload` trägt allein `definitionId`, `instanceId` und `typeId`, keinen Attributwert. `typeId` ist der
- * Typ des bestehenden Objekts, nach dessen Löschen der, den der Auslöser der Definition festlegt; legt er keinen fest
- * oder fehlt das Objekt der Instanz, fehlt das Feld. [sourceType] nennt den Quelltyp einer Relationsart.
+ * ohne Sperre; ein Objekt eines anderen Mandanten gilt als nicht bestehend (SPEC-300 Nr. 5). `payload` trägt allein
+ * `definitionId`, `instanceId` und `typeId`, keinen Attributwert. `typeId` ist der Typ des bestehenden Objekts,
+ * nach dessen Löschen der, den der Auslöser der Definition festlegt; legt er keinen fest oder fehlt das Objekt der
+ * Instanz, fehlt das Feld. [sourceType] nennt den Quelltyp einer Relationsart.
  *
  * Die Urheber sind die der Instanz, vereinigt mit denen der Regelresultate jedes `BRANCH` auf dem gelaufenen Weg
  * (SPEC-402 Nr. 7 e)). Jeder Aufruf bildet eine neue `eventId`; dass ein Schritt ein Ereignis erzeugt, hält der
@@ -75,7 +77,7 @@ internal class ProcessEventStep private constructor(
         /** Ohne [writer] oder [objects] endet der Aufbau mit `PORT_NOT_CONFIGURED`. */
         fun of(writer: EventWriter?, objects: ObjectStoreReads?, clock: Clock, catalog: CatalogView): ProcessEventStep {
             if (writer == null || objects == null) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
-            return ProcessEventStep(writer, objects, clock) { catalog.relation(it)?.sourceTypeId }
+            return ProcessEventStep(writer, objects.checked(), clock) { catalog.relation(it)?.sourceTypeId }
         }
     }
 }

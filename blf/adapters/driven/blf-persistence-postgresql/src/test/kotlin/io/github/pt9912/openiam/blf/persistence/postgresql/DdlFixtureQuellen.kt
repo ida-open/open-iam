@@ -35,6 +35,8 @@ import java.util.Enumeration
  * je Formtabelle führt ein Migrationspaar `formtabelle-*` von der Tabelle ihres Fremdschlüssels allein zu beiden.
  */
 object DdlFixtureQuellen {
+    const val UNKNOWN_SUBJECTS = JdbcUnknownStands.PAGE
+
     /** Die Module, deren Schemaressource `Referenzschema` bindet, als Artefaktnamen. */
     val REFERENZ_MODULE = listOf(
         "blf-catalog", "blf-engine", "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
@@ -141,6 +143,7 @@ object DdlFixtureQuellen {
     } + mapOf(
         "auftrag-praezision" to Migration({ ohneRestspalten(auftragHistorisch()) }, { auftragHistorisch() }),
         "auftrag-upgrade" to Migration({ auftragHistorisch() }, { auftragAktuell() }),
+        "urheberbestaetigung" to Migration({ ohneBestaetigung(traeger()) }, { traeger() }),
         "vermerk-upgrade" to Migration({ ohneAuftraege(vermerke()) }, { vermerke() }),
     ) + FORMTABELLEN.mapValues { (paar, tabelle) ->
         val objekte = "obj_" + if (paar == "formtabelle-code") "contract_other_object" else "contract_object"
@@ -187,6 +190,12 @@ object DdlFixtureQuellen {
 
     private fun auftragAktuell(): ByteArray =
         PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(AUFTRAG)).toByteArray()
+
+    private fun traeger(): ByteArray =
+        PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf("blf_stand_cause")).toByteArray()
+
+    private fun ohneBestaetigung(schema: ByteArray): ByteArray = schema.decodeToString().lineSequence()
+        .filterNot { it.trimStart().startsWith("confirmed_") }.joinToString("\n").encodeToByteArray()
 
     private fun vermerke(): ByteArray =
         PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(VERMERK)).toByteArray()

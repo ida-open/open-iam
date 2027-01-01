@@ -265,19 +265,28 @@ beim Zurückschreiben berechneter Werte.
 
 **Validierungen gelten auch für Prozesse.** Ändert ein `APPLY_COMMAND` mit `CREATE_OBJECT`, `UPDATE_OBJECT`,
 `CREATE_RELATION`, `DELETE_RELATION` oder `REPLACE_RELATION` ein Objekt oder eine Beziehung, gelten dieselben Regeln wie
-bei einer Änderung von Hand. Eine Verletzung lässt den Versuch mit `VALIDATION_RULE_REJECTED` scheitern, und nach dem
-letzten Versuch seiner `retryPolicy` endet die Instanz in `FAILED`. Ein Befehl, der nichts ändert, wird nicht geprüft.
+bei einer Änderung von Hand. Eine Verletzung weist den Befehl mit `VALIDATION_RULE_REJECTED` ab. Bleibt diese
+Abweisung der maßgebliche Fehler des Schritts, scheitert der Versuch. Nach dem letzten Versuch der `retryPolicy`
+endet die Instanz in `FAILED`. Ein Befehl, der nichts ändert, wird nicht geprüft.
 Lässt sich ein Regelstand nicht laden, wirkt kein solcher Befehl. Für den Prozess folgt daraus:
 
 - **Wer einen gelesenen Wert geschrieben hat, zählt mit.** Hat eine Person ein Attribut oder eine Beziehung geschrieben,
   die eine Validierung für den Befehl liest, gilt sie als Urheberin des Befehls, auch wenn die Validierung nicht
-  zutrifft. Gibt der Befehl ihr selbst ein Recht, endet er mit `OWN_ADVANTAGE_REJECTED`, und die Instanz endet ohne
-  weiteren Versuch in `FAILED`. Den Wert, den der Befehl selbst überschreibt, betrifft das nicht.
+  zutrifft. Würde der Befehl ihr selbst ein Recht geben, wird er mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Den Wert,
+  den der Befehl selbst überschreibt, betrifft das nicht.
 - **Unbekannte Urheber lassen nur noch den Entzug zu.** Liest eine Validierung einen Stand, dessen Urheber unbekannt
   sind, endet jeder dieser Befehle außer `DELETE_RELATION` mit `CAUSES_MISSING`, bis zwei Personen den Stand bestätigt
   haben.
-- **Der eigene Vorteil geht vor.** Verletzt ein Befehl eine Validierung und gibt er zugleich einem seiner Urheber ein
-  Recht, meldet das Audit allein `OWN_ADVANTAGE_REJECTED`.
+- **Der eigene Vorteil geht vor.** Verletzt derselbe Befehl eine Validierung und würde er zugleich einem seiner
+  Urheber ein Recht geben, hat bei der Vorbereitung `OWN_ADVANTAGE_REJECTED` Vorrang. Bei `ObjectChanged.v2`
+  führt diese Abweisung am aktuellen Stand zur Prüfung des Ereignisstands. Für den verworfenen Versuch am
+  aktuellen Stand entsteht kein Wirkungs-Audit.
+
+Bei `ObjectChanged.v2` kann die Instanz nach einer Abweisung in der Vorbereitung ohne Fehlversuch weiterlaufen.
+Sie kann etwa den zulässigen Entzug auf dem Ereignisstand ausführen oder den Befehl vor einem späteren Entzug
+auslassen. Bei `CAUSES_MISSING` ist beides ausgeschlossen. Die Voraussetzungen finden Sie unter
+[Befehle eines Prozesses](#nachschlagen-befehle-eines-prozesses) im Absatz „Wenn eine spätere Änderung den
+Schritt scheitern lässt“.
 
 Lassen Sie eine Validierung deshalb nur lesen, was sie braucht.
 
@@ -476,11 +485,14 @@ Nicht zugesagt ist:
 | `timeoutSeconds` (`WAIT_FOR_EVENT`), `durationSeconds` (`WAIT_FOR_TIMER`) | 1 bis 315360000 |
 
 `retryPolicy` und `timeoutPolicy` gelten je Schritt für `EVALUATE_RULE`, `APPLY_COMMAND`, `EMIT_EVENT` und
-`INVOKE_ACTIVITY`, mit wachsendem Abstand zwischen den Versuchen. Ausgenommen sind zwei Abweisungen eines Befehls:
-`OWN_ADVANTAGE_REJECTED` (der Befehl wirkte zu Gunsten einer auslösenden Person) und `CAUSES_MISSING` (die
-Urheber sind unbekannt). Beide führen die Instanz ohne Wiederholung nach `FAILED`. Läuft `timeoutSeconds` ab, ohne
-dass das erwartete Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder unbekanntes Feld, ein Sprung nach
-hinten oder eine Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
+`INVOKE_ACTIVITY`, mit wachsendem Abstand zwischen den Versuchen. Bei `CAUSES_MISSING` sind die Urheber unbekannt.
+Ist `CAUSES_MISSING` oder `OWN_ADVANTAGE_REJECTED` der maßgebliche Fehler des Schritts, endet die Instanz ohne
+Wiederholung in `FAILED`. Ein Auditeintrag über einen abgewiesenen eigenen Vorteil genügt dafür bei `ObjectChanged.v2`
+allein nicht. Prüfen Sie beim [Rückgriff auf den Ereignisstand](#nachschlagen-befehle-eines-prozesses), ob die
+Instanz den Befehl ausgelassen hat oder ein anderer Fehler über die Wiederholung entscheidet.
+
+Läuft `timeoutSeconds` ab, ohne dass das erwartete Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder
+unbekanntes Feld, ein Sprung nach hinten oder eine Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
 
 **Wer als Urheber zählt:** Neben der auslösenden Person zählt jede, die einen Wert oder eine Relation geschrieben hat,
 die der Schritt liest oder der Befehl prüft, auch über einen `path` und auch, wenn andere den Wert später überschrieben
@@ -593,6 +605,39 @@ Objektkomponente. Fehlt der Handler, endet die Aktivierung mit `PROCESS_DEFINITI
 
 Diese Auswahl braucht für jede Befehlsart einen Kandidaten-Handler der Komposition. Lesen und Aktivierung eines Pakets
 weisen unter `ObjectChanged.v2` jedes `APPLY_COMMAND` ohne ihn mit `PROCESS_DEFINITION_INVALID` ab.
+
+**Wenn eine spätere Änderung den Schritt scheitern lässt.** Eine Person ändert ihre Abteilung, während der
+Prozess noch die neue Rolle zuweisen und die alte beenden soll. Scheitert die Zuweisung wegen der Änderung,
+kann die Instanz trotzdem die alte Rolle beenden. Sie lässt die Zuweisung aus. Ein endgültig abgewiesener
+eigener Vorteil genügt dafür auch bei gleichen Angaben.
+
+Das gilt bei `ObjectChanged.v2`, wenn auf dem Weg des Ereignisstands noch ein `END_ASSIGNMENT`,
+`DELETE_RELATION` oder `REPLACE_RELATION` ansteht. Ein Entzug hinter einem Warteschritt oder einer Meldung
+zählt mit. Eine Einschränkung durch ein geschriebenes Attribut zählt nicht. Es gelten diese Regeln.
+
+- Scheitert die Auswertung einer Regel oder eines Befehls am aktuellen Stand mit `EVALUATION_ERROR` oder
+  `EVALUATION_BUDGET_EXCEEDED`, verwendet der Schritt den auswertbaren Ereignisstand. Eine Abweisung bei der
+  Vorbereitung greift bei verschiedenen Befehlen oder Wegen. Die Prüfung eigener Vorteile hat Vorrang.
+- Ein Entzug muss auf dem Ereignisstand zulässig sein. Eine Ersetzung setzt die bisherige Beziehung voraus.
+  Andere Befehle lässt die Instanz aus. Ein ausgelassenes Feld bleibt unverändert. Führt die Instanz die
+  Liste `originalState`, schützt der Eintrag auch ohne weiteren Entzug vor einer Zuweisung nach dem stehen
+  gebliebenen Wert, wenn ein späterer Schritt das Feld unmittelbar am auslösenden Objekt liest.
+  Nach einer fremden Änderung gilt die gewöhnliche Wahl. Ältere Instanzen ohne diese Liste lassen den
+  Befehl ebenfalls aus. Bei einer späteren Lesung gilt für sie die gewöhnliche Wahl ohne diese Sperre.
+- Bei einem anderen Auslöser, bei einem erst beim Schreiben bemerkten Konflikt, bei fehlender Herkunft,
+  Versionskonflikt, fehlendem Port oder Ausfall der Policy oder Pseudonymisierung gilt der jeweilige Fehlerweg.
+  Belegt ein anderes Objekt den eindeutigen Wert und sind beide Kandidaten gleich, scheitert der Versuch.
+  Eine offene Position unterliegt den Regeln zum Entzug im Zweifel.
+
+Beim Rückgriff zählt das Weiterlaufen nicht als Fehlversuch. Scheitert auch der Befehl auf dem Ereignisstand
+und darf die Instanz ihn nicht auslassen, entscheidet der Fehler des aktuellen Stands über die Wiederholung.
+Fehlt ein solcher Fehler oder zählt der Fehler des Ereignisstands keinen Versuch, gilt der des Ereignisstands.
+Eine Abweisung wegen eines eigenen Vorteils auf dem Ereignisstand bleibt zusätzlich im Audit, auch beim Auslassen.
+Scheitert etwa die letzte Ersetzung einer Beziehung am aktuellen Stand mit `RELATION_INVALID` und am Ereignisstand
+mit `OWN_ADVANTAGE_REJECTED`, zählt ein Versuch wegen `RELATION_INVALID`.
+
+Der Prozess kann regulär enden. Prüfen Sie im [Audit](betrieb-audit.md#das-audit-eines-mandanten-lesen)
+die ausgelassenen Befehle und tragen Sie nötige Änderungen von Hand nach.
 
 Wirkt ein anderer Stand als der des Ereignisses, wirkt der Rückgriff, wechselt der Weg, entsteht eine Folgeinstanz
 oder wählt der Prozess einen Entzug im Zweifel (Grund `REVOKED_IN_DOUBT`) oder bei einem unbestimmten Attribut

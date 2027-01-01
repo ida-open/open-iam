@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CandidateSubject
@@ -17,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StandReadContribution
 import io.github.pt9912.openiam.blf.api.StandReadContribution.Causes
@@ -32,6 +34,7 @@ import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EvaluationBudgetExceeded
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import java.util.UUID
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -365,6 +368,71 @@ internal class ProcessStepReadCausesTest {
         }
     }
 
+    /**
+     * @spec CNF-03 Der Pfad liest dieselbe Position aus der aktuellen Version. O liest die Ereignisversion 1,
+     * N die bestätigte Version 2. Die Aufzeichnung beobachtet die Aufrufe am gebundenen Speicher.
+     * @spec SPEC-441 Nr. 4 g) (7) Ein Stand mit zwei Versionen im selben Auswertungsschritt.
+     */
+    @Test
+    fun `direkter Wert und zurückführender Pfad lesen ihre eigene Version`() {
+        connect("zurueck", person, person, "kante")
+        val key = StandKey.Position(PERSON, person, "label")
+        val actors = CauseSet.of(setOf(CauseOrigin.CAUSES_CONFIRMATION),
+            setOf(ActorRecord("iss", "V"), ActorRecord("iss", "F")))
+        in_ { tx ->
+            world.standCauses.unite(tx, TENANT, key, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), true))
+            assertEquals(true, world.standCauses.read(tx, TENANT, key, null).unknown)
+        }
+        in_ { tx ->
+            val old = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, true))
+            val values = mapOf("label" to TypedValue.Text("b"))
+            val current = old.copy(version = 2, properties = old.properties + values)
+            check(world.objects.update(tx, TENANT, current, 1, emptyMap(), values, mapOf("label" to causes("W"))))
+        }
+        in_ { tx ->
+            val expected = world.standCauses.lockForConfirm(tx, TENANT, listOf(key)).getValue(key)
+            assertEquals(true, expected.unknown, "unbekannte Herkunft nach W")
+            assertEquals(true, expected.actors.containsAll(causes("W").actors))
+            world.standCauses.confirm(tx, TENANT, key, actors, ConfirmedFrom.Version(2), expected)
+        }
+        val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
+        val step = command(attr("label"), attr("label", "zurueck")).second
+        val stand = catalog.activate(TENANT, """{"formatVersion":"1","packageId":"lesungen","version":"1",
+            "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[],
+            "processes":[{"id":"lesen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$PERSON"},
+            "steps":[$step]}]}""")
+        val forwarded = mutableListOf<Long?>()
+        val recording = object : StandCauseStore by world.standCauses {
+            override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?): CauseSet {
+                if (stand == key && tenantId == TENANT) forwarded.add(usedVersion)
+                return world.standCauses.read(tx, tenantId, stand, usedVersion)
+            }
+        }
+        val engine = ProcessStepEvaluation(RuleStands(catalog, DECLARATIONS), world.objects, world.relations, recording)
+        val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
+        for (order in listOf(listOf(1L, 2L), listOf(2L, 1L))) in_ { tx ->
+            forwarded.clear()
+            val versions = world.objects.versions(tx, TENANT, PERSON, person).associateBy { it.version }
+            for (version in order + order) {
+                val candidate = CandidateSubject(versions.getValue(version), version, evaluatedAttributes = emptySet())
+                val result = engine.evaluateWithCauses(tx, TENANT, ref, candidate, emptyMap(), "c")
+                val fields = result.readCauses.fields
+                val direct = (fields.getValue("first").stands as Causes).causes
+                val path = (fields.getValue("second").stands as Causes).causes
+                assertEquals(version == 1L, direct.unknown)
+                assertEquals(false, path.unknown)
+                assertEquals(true, direct.actors.containsAll(actors.actors + causes("W").actors))
+                assertEquals(direct.actors + causes("kante").actors, path.actors)
+                assertEquals(version, result.fieldNodes.getValue("first").single().reads.single().version)
+                assertEquals(2L, result.fieldNodes.getValue("second").single().reads.single().version)
+            }
+            assertEquals(listOf(1L, 2L), forwarded.map { checkNotNull(it) }.sorted())
+            forwarded.clear()
+            engine.evaluateWithCauses(tx, TENANT, ref, person, emptyMap(), "c")
+            assertEquals(listOf<Long?>(null), forwarded)
+        }
+    }
+
     /** Wertet den Schritt `step` aus [content] am gespeicherten Objekt und als Kandidat aus. */
     private fun both(
         content: Pair<String, String>, relations: RelationStore = world.relations,
@@ -409,7 +477,7 @@ internal class ProcessStepReadCausesTest {
         in_ { tx -> world.standCauses.unite(tx, TENANT, stand, causes(actor)) }
 
     private fun <T> in_(work: (Transaction) -> T): T =
-        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT), work)
+        PeerUnitOfWork(world.memoryUnitOfWork).execute(TransactionScope.Tenant(TENANT), work)
 
     private companion object {
         const val PERSON = "person"
@@ -421,7 +489,7 @@ internal class ProcessStepReadCausesTest {
             SchemaSnapshot(
                 PERSON, "",
                 listOf(PropertyDefinition("label", DataType.TEXT), PropertyDefinition("note", DataType.TEXT)),
-                listOf(RelationDefinition(MEMBER, DEPARTMENT, 0, 1)),
+                listOf(RelationDefinition(MEMBER, DEPARTMENT, 0, 1), RelationDefinition("zurueck", PERSON, 0, 1)),
             ),
             SchemaSnapshot(
                 DEPARTMENT, "", listOf(PropertyDefinition("name", DataType.TEXT)),

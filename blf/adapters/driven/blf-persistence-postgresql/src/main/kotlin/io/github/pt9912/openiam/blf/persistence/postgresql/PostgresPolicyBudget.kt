@@ -16,12 +16,17 @@ import java.sql.Statement
 import java.util.concurrent.TimeUnit
 
 /** Der Savepoint hält SQL-Abbruch und lokales Statement-Limit im Lesegang der Policy. */
-internal class PostgresPolicyBudget(private val connection: Connection, timeoutMillis: Long) {
+internal class PostgresPolicyBudget(
+    private val connection: Connection,
+    timeoutMillis: Long,
+    private val checkStatement: (Method, Array<out Any?>) -> Unit = { _, _ -> },
+) {
     private val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
     private var previous = 0L
     private var configured = 0L
 
     val statements: Connection = proxy(Connection::class.java) { method, arguments ->
+        checkStatement(method, arguments)
         if (method.name in STATEMENT_FACTORIES) beforeRead()
         when (val result = invoke(connection, method, arguments)) {
             is CallableStatement -> statement(CallableStatement::class.java, result)
@@ -36,6 +41,7 @@ internal class PostgresPolicyBudget(private val connection: Connection, timeoutM
     }
 
     private fun <T : Statement> statement(type: Class<T>, handle: T): T = proxy(type) { method, arguments ->
+        checkStatement(method, arguments)
         if (method.name.startsWith("execute") || method.name in STATEMENT_READS) beforeRead()
         invoke(handle, method, arguments)
     }

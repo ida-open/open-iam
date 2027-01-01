@@ -206,8 +206,10 @@ abstract class OriginalStateFixture : StandwahlFixture() {
     /** Die Wahl des fälligen Befehls von [id], ohne ihn auszuführen. */
     internal fun peek(id: UUID, current: ProcessInstance = instance(id)): ProcessStandwahl.Wahl {
         val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
-        return ProcessStandwahl({ _, _, _, _ -> latest() }, provenanceStore, candidates, commandLedger) { _, _, _ -> null }
-            .choose(tx, current, definition, definition.step(current.currentStep) as Step.ApplyCommand)
+        return ProcessStandwahl({ _, _, _, _ -> lockedRow(latest()) }, provenanceStore, candidates, commandLedger) {
+            _, _, _ -> null
+        }
+            .chooseCommand(tx, current, definition, definition.step(current.currentStep) as Step.ApplyCommand)
     }
 
     /** Wert, den der fällige Befehl von [id] auf O für das Feld [name] ergibt. */

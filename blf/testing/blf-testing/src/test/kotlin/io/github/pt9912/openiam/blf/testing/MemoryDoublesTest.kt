@@ -35,7 +35,10 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
+import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.inPeer
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -93,7 +96,7 @@ class MemoryDoublesTest {
             assertEquals(neighbor, objects.store.find(tx, A, OBJECT_TYPE, id, false))
             assertEquals(listOf(old, updated, neighbor), objects.store.versions(tx, A, OBJECT_TYPE, id))
             val expected = CauseSet.of(causes.origins + fixtureOperationCauses.origins, causes.actors)
-            assertEquals(expected, MemoryStandCauseStore().read(tx, A, StandKey.Position(OBJECT_TYPE, id, "amounts")))
+            assertEquals(expected, MemoryStandCauseStore().read(tx, A, StandKey.Position(OBJECT_TYPE, id, "amounts"), null))
         }
     }
 
@@ -305,5 +308,28 @@ class MemoryDoublesTest {
             }
         }
         assertEquals(false, failure.message.orEmpty().contains("contract-secret"))
+    }
+
+    /**
+     * Z10 am Double: Der Vermerk der offenen Transaktion gilt je Faden für jede Instanz desselben Speichers. Danach und
+     * aus einem anderen Faden läuft derselbe Aufruf.
+     *
+     * @spec SPEC-441 Nr. 2 b)
+     */
+    @Test
+    fun `eine offene Transaktion weist im selben Faden jede Instanz desselben Speichers ab`() {
+        val database = MemoryDatabase()
+        val open = MemoryUnitOfWork(database)
+        val further = MemoryUnitOfWork(database)
+        val scope = TransactionScope.Tenant(A)
+        for (nested in listOf(open, further)) {
+            var entered = false
+            open.execute(scope) {
+                assertThrows<IllegalStateException> { nested.execute(scope) { entered = true } }
+                assertEquals("frei", inPeer { nested.execute(TransactionScope.Tenant(B)) { "frei" } })
+            }
+            assertEquals(false, entered)
+            assertEquals("frei", nested.execute(scope) { "frei" })
+        }
     }
 }

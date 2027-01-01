@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.LifecycleState
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -86,6 +87,7 @@ internal class ProcessValidationKernelWorld(
     private val trigger: Trigger = Trigger.OBJECT, private val only: String? = null,
     private val protectedValue: Boolean = false, private val setSecret: Boolean = false,
     private val action: Condition? = null,
+    private val ending: Boolean = true,
 ) {
     /** Der Befehl schreibt `name` des Artikels bzw. seine Leitung; [verdict] liest den so geschriebenen Namen. */
     enum class Kind(val verdict: String) {
@@ -232,7 +234,8 @@ internal class ProcessValidationKernelWorld(
         catalog.activate(TENANT, process(maxAttempts))
         val content = catalog.active.getValue(TENANT).single()
         fixture.inTenant(TENANT) { tx ->
-            MemoryTenantRegistry(null).insert(tx, Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
+            val tenant = MemoryTenantRegistry(null).find(tx, TENANT, LockMode.NONE)
+            check(tenant == Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
             kernel.activated(RegularPublication.checked(
                 PackageLockAuthority.exclusive(counters, tx, TENANT, PACKAGE), content, now,
                 Actor("iss", "aktivierung"),
@@ -352,6 +355,8 @@ internal class ProcessValidationKernelWorld(
     fun selections(): List<Pair<AuditProcessSelection.Reason, ProcessDecisionBasis.Candidate?>> =
         fixture.state.audit.mapNotNull { it.processSelection }.map { it.basisReason to it.candidate }
 
+    fun choice() = fixture.state.audit.mapNotNull { it.processSelection }.single()
+
     data class State(val step: String, val status: String, val attempts: Long)
 
     private fun process(maxAttempts: Int): String {
@@ -372,11 +377,11 @@ internal class ProcessValidationKernelWorld(
             "effect":{"kind":"DECIDE","decision":"JA","explanation":"Weg"}}"""
         val branch = if (only == null) "" else """{"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"weg"},
             {"stepId":"weg","type":"BRANCH","on":"pruefen","then":"setzen","otherwise":"beenden"},"""
+        val end = if (!ending) "" else """,{"stepId":"beenden","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT",
+            "fields":{"assignmentId":{"op":"literal","type":"UUID","value":"${UUID(0, 7)}"}}}"""
         return """{"formatVersion":"1","packageId":"$PACKAGE","version":"1","schemaRefs":["$ARTICLE","$ORDER"],
             "rules":[$rule],"processes":[{"id":"pflegen","retryPolicy":{"maxAttempts":"$maxAttempts"},"trigger":$event,
-              "steps":[$branch{"stepId":"setzen","type":"APPLY_COMMAND",$command},
-                {"stepId":"beenden","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT","fields":{
-                  "assignmentId":{"op":"literal","type":"UUID","value":"${UUID(0, 7)}"}}}]}]}"""
+              "steps":[$branch{"stepId":"setzen","type":"APPLY_COMMAND",$command}$end]}]}"""
     }
 
     private fun actionProcess(event: String, command: String, attempts: Int, condition: Condition): String {

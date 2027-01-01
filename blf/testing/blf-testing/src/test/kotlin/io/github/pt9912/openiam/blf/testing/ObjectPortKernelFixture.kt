@@ -42,6 +42,7 @@ import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -64,7 +65,9 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.PeerUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.TypedOnlyRecalculationStore
 import java.time.Instant
 import java.util.Collections
@@ -85,12 +88,13 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
     private val declarations = linkedMapOf<String, RelationDeclaration>()
     private val types = mutableMapOf<String, List<PropertyDefinition>>()
     private val grants = mutableMapOf<Pair<TenantId, Principal>, ObjectRights>()
-    private val tenantStates = mutableMapOf<TenantId, TenantState>()
+    private val tenants = MemoryTenantRegistry(null)
+    private val setup = MemoryUnitOfWork(database)
     private var initialized = true
     private val next = ArrayDeque<UUID>()
     private var sequence = 0L
     val unitOfWork = ObjectPortKernelUnitOfWork(database, state.writes)
-    val pseudonyms = ObjectPortKernelPseudonyms(database, MemoryUnitOfWork(database))
+    val pseudonyms = ObjectPortKernelPseudonyms(database, PeerUnitOfWork(MemoryUnitOfWork(database)))
     val audit = ObjectPortKernelAudit()
     val visits = Collections.synchronizedList(mutableListOf<Pair<Transaction, String>>())
     private val commandStorage = MemoryCommandStore(null)
@@ -140,6 +144,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
         moduleCreations = moduleCreations, guards = guards, pseudonymEquality = equality, versionProvenance = persistedObjects,
         standCauses = MemoryStandCauseStore(), pseudonymKeys = pseudonyms.keys, deletionVault = vault,
         pseudonymForms = forms, rightsMutation = rights, maxAttempts = maxAttempts,
+        tenants = tenants,
         validations = validations,
     )
 
@@ -217,7 +222,16 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
 
     override fun setReady(ready: Boolean) { initialized = ready }
 
-    override fun setTenantState(tenantId: TenantId, state: TenantState) { tenantStates[tenantId] = state }
+    override fun setTenantState(tenantId: TenantId, state: TenantState) {
+        setup.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            val current = tenants.find(tx, tenantId, LockMode.EXCLUSIVE)
+            if (current == null) {
+                tenants.insert(tx, Tenant(tenantId, state, 1, Instant.EPOCH))
+            } else {
+                check(tenants.update(tx, current.copy(state = state, version = current.version + 1), current.version))
+            }
+        }
+    }
 
     override fun setKeys(tenantId: TenantId, keys: List<PseudonymKeyState>, active: Map<KeyPurpose, String>) =
         pseudonyms.keys.set(tenantId, KernelKeyStock(keys, active))
@@ -244,6 +258,11 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
         pseudonyms.vault.conflict(tenantId, attempts, winner)
 
     override fun principal(tenantId: TenantId, principalId: String, rights: ObjectRights, issuer: String): SecurityContext {
+        setup.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            if (tenants.find(tx, tenantId, LockMode.EXCLUSIVE) == null) {
+                tenants.insert(tx, Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH))
+            }
+        }
         grants[tenantId to Principal(issuer, principalId, "USER")] = rights
         return SecurityContext(
             principalId, "USER", issuer, tenantId.value, null, emptySet(), Instant.EPOCH, UUID.randomUUID().toString(),
@@ -252,10 +271,10 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
 
     override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
         val tenant = TenantId(checkNotNull(context.tenantId))
-        when (tenantStates[tenant] ?: TenantState.ACTIVE) {
+        when (tenants.find(tx, tenant, lock)?.state) {
             TenantState.ACTIVE -> Unit
             TenantState.SUSPENDED, TenantState.DELETION_PENDING -> throw BlfException(ErrorCode.TENANT_SUSPENDED)
-            TenantState.DELETED -> throw BlfException(ErrorCode.TENANT_UNKNOWN)
+            null, TenantState.DELETED -> throw BlfException(ErrorCode.TENANT_UNKNOWN)
         }
         return Caller(
             tenant, Principal(context.issuer, context.principalId, context.principalType),
@@ -268,12 +287,18 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
         authorizationQuestions += questions
         return questions.map { question ->
             val resource = question.resource
+            if (question.action == "attribute.read" && resource.attributeId in rights.hiddenAttributes) {
+                return@map PolicyDecision(PolicyDecision.Outcome.HIDE)
+            }
             val allowed = when (question.action) {
+                "attribute.read" -> resource.attributeId !in rights.deniedAttributes
+                "attribute.write" -> resource.attributeId !in rights.unwritableAttributes
                 "object.read" -> readable(caller.tenantId, resource, rights)
                 "object.create", "organisation.manage" -> resource.typeId in rights.create
                 "object.update" -> resource.typeId in rights.update
                 "object.delete" -> resource.typeId in rights.delete
-                "relation.create" -> resource.relationTypeId in rights.createRelation
+                "relation.create" -> resource.relationTypeId in rights.createRelation &&
+                    resource.relationTypeId in declarations
                 "relation.delete" -> resource.relationTypeId in rights.deleteRelation
                 else -> false
             }

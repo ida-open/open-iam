@@ -38,8 +38,8 @@ internal object ObjectRelationWriteScenarios {
     /**
      * `delete` entfernt die ausgehenden Relationen, auch eine auf das Objekt selbst, ohne `relation.delete` zu fragen;
      * eine eingehende Referenz weist mit `OBJECT_REFERENCED` ab und ändert nichts; die erwartete Version wird vor den
-     * Referenzen geprüft; die Abweisung nennt nur lesbare Referenzierer (SPEC-440 Nr. 2 f), SPEC-125 b) und c),
-     * SPEC-126).
+     * Referenzen geprüft. Die Abweisung nennt weder die Kennung der lesbaren noch die der verborgenen Quelle
+     * (SPEC-440 Nr. 2 f), SPEC-125 b) und c), SPEC-126).
      */
     private fun deletesWithRelations(subject: ObjectPortsSubject) = with(subject) {
         declareObjectModel()
@@ -72,7 +72,7 @@ internal object ObjectRelationWriteScenarios {
         link(context, loop, loop)
         oracle(deleteOf(context, loop).version == 2L) { "delete eines Objekts mit Relation auf sich wird abgewiesen" }
         deletesWithoutTheRelationRight(context)
-        namesOnlyReadableReferencers(context)
+        omitsReferencerIds(context)
     }
 
     private fun ObjectPortsSubject.deletesWithoutTheRelationRight(context: SecurityContext) {
@@ -87,7 +87,7 @@ internal object ObjectRelationWriteScenarios {
         }
     }
 
-    private fun ObjectPortsSubject.namesOnlyReadableReferencers(context: SecurityContext) {
+    private fun ObjectPortsSubject.omitsReferencerIds(context: SecurityContext) {
         val target = create(context, "t").objectId
         val readable = create(context, "r1").objectId
         val hidden = create(context, "r2").objectId
@@ -100,8 +100,12 @@ internal object ObjectRelationWriteScenarios {
         oracle(failure is BlfException && failure.code == ErrorCode.OBJECT_REFERENCED) {
             "delete mit eingehenden Referenzen endet mit $failure, erwartet OBJECT_REFERENCED"
         }
-        oracle(failure?.message.orEmpty().contains(hidden.toString()).not()) {
-            "OBJECT_REFERENCED nennt die Kennung eines Referenzierers, den der Principal nicht lesen darf"
+        val message = failure?.message.orEmpty()
+        oracle(!message.contains(readable.toString(), ignoreCase = true)) {
+            "OBJECT_REFERENCED nennt die Kennung der lesbaren Quelle"
+        }
+        oracle(!message.contains(hidden.toString(), ignoreCase = true)) {
+            "OBJECT_REFERENCED nennt die Kennung der verborgenen Quelle"
         }
     }
 
@@ -196,9 +200,10 @@ internal object ObjectRelationWriteScenarios {
 
     /**
      * `deleteRelation`: die Version der Löschung ist die letzte plus 1; die erwartete Version ist eine Grenze; eine
-     * fehlende Relation entscheidet allein das Lesen des Quelltyps: mit ihm `OBJECT_NOT_FOUND`, auch ohne Recht zum
-     * Entfernen, ohne es `ACCESS_DENIED`, auch mit diesem Recht; die Objekte behalten ihre Version (SPEC-440 Nr. 2 a)
-     * und b), Nr. 4 e), SPEC-126, SPEC-383 Nr. 3).
+     * fehlende Relation entscheidet allein das Lesen des Quell- und des Zieltyps: mit beiden `OBJECT_NOT_FOUND`, auch
+     * ohne Recht zum Entfernen, sonst `ACCESS_DENIED`, auch mit diesem Recht; ebenso endet eine vorhandene Relation mit
+     * nicht lesbarer Quelle oder nicht lesbarem Ziel; die Objekte behalten ihre Version (SPEC-440 Nr. 2 a) und b),
+     * Nr. 4 e), SPEC-126, SPEC-383 Nr. 3 und Nr. 4).
      */
     private fun deletesARelation(subject: ObjectPortsSubject) = with(subject) {
         declareObjectModel()
@@ -234,6 +239,7 @@ internal object ObjectRelationWriteScenarios {
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "deleteRelation einer fehlenden Relation mit Lesen ohne Entfernen") {
             commands.deleteRelation(reader, RelationDeletion(commandId(), LINK, lowId(404), 1))
         }
+        answersByTheTypesOfBothEnds()
         val remover = fixture.principal(A, "remover", ObjectRights(deleteRelation = setOf(LINK)))
         expectCode(ErrorCode.ACCESS_DENIED, "deleteRelation einer fehlenden Relation mit Entfernen ohne Lesen") {
             commands.deleteRelation(remover, RelationDeletion(commandId(), LINK, lowId(404), 1))
@@ -244,9 +250,10 @@ internal object ObjectRelationWriteScenarios {
         val hidden = ObjectRights(readObjects = setOf(source))
         val deletes = hidden.copy(deleteRelation = setOf(LINK))
         val probes = listOf(
-            Triple("deletes-link", deletes, ErrorCode.RELATION_INVALID),
-            Triple("deletes-without-both-rights", hidden, ErrorCode.RELATION_INVALID),
-            Triple("deletes-without-link-right", hidden.copy(readObjects = setOf(source, target)), ErrorCode.ACCESS_DENIED),
+            Triple("deletes-link", deletes, ErrorCode.ACCESS_DENIED),
+            Triple("deletes-without-both-rights", hidden, ErrorCode.ACCESS_DENIED),
+            Triple("deletes-without-source", deletes.copy(readObjects = setOf(target)), ErrorCode.ACCESS_DENIED),
+            Triple("deletes-without-link", hidden.copy(readObjects = setOf(source, target)), ErrorCode.ACCESS_DENIED),
         )
         for ((principal, rights, code) in probes) {
             val context = fixture.principal(A, principal, rights)
@@ -257,6 +264,31 @@ internal object ObjectRelationWriteScenarios {
         val partial = fixture.principal(A, "checks-missing-link", deletes)
         expectCode(ErrorCode.ACCESS_DENIED, "deleteRelation mit fehlender Relation und eingeschränktem Leserecht") {
             commands.deleteRelation(partial, RelationDeletion(commandId(), LINK, lowId(404), 1))
+        }
+    }
+
+    /**
+     * `OBJECT_NOT_FOUND` für eine fehlende Relation erhält allein, wer beide Typen uneingeschränkt lesen darf. Eine
+     * Relationsart ohne Deklaration beantwortet das Lesen der genannten Kennung: ohne es wie eine fehlende Relation,
+     * mit ihm `SCHEMA_VALIDATION_FAILED`, auch ohne Recht zum Entfernen (SPEC-383 Nr. 4 b)).
+     */
+    private fun ObjectPortsSubject.answersByTheTypesOfBothEnds() {
+        for (readable in listOf(setOf(NEEDY), setOf(ITEM), setOf(NEEDY, ITEM))) {
+            val rights = ObjectRights(readTypes = readable, deleteRelation = setOf(NEEDS))
+            val context = fixture.principal(A, "reads-${readable.joinToString("-")}", rights)
+            val code = if (readable.size == 2) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED
+            expectCode(code, "deleteRelation einer fehlenden Relation mit Lesen von $readable") {
+                commands.deleteRelation(context, RelationDeletion(commandId(), NEEDS, lowId(404), 1))
+            }
+        }
+        val undeclared = ObjectModel.UNDECLARED_LINK
+        val blind = fixture.principal(A, "undeclared-blind", everything.copy(deleteRelation = setOf(undeclared)))
+        val named = fixture.principal(A, "undeclared-named", ObjectRights(readTypes = setOf(undeclared)))
+        val answers = listOf(blind to ErrorCode.ACCESS_DENIED, named to ErrorCode.SCHEMA_VALIDATION_FAILED)
+        for ((context, code) in answers) {
+            expectCode(code, "deleteRelation einer Relationsart ohne Deklaration, ${context.principalId}") {
+                commands.deleteRelation(context, RelationDeletion(commandId(), undeclared, lowId(404), 1))
+            }
         }
     }
 

@@ -59,14 +59,7 @@ internal class ProcessPathWrite(
 
     /** Beleg, den der Weg der gespeicherten Entscheidungen auf [subject] ergibt; `null` ohne erreichten Schritt. */
     private fun expected(proof: ProcessFieldProvenance, subject: CandidateSubject): ProcessFieldProvenance? {
-        val recorded = proof.decisions.associateBy { it.stepId }
-        val way = ProcessStandwahl.walk(definition, write) { rule ->
-            val decision = recorded[rule.stepId]
-            val matched = decision?.ruleState?.takeIf { it != ProvenanceRuleState.NOT_EVALUATED }
-            decision?.decisionId?.takeIf { matched != null }?.let {
-                ProcessInstance.StepResult(rule.stepId, matched == ProvenanceRuleState.MATCHED, it)
-            } to emptySet()
-        }
+        val way = definition.recordedPath(write, proof)
         if (!way.reached) return null
         val rules = way.results.associate { it.stepId to dependencies(condition(it.stepId), subject) }
         val fields = step.fields.mapValues { (_, expr) -> dependencies(expr, subject) }
@@ -139,6 +132,28 @@ internal class ProcessPathWrite(
                     is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent -> false
                 }
             }
+    }
+}
+
+/** Die Nachprüfung kennt den Weg der Eigenschreibung aus ihrem Beleg, auch nach einem späteren Wegwechsel. */
+internal fun ProcessDefinition.preview(
+    write: ProcessInstance, step: Step.ApplyCommand, fields: List<ProcessFieldProvenance>,
+): ((List<String>, String) -> Boolean)? {
+    val way = fields.firstNotNullOfOrNull { field -> recordedPath(write, field).takeIf { it.reached } } ?: return null
+    return preview(way, step, write, emptyList())
+}
+
+/** Die aufgezeichneten Entscheidungen bestimmen den damaligen Weg, die Prüfung der Feldbelege folgt je Position. */
+private fun ProcessDefinition.recordedPath(
+    write: ProcessInstance, proof: ProcessFieldProvenance,
+): ProcessStandwahl.Weg {
+    val recorded = proof.decisions.associateBy { it.stepId }
+    return ProcessStandwahl.walk(this, write) { rule ->
+        val decision = recorded[rule.stepId]
+        val matched = decision?.ruleState?.takeIf { it != ProvenanceRuleState.NOT_EVALUATED }
+        decision?.decisionId?.takeIf { matched != null }?.let {
+            ProcessInstance.StepResult(rule.stepId, matched == ProvenanceRuleState.MATCHED, it)
+        } to emptySet()
     }
 }
 

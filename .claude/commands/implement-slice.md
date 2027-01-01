@@ -212,6 +212,12 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   beobachten, Wartezeit ab der ersten Anfrage und Laufzeit getrennt festhalten. Ändert der
   Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
   dem Review (Schritt 18).
+- **`make e2e-embedded`** startet vor dem Review und an der Closure über den
+  [Budget-Runner](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen),
+  vor dem Review ohne `--closure`. Der direkte Aufruf läuft immer seriell. Speicherdeckel und Zeitgrenze stehen im
+  dokumentierten Aufruf. Bei Exit 124 des Aufrufs den Lauf nach der Anleitung dort wiederholen; er belegt keinen roten Test.
+  · seit slice-567 — Auflösungs-Trigger:
+  [ADR-0241](../../docs/plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) wird abgelöst oder `Deprecated`.
 
 Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
 
@@ -247,7 +253,9 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     **In diesem Repo:** Die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help` nennt sie) fährt
     der Implementer nicht, mit einer Ausnahme: Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt er
     `make e2e-embedded` einmal vor der Übergabe an das Review, nennt Exit und Commit im Bericht und behebt einen roten
-    Lauf vorher (seit slice-315). Der Lauf ersetzt keinen an der Closure. Ändert der Diff
+    Lauf vorher (seit slice-315). Er startet ihn über den Runner nach „Läufe und Speicher“, ohne `--closure`, und nennt
+    auch Betriebsart und Grund aus dessen Ausgabe (seit slice-567).
+    Der Lauf ersetzt keinen an der Closure. Ändert der Diff
     einen Auslöser nach Nr. 7 dort, laufen die E2E-Targets je Slice einmal an der Closure auf dem Stand, der nach
     `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
     [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Seine Belege sind `make test`, die

@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.137.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.138.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-25
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-31
 
 ---
 
@@ -1914,12 +1914,27 @@ nachvollziehbar auditierbar.
   nicht erfasst werden, hat die Operation keine Wirkung, und die Antwort nennt statt der fachlichen Fehlerkennung eine
   Fehlerkennung der Datenhaltung. Eine Verarbeitung ohne Aufrufer wird wiederholt. Nicht zugesagt ist das Ereignis, wenn
   der Prozess zwischen Abweisung und Erfassung abbricht.
+- o) Leserecht vor dem Ändern: Über die Objektverwaltung (LH-FA-02) ändert oder löscht ein bestehendes Objekt nur, wer
+  es auch lesen darf. Ein Attribut daran setzt oder entfernt nur, wer dieses Attribut dort lesen darf. Eine Beziehung
+  eines bestehenden Objekts legt nur an, wer das Objekt lesen darf, von dem sie ausgeht. Entfernen darf sie, außer mit
+  dem Löschen eines der beiden verbundenen Objekte, nur, wer beide lesen darf. Fehlt ein solches Leserecht, wird der
+  Aufruf mit derselben Zugriffsverweigerungs-Fehlerkennung abgewiesen, gleich ob das Objekt oder die Beziehung besteht,
+  welchen Stand das Objekt hat und welchen Wert das Attribut trägt, auch bei der Wiederholung eines früheren Aufrufs.
+  Dass ein genanntes Objekt oder eine genannte Beziehung nicht besteht, erfährt aus der Abweisung nur, wer alle Objekte
+  des Typs lesen darf, bei einer Beziehung alle Objekte beider Typen. Vorher wird ein Aufruf nur aus Gründen abgewiesen,
+  die nichts über Objekt, Beziehung oder Wert aussagen, etwa wegen seiner Form, des Mandanten oder weil seine Kennung
+  schon für einen eigenen früheren Aufruf mit anderem Inhalt verwendet ist; die Fehlerkennung nach LH-FA-50 g) bleibt.
+  Das Anlegen eines Objekts verlangt kein Leserecht an ihm und seinen Attributen. Ein Ziel, das der Handelnde nicht
+  lesen darf, gilt beim Anlegen einer Beziehung als nicht vorhanden. Nicht betroffen sind Wirkungen, die nach LH-FA-50
+  e) und g) keine Erlaubnis der Policy brauchen, und Befehle eines Prozesses, auch wo ein solcher Befehl nach LH-FA-05
+  j) eine ausdrückliche Erlaubnis braucht. Für Änderungen über andere Anwendungsfälle, etwa der Organisation, der
+  Zuweisungen oder des Lebenszyklus, legt dieser Buchstabe nichts fest.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Ein Akteur besitzt eine explizite Berechtigung zur Änderung eines freigegebenen Attributs.
-  Wenn: er die Änderung ausführt. Dann: die Mutation gelingt und ein dauerhaftes Audit-Ereignis mit Akteur, Aktion,
-  Objektbezug, Zeit und Korrelations-ID wird erzeugt.
+- **Happy Path:** Gegeben: Ein Akteur darf ein Objekt und ein freigegebenes Attribut daran lesen und besitzt eine
+  explizite Berechtigung zur Änderung dieses Attributs. Wenn: er die Änderung ausführt. Dann: die Mutation gelingt und
+  ein dauerhaftes Audit-Ereignis mit Akteur, Aktion, Objektbezug, Zeit und Korrelations-ID wird erzeugt.
 - **Boundary:** Gegeben: Ein Akteur darf Objekt O lesen, aber nicht das geschützte Attribut A; die Policy legt für A
   ausdrücklich fest, ob A ausgeblendet oder der Abruf verweigert wird. Wenn: er O abruft. Dann: genau das in der Policy
   für A festgelegte Verhalten tritt ein (entweder A fehlt in der Antwort oder der Abruf wird verweigert, nie beides) und
@@ -1953,6 +1968,17 @@ nachvollziehbar auditierbar.
 - **Negative (Schreiben ohne Festlegung):** Gegeben: Ein Akteur darf Objekt O lesen, aber nicht das geschützte Attribut
   A ändern; die Policy legt für A weder Ausblenden noch Verweigern fest. Wenn: er A ändern will. Dann: wird die Änderung
   mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgelehnt; der Zustand bleibt unverändert.
+- **Negative (Ändern ohne Leserecht):** Gegeben: Ein Akteur darf Objekte eines Typs ändern und löschen und Beziehungen
+  daran anlegen und entfernen, aber kein Objekt dieses Typs lesen, darunter O; ein zweiter darf O lesen und das Attribut
+  A daran ändern, aber A nicht lesen; ein dritter darf O lesen und Beziehungen von O entfernen, aber kein Objekt vom Typ
+  ihres Ziels lesen. Wenn: der erste O mit passender und mit veralteter Version ändert und löscht, eine Beziehung an O
+  anlegt und entfernt und dasselbe mit einer nicht vorhandenen Kennung versucht, der zweite A auf den gespeicherten und
+  auf einen anderen Wert setzt und A entfernt, der dritte eine bestehende und eine nicht vorhandene Beziehung entfernt
+  und ein vierter eine gelungene Änderung unverändert wiederholt, nachdem ihm das Leserecht an O entzogen wurde. Dann:
+  wird jeder Aufruf mit derselben Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen, und die Antwort
+  lässt weder Existenz noch Version noch Wert erkennen. Gegenprobe: Der erste legt mit der Erlaubnis dazu ein Objekt
+  ohne Beziehungen an, und ein freigegebener Prozess ändert ein Objekt, das die auslösende Person nicht lesen darf;
+  beides gelingt.
 - **Negative (Lesen ohne Policy):** Gegeben: Ein Akteur ohne ausdrückliche Leseberechtigung und ein Objekt, für das
   keine Policy-Festlegung besteht. Wenn: er das Objekt oder ein Attribut abruft. Dann: der Zugriff wird verweigert; es
   werden keine Werte offengelegt.
@@ -8618,3 +8644,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.135.0 | 2026-12-25 | Dauerhafte Speicherung im Zielsystem: Außerhalb der IAM-Provisionierung gilt eine Änderung, die ein Neustart des Zielsystems zurücknehmen kann, erst als verifiziert, wenn ihre dauerhafte Speicherung belegt ist; bis dahin wartet der Auftrag, wird gemeldet und führt eine verlorene Änderung erneut aus (LH-FA-62 f), ergänzt, und „Boundary (dauerhafte Speicherung)“, neu) | — |
 | 0.136.0 | 2026-12-25 | Sperre eines Mandanten während eines Auftrags: Nach dem Sperren beginnt kein Aufruf an ein Zielsystem mehr; ein schon begonnener kann noch wirken, und was das Zielsystem darauf belegt, etwa die Kennung eines angelegten Kontos, oder dass der Ausgang ungeklärt ist, wird festgehalten (LH-FA-37 b), ergänzt, und „Boundary (Sperre während eines Auftrags)“ und „Boundary (ungeklärter Ausgang während der Sperre)“, neu) | — |
 | 0.137.0 | 2026-12-25 | Einträge einer Fachdomäne zu ihren Einschränkungen: Die Fachdomäne darf sie nach der Initialisierung auswerten; bis dahin beginnt in ihr keine erweiternde Änderung, Entzüge laufen, außer in einem gesperrten Mandanten (LH-FA-09 und LH-FA-62 j), ergänzt, und „Boundary (Einträge noch nicht ausgewertet)“, neu) | — |
+| 0.138.0 | 2026-12-31 | Leserecht vor dem Ändern: Über die Objektverwaltung ändert oder löscht nur, wer das Objekt lesen darf, setzt oder entfernt ein Attribut nur, wer es dort lesen darf, und Beziehungen verlangen das Leserecht an dem Objekt, von dem sie ausgehen, beim Entfernen an beiden; das Anlegen eines Objekts verlangt keines, Befehle von Prozessen sind ausgenommen (LH-FA-06 o) und „Negative (Ändern ohne Leserecht)“, neu, „Happy Path“, ergänzt) | — |

@@ -131,12 +131,13 @@ class ObjectMutationRightsOrderTest {
     private val port = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
+        tenants = state.activeTenants(),
         counters = counters, guards = listOf(guard), rightsMutation = rights, versionProvenance = memory,
         standCauses = InMemoryStandCauses(state), validations = ObjectValidations(stands),
     )
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
-        identityId = null, permissions = setOf("object.create", "object.update"), authenticatedAt = Instant.EPOCH,
+        identityId = null, permissions = setOf("object.create", "object.read", "object.update"), authenticatedAt = Instant.EPOCH,
         correlationId = UUID.randomUUID().toString(),
     )
 

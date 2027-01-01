@@ -105,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); ihr Port in `blf-api`, `signaturstand.txt` | update | `lastCode` (aus [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md)) für den letzten Ausgang der Aufgabe und jedes Auftrags, auf den sie wartet (W2, T5); Aufgabe des Vermerks, Beiträge und offene Einträge je Stufe |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); ihr Port in `blf-api`, `signaturstand.txt` | update | `lastCode` (aus [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md)) für den letzten Ausgang der Aufgabe und jedes Auftrags, auf den sie wartet (W2, T5); Aufgabe des Vermerks, Beiträge und offene Einträge je Stufe |
 | Feststellung aus [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (`blf-process`), `ProcessStandwahl.kt` | update | Beleg aus `startRevision` und `ownWrites`; Urheber der fremden Änderungen |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt`, `ProcessTransitions.kt` | update | `blockWaits` zählen und bei neuem Schritt auf 0 setzen; Logeintrag am Ende des Wartens |
 | neue Klasse für W1 bis B5 in `blf-process`; Fall zur Abfrage in `blf-engine` und im Testkit | neu / update | Zellen der Stufe Unit |
@@ -167,7 +167,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) liegen in `done/`, damit alle Vorgänger
 ([slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md)), und kein Slice in `in-progress/` nennt

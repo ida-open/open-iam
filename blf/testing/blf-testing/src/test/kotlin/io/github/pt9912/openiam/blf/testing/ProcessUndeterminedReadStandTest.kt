@@ -55,6 +55,7 @@ import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
+import io.github.pt9912.openiam.blf.testing.memory.inPeer
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -127,7 +128,7 @@ internal class ProcessUndeterminedReadStandTest {
             evaluation.evaluateWithCauses(tx, tenantId, step, subject, results, correlationId)
         } finally {
             val stand = if (subject.inputObjectVersion == EVENT_VERSION) Stand.EVENT else Stand.LOCKED
-            if (stand to step.stepId == observed) between.also { between = null }?.invoke()
+            if (stand to step.stepId == observed) between.also { between = null }?.let(::inPeer)
         }
     }
     private val component = ObjectComponent(
@@ -309,7 +310,7 @@ internal class ProcessUndeterminedReadStandTest {
         val EDGE = UUID(0, 9)
         val TENANT = TenantId("unbestimmt")
         val CONTEXT = SecurityContext("ausloesend", "USER", "iss", TENANT.value, null,
-            setOf("object.create", "object.update"), Instant.EPOCH, UUID(0, 8).toString())
+            setOf("object.create", "object.read", "object.update"), Instant.EPOCH, UUID(0, 8).toString())
         val SNAPSHOTS = listOf(
             SchemaSnapshot(PERSON, "", listOf(PropertyDefinition("label", DataType.TEXT),
                 PropertyDefinition("k", DataType.TEXT, calculated = true)),

@@ -50,7 +50,7 @@ internal class MixedView(
 
 /** Meldungen der geprüften Lesesicht während [work], in ihrer Folge; sie tragen weder Parameter noch Ausnahme. */
 internal fun viewLog(work: () -> Unit): List<String> {
-    val logger = Logger.getLogger("io.github.pt9912.openiam.blf.engine.StoreAnswers")
+    val logger = Logger.getLogger("io.github.pt9912.openiam.blf.model.StoreAnswers")
     val messages = mutableListOf<String>()
     val handler = object : Handler() {
         override fun publish(record: LogRecord) {

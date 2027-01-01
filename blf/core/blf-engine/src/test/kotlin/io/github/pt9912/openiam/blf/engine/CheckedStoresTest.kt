@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -20,6 +21,8 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.model.StoreAnswers
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -59,7 +62,13 @@ internal class CheckedStoresTest {
     )
 
     private fun broken(work: () -> Any?) =
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { work() }.code)
+        assertBare(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { work() })
+
+    /** Die Abweisung trägt allein [code]: kein eigener Text, keine Ursache, keine Unterklasse mit weiteren Feldern. */
+    private fun assertBare(code: ErrorCode, failure: BlfException) = assertEquals(
+        listOf(BlfException::class.java, code, code.name, null),
+        listOf(failure.javaClass, failure.code, failure.message, failure.cause),
+    )
 
     /**
      * R4 in beiden Richtungen: Sechs Zeilen `fremd, fremd, eigen, fremd, eigen, eigen` mit Seiten zu zwei. Jede eigene
@@ -160,12 +169,49 @@ internal class CheckedStoresTest {
         assertEquals(versions, reads.versions(tx, own, "note", START))
     }
 
+    /**
+     * Ein Objekt nach Kennung und die Versionen eines Objekts an beiden Eingängen der Hülle: Eine fremde Zeile fehlt
+     * mit einer Meldung, allein, mit anderer Kennung und neben eigenen.
+     *
+     * @spec SPEC-300 Nr. 5 Objekt nach Kennung und Versionen
+     */
+    @Test
+    fun `fremde Objekte und Versionen sind verworfen`() {
+        fun row(number: Long, tenant: TenantId = own, id: UUID = START) =
+            ObjectInstance(tenant, id, "note", "", number, emptyMap())
+        var found: ObjectInstance? = null
+        var versions = emptyList<ObjectInstance>()
+        val unchecked = object : ObjectStore by InMemoryObjects(InMemoryState()) {
+            override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+                found
+
+            override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) = versions
+        }
+        for (reads in listOf(unchecked.checked(), (unchecked as ObjectStoreReads).checked())) {
+            for (strange in listOf(row(1, stranger), row(1, stranger, END))) {
+                found = strange
+                assertEquals(listOf(StoreAnswers.FOREIGN_ROW), storeLog {
+                    assertEquals(null, reads.find(tx, own, "note", START, false))
+                })
+                for (kept in listOf(emptyList(), listOf(row(1), row(3)))) {
+                    versions = listOf(strange) + kept + strange.copy(version = 2)
+                    assertEquals(listOf(StoreAnswers.FOREIGN_ROW), storeLog {
+                        assertEquals(kept, reads.versions(tx, own, "note", START))
+                    })
+                }
+            }
+            found = row(1)
+            assertEquals(found, reads.find(tx, own, "note", START, false))
+        }
+    }
+
     /** Ein geprüfter Speicher bleibt derselbe; keine Zeile durchläuft die Prüfung zweimal. */
     @Test
     fun `ein geprüfter Speicher wird nicht erneut umhuellt`() {
         val relations = store.checked()
         assertSame(relations, relations.checked())
-        val objects = InMemoryObjects(InMemoryState()).checked()
+        val unchecked: ObjectStore = InMemoryObjects(InMemoryState())
+        val objects = unchecked.checked()
         assertSame(objects, objects.checked())
         assertSame(objects, (objects as ObjectStoreReads).checked())
     }
@@ -192,6 +238,7 @@ internal class CheckedStoresTest {
         state.objects[Triple(own, "note", LARGE)] =
             ObjectInstance(own, LARGE, "note", "", 1, mapOf("name" to TypedValue.Text("x".repeat(1_100_000))))
         val edge = RelationInstance(own, UUID(0, 1), FAULTY, START, END, 1)
+        val objects: ObjectStore = InMemoryObjects(state)
         val faults = mapOf<List<RelationInstance>, Any>(
             listOf(edge, edge) to ErrorCode.PERSISTENCE_UNAVAILABLE,
             listOf(edge.copy(targetId = UUID(0, 99))) to TransactionFailed.Kind.CONFLICT,
@@ -205,13 +252,18 @@ internal class CheckedStoresTest {
                 ) = if (relationTypeId == NEXT) listOf(edge.copy(relationTypeId = NEXT)) else faulty
             }
             for (paths in listOf(listOf(listOf(NEXT), listOf(FAULTY)), listOf(listOf(FAULTY), listOf(NEXT)))) {
-                val image = RelationExpressionReads(tx, stands, InMemoryObjects(state).checked(), links.checked())
+                val image = RelationExpressionReads(tx, stands, objects.checked(), links.checked())
                     .resolve(start, paths)
                 assertEquals(TypedValue.Text("Ziel"), Evaluator.evaluate(Expr.Attr("name", listOf(NEXT)), start, image))
                 val failure = assertThrows<RuntimeException> {
                     Evaluator.evaluate(Expr.Attr("name", listOf(FAULTY)), start, image)
                 }
-                assertEquals(expected, (failure as? TransactionFailed)?.kind ?: (failure as BlfException).code)
+                if (expected == ErrorCode.EVALUATION_BUDGET_EXCEEDED) assertEquals(
+                    listOf(EvaluationBudgetExceeded::class.java, expected, "limit=maxInputBytes", null),
+                    listOf(failure.javaClass, (failure as BlfException).code, failure.message, failure.cause),
+                )
+                else if (expected is ErrorCode) assertBare(expected, failure as BlfException)
+                else assertEquals(listOf(expected, null), listOf((failure as TransactionFailed).kind, failure.cause))
             }
         }
     }

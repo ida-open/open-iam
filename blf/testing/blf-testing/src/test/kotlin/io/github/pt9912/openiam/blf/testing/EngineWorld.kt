@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -75,8 +76,15 @@ internal class EngineWorld(vararg tenantIds: TenantId) {
     fun events(): List<UUID> = state.outbox.map { it.eventId }
 }
 
-/** Erlaubt eine Aktion, wenn die Berechtigungen des Aufrufs sie nennen; ein unbekannter Mandant ist `TENANT_UNKNOWN`. */
-internal class PermissionAuthorization(private val tenants: Set<TenantId>) : AuthorizationStep {
+/**
+ * Erlaubt eine Aktion, wenn die Berechtigungen des Aufrufs sie nennen; ein unbekannter Mandant ist `TENANT_UNKNOWN`.
+ * Attribute unterscheidet sie nicht: `attribute.read` folgt `object.read`, `attribute.write` dem Recht zum Ändern bzw.
+ * Anlegen. Ist [attributesFollowObject] falsch, nennen die Berechtigungen `attribute.read` selbst.
+ */
+internal class PermissionAuthorization(
+    private val tenants: Set<TenantId>,
+    private val attributesFollowObject: Boolean = true,
+) : AuthorizationStep {
     val questions = mutableListOf<Question>()
 
     override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
@@ -92,9 +100,15 @@ internal class PermissionAuthorization(private val tenants: Set<TenantId>) : Aut
     override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
         this.questions += questions
         return questions.map {
-            if (it.action !in caller.call.permissions) throw BlfException(ErrorCode.ACCESS_DENIED)
+            if (permission(it) !in caller.call.permissions) throw BlfException(ErrorCode.ACCESS_DENIED)
             PolicyDecision(PolicyDecision.Outcome.ALLOW)
         }
+    }
+
+    private fun permission(question: Question) = when (question.action) {
+        "attribute.read" -> if (attributesFollowObject) "object.read" else question.action
+        "attribute.write" -> if (question.resource.kind == ResourceKind.NEW) "object.create" else "object.update"
+        else -> question.action
     }
 }
 

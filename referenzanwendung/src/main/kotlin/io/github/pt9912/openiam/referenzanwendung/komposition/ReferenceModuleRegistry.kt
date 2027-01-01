@@ -10,7 +10,7 @@ import io.github.pt9912.openiam.blf.api.ManifestUnreadable
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
-import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.BoundInitializationParticipant
 import io.github.pt9912.openiam.blf.engine.RegisteredComposition
@@ -77,7 +77,7 @@ internal fun referenceModuleInventory(
 
 /** Artefakte der Referenzkomposition mit ihren Ressourcen, Typen und Erweiterungen. */
 internal fun referenceModuleRegistry(
-    work: UnitOfWork,
+    work: ModuleWriteSession,
     registry: TypeRegistry,
     resourceArtifacts: Collection<String>,
     additionalArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact>,
@@ -128,3 +128,9 @@ private fun referenceArtifact(provider: Class<out TypeModuleProvider>, explicitO
     }
     return ReferenceTypeArtifact(name, null)
 }
+
+/** Ein Bindungsverlust vor der Freigabe ist ein Ausfall des Ports während des Starts. */
+internal fun ModuleWriteSession.startFailure(failure: RuntimeException, ready: Boolean): RuntimeException =
+    if (!ready && lost) {
+        InitializationFailed(ErrorCode.PORT_UNAVAILABLE, port = "ModuleUseStore").apply { initCause(failure) }
+    } else failure
