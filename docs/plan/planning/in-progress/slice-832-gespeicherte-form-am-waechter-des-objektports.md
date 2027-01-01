@@ -60,7 +60,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Form am Wächter:** Bei Anlage und Änderung über den Objektport trägt das Nachher für jedes pseudonymisierte
-      Attribut eine gespeicherte Form nach `SPEC-366` Nr. 1 a), am Kern und im Double (WF-1 bis WF-5).
+      Attribut eine gespeicherte Form nach `SPEC-366` Nr. 1 a), am Kern und im Double (WF-1 bis WF-5), am Kern auch
+      bei Wiederholung, Anlage durch ein führendes Modul und Schreiben mit Beziehungen (WF-12 bis WF-15).
 - [ ] **Reihenfolge und Fehler:** Der Vorrang der Abweisungen folgt der ergänzten Spezifikation, und eine Abweisung des
       Wächters hinterlässt weder Form noch Tresoreintrag (WF-6 bis WF-11).
 
@@ -101,7 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ObjectPseudonymForms.kt` | update | Umsetzung ohne `form`; die Bindung bleibt |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ObjectVersionProvenancePostgresTest.kt` | update | der gestellte Formbildner nennt seine Form in `propose` |
 | `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ObjectComponentTest.kt`) | update | WF-2 bis WF-4 mit gestellter Formbildung; Doubles ohne `form`; der Prüfwert des Befehls folgt der Formbildung |
-| `blf/testing/blf-testing/src/test/` (`ObjectPseudonymGuardTest.kt`) | neu | WF-1 bis WF-11 am Kern mit Formbildung, Tresor und Sperren aus `blf-security` |
+| `blf/testing/blf-testing/src/test/` (`ObjectPseudonymGuardTest.kt`) | neu | WF-6 bis WF-15 am Kern mit Formbildung, Tresor und Sperren aus `blf-security` |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortKernelPseudonyms.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortViolationTest.kt`, `ObjectTokenWriteTest.kt`) | update | Formbildung ohne `form`; beobachtete Wächter am Kern; Verletzungen; Folge der Tresoraufrufe: erst lesen, dann schreiben |
 | `blf/testing/blf-testing/src/main/` (`ObjectPseudonymFixture.kt`, `ObjectPseudonymFailureScenarios.kt`), neu `ObjectPseudonymGuardProbe.kt` | update | WF-1 bis WF-5 und WF-7 a) in den Vertragsfällen `OCP-SC-20` (stabil) und `OCP-SC-21` (rückführbar) |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryObjectCommands.kt`, `MemoryObjectPseudonyms.kt`, `ObjectWorld.kt`, `ObjectPortDefect.kt`), neu `MemoryObjectGuards.kt` | update | Wächter am Double; je Zusage eine Verletzung |
@@ -145,6 +146,10 @@ ausgefallen bei `record`.
 | WF-9 | Gegenfälle: Attribut ohne Pseudonymisierung; Prozessbefehl; Löschen; Beziehungen | wie im Bestand | Klartextwert ohne Pseudonymisierung umgewandelt | grün; neben einem pseudonymisierten Wert rot | Unit |
 | WF-10 | `propose` gelingt, `record` scheitert; a) Wächter lässt zu, b) Wächter weist ab | a) `PSEUDONYMIZATION_UNAVAILABLE`, nichts geschrieben; b) Abweisung des Wächters, `record` nicht gerufen | `record` vor den Wächtern | grün | Unit |
 | WF-11 | Änderung, die allein ein Attribut ohne Pseudonymisierung setzt, Pseudonymisierung nicht verfügbar | gelingt wie im Bestand | Formbildung für nicht gesetzte Attribute | grün | Unit |
+| WF-12 | Anlage und Änderung enden beim ersten Durchlauf mit `CONFLICT` | der Wächter läuft erneut und erhält beide Male Formen, zuletzt die gespeicherten | Klartext allein in der Wiederholung | rot | Unit |
+| WF-13 | Anlage durch ein führendes Modul über den gebundenen Eingang | Nachher trägt die gespeicherten Formen | Klartext allein bei diesem Weg | rot | Unit |
+| WF-14 | Anlage und Änderung mit neuer, Änderung mit entfernter Beziehung | dieselbe Änderung nennt die Beziehung und die gespeicherten Formen | Klartext allein beim Schreiben mit Beziehungen | rot | Unit |
+| WF-15 | `DETERMINISTIC` und `TOKENIZED` gesetzt, zwei `MAC`-Schlüssel erfasst | der Wächter erhält allein für den stabilen Wert die gespeicherten Gleichheitsformen | Gleichheitsformen fehlen am Wächter | rot | Unit |
 
 **Gemessen** am Code vor dem Bau mit den Fällen dieses Slice (`GuardedPseudonymTest`, `ObjectPseudonymGuardTest`,
 `OCP-SC-20` und `OCP-SC-21` am Kern). Unter ihrer Mutation wird jede Zelle rot, auch die vorher grünen. WF-3 ist bei
@@ -156,17 +161,18 @@ WF-9 belegt der Bestand (`ObjectPseudonymProcessTest`, `ObjectMutationCommandRig
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-366` Nr. 1 a): gleich, abweichend, ohne Ergebnis | WF-3, WF-2, WF-4; Anlage: WF-1 |
+| `SPEC-366` Nr. 1 a): gleich, abweichend, ohne Ergebnis | WF-3, WF-2, WF-4; Anlage: WF-1; Wiederholung, führendes Modul, Beziehungen: WF-12 bis WF-14 |
 | `SPEC-366` Nr. 1 a): Vorher und Nachher tragen alle Attribute | WF-5 |
 | `SPEC-366` Nr. 1 a): die gespeicherte Form gilt allein für die Prüfung | WF-3 |
 | `SPEC-440` Nr. 5 i): Formen vor den Wächtern, Ende vor dem ersten Wächter | WF-1, WF-2, WF-7 |
+| `SPEC-388` Nr. 1 b): Gleichheitsformen der Änderung | WF-15; Prozessbefehl: Bestand `ObjectPseudonymProcessTest` |
 | `SPEC-440` Nr. 5 i): nur Werte, die der Aufruf setzt | WF-11 |
 | `SPEC-440` Nr. 5 j): Eindeutigkeit nach den Wächtern | WF-8 |
 | `SPEC-356` Nr. 7: Ende vor der Prüfung geführter Attribute | WF-7 b) |
 | `SPEC-440` Nr. 5 l): `record` beim Schreiben | WF-6, WF-10 |
 | `SPEC-235` Nr. 4: fail-closed, kein Klartext-Fallback | WF-6, WF-7 |
 | Prozessbefehl, Löschen, Beziehungen | Bestand, WF-9 |
-| DoD Form am Wächter / Reihenfolge und Fehler | WF-1 bis WF-5 / WF-6 bis WF-11 |
+| DoD Form am Wächter / Reihenfolge und Fehler | WF-1 bis WF-5, WF-12 bis WF-15 / WF-6 bis WF-11 |
 
 ## 4. Trigger
 

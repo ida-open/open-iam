@@ -1,16 +1,22 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.BoundObjectCreator
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationVerdict
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RelationAddition
+import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WriteContext
@@ -27,19 +33,25 @@ import java.util.UUID
 /**
  * Wächter am Objektport neben Formbildung, Tresor und Siegelzeile: was eine Abweisung hinterlässt und welcher Fehler
  * vorgeht, je Befehl und Art der Pseudonymisierung. Was der Wächter an Formen sieht, prüfen `OCP-SC-20` und
- * `OCP-SC-21` an Kern und Double.
+ * `OCP-SC-21` an Kern und Double, hier dazu bei Wiederholung, führendem Modul und Beziehungen.
  */
 internal class ObjectPseudonymGuardTest {
     private enum class Command { CREATE, UPDATE }
 
     /** Objektport mit einem Wächter, der [verdict] antwortet und festhält, was er erhielt. */
-    private class Guarded(forms: (ObjectPseudonymWorld) -> PseudonymVersionForms? = { it.pseudonyms.forms }) {
+    private class Guarded(
+        creations: List<ModuleObjectCreation> = emptyList(),
+        forms: (ObjectPseudonymWorld) -> PseudonymVersionForms? = { it.pseudonyms.forms },
+    ) {
         val world = ObjectPseudonymWorld()
         val seen = mutableListOf<MutationChange>()
         var verdict: MutationVerdict = MutationVerdict.Allow
 
         /** Läuft vor jeder Transaktion des Ports mit ihrer Nummer im laufenden Befehl. */
         var beforeTransaction: (Int) -> Unit = { }
+
+        /** So viele erste Transaktionen eines Befehls enden nach ihrer Arbeit mit `CONFLICT`. */
+        var conflicts = 0
         private var transactions = 0
         private val guard = object : MutationGuard {
             override fun stands(tenantId: TenantId, change: MutationChange) = emptyList<StandKey>()
@@ -51,13 +63,18 @@ internal class ObjectPseudonymGuardTest {
         }
         private val work = object : UnitOfWork {
             override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
-                beforeTransaction(++transactions)
-                return world.fixture.unitOfWork.execute(scope, work)
+                val number = ++transactions
+                beforeTransaction(number)
+                return world.fixture.unitOfWork.execute(scope) { tx ->
+                    work(tx).also { if (number <= conflicts) throw TransactionFailed(TransactionFailed.Kind.CONFLICT) }
+                }
             }
         }
 
         init {
-            world.component = world.fixture.bindComponent(guards = listOf(guard), work = work, forms = forms(world))
+            world.component = world.fixture.bindComponent(
+                guards = listOf(guard), work = work, forms = forms(world), moduleCreations = creations,
+            )
         }
 
         /** Führt [command] mit [values] aus; die Änderung trifft [id]. */
@@ -69,6 +86,18 @@ internal class ObjectPseudonymGuardTest {
         }
 
         fun after(): Map<String, ObjectValue> = checkNotNull(seen.single().objects.single().after).properties
+
+        /** Jeder Aufruf des Wächters nennt `mail` und `pin` als Form, der letzte die an [id] gespeicherte. */
+        fun assertStoredForms(id: UUID, what: String) {
+            val formed = seen.map { change ->
+                checkNotNull(change.objects.single().after).properties.filterKeys { it in setOf("mail", "pin") }
+            }
+            for (values in formed) {
+                assertEquals(setOf("mail", "pin"), values.keys, what)
+                assertTrue(values.values.all { it is PseudonymizedValue }, what)
+            }
+            assertEquals(world.current(id).properties.filterKeys { it in formed.last() }, formed.last(), what)
+        }
 
         /** Was der Befehl am Tresor und am Siegelschlüssel schreibend aufrief. */
         fun writes(): List<String> =
@@ -254,6 +283,99 @@ internal class ObjectPseudonymGuardTest {
         assertEquals(stored + ("title" to text("zwei")), world.current(id).properties)
     }
 
+    /**
+     * Endet die erste Transaktion mit `CONFLICT`, ruft die Wiederholung den Wächter erneut, und er erhält beide Male
+     * Formen. Die der Wiederholung sind die gespeicherten.
+     *
+     * @spec SPEC-366 Nr. 1 a) gespeicherte Form im Nachher
+     * @spec SPEC-441 Nr. 2 e)
+     */
+    @Test
+    fun `auch bei einer Wiederholung nach Konflikt erhaelt der Waechter Formen`() {
+        for (command in Command.entries) {
+            val guarded = Guarded()
+            val target = guarded.world.create("title" to "eins")
+            guarded.conflicts = 1
+            val result = guarded.run(command, target, "mail" to CLEAR, "pin" to CLEAR)
+            assertEquals(2, guarded.seen.size, "$command")
+            guarded.assertStoredForms(if (command == Command.CREATE) result as UUID else target, "$command")
+        }
+    }
+
+    /**
+     * Legt ein führendes Modul über seinen gebundenen Eingang an, erhält der Wächter die gespeicherten Formen.
+     *
+     * @spec SPEC-366 Nr. 1 a) gespeicherte Form im Nachher
+     */
+    @Test
+    fun `bei der Anlage durch ein fuehrendes Modul erhaelt der Waechter Formen`() {
+        lateinit var module: BoundObjectCreator
+        val guarded = Guarded(listOf(ModuleObjectCreation(ACCOUNT, "AccountPort.open") { module = it }))
+        val values = ObjectPseudonymWorld.texts("mail" to CLEAR, "pin" to CLEAR)
+        val id = module.create(guarded.world.admin, "modul-1", values).objectId
+        assertEquals(1, guarded.seen.size)
+        guarded.assertStoredForms(id, "Modul")
+    }
+
+    /**
+     * Schreibt der Befehl mit den Werten Beziehungen, erhält der Wächter in derselben Änderung die Beziehungen und die
+     * gespeicherten Formen: bei Anlage und Änderung mit neuer, bei Änderung auch mit entfernter Beziehung.
+     *
+     * @spec SPEC-366 Nr. 1 a) gespeicherte Form im Nachher
+     */
+    @Test
+    fun `beim Schreiben mit Beziehungen erhaelt der Waechter Formen`() {
+        val guarded = Guarded()
+        val world = guarded.world
+        world.fixture.declareRelation(RelationDeclaration(LINK, ACCOUNT, ACCOUNT))
+        val types = setOf(ACCOUNT)
+        val operator = world.fixture.principal(TENANT, "operator", ObjectRights(
+            readTypes = types, create = types, update = types,
+            createRelation = setOf(LINK), deleteRelation = setOf(LINK),
+        ))
+        val target = world.create("title" to "ziel")
+        val added = listOf(RelationAddition(LINK, target))
+        fun assertWritten(id: UUID, what: String, counts: Pair<Int, Int>) {
+            val change = guarded.seen.single()
+            assertEquals(counts, change.addedRelations.size to change.removedRelations.size, what)
+            guarded.assertStoredForms(id, what)
+            guarded.seen.clear()
+        }
+
+        guarded.seen.clear()
+        val creation = world.creation("mail" to "a", "pin" to "a").copy(relations = added)
+        val id = world.component.create(operator, creation).objectId
+        assertWritten(id, "Anlage", 1 to 0)
+
+        val link = world.fixture.state.relations.values.single()
+        val removal = listOf(RelationToRemove(LINK, link.relationId, link.version))
+        world.component.update(operator, world.change(id, "mail" to "b", "pin" to "b").copy(removeRelations = removal))
+        assertWritten(id, "Änderung mit entfernter Beziehung", 0 to 1)
+
+        world.component.update(operator, world.change(id, "mail" to "c", "pin" to "c").copy(addRelations = added))
+        assertWritten(id, "Änderung mit neuer Beziehung", 1 to 0)
+    }
+
+    /**
+     * Der Wächter erhält je gesetztem Wert mit stabiler Form die Gleichheitsformen, die der Befehl speichert, unter
+     * zwei Schlüsseln je eine. Für einen rückführbaren Wert und für ein nicht genanntes Attribut erhält er keine.
+     *
+     * @spec SPEC-388 Nr. 1 b) · Inhalt von `afterEqualityForms`
+     */
+    @Test
+    fun `der Waechter erhaelt die Gleichheitsformen der gesetzten Werte`() {
+        for (command in Command.entries) {
+            val guarded = Guarded()
+            val target = guarded.world.create("nick" to "vorher")
+            guarded.world.rotate(KeyPurpose.MAC, "mac-2")
+            val result = guarded.run(command, target, "mail" to CLEAR, "pin" to CLEAR)
+            val id = if (command == Command.CREATE) result as UUID else target
+            val stored = guarded.world.forms(id, "mail")
+            assertEquals(2, stored.size, "$command")
+            assertEquals(mapOf("mail" to stored), guarded.seen.single().objects.single().afterEqualityForms, "$command")
+        }
+    }
+
     private fun ObjectPseudonymWorld.fail(operation: String, attempts: Int = 1) {
         val isKeyCall = operation in setOf("activeKeyId-MAC", "activeKeyId-VAULT", "keys", "mac", "seal")
         val faults = if (isKeyCall) pseudonyms.keys.faults else pseudonyms.vault.faults
@@ -274,6 +396,7 @@ internal class ObjectPseudonymGuardTest {
 
     private companion object {
         const val CLEAR = "geheim-4711"
+        const val LINK = "link"
         val REJECTED = MutationVerdict.Reject(ErrorCode.ATTRIBUTE_SOURCE_MANAGED)
     }
 }

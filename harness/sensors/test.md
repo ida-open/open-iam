@@ -818,7 +818,9 @@ Datenbankfehler an der Siegelzeile unverändert. · seit slice-317
 `ObjectPseudonymGuardTest` in `blf-testing` bindet in derselben Welt einen Wächter: Seine Abweisung lässt Objekte,
 Tresoreinträge, Verweise und Siegelzeile unverändert, gibt beide Sperren vor dem Audit frei und geht der Eindeutigkeit
 und einem Ausfall beim Schreiben der Formen vor. Lässt sich eine Form nicht bilden, endet der Befehl ohne Aufruf des
-Wächters. Welche Form er sieht, prüfen `OCP-SC-20` und `OCP-SC-21`, am Kern in `ObjectPortKernelContractTest`.
+Wächters. Welche Form er sieht, prüfen `OCP-SC-20` und `OCP-SC-21`, am Kern in `ObjectPortKernelContractTest`. Die
+Klasse prüft sie dazu bei einer Wiederholung nach `CONFLICT`, bei der Anlage durch ein führendes Modul und beim
+Schreiben mit Beziehungen, samt den Gleichheitsformen der gesetzten Werte.
 Grenze: Die Sperren sind die des Speicher-Doubles; zwei Befehle, die gegenläufig auf Tresoreinträge warten, prüft kein
 Fall.
 · seit slice-832
