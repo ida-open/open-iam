@@ -100,7 +100,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `dienstmessungen-841.tsv` neben dem Messbericht | create | C: Messwerte je Dienst zum Freigabelauf |
 | `docs/developer/bauen-und-testen.md` | update | A: Ort der Freigabe, Verhalten beim Abmelden, Freigabelauf bei geändertem Eingang |
 | `.claude/commands/implement-slice.md` | update | A: Freigabelauf bei geändertem Eingang |
-| `einmalig.tsv` aus `slice-842` | update | B: die Methode, die die Ablage füllt |
+| `einmalig-e2e.tsv` aus `slice-845` | update | B: die Methode, die die Ablage füllt |
 | `harness/sensors/durchstich.md` | update | A und B: Freigabe über das Abmelden, Wiederverwendung und ihre Grenze |
 
 **A.** Die Freigabe liegt unter `$XDG_STATE_HOME/adr239-host/embedded.proof`; ohne gesetzten Wert gilt
@@ -168,9 +168,10 @@ die Datei in der Zeile `Profil`. Messort ist §7 des Slice, der sie ändert.
 | B5 Gescheiterter Aufruf | Erster Aufruf endet mit Exit außer 0: der Fall scheitert mit dem Protokoll des Generators, der nächste Aufruf startet erneut | Fehlschlag oder leerer Text abgelegt | Unit |
 | B6 Gleichzeitiger Aufruf | Zwei Fäden mit gleichem Schlüssel: ein Start, beide erhalten den Text | Prüfen und Ablegen getrennt | Unit |
 | B7 Migration | `schema migrate` startet den Generator immer. Je Testprozess schreibt die Hilfe ins Protokoll: Aufrufe, verschiedene Schlüssel, Starts von `schema migrate`. In jedem Lauf ist die Zahl der Dateien unter `generators/` gleich 2 für die gemeinsame Datenbank plus der Summe aus verschiedenen Schlüsseln und Starts von `schema migrate` aller Prozesse | Ablage in `runSchemaGenerator` | E2E, beide Läufe des Freigabelaufs |
-| B8 Eingang je Testklasse | Zwei Testklassen mit gleichem Schlüssel: Nach der Aufzeichnung aus `slice-842` zählt der Code, der den Generator startet, für beide, in beiden Reihenfolgen | Eintrag in `einmalig.tsv` fehlt | Probe ohne Docker |
+| B8 Eingang je Testklasse | Zwei Testklassen mit gleichem Schlüssel: Nach der Aufzeichnung aus `slice-845` zählt der Code, der den Generator startet, für beide, in beiden Reihenfolgen | Eintrag in `einmalig-e2e.tsv` fehlt | Probe ohne Docker |
 | C1 Gleiche Fälle | Serielle Kontrolle und zwei Gruppen haben dieselbe sortierte Fallliste; gegen die Liste auf `1ce453386` nennt der Messbericht jeden abweichenden Fall mit dem Slice, der ihn geändert hat | entfällt, Messung | E2E |
 | C2 Freigabelauf | `qualify` mit Exit 0, kein Speicherabbruch, Spitze je Einheit im Messbericht; der nächste `auto`-Lauf meldet `Freigabe` | entfällt, Messung | E2E |
+| C3 Auswahl mit zwei Gruppen | Nach dem Freigabelauf je ein Lauf mit Auswahl von einer und von mehreren Klassen in zwei Gruppen: jede ausgewählte läuft genau einmal, Abgleich vollständig, kein Speicherabbruch | Klasse in beiden Gruppen | E2E |
 
 **Satztabelle.** Die DoD-Sätze A, B und C und die Sätze der `SPEC-542` Anm. 10 Nr. 1, die der Slice berührt:
 
@@ -183,7 +184,7 @@ die Datei in der Zeile `Profil`. Messort ist §7 des Slice, der sie ändert.
 | DoD B, erster Satz | B1, B6, B7, B8 |
 | DoD B, zweiter und dritter Satz | B2, B3, B4; B5 für den gescheiterten Aufruf |
 | „Jede Gruppe hat … getrennte schreibbare Testdaten“ | Ablage im Prozess der Gruppe; das Review prüft, dass sie keine Datei außerhalb des Arbeitsverzeichnisses schreibt |
-| DoD C; „ein Freigabelauf am selben sauberen Stand: eine Abbruchprobe, ein Lauf mit zwei Gruppen und eine serielle Kontrolle mit gleichen Fällen“ | C1, C2 |
+| DoD C; „ein Freigabelauf am selben sauberen Stand: eine Abbruchprobe, ein Lauf mit zwei Gruppen und eine serielle Kontrolle mit gleichen Fällen“ | C1, C2; C3 für die Auswahl |
 | Fitness Function der [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) | vorhandene Fälle der `startprobe.py` und Abgleich je Lauf, unverändert; die Messung des Schemagenerators verlangt weiter mindestens zwei Starts |
 
 **Ein Freigabelauf genügt.** Runner und `DerivedSchemaProbe.kt` gehören beide zu den Eingängen der Freigabe. Deshalb
@@ -193,19 +194,24 @@ einchecken, `qualify`, danach die Abschlussläufe. Ändert sich bis dahin ein Ei
 
 ## 4. Trigger
 
-**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 freigegeben, direkt nach `slice-842`.
+**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 freigegeben. Am selben Tag hat er
+[slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md) davor gesetzt.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - Das unabhängige Planreview ist bestanden
   ([Nachschau](../../../reviews/2027-01-01-slice-841-843-844-plan-review.md), erfüllt).
-- `slice-842` liegt in `done/` oder ist nach `open/` zurückgegangen; dann entfallen B8 und die Zeile
-  `einmalig.tsv` in §3.
+- `slice-843` liegt in `done/`, ebenso [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md), mit Lieferung
+  oder als entfallen. Ohne Lieferung entfällt C3.
+- [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) liegt in `done/` oder ist nach `open/` zurückgegangen;
+  dann entfallen B8 und die Zeile `einmalig-e2e.tsv` in §3.
 - Kein Slice in `in-progress/` ändert den Runner, `startprobe.py` oder `DerivedSchemaProbe.kt`.
 
-**Reihenfolge:** Er folgt unmittelbar auf [slice-842](slice-842-eingang-je-testklasse-aufzeichnen.md), auf demselben
-Platz von `wave-004-kern`, und wartet auf keine Welle. Beide ändern Eingänge der Freigabe; sein Freigabelauf gilt für
-beide. Ein Slice, dessen Zweig diesen Stand noch nicht enthält, läuft weiter seriell; er
+**Reihenfolge:** Er folgt nach Entscheidung des Nutzers vom 2027-01-01 auf `slice-843` und `slice-844`, auf demselben
+Platz von `wave-004-kern`, vor [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md). Hängt
+`slice-843` oder `slice-844` an einer ADR oder Baufreigabe, rückt er nicht von selbst vor; das entscheidet der Nutzer.
+Sein Freigabelauf gilt auch für `slice-844` und `slice-845`. Bis dahin laufen die E2E-Läufe seriell, solange
+keine Freigabe gilt. Ein Slice, dessen Zweig diesen Stand noch nicht enthält, läuft weiter seriell; er
 übernimmt `main` vor seinem Abschlusslauf. Ändert ein späterer Slice einen Eingang der Freigabe, etwa die Build-Datei
 der Referenzanwendung, fährt er selbst einen neuen Freigabelauf.
 

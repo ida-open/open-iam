@@ -1,4 +1,4 @@
-# Slice slice-842: Eingang je Testklasse aufzeichnen
+# Slice slice-842: Eingang je Testklasse der Integration aufzeichnen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,11 +12,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** `wave-019-pruefregeln-und-pruefwerkzeuge` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
 
 **Bezug:** [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ·
-[LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ·
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
-[ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md)
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
 
 **Berührte Spec-Stellen:** keine geänderte. Der Slice hält `SPEC-540` Anm. 9, `SPEC-542` Anm. 10 und `SPEC-513` Anm. 6
 ein.
@@ -29,13 +27,12 @@ ein.
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Ein Lauf von `make integration-test` oder `make e2e-embedded` mit eingeschalteter Aufzeichnung hält je
-Testklasse fest, wovon ihr Ergebnis abhängt. Eine Vorschau sagt danach für eine Änderung, welche Klassen laufen müssten
-und warum.
+**Ziel:** Ein Lauf von `make integration-test` mit eingeschalteter Aufzeichnung hält je Testklasse fest, wovon ihr
+Ergebnis abhängt. Eine Vorschau sagt danach für eine Änderung, welche Klassen laufen müssten und warum.
 
-**Anlass.** Jede Änderung an einer beteiligten Datei lässt heute die ganze Integrationseinheit und alle E2E-Klassen
-laufen. Wie viel davon nötig ist, ist nur hochgerechnet: In der Integration der Persistenz 29 % der Klassenläufe, bei
-E2E 65 bis 70 % der Laufzeit, aus 15 von 99 Klassen und 24 Slices. Dieser Slice misst es.
+**Anlass.** Jede Änderung an einer beteiligten Datei lässt heute die ganze Integrationseinheit laufen. Wie viel davon
+nötig ist, ist nur hochgerechnet: in der Persistenz 24 bis 28 % der Klassenlaufzeit. Dieser Slice misst es und liefert
+das Werkzeug, auf dem [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md) unmittelbar aufsetzt.
 
 **Kein allgemeiner Zweifel.** Eine Klasse gilt nur als betroffen, wenn ein benannter Eingang sich geändert hat oder ein
 Grund der geschlossenen Liste in §3 zutrifft. Alles andere ist ein Fehler des Werkzeugs und endet mit Exit 2.
@@ -45,13 +42,16 @@ Schwelle sinkt. Aufgezeichnet wird in zusätzlichen Läufen.
 
 **Ausdrücklich NICHT in diesem Slice**
 
-- Kein Test wird übersprungen. Das baut [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md) nach einer
-  eigenen ADR.
-- Die Aufzeichnung läuft nicht in jedem Lauf mit.
-  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 5 lässt einen Lauf mit Agent nicht als
-  Pflichtlauf gelten. Das Einschalten baut [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) nach einer
-  kurzen ADR.
-- Keine eigene JVM je Testklasse: Sie kostet 5 bis 20 s mehr je E2E-Klasse.
+- Kein Test wird übersprungen, und die Aufzeichnung läuft nicht in jedem Lauf mit. Beides baut `slice-843` nach einer
+  eigenen ADR; bis dahin lässt [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 5 einen Lauf mit
+  Agent nicht als Pflichtlauf gelten.
+- Kein E2E-Target. Das liefert [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md), damit `slice-843` nicht
+  auf die langen Läufe wartet. Was die Sonde dafür können muss, entsteht schon hier und ist ohne Docker geprüft: Agent
+  im Kindprozess, getrennte Ablage je Testprozess und benannter Abschnitt. Sonst höbe `slice-845` mit jeder Änderung
+  der Sonde die Freigabe aus `slice-843` auf.
+- Keine Änderung an `tools/repo/gradle.sh`: Die Datei gehört zur Freigabe für zwei Gruppen, und die Build-Logik liest
+  den Schalter selbst aus der Umgebung.
+- Keine eigene JVM je Testklasse: Die Persistenz teilt eine Testumgebung, die sonst je Klasse neu entstünde.
 - Kein JaCoCo als Messagent: Seine Messpunkte liegen hinter den Aufrufen. Eine Methode, deren erster Aufruf wirft,
   gilt dort als nicht ausgeführt, und Abweisungen sind ein Hauptgegenstand dieser Tests.
 - `make test` zeichnet nichts auf; seine Einheiten sind je Projekt gestempelt.
@@ -64,21 +64,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [ ] **A. Aufzeichnung.** Mit Schalter liegt nach dem Lauf je Testklasse ihr Eingang nach §3 vor, dazu der gemeinsame
       Eingang mit allem, was vor den Testprozessen aus dem Stand entsteht. Fälle, Ergebnisse und Exit sind dieselben wie
-      ohne Schalter. Ohne Schalter läuft kein Agent, und nichts wird abgelegt.
+      ohne Schalter. Ohne Schalter läuft kein Agent, und nichts wird abgelegt. Der Bericht jeder Einheit nennt, ob die
+      Aufzeichnung an war.
 - [ ] **B. Vorschau mit Gründen.** Sie nennt je betroffener Klasse die konkrete Methode, Klasse, Ressource oder Tabelle,
       den Aufruf oder den Wert, bei gemeinsamen Eingängen die auslösende Datei, sonst den Grund der Liste. Summen je
       Grund nennen Klassenzahl und Laufzeit. Eine betroffene Klasse ohne Angabe beendet sie mit Exit 2.
-- [ ] **C. Messung.** `make integration-test` und `make e2e-embedded` sind vollständig mit Schalter gefahren, je
-      einmal in gewohnter und in umgekehrter Reihenfolge der Testklassen, und ausgewertet. Der Messbericht ersetzt die
-      Hochrechnung: Rest der Laufzeit je Slice, Anteil jedes Grunds, Mehrkosten an Zeit und Speicher.
+- [ ] **C. Messung.** `make integration-test` ist vollständig mit Schalter gefahren, je einmal in gewohnter und in
+      umgekehrter Reihenfolge der Testklassen, und ausgewertet. Der Messbericht ersetzt die Hochrechnung: Rest der
+      Laufzeit je Slice, Anteil jedes Grunds, Mehrkosten an Zeit und Speicher.
 
 ### Pflichtläufe und Abschluss
 
 - [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Vor dem Review läuft `make e2e-embedded` einmal zusätzlich ohne Schalter, weil der Slice den Start der
-      Testprozesse ändert.
 - [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
       Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
@@ -93,11 +92,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `build-logic/src/main/java/openiam/aufzeichnung/` | create | A: Agent, Prüfsummen, Format; B: Vorschau |
-| `build-logic/src/main/java/openiam/aufzeichnung/sonde/` | create | A: Sonde und Listener, ohne fremde Abhängigkeit außer JUnit |
-| `build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts` | create | A: baut das Agent-JAR; hängt es bei gesetzter Eigenschaft `openiam.aufzeichnung` an `durchstichTest`, `keycloakTest`, `ganzerWegTest` und `integrationTest` |
-| `tools/repo/gradle.sh` | update | A: reicht `OPENIAM_AUFZEICHNUNG` weiter; zusammen mit `OPENIAM_DURCHSTICH_ABDECKUNG` Exit 2 |
-| `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh`, `tools/repo/integration-test.sh` | update | A: Dienste, Schema und Einrichtung festhalten, Ablage abschließen; B: Vorschau rufen |
-| `tools/repo/aufzeichnung/einmalig.tsv` | create | A: Methoden, deren Arbeit je JVM einmal geschieht, je mit Grund; der Agent öffnet und schließt dort den Abschnitt. Beim Anlegen: Aufbau von `ReferenzStartarchiv`, `LegacyIdentityFixture.archive`, `PersistenzTestumgebung` und `ArchiveTestumgebung` |
+| `build-logic/src/main/java/openiam/aufzeichnung/sonde/` | create | A: Sonde und Listener, auch im Kindprozess und je Testprozess, ohne fremde Abhängigkeit außer JUnit; die Liste einmaliger Arbeit ist ein Argument |
+| `build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts`, `openiam.integration.gradle.kts` daneben | create, update | A: baut das Agent-JAR; hängt es mit `OPENIAM_AUFZEICHNUNG` in der Umgebung an `integrationTest` |
+| `tools/repo/integration-test.sh` | update | A: Dienste und Einrichtung festhalten, Ablage abschließen; zusammen mit `OPENIAM_DURCHSTICH_ABDECKUNG` Exit 2; B: Vorschau rufen |
+| `tools/repo/aufzeichnung/einmalig.tsv` | create | A: Methoden, deren Arbeit je JVM einmal geschieht, je mit Grund; der Agent öffnet und schließt dort den Abschnitt. Beim Anlegen: Aufbau von `PersistenzTestumgebung` und `ArchiveTestumgebung` |
 | `tools/repo/stempel.sh` | update | A: `integration` fährt mit Schalter jede Einheit und schreibt keinen Stempel |
 | `gradle/libs.versions.toml`, `build-logic/build.gradle.kts` | update | A: ASM in der schon geprüften Version 9.10.1 und die Launcher-Schnittstelle von JUnit ausdrücklich erklärt; `verification-metadata.xml` bleibt unverändert |
 | `tools/repo/aufzeichnung-probe.sh`, `repo.mk` | create, update | Proben ohne Docker, eigenes Target |
@@ -117,26 +115,38 @@ und kennen die Sonde nicht.
 | `init` | Methoden in einer statischen Initialisierung, auch mittelbar | jede Testklasse der JVM |
 | `einmalig` | Arbeit der Methoden aus `einmalig.tsv` und alles außerhalb der Testklassen | jede Testklasse der JVM |
 
-Startet Projektcode ein `java`, bekommt es denselben Agenten und schreibt seine Treffer in eine eingeblendete Datei, die
-auch ein hartes Ende übersteht. Sie zählen zur startenden Testklasse. Je Methode hält die Sonde fest, ob sie im Aufbau
-der Komposition lief; der Messbericht zeigt damit, wie viel daran hängt.
+**Kindprozess.** Startet Projektcode ein `java`, bekommt es denselben Agenten und schreibt seine Treffer in eine
+eingeblendete Datei, die auch ein hartes Ende übersteht. Sie zählen zur startenden Testklasse. Ohne lesbare
+Trefferdatei erhält diese den Grund `KIND-UNVOLLSTAENDIG`. In der Integration startet keine Testklasse eine JVM; geprüft
+wird mit einem kleinen Kindprozess im eigenen Testlauf der Proben.
 
-An Aufrufstellen in Projektklassen hält die Sonde außerdem fest: jeden Pfad, den `java.nio.file.Files`,
-`FileInputStream`, `FileReader`, `RandomAccessFile`, `FileChannel` oder die Kotlin-Erweiterungen von `File` und `Path`
-lesen oder auflisten, und jeden Namen, der an `Class.forName` oder `ClassLoader.loadClass` geht, samt Ergebnis. Ein
-Pfad im Arbeitsbaum außerhalb von `build/` ergibt `DATEI` mit diesem Pfad. Ein vergeblich gesuchter Name zählt als
-Eingang; gibt es die Klasse später, ist der Grund `AUFBAU`. Dateien unter `META-INF/services/` und
-`junit-platform.properties` aus Projekten des Klassenpfads zählen gemeinsam, weil JUnit und andere fremde Bibliotheken
-sie lesen.
+**Testprozesse.** Jeder Testprozess hat seine eigene Ablage mit eigenem `init` und `einmalig`; die Auswertung führt sie
+zusammen.
+
+**Benannter Abschnitt.** Eine Zeile der Liste kann statt `einmalig` einen Namen tragen. Was in dieser Methode lief,
+zählt weiter zur Testklasse und ist zusätzlich mit dem Namen gekennzeichnet. `slice-845` misst damit den Aufbau der
+Komposition.
+
+**Dateien und Namen.** Jede Datei und jedes Verzeichnis hält die Sonde dort fest, wo das JDK sie öffnet oder auflistet:
+`FileInputStream`, `RandomAccessFile`, Kanäle und Verzeichnislisten. Damit zählt auch, was eine fremde Bibliothek oder
+das JDK selbst liest. Ein Pfad im Arbeitsbaum ergibt `DATEI` mit diesem Pfad, außer er liegt unter `build/` eines
+Projekts, unter `.cache-gradle/` oder auf dem Klassenpfad: Die Archive dort zählen als `BIBLIOTHEK`. An
+`Class.forName` und `ClassLoader.loadClass` hält die Sonde jeden gesuchten Namen samt Ergebnis fest. Ein vergeblich
+gesuchter Name zählt als Eingang; gibt es die Klasse später, ist der Grund `AUFBAU`. Diensteinträge unter
+`META-INF/services/` und `junit-platform.properties` aus Projekten des Klassenpfads zählen gemeinsam, weil JUnit sie für
+die ganze JVM liest.
+
+**Angabe im Bericht.** Der Bericht einer Einheit unter `build/reports/integration-test/` nennt `Aufzeichnung an` oder
+`Aufzeichnung aus`. Ein Lauf mit Schalter ist ein Probelauf und kein Nachweis.
 
 **Eingang je Testklasse:** Rumpf jeder ausgeführten Methode ohne Zeilennummern; Aufbau jeder Klasse, die in ihrem
 Abschnitt geladen wurde oder die der Rumpf einer von ihr ausgeführten Methode nennt, dazu deren Oberklassen,
-Schnittstellen und die in Feldern, Signaturen und Annotationen genannten Projektklassen, fortgesetzt bis nichts
-hinzukommt; gelesene Ressourcen und Diensteinträge. Aufbau sind Oberklasse, Schnittstellen, Felder, Signaturen,
-Zugriff und Annotationen außer `kotlin.Metadata`. Genannt ist eine Klasse auch als Klassenliteral und in
-`invokedynamic`. Klassen, die in `init` oder `einmalig` geladen oder genannt sind, zählen für jede Testklasse der JVM.
-Einen Zugriff über den Namen hält die Sonde am Aufruf fest. Konstanten und `inline`-Funktionen stehen im Rumpf des
-Aufrufers.
+Schnittstellen und die in Feldern, Signaturen und Annotationen genannten Projektklassen, über die ganze Kette dieser
+Typen, bis keine Projektklasse hinzukommt; gelesene Ressourcen und Diensteinträge. Aufbau sind Oberklasse,
+Schnittstellen, Felder, Signaturen, Zugriff und Annotationen; `kotlin.Metadata` zählt nur, wenn die JVM eine Klasse
+der Kotlin-Reflexion geladen hat. Genannt ist eine Klasse auch als Klassenliteral und in `invokedynamic`. Klassen, die
+in `init` oder `einmalig` geladen oder genannt sind, zählen für jede Testklasse der JVM. Einen Zugriff über den Namen
+hält die Sonde am Aufruf fest. Konstanten und `inline`-Funktionen stehen im Rumpf des Aufrufers.
 
 **Gemeinsamer Eingang**, so eng wie bestimmbar:
 
@@ -160,8 +170,8 @@ einer Datei, mit ihr. Daneben gibt es nur diese Gründe:
 | `NEU` | Die Testklasse hat noch keine Aufzeichnung | Es gab keinen Lauf, der ihn zeigt | ein Lauf |
 | `NICHT-BESTANDEN` | Ihr letztes Ergebnis ist nicht `PASS` | Ein abgebrochener Fall führte nicht alles aus | beheben, ein Lauf |
 | `UNGUELTIG` | Die Aufzeichnung ist beschädigt oder von anderer Formatversion, oder der Agent konnte eine Klasse nicht lesen | Der gespeicherte Eingang ist unvollständig; die Meldung nennt die Stelle | ein Lauf; bei einem Fehler des Agenten dessen Korrektur |
-| `KIND-UNVOLLSTAENDIG` | Ein Kindprozess endete ohne lesbare Trefferdatei | Sein ausgeführter Code ist unbekannt | Agent im Kindprozess |
-| `DATEI` | Der Test liest eine Datei des Arbeitsbaums außerhalb des Klassenpfads; der Pfad ist genannt | Die Datei gehört nicht zum Klassenpfad; ihr Inhalt ist nicht in der Aufzeichnung | die Datei als Ressource bereitstellen |
+| `KIND-UNVOLLSTAENDIG` | Die Testklasse startete eine weitere JVM, und deren Trefferdatei fehlt oder ist nicht lesbar | Der dort ausgeführte Code ist unbekannt | Kindprozess mit dem Agenten starten; ein Lauf |
+| `DATEI` | Die Test-JVM liest eine Datei des Arbeitsbaums außerhalb des Klassenpfads, selbst oder über eine Bibliothek; der Pfad ist genannt | Die Datei gehört nicht zum Klassenpfad; ihr Inhalt ist nicht in der Aufzeichnung | die Datei als Ressource bereitstellen |
 
 Reflexion, `ServiceLoader`, Konstanten, neue Überschreiber, mehrere Fäden und die geteilte Testumgebung sind kein Grund:
 Ausgeführtes sieht die Sonde, den Rest decken Aufbau, Ressourcen und die Abschnitte `init` und `einmalig`.
@@ -179,10 +189,10 @@ ihrem erzeugten Schema. Sie bildet für beide dieselben Prüfsummen und wendet d
 Nach einem Lauf mit Schalter ist der erste Stand der Kopf der vorigen Aufzeichnung, der zweite der laufende.
 Einrichtung und Umgebung vergleicht sie allein zwischen zwei Aufzeichnungen.
 
-**Messung C.** An einem Stand laufen beide Targets vollständig, je einmal ohne Schalter, einmal mit und einmal mit
-Schalter in umgekehrter Reihenfolge, ohne weiteren schweren Lauf am Rechner, E2E seriell. Der Lauf der Integration
-ohne Schalter fährt jede Einheit; dafür fehlen in seiner Wegwerfkopie die Stempel der Integration. Der Messbericht
-nennt Commit, Exit, gesamte Laufzeit, Speicherspitze und fremde Last.
+**Messung C.** An einem Stand läuft `make integration-test` vollständig, einmal ohne Schalter, einmal mit und einmal
+mit Schalter in umgekehrter Reihenfolge, ohne weiteren schweren Lauf am Rechner. Der Lauf ohne Schalter fährt jede
+Einheit; dafür fehlen in seiner Wegwerfkopie die Stempel der Integration. Der Messbericht nennt Commit, Exit, gesamte
+Laufzeit, Speicherspitze und fremde Last.
 
 Die Vorschau rechnet dann jeden der 24 Slices der Hochrechnung gegen diese Aufzeichnung. Dafür übersetzt eine
 Wegwerfkopie den Stand vor seinem ersten und nach seinem letzten Commit, ohne Testlauf. Geänderte Methoden und
@@ -198,83 +208,86 @@ Beseitigung.
 | A2 Abbruch am Anfang | Eine Methode, deren erster Aufruf wirft, ist verzeichnet | Sonde am Ende der Methode | Probe |
 | A3 Initialisierung | Klasse 1 initialisiert K, Klasse 2 benutzt K: Methoden in `init`, in beiden Reihenfolgen | Statische Initialisierung nicht gezählt | Probe |
 | A4 Erster Zugriff | Wert aus `by lazy` in einem `object`, Aufzählungswerte: Der Code zählt für beide Klassen | Zuordnung allein zur ersten | Probe |
-| A5 Geteilte Arbeit | Fünf E2E-Klassen und fünf der Persistenz, allein und gemeinsam gefahren: Jede allein ausgeführte Methode steht gemeinsam bei der Klasse, in `init` oder `einmalig`. Dazu ein voller Lauf jedes Targets mit umgekehrter Reihenfolge der Testklassen: Je Testklasse ist die Vereinigung aus `klasse`, `init` und `einmalig` in beiden Läufen gleich. Jede Abweichung steht im Messbericht; ist sie nicht durch Zeitablauf erklärt, kommt die Methode in `einmalig.tsv` | Ein Eintrag der Liste entfernt | E2E, Integration |
+| A5 Geteilte Arbeit | Fünf Klassen der Persistenz, allein und gemeinsam gefahren: Jede allein ausgeführte Methode steht gemeinsam bei der Klasse, in `init` oder `einmalig`. Dazu ein voller Lauf mit umgekehrter Reihenfolge der Testklassen: Je Testklasse ist die Vereinigung aus `klasse`, `init` und `einmalig` in beiden Läufen gleich. Jede Abweichung steht im Messbericht; ist sie nicht durch Zeitablauf erklärt, kommt die Methode in `einmalig.tsv` | Ein Eintrag der Liste entfernt | Integration |
 | A6 Fäden | Ein Faden der Klasse zählt zu ihr. Lebt er über ihr Ende hinaus, zählt sein Code für sie und für jede Klasse, in der er noch läuft | Sonde allein für den Testfaden; Zuordnung allein zur laufenden Klasse | Probe |
 | A7 `@BeforeAll`, `@Nested` | Zählen zur Klasse oberster Ebene | Abschnitt erst mit dem ersten Fall begonnen | Probe |
 | A8 Rumpf | Geänderter Rumpf: andere Prüfsumme allein dieser Methode. Leerzeile: alle gleich. Geänderte Konstante und `inline`-Funktion: andere Prüfsumme beim Aufrufer | Zeilennummern eingerechnet; Konstante allein an ihrer Klasse gezählt | Probe |
 | A9 Aufbau | Neues Feld, andere Oberklasse, Signatur oder Annotation, neuer Überschreiber: anderer Aufbau. Reflexion über einen Namen und Aufzählung der Methoden: Änderung am Ziel trifft die Klasse. Zwei Testklassen einer JVM lesen denselben Typ allein über Reflexion, einmal als Klassenliteral, einmal über den Namen: Ein neues Feld oder eine andere Annotation trifft beide, in beiden Reihenfolgen | Je Angabe weggelassen; Aufbau allein bei der ladenden Testklasse gezählt | Probe |
-| A10 Kindprozess | Kind-JVM hart beendet: ihre Methoden stehen bei der Testklasse. `docker` und `keytool` erzeugen keinen Eintrag | Treffer erst am Ende geschrieben; jeder Prozess als Kind-JVM gezählt | Probe |
+| A10 Kindprozess | Kleine Kind-JVM im Testlauf der Proben, einmal regulär und einmal hart beendet: ihre Methoden stehen bei der Testklasse. Ohne lesbare Trefferdatei: `KIND-UNVOLLSTAENDIG`. `docker` und `keytool`: kein Grund und kein Agent | Kind-JVM nicht erkannt; Treffer erst am Ende geschrieben; jeder Prozess als Kind-JVM gezählt | Probe |
 | A11 Ablage | Abbruch: keine gültige Aufzeichnung. Datei des Arbeitsbaums im Lauf geändert: ebenso, Datei genannt. Roter Lauf: gültig, rote Klasse `NICHT-BESTANDEN` | Direkt in den Zielpfad geschrieben; Stand nur am Anfang geprüft | Probe |
 | A12 Gleicher Stand | Andere Ports und Pfade: gemeinsamer Eingang und Klassen byte-gleich | Pfad nicht ersetzt | Probe |
-| A13 Ohne Schalter | Kein Agent, keine Ablage. Zusammen mit dem Schalter der Abdeckung: Exit 2 vor dem ersten Test | Agent immer angehängt; beide Agenten zugleich | Probe |
-| A14 Gleiche Tests | Beide Targets mit und ohne Schalter: gleiche Fälle, Häufigkeiten, Ergebnisse, Exit; je Testklasse eine Datei | Listener nicht angemeldet | Integration, E2E |
-| A15 Zwei Testprozesse | Zwei Prozesse zugleich: getrennte Ablage, jede Testklasse genau einmal, `init` und `einmalig` je Prozess | Beide schreiben in dieselbe Ablage | Probe |
-| A16 Stempel | Gültiger Stempel und Schalter: Die Einheit läuft mit Aufzeichnung, `stempel/` bleibt byte-gleich. Ungültiger Stempel und Schalter: ebenso, der Stempel bleibt ungültig | Stempel übernommen; Stempel geschrieben | Probe |
-| B1 Schema | Falscher Spaltentyp in `PostgresSchema`: Vorschau nennt `SCHEMA` mit Tabelle und Datei, und `PostgresSchemaDurchstichTest` ist darunter und im Lauf rot | Erzeugtes Schema nicht aufgenommen | E2E |
+| A13 Ohne Schalter | Kein Agent, keine Ablage. Der Bericht nennt `Aufzeichnung aus`, mit Schalter `Aufzeichnung an`. Zusammen mit dem Schalter der Abdeckung: Exit 2 vor dem ersten Test | Agent immer angehängt; Angabe fest oder fehlt; beide Agenten zugleich | Probe |
+| A14 Gleiche Tests | `make integration-test` mit und ohne Schalter: gleiche Fälle, Häufigkeiten, Ergebnisse, Exit; je Testklasse eine Datei | Listener nicht angemeldet | Integration |
+| A15 Stempel | Gültiger Stempel und Schalter: Die Einheit läuft mit Aufzeichnung, `stempel/` bleibt byte-gleich. Ungültiger Stempel und Schalter: ebenso, der Stempel bleibt ungültig | Stempel übernommen; Stempel geschrieben | Probe |
+| A16 Kette der Typen | Testklasse benutzt K1, ein Feld von K1 hat den Typ K2, eines von K2 den Typ K3: Ein neues Feld in K3 trifft sie. `kotlin.Metadata` allein geändert: keine Klasse; mit geladener Kotlin-Reflexion trifft es | Kette endet nach einer Stufe; Metadaten immer oder nie gezählt | Probe |
+| A17 Zwei Testprozesse | Zwei Prozesse zugleich: getrennte Ablage, jede Testklasse genau einmal, `init` und `einmalig` je Prozess | Beide schreiben in dieselbe Ablage | Probe |
+| A18 Benannter Abschnitt | Methode läuft einmal in und einmal außerhalb der benannten Methode: allein die erste trägt den Namen, beide zählen zur Testklasse | Name fehlt; Methode zählt nicht mehr zur Testklasse | Probe |
+| B1 Schema | Falscher Spaltentyp im eingecheckten DDL der Persistenz: Vorschau nennt `SCHEMA` mit Tabelle und Datei, und die Klasse, die diese Spalte prüft, ist darunter und im Lauf rot | DDL nicht aufgenommen | Integration |
 | B2 Übrige gemeinsame Eingänge | Anderer Digest, anderes JVM-Argument, anderes Archiv, anderer Aufruf der Einrichtung, andere Umgebung: je der eigene Grund mit Wert und Datei. Änderung an `gradle.sh` ohne Wirkung auf den Testprozess: keine Klasse. Archiv ohne geladene Klasse geändert: keine Klasse | Je Art weggelassen; Datei statt Wirkung gezählt; Datei nicht genannt | Probe |
 | B3 Ressourcen | Geänderte Ressource und neuer Diensteintrag: `RESSOURCE` allein bei den Klassen, die sie lasen | Ressourcen gemeinsam gezählt; `ServiceLoader` nicht erfasst | Probe |
 | B4 Jeder Grund der Liste | Je Kennung ein Beispiel, genau diese Kennung; der Agentfehler nennt die Klasse, das Testergebnis bleibt | Je Kennung ihre Erkennung entfernt | Probe |
 | B5 Kein Auffanggrund | Nicht zuzuordnender Unterschied oder unbekannte Kennung: Exit 2 mit Klasse. Klasse ohne Grund: „wäre übernommen“ | Auffanggrund „sonst“ | Probe |
 | B6 Summen | Klasse mit zwei Gründen: bei beiden gezählt, in der Gesamtsumme einmal; Laufzeiten stimmen mit den Zeilen überein | Doppelt in der Gesamtsumme | Probe |
-| B7 Ausnahmeliste | Ohne oder mit unbekanntem Grund, ohne Ursache, unbekannte Klasse, abgeschlossener oder fehlender Slice, entfallener Grund: Exit 2 mit Zeile | Je Prüfung weggelassen | Probe |
-| B8 Dateien und Namen | Pfad aus einer Variablen im Arbeitsbaum: `DATEI` mit Pfad; Pfad im temporären Verzeichnis: kein Grund. Vergeblich gesuchte Klasse wird angelegt: `AUFBAU`. Geänderter Diensteintrag für JUnit: alle, Datei genannt | Je Art nicht erfasst | Probe |
+| B7 Ausnahmeliste | Ohne oder mit unbekanntem Grund, ohne Ursache, unbekannte Klasse, abgeschlossener oder fehlender Slice, doppelte Zeile: Exit 2 mit Zeile | Je Prüfung weggelassen | Probe |
+| B8 Dateien und Namen | `DATEI` mit Pfad je Weg: Strom, Kanal, `RandomAccessFile`, `Scanner`, XML-Parser des JDK, fremde Bibliothek, Verzeichnisliste, Pfad aus einer Variablen. Pfad im temporären Verzeichnis, geladenes Archiv unter `.cache-gradle/`: kein Grund. Vergeblich gesuchte Klasse wird angelegt: `AUFBAU`. Geänderter Diensteintrag für JUnit: alle, Datei genannt | Allein Aufrufstellen der Projektklassen erfasst; je Weg nicht erfasst; Archive des Klassenpfads als `DATEI` gezählt | Probe |
 | B9 Vergleich zweier Stände | Gestellte Stände mit einer geänderten, einer am Stand der Aufzeichnung fehlenden und einer gleichen Methode: genau die erste trifft, die zweite steht mit ihrer Zahl im Bericht | Fehlende Methode übergangen; gleiche Methode gezählt | Probe |
 
 **Satztabelle.**
 
 | Satz | Ausgang |
 |---|---|
-| DoD A, erster Satz | A1 bis A12, A15, B8; „was vor den Testprozessen … entsteht“: B1, B2 |
+| DoD A, erster Satz | A1 bis A12, A16 bis A18, B8; „was vor den Testprozessen … entsteht“: B1, B2 |
 | DoD A, zweiter Satz | A14 |
-| DoD A, dritter Satz | A13 |
+| DoD A, dritter und vierter Satz | A13 |
 | DoD B, erster und zweiter Satz | B1 bis B4, B6 bis B9 |
 | DoD B, dritter Satz | B5 |
 | DoD C | Messbericht, A5, B9 |
-| `SPEC-540` Anm. 9 Nr. 1 und 3, Messung der Abdeckung und ihr Agent | `gradle.sh` weist beide Schalter zugleich ab; eigene Zeile in A13 |
-| `SPEC-513` Anm. 6 Nr. 2, einen Stempel schreibt allein der Lauf seiner Einheit | A16 |
-| Fitness Function der [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) | vorhandener Abgleich je Lauf, unverändert |
+| `SPEC-540` Anm. 9 Nr. 1 und 3, Messung der Abdeckung und ihr Agent | `integration-test.sh` weist beide Schalter zugleich ab; A13 |
+| `SPEC-513` Anm. 6 Nr. 2, einen Stempel schreibt allein der Lauf seiner Einheit | A15 |
 
 ## 4. Trigger
 
-**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 freigegeben, nach bestandenem Planreview.
+**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 freigegeben, nach bestandenem Planreview. Der E2E-Teil des
+freigegebenen Umfangs liegt seit demselben Tag in `slice-845`.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - Die Nachschau zum [Planreview](../../../reviews/2027-01-01-slice-842-plan-review.md) ist ohne offenen blockierenden
   Befund.
-- Kein Slice in `in-progress/` ändert `tools/repo/durchstich*.sh`, `tools/repo/gradle.sh`,
-  `tools/repo/stempel.sh` oder `tools/repo/integration-test.sh`.
+- Kein Slice in `in-progress/` ändert `tools/repo/stempel.sh` oder `tools/repo/integration-test.sh`.
 
 Er wartet auf keine ADR.
 
-**Reihenfolge:** Er nimmt einmalig den nächsten frei werdenden Platz von `wave-004-kern`, vor
-[slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) und vor
-[slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md). Beide ändern Eingänge der Freigabe für
-zwei Gruppen. Deshalb fährt allein `slice-841`, unmittelbar danach, den Freigabelauf für beide; die Abschlussläufe
-dieses Slice laufen bis dahin seriell.
+**Reihenfolge:** Er nimmt einmalig den nächsten frei werdenden Platz von `wave-004-kern`. Unmittelbar danach folgt dort
+`slice-843`. Während er läuft, entstehen die Vorarbeiten aus `slice-843` §3.
 
-- `in-progress` → `next`, wenn A4, A5 oder A6 sich nicht zuordnen lässt. Der Slice liefert dann allein die Integration.
-- `in-progress` → `open`, wenn B1 die rote Klasse nicht nennt oder der vollständige Lauf eine Abhängigkeit zeigt, die
-  weder Eingang noch Grund der Liste ist. Dann entscheidet der Architect neu.
+**Betriebsart:** Der Slice ändert keinen Eingang der Freigabe für zwei Gruppen. Ohne gültige Freigabe laufen seine
+Abschlussläufe seriell; einen Freigabelauf schuldet er nicht.
+
+- Misslingt A10 oder A18, blockiert das den Slice nicht: Er liefert ohne diesen Teil, `KIND-UNVOLLSTAENDIG` gilt für
+  jede gestartete JVM, und §7 nennt es als Gegenstand für `slice-845`.
+- `in-progress` → `open`, wenn A4, A5 oder A6 sich nicht zuordnen lässt, B1 die rote Klasse nicht nennt oder der
+  vollständige Lauf eine Abhängigkeit zeigt, die weder Eingang noch Grund der Liste ist. Dann entscheidet der Architect
+  neu.
 
 ## 5. Closure-Trigger
 
-Der Messbericht enthält beide vollständigen Läufe und die Auswertung der 24 Slices mit Summen je Grund. Review und
+Der Messbericht enthält die vollständigen Läufe und die Auswertung der 24 Slices mit Summen je Grund. Review und
 Verifikation bestätigen §2. §7 hält den Lerneintrag fest und nennt die Werte, aus denen `slice-843` seine Grenzen
 übernimmt.
 
 ## 6. Risiken und offene Punkte
 
-- Der Versuch mit fünf E2E-Klassen kostete 16 % mehr Zeit. Für die ganze Suite und den Speicher ist nichts gemessen.
-  **Ausgang:** offen bis zur Closure.
-- Agent und Trefferdatei im Kindprozess sind nicht erprobt. Misslingt es, tragen zwei E2E-Klassen den Grund
-  `KIND-UNVOLLSTAENDIG`, zusammen 22 von 1.858 s. **Ausgang:** offen bis zur Closure.
-- Bei E2E bleibt der Rest hoch, weil fast jede Klasse die ganze Komposition aufbaut. Ob sich das Überspringen dort
-  lohnt, zeigt erst die Messung. **Ausgang:** offen bis zur Closure.
+- Ein Versuch mit fünf E2E-Klassen kostete 16 % mehr Zeit. Für die Integration ist die Mehrzeit nicht gemessen; sie
+  zählt in `slice-843` gegen die Ersparnis. **Ausgang:** offen bis zur Closure.
 - Die Änderung an `build-logic/` macht alle Stempel einmal ungültig; der erste Lauf danach fährt jede Einheit.
   **Ausgang:** offen bis zur Closure.
-- Liest eine fremde Bibliothek eine Datei des Arbeitsbaums über einen übergebenen Pfad, sieht die Sonde das nicht.
-  Die Sensor-Beschreibung nennt die Grenze. **Ausgang:** offen bis zur Closure.
+- Fragt ein Test nur, ob es eine Datei des Arbeitsbaums gibt, oder liest sie ein Aufruf außerhalb der JVM, sieht die
+  Sonde das nicht. Die Sensor-Beschreibung nennt die Grenze. **Ausgang:** offen bis zur Closure.
+- Die Sonde greift in Klassen des JDK ein, die Dateien öffnen. Nach einem Wechsel der JDK-Version können die Stellen
+  anders heißen; B8 zeigt es. **Ausgang:** offen bis zur Closure.
+
+- Agent und Trefferdatei im Kindprozess sind nicht erprobt (§4). **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
 
