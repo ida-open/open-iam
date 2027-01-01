@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-27.
+**Status:** Aktiv. **Letzte Änderung:** 2027-01-01.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -1451,7 +1451,10 @@ aktivierendem Principal und Urhebern
 ([SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 g),
 [SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 a), Nr. 6 und 7). Aktiviert ein Regelpaket neue oder
 geänderte Regeln berechneter Attribute, legt dieselbe Transaktion je betroffenem Typ einen Aktivierungsauftrag an
-([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4).
+([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4). Lädt der abgelöste Stand nicht, gelten alle diese
+Regeln als geändert, und offene Aktivierungsaufträge früherer Stände des Pakets schließen ab; lädt der aktive Stand
+eines anderen Pakets nicht, wird die Aktivierung abgewiesen
+([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f) (4) und (5)).
 
 Ab dem Commit wird keine Transaktion eines Schritts der abzubrechenden Instanzen festgeschrieben und keine ihrer
 Activities gestartet; die Instanz geht durch einen Worker in Gruppen und spätestens durch den nächsten Schritt, Timer
@@ -1470,10 +1473,11 @@ Nachrichtenprüfung und bindet am eigentlichen Prozesseingang die gehaltene Sper
 Abort-Actor-Angabe stammt aus der maßgeblichen gespeicherten Festlegung, der Auditzeitpunkt aus dem
 wirklichen Abbruchvorgang ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 7).
 Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt seines Typs Aufgaben mit `causeId` gleich
-`packageId` und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist erst
-abgeschlossen, wenn für jedes Objekt seines Typs die Aufgabe angelegt ist
-([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4). Beide Worker laufen im Prozess der Anwendung, im
-Systemkontext des Mandanten, nach dem Commit und nach der Initialisierung für jeden offenen Auftrag bzw. jeden Abbruch
+`packageId` und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist
+abgeschlossen, wenn für jedes Objekt seines Typs die Aufgabe angelegt ist oder die Ablösung eines nicht ladenden Stands
+ihn abschließt ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4). Beide Worker laufen im
+Prozess der Anwendung, im Systemkontext des Mandanten, nach dem Commit und nach der Initialisierung für jeden offenen
+Auftrag bzw. jeden Abbruch
 mit noch nicht beendeten Instanzen; in einem gesperrten Mandanten ruhen sie
 ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)). Mit einem Prozess-Adapter
 beendet das Framework die Ausführung in der Engine; maßgeblich ist der Datensatz
