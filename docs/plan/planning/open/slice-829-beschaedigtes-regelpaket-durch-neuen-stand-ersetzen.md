@@ -73,11 +73,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Ablösen:** Ein späterer Stand desselben Pakets wird aktiviert, obwohl der aktive nicht lädt; jeder Typ mit
       einer Regel eines berechneten Attributs erhält einen Auftrag, offene frühere Aufträge des Pakets sind
-      abgeschlossen (RP-1 bis RP-7).
+      abgeschlossen. Ein Fehler der Datenhaltung wird dabei nie geduldet (RP-1 bis RP-7, RP-17).
 - [ ] **Nachweis:** Das Ereignis zum nicht ladenden Stand entsteht je Stand einmal, mit der Aktivierung oder mit ihrer
       Abweisung (RP-1, RP-8, RP-9).
 - [ ] **Anderes Paket und Abbruchangaben:** Der nicht ladende Stand eines anderen Pakets und ein unbelegter Abbruch
-      weisen mit dem festgelegten Code ab; ein belegter Abbruch gelingt (RP-10 bis RP-14).
+      weisen mit dem festgelegten Code ab; ein belegter Abbruch gelingt. Der Weg läuft im E2E (RP-10 bis RP-16).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -111,14 +111,52 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt` | update | `affectedTypes`, `checkActivation`, `publishRegular`, `abortWitnesses`; mehrere Ereignisse je Abweisung |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`Basiskomposition.kt`, `BlfModelComposition.kt`), `blf/testing/blf-testing/src/test/` (`KatalogWelt.kt`) | update | Zugang des Katalogs zu `openActivations` und `updateActivation` neben `insertActivation` |
-| `blf/core/blf-catalog/src/test/` (`RulePackageCatalogTest.kt`, `CatalogFixture.kt` oder eigene Testklasse) | update | RP-1 bis RP-6, RP-8 bis RP-14 |
+| `blf/core/blf-catalog/src/test/` (`RulePackageCatalogTest.kt`, `CatalogFixture.kt` oder eigene Testklasse) | update | RP-1 bis RP-6, RP-8 bis RP-14, RP-16, RP-17 |
 | `blf/testing/blf-testing/src/test/` (`RuleActivationWorkTest.kt` oder eigene Testklasse) | update | RP-7 |
 | `referenzanwendung/src/durchstich/` | update | RP-15 (`REG-E2E-021`) |
 | `tools/repo/process-proof/soll.tsv`, bei geänderten Kanten `AuthorityRules.java` | update | Aufrufe des Katalogs stehen im Soll; neu abgeleitet, nicht von Hand |
-| `docs/user/regelpakete.md`, `docs/user/autorisierung-einrichten.md` | update | neuer Abschnitt zum Ersetzen eines nicht ladenden Pakets, auch bei mehreren; Abhilfe zu `RULE_PACKAGE_INTEGRITY_FAILED` |
-| `docs/user/auftraege-und-warteschlangen.md` | update | „er braucht den alten Stand nicht“ gilt nur, wenn ein anderer Stand die Definition belegt; Weg in zwei Schritten (`SPEC-005` Nr. 4); spätere Version als weitere Abhilfe |
+| `docs/user/regelpakete.md`, `docs/user/autorisierung-einrichten.md` | update | neuer Abschnitt zum Ersetzen eines nicht ladenden Pakets, Schritte unten; Abhilfe zu `RULE_PACKAGE_INTEGRITY_FAILED` |
+| `docs/user/auftraege-und-warteschlangen.md` | update | „er braucht den alten Stand nicht“ gilt nur, wenn ein anderer Stand die Definition belegt; Weg in zwei Schritten, solange die Entgegennahme des alten Stands besteht, sonst ist sie zuerst wiederherzustellen (`SPEC-005` Nr. 4); spätere Version als weitere Abhilfe |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
+
+**Schritte für die Anwenderdoku** (`SPEC-041` f) (4) und (5)):
+
+1. Am Audit-Ereignis mit `LOADED` und `REJECTED` bzw. am Code der Abweisung das Paket bestimmen, dessen Stand nicht
+   lädt.
+2. Laden mehrere nicht: zuerst die gemeinsame Ursache prüfen, also `INSTALLATION_ID`, Schlüsselhistorie, eingebundene
+   Typen und Deklarationen; danach Entgegennahmen und Inhalte wiederherstellen, bis höchstens ein Paket übrig ist.
+   Erneutes `submit` eines bekannten Stands stellt nichts wieder her.
+3. Das übrige Paket unter neuer `version` mit neuen Unterschriften übergeben und aktivieren; danach die anderen.
+4. Hält der Auftrag eines früheren Stands die Aktivierungsarbeit auf, obwohl der aktive Stand lädt, hilft keine neue
+   Version: den früheren Stand wiederherstellen.
+
+**Ausnahmen je Aufrufstelle**, gelesen an `c97c531f7`. Geduldet wird nach der Herkunft der Abweisung, nie nach ihrem
+Code: allein die vermerkte Abweisung des eigenen Ladevertrags (`LoadRejections`), die Abweisung des Inhalts durch
+`PackageLoad` und die der Typprüfung von P1. „Weiter“ heißt: P1 bleibt aktiv, nichts ist geschrieben.
+`TransactionFailed` läuft bei `CONFLICT` neu und endet sonst mit `PERSISTENCE_UNAVAILABLE`; eine andere `BlfException`
+behält ihren Code; jede übrige Ausnahme verlässt den Aufruf unverändert.
+
+| Aufrufstelle | Art der Ausnahme | Ausgang | Zelle |
+|---|---|---|---|
+| P1: `standReceipt` | Entgegennahme fehlt (`LoadCheckFailed`) | geduldet, Ereignis nach i) | RP-2 |
+| P1: `RecordStore.get` der Entgegennahme | `TransactionFailed`; `BlfException` mit `PERSISTENCE_UNAVAILABLE`; `IllegalArgumentException` | weiter | RP-5 |
+| P1: `canonical` mit `ReceivedApproval.parse` und `checkLoad` | `digest`, Nachweis, Bindung, Unterschrift, Schlüssel fehlt in der Historie (`LoadCheckFailed`) | geduldet, Ereignis nach i) | RP-1, RP-2 |
+| P1: Lesen der Schlüssel (`TenantAllowlist.historical`, `legacyKeys` der Anwendung) | `TransactionFailed`; `BlfException` jedes Codes, auch `RULE_SNAPSHOT_UNAVAILABLE` und die eines anderen Ladevertrags; andere `RuntimeException` | weiter | RP-5 |
+| P1: `PackageLoad.read` | Umschlag oder fremde Operation (`RejectedRulePackageLoad`, dort `LoadCheckFailed`) | geduldet, Ereignis nach i) | RP-2 |
+| P1: `PackageLoad.read` | anderer Inhalt (`BlfException` mit `RULE_SNAPSHOT_UNAVAILABLE`) | geduldet, ohne Ereignis | RP-3 |
+| P1: `RuleChecker.check`, neu; `snapshot` liest allein im Speicher | `BlfException` der Prüfung, gleich welchen Codes | geduldet, ohne Ereignis | RP-3 |
+| P2: `approvals.checkActivation`, `content.regular`, `RuleChecker`, `checkTogether`, `DeclaredEventCycles`, `CatalogPublicationProof` | jede | wie heute | RP-6 |
+| Q: `activeForPublication` | `TransactionFailed`; `BlfException` mit `PERSISTENCE_UNAVAILABLE`, auch bei unvollständigem Lesen | weiter | RP-16 |
+| Q: `loadRegular` | `LoadCheckFailed`; `RULE_SNAPSHOT_UNAVAILABLE` des Inhalts | Abweisung nach f) (5) | RP-10, RP-11 |
+| Q: `loadRegular`, Datenhaltung und Schlüsselquelle | wie bei P1 | weiter | RP-16 |
+| Q: `RuleChecker.check` | `BlfException` der Prüfung, heute `RULE_PACKAGE_REJECTED` | Abweisung mit `RULE_SNAPSHOT_UNAVAILABLE` | RP-11 |
+| Frühere Stände: `count` und `find` in `abortWitnesses` | `TransactionFailed`; `BlfException` mit `PERSISTENCE_UNAVAILABLE`, auch bei unvollständigem Lesen | weiter | RP-16 |
+| Frühere Stände: `get` der Entgegennahme in `readHistorical` | fehlt: `RejectedRulePackageLoad`, heute außerhalb von `checkedLoad` und deshalb nicht vermerkt | belegt nichts; Ereignis nach i), dafür vermerken | RP-14 |
+| Frühere Stände: `content.historical` | `LoadCheckFailed`; `RULE_SNAPSHOT_UNAVAILABLE` des Aufbaus | belegt nichts; Ereignis nach i) allein beim ersten | RP-13, RP-14 |
+| Frühere Stände: Datenhaltung und Schlüsselquelle; Schlüssel oder `sequence` passt nicht zur Zeile (`unavailable`) | wie bei P1; `PERSISTENCE_UNAVAILABLE` | weiter | RP-16 |
+| `openActivations`, `updateActivation`, `insertActivation` | `TransactionFailed`; `BlfException`; `updateActivation` liefert `false` | weiter; `false` gilt als `CONFLICT` | RP-17 |
+| Teilnehmer `activated`; `AuditWriter.append` mit beiden Ereignissen | `BlfException` des Teilnehmers; `TransactionFailed` beim Anhängen | Abweisung mit beiden Ereignissen; weiter | RP-9 |
 
 **Zustandsraum:** Paket des nicht ladenden Stands (dasselbe aktiv, dasselbe früher, ein anderes) mal Art, auf die er
 nicht lädt: Inhalt geändert, Entgegennahme fehlt, fremder Geltungsraum im Nachweis, `digest` nachgewiesen und Inhalt
@@ -127,32 +165,37 @@ nicht ladbar, nicht typprüfbar. P1 ist der aktive, P2 der spätere Stand des Pa
 | Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
 | RP-1 | P1 mit zwei Regeln berechneter Attribute an T1 und T2, Inhalt geändert; P2 ändert allein die an T1 | P2 aktiv, P1 `RETIRED`; Aufträge für T1 und T2; Ereignisse in dieser Folge: `LOADED`/`REJECTED` mit P1, Akteur `system`/`catalog`, Korrelation des Aufrufs; `ACTIVATED` | Abweisung wie heute; allein T1 erhält einen Auftrag; Ereignis zu P1 fehlt; Folge vertauscht | Unit |
-| RP-2 | wie RP-1, je: Entgegennahme von P1 fehlt; Nachweis mit anderer `installationId` | wie RP-1, `reasonCode` `RULE_PACKAGE_INTEGRITY_FAILED` bzw. `RULE_PACKAGE_SCOPE_MISMATCH` | Duldung allein für den Code der Integrität | Unit |
+| RP-2 | wie RP-1, je: Entgegennahme von P1 fehlt; Nachweis unlesbar; Schlüssel fehlt in der Historie; fremde Operation bei passendem `digest`; Nachweis mit anderer `installationId` | wie RP-1, `reasonCode` `RULE_PACKAGE_INTEGRITY_FAILED`, beim letzten `RULE_PACKAGE_SCOPE_MISMATCH` | Duldung allein für den Code der Integrität | Unit |
 | RP-3 | P1 mit nachgewiesenem `digest`, je: Ereignistyp nicht mehr deklariert; gegen die Typen nicht mehr typprüfbar | P2 aktiv, Aufträge für T1 und T2, kein Ereignis zu P1 | Duldung allein für Ladeabweisungen mit Stand; Typen des alten Stands ungeprüft | Unit |
 | RP-4 | Gegenprobe: P1 heil; ebenso P1 heil mit Prozess ohne gebundenen Teilnehmer, P2 ohne Prozess | Auftrag allein für T1, ein Ereignis, offene Aufträge von P1 unverändert | Alle Regeln gelten immer als geändert; Abschluss auch bei heilem P1; der Vergleich verlangt den Teilnehmer für P1 | Unit |
-| RP-5 | P1 nicht ladend; beim Lesen von P1 `TransactionFailed`, je Konflikt und Verbindungsverlust | Wiederholung bzw. `PERSISTENCE_UNAVAILABLE`; P1 bleibt aktiv | Jede Ausnahme wird geduldet | Unit |
+| RP-5 | Lesen der Entgegennahme von P1 und der Schlüssel, je: `TransactionFailed` mit `CONFLICT` und `UNAVAILABLE`; `BlfException` mit `PERSISTENCE_UNAVAILABLE`; aus der Schlüsselquelle außerdem `BlfException` mit `RULE_SNAPSHOT_UNAVAILABLE`, `RejectedRulePackageLoad` eines anderen Stands und `IllegalStateException` | weiter nach der Tabelle oben; kein Ereignis mit `LOADED`; offene Aufträge unverändert | Je eine: jede `BlfException` wird geduldet; Duldung nach dem Code `RULE_SNAPSHOT_UNAVAILABLE`; Duldung nach dem Typ statt nach dem Vermerk; `TransactionFailed` wird geduldet; jede `RuntimeException` wird geduldet | Unit |
 | RP-6 | P1 nicht ladend; P2 selbst mit geändertem Inhalt, mit Zyklus, mit fehlender Unterschrift | Abweisung mit dem Code zu P2, P1 bleibt aktiv | Duldung umfasst P2 | Unit |
 | RP-7 | P1 nicht ladend, sein Auftrag für T1 und der eines früheren Stands offen, daneben ein offener von Q; P2 einmal mit Regel an T1, einmal ohne Regel eines berechneten Attributs; danach `RULE_ACTIVATION` bis ohne Rest | Aufträge von P1 und früher `completed` ohne neue Aufgaben, der von Q unberührt; für P2 je Objekt von T1 eine Aufgabe mit der `sequence` von P2 | Kein Abschluss: der Lauf scheitert an P1; Abschluss auch bei Q; P1 wird ohne Regel in P2 nicht geladen | Unit |
 | RP-8 | wie RP-1, P1 auch früherer Stand für `processAborts`, das ein heiler P0 belegt | P2 aktiv, zu P1 genau ein Ereignis | Ereignis je Lesung | Unit |
-| RP-9 | P1 nicht ladend, danach scheitert die Aktivierung am Teilnehmer; und: erster Versuch endet mit Konflikt | Abweisung mit ihrem Code, Ereignisse zu P1 und zur Abweisung, P1 aktiv; beim Konflikt je Ereignis genau eines | Ereignis geht mit der Transaktion verloren; Ereignis je Versuch | Unit |
+| RP-9 | P1 nicht ladend, danach scheitert die Aktivierung am Teilnehmer; und: erster Versuch endet mit Konflikt beim Anhängen | Abweisung mit ihrem Code, Ereignisse zu P1 und zur Abweisung, P1 aktiv; beim Konflikt gelingt der zweite Versuch, je Ereignis genau eines | Ereignis geht mit der Transaktion verloren; Ereignis je Versuch | Unit |
 | RP-10 | Aktiver Stand von Q nicht ladend, Inhalt geändert; P2 aktivieren | `RULE_PACKAGE_INTEGRITY_FAILED`, ein Ereignis, das Q nennt; kein Stand geändert | Q wird übergangen, P2 aktiv | Unit |
 | RP-11 | Q nicht ladbar bzw. nicht typprüfbar bei nachgewiesenem `digest` | `RULE_SNAPSHOT_UNAVAILABLE`, ein Ereignis nach h) zu P2; kein Stand geändert | Code `RULE_PACKAGE_REJECTED` wie heute | Unit |
 | RP-12 | Q nicht ladend; Q2 aktivieren, danach P2; und: P1 und Q nicht ladend, P2 und Q2 aktivieren | Q2 gelingt, P2 gelingt; beide abgewiesen, jede nennt das andere Paket | Q2 wird wegen Q abgewiesen; zwei nicht ladende lassen eines durch | Unit |
-| RP-13 | `processAborts` in P2 nennt eine Definition, die P1 (nicht ladend) und ein heiler P0 führten, in beiden Lesefolgen | P2 aktiv, Abbruch festgehalten | Lesen endet am ersten nicht ladenden Stand | Unit |
-| RP-14 | wie RP-13, je: allein P1 führte sie; keiner führte sie, alle laden; P2 führt sie ohne Angabe, P3 nennt sie | Code von P1, ein Ereignis zu P1; `PROCESS_DEFINITION_INVALID`; P3 aktiv, Abbruch festgehalten | Unbelegte Angabe wird angenommen; Code stets `PROCESS_DEFINITION_INVALID` | Unit |
+| RP-13 | `processAborts` in P2 nennt eine Definition, je: P1 (Inhalt geändert) und ein heiler P0 führten sie, in beiden Lesefolgen; allein ein unveränderter früherer Stand führte sie, dessen Typ bzw. Ereignistyp die Anwendung nicht mehr registriert bzw. deklariert | P2 aktiv, Abbruch festgehalten; im zweiten Fall ohne Ereignis zu einem früheren Stand, wenn P2 keine Regel eines berechneten Attributs führt | Lesen endet am ersten nicht ladenden Stand; frühere Stände werden gegen Typen bzw. Deklarationen geprüft | Unit |
+| RP-14 | wie RP-13, je: allein P1 führte sie, sein Inhalt ist geändert, seine Entgegennahme fehlt bzw. sein Aufbau ist bei passendem `digest` nicht lesbar; keiner führte sie, alle sind lesbar; P2 führt sie ohne Angabe, P3 nennt sie | `RULE_PACKAGE_INTEGRITY_FAILED` mit einem Ereignis zu P1, ebenso ohne Entgegennahme; `RULE_SNAPSHOT_UNAVAILABLE` mit Ereignis nach h); `PROCESS_DEFINITION_INVALID`; P3 aktiv, Abbruch festgehalten | Unbelegte Angabe wird angenommen; Code stets `PROCESS_DEFINITION_INVALID`; fehlende Entgegennahme bleibt unvermerkt | Unit |
 | RP-15 | `REG-E2E-021` | wie dort | je eine zu RP-1 und RP-10 | E2E |
+| RP-16 | Lesen der Zustände, von Q und der früheren Stände samt ihren Schlüsseln, mit den Arten aus RP-5; unvollständige Seite | weiter nach der Tabelle; kein Ereignis mit `LOADED` | Fehler der Datenhaltung gilt als nicht ladender Stand bzw. als nicht belegend | Unit |
+| RP-17 | P1 nicht ladend, sein Auftrag offen; `openActivations`, `updateActivation` und `insertActivation` werfen je `TransactionFailed` mit `CONFLICT` und `UNAVAILABLE` und `BlfException`; `updateActivation` liefert einmal `false` | weiter nach der Tabelle; nach `false` gelingt der zweite Versuch, Auftrag genau einmal abgeschlossen | `false` wird übergangen; Fehler beim Abschluss wird geduldet | Unit |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-041` f) (4): wann ein Stand nicht lädt | RP-1 bis RP-3; Datenhaltung: RP-5 |
+| `SPEC-041` f) (4): wann ein Stand nicht lädt | RP-1 bis RP-3; Datenhaltung: RP-5, RP-16, RP-17 |
 | f) (4): hält die Aktivierung nicht auf; der spätere wird vollständig geprüft | RP-1, RP-6 |
 | f) (4) und [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4: alle Regeln gelten als geändert | RP-1, RP-4 |
-| f) (4) und Nr. 4: offene Aufträge schließen ab; wann geladen wird | RP-7, RP-4 |
-| f) (5): Abweisung, Code, Ereignis, Grenze | RP-10 bis RP-12 |
+| f) (4) und Nr. 4: offene Aufträge schließen ab; wann geladen wird | RP-7, RP-4, RP-17 |
+| f) (4): Grenze beim früheren Stand mit offenem Auftrag | Ausnahme: nicht gebaut, Anwenderdoku Schritt 4 |
+| f) (5): Abweisung, Code, Ereignis, Grenze | RP-10 bis RP-12; Abhilfe des Betreibers: Anwenderdoku Schritt 2 |
 | i): Ereignis in der Transaktion, je Stand einmal, Folge; bei späterer Abweisung | RP-1, RP-8, RP-9 |
-| `SPEC-005` Nr. 4: nicht ladende Stände belegen nichts; Code; zwei Schritte | RP-13, RP-14 |
+| `SPEC-005` Nr. 4: Lesen allein auf den Aufbau; wer nichts belegt; Code; zwei Schritte | RP-13, RP-14 |
+| Nr. 4: Fehler der Datenhaltung | RP-16 |
+| Nr. 4: fehlende Entgegennahme zuerst wiederherstellen | Bestand für die ungeklärte Zuordnung (a)); Anwenderdoku |
 | `SPEC-461` Nr. 2 a), `SPEC-463` Nr. 5, `SPEC-044`: Verweise | RP-3, RP-10, RP-11 |
 | `SPEC-466`, `REG-E2E-021` | RP-15 |
 
@@ -170,8 +213,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Neben [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)** kann der Bau beginnen.
 642 ändert `blf-engine`, `blf-process` und `ProcessReadCauses.kt`, dieser Slice keine davon. Gemeinsam sind
-`soll.tsv`, `docs/developer/spec-abdeckung.md`, `harness/README.md`, `harness/sensors/`, `spec/specification.md` und
-`stempel/`: Wer später integriert, übernimmt `main` und erzeugt Soll, Matrix und Stempel neu. Die Änderung an
+`Basiskomposition.kt` und `BlfModelComposition.kt`, `soll.tsv`, `docs/developer/spec-abdeckung.md`,
+`harness/README.md`, `harness/sensors/`, `spec/specification.md` und `stempel/`: Wer später integriert, übernimmt `main`
+und erzeugt Soll, Matrix und Stempel neu. Die Änderung an
 `docs/user/auftraege-und-warteschlangen.md` setzt auf dem Text von 642 auf und folgt ihm deshalb; vor der Closure
 dieses Slice liegt 642 in `done/`.
 
@@ -201,13 +245,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Wer den ersetzenden Stand aktiviert oder unterschreibt, ist danach Urheber auch der Werte, deren Regel gleich blieb;
-  bei vielen Objekten entsteht je Objekt eine Aufgabe. Das ist die strengere Seite und gewollt: Ob eine Regel gleich
-  blieb, ist nicht feststellbar. — **Ausgang:** bei der Closure.
+  bei vielen Objekten entsteht je Objekt eine Aufgabe. — **Ausgang:** bei der Closure.
 - Der Nachweis der Prozessübergänge (`make process-proof-check`) lässt den Abschluss der Aufträge im Katalog nicht zu,
   weil `RegularPublication` allein neue Aufträge führt. — **Ausgang:** bei der Closure.
 - Ein offener Auftrag eines schon früher abgelösten Stands, der nicht lädt, bleibt offen, solange der aktive Stand des
-  Pakets lädt. Er hielte jüngere Aufträge auf. Abhilfe ist die Wiederherstellung des Inhalts; ein solcher Bestand ist
-  nicht beobachtet. — **Ausgang:** bei der Closure.
+  Pakets lädt (Grenze in `SPEC-041` f) (4)). Ein solcher Bestand ist nicht beobachtet. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

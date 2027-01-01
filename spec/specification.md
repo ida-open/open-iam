@@ -818,10 +818,14 @@ Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-pr
 4. **Abbruch:** Ein Stand legt in `processAborts[] { definitionId }` fest, dass Instanzen früherer Stände desselben
    Pakets zu dieser Definition abbrechen, auch zu einer, die er nicht mehr enthält; ohne Angabe laufen sie weiter. Jede
    genannte `definitionId` stand in einem früher aktivierten Stand des Pakets (sonst `PROCESS_DEFINITION_INVALID`).
-   Ein früherer Stand, der nicht lädt (SPEC-041 f) (4)), belegt keine `definitionId`; die übrigen werden weiter gelesen.
-   Bleibt deshalb eine unbelegt, wird die Aktivierung mit dem Code eines solchen Stands abgewiesen, weil sich nicht
-   feststellen lässt, ob er sie führte. Abbrechen lassen sich seine Instanzen dann in zwei Schritten: Ein Stand führt
-   die Definition ohne diese Angabe, und ein weiterer nennt sie.
+   Gelesen wird ein früherer Stand dafür allein auf seinen Aufbau, ohne Prüfung gegen registrierte Typen und
+   deklarierte Ereignistypen: Ein Stand, der allein daran scheitert, belegt seine Definitionen. Fehlt seine
+   Entgegennahme oder sein Inhalt, scheitert die Prüfung beim Laden (SPEC-041 d)) oder ist sein Aufbau nicht lesbar
+   (`RULE_SNAPSHOT_UNAVAILABLE`), belegt er keine; die übrigen Stände werden weiter gelesen. Ein Fehler der
+   Datenhaltung ist keiner dieser Fälle. Bleibt deshalb eine `definitionId` unbelegt, wird die Aktivierung mit dem Code
+   eines solchen Stands abgewiesen, weil sich nicht feststellen lässt, ob er sie führte. Abbrechen lassen sich seine
+   Instanzen dann in zwei Schritten: Ein Stand führt die Definition ohne diese Angabe, und ein weiterer nennt sie,
+   solange die Entgegennahme jenes Stands besteht (a)); fehlt sie, ist sie zuerst wiederherzustellen.
    - a) Die Aktivierung hält in ihrer Transaktion `ProcessAbort { tenantId, packageId, definitionId, belowSequence,
      activatedAt, actor, causes }` fest; `belowSequence` steigt nur. `actor { issuer, principalId }` und `activatedAt`
      stammen aus der Aktivierung (SPEC-440 Nr. 6 g)). Betroffen ist jede Instanz dieses Pakets und dieser Definition,
@@ -3119,15 +3123,20 @@ Pakets wird nicht ausgewertet.
     Regel eines berechneten Attributs führt oder ein solcher Auftrag offen ist. Lesart zu
     [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Beschreibung: Ein aktiver
     Stand endet allein durch die Aktivierung eines späteren; Negative: Ein manipuliertes Paket wird beim Laden
-    abgelehnt): Abgelehnt wird der manipulierte Stand, nicht der freigegebene, der ihn ersetzt.
+    abgelehnt): Abgelehnt wird der manipulierte Stand, nicht der freigegebene, der ihn ersetzt. **Grenze:** Lädt der
+    aktive Stand, ein früherer mit offenem Aktivierungsauftrag aber nicht, schließt eine neue Version diesen Auftrag
+    nicht ab. Er und die jüngeren Aufträge des Mandanten können warten, bis der frühere Stand wieder lädt; der
+    Betreiber beseitigt die Ursache wie nach (5).
   - (5) **Der aktive Stand eines anderen Pakets lädt nicht:** Die Aktivierung eines Regelpakets wird abgewiesen, mit
     dem Code, mit dem jener Stand nicht lädt, bei einem nicht typprüfbaren `RULE_SNAPSHOT_UNAVAILABLE`; kein aktiver
     Stand ändert sich. Ohne seinen Inhalt ist nicht feststellbar, ob die aktiven Stände zusammen zulässig sind
     (SPEC-461 Nr. 2 a), SPEC-005 Nr. 2 und Nr. 5 d)). Verlangt i) für jenen Stand ein Ereignis, entsteht es anstelle
     des Ereignisses nach h), sonst das nach h). Zuerst ist das Paket, dessen Stand nicht lädt, nach (4) abzulösen.
     **Grenze:** Laden die aktiven Stände mehrerer Pakete nicht, lässt sich in dem Mandanten kein Regelpaket aktivieren,
-    bis höchstens einer davon nicht lädt; dafür stellt der Betreiber den gespeicherten Inhalt oder die Typen wieder
-    her.
+    bis höchstens einer davon nicht lädt. Dafür beseitigt der Betreiber die Ursache: Er stellt Entgegennahme, Inhalt
+    und Nachweis, die Schlüsselhistorie, die `INSTALLATION_ID` oder die Typen und Deklarationen wieder her, mit denen
+    der Stand lädt. Die erneute Übergabe eines bekannten Stands ergänzt allein Unterschriften (g) (2)) und stellt
+    seinen Inhalt nicht wieder her.
 - g) **Entgegennahme:** Der Driving Port `RuleCatalogPort` (`blf-api`, Umsetzung `blf-catalog`) führt
   `submit(context, package, approval)` (SPEC-463 Nr. 7) und `activate(context, packageId, version, digest)`.
   - (1) Ein Stand ist `(scope, packageId, version, digest)`. Das Framework nimmt ihn erstmals nur mit einer gültigen
@@ -38292,4 +38301,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Vertragsfälle für Enforcement Points: Einstieg, Gegenseite des Testkits und Grenze des Nachweises (SPEC-659 Nr. 4, SPEC-299 Nr. 2 f)); Entscheidungs-Ports in den Listen der Ports und Kennungen (SPEC-279 Nr. 1, SPEC-299 Nr. 6 und 7) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). |
 | 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |
 | 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
-| 2027-01-01 | Regelpaket, dessen aktiver Stand nicht lädt: Ein späterer Stand desselben Pakets ist aktivierbar, mit Neuberechnung aller seiner berechneten Attribute, Abschluss offener Aktivierungsaufträge und Ereignis zum abgelösten Stand; die Aktivierung eines anderen Pakets wird mit dem Code jenes Stands abgewiesen; Beleg einer `definitionId` in `processAborts` bei nicht ladbaren früheren Ständen; neuer Fall `REG-E2E-021` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, SPEC-005 Nr. 4, SPEC-041 f) und i), SPEC-044, SPEC-461 Nr. 2 a), SPEC-463 Nr. 5) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
+| 2027-01-01 | Regelpaket, dessen aktiver Stand nicht lädt: Ein späterer Stand desselben Pakets ist aktivierbar, mit Neuberechnung aller seiner berechneten Attribute, Abschluss offener Aktivierungsaufträge und Ereignis zum abgelösten Stand; die Aktivierung eines anderen Pakets wird mit dem Code jenes Stands abgewiesen; Beleg einer `definitionId` in `processAborts` bei nicht lesbaren früheren Ständen, gelesen allein auf ihren Aufbau; neuer Fall `REG-E2E-021` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, SPEC-005 Nr. 4, SPEC-041 f) und i), SPEC-044, SPEC-461 Nr. 2 a), SPEC-463 Nr. 5) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
