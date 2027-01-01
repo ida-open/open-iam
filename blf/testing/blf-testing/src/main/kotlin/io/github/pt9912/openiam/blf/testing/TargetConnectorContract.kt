@@ -104,10 +104,10 @@ internal class ConnectorRun(private val setup: ConnectorContractSetup) {
      */
     private fun another(factory: () -> ConnectorSubject, body: (ConnectorSubject) -> Unit) {
         val subject = observed("Fabrik des Aufbaus", factory)
-        if (!reachable(subject)) throw SetupIncomplete(LOST_BEFORE)
-        val failure = runCatching { body(subject) }.exceptionOrNull()
+        val started = reachable(subject)
+        val failure = if (started) runCatching { body(subject) }.exceptionOrNull() else null
         val lost = listOfNotNull(
-            LOST_AFTER.takeUnless { reachable(subject) },
+            if (!started) LOST_BEFORE else LOST_AFTER.takeUnless { reachable(subject) },
             runCatching { subject.close() }.exceptionOrNull()?.let { "Schließen des Aufbaus: ${placeOf(it)}" },
         ).joinToString(" · ")
         if (lost.isEmpty()) {

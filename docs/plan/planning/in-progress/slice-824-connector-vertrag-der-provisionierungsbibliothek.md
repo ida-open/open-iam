@@ -359,7 +359,7 @@ je Operation und je Mittel, die Diagnose in C-22.
 
 ### Gleichwertige Mutationen
 
-Vier Mutationen des Testkits färben keinen Fall rot; je Begründung:
+Fünf Mutationen des Testkits färben keinen Fall rot; je Begründung:
 
 - **`withChangeBefore` ohne „apply führt keinen schreibenden Zielaufruf aus“:** Ohne Schreibaufruf läuft der Eingriff
   nicht, und der folgende Vergleich mit dem Ziel scheitert; verschieden ist nur die Meldung.
@@ -369,6 +369,9 @@ Vier Mutationen des Testkits färben keinen Fall rot; je Begründung:
   die Zeile davor.
 - **Vergleich mit dem Ziel ohne „das Ziel führt das Objekt nicht“:** Ohne Objekt fehlt auch das verlangte Aktivsein,
   und der Vergleich danach scheitert; verschieden ist nur die Meldung.
+- **Zugangsdaten bei `apply` ohne „apply ohne angenommenen Zielaufruf liefert Applied“:** Jede geprüfte Operation ändert
+  etwas. Wies das Ziel alles ab, führt es den verlangten Stand nicht, und der Vergleich danach scheitert; verschieden ist
+  nur die Meldung.
 
 Ohne die Höchstzahl der Seiten in `list` endet der Lauf mit `ENDLESS_LIST` nicht; die Mutation fällt daran auf, nicht
 an einer Zeile.

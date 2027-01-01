@@ -52,7 +52,7 @@ internal enum class ConnectorDefect {
     CREDENTIAL_IN_LOCK_REASON, CREDENTIAL_IN_INNER_READ_REASON, CREDENTIAL_IN_FILL_REASON, CREDENTIAL_IN_COMMIT_REASON,
     DISCARD_TEXT_IN_LOG, UNLOCK_TEXT_IN_LOG, CREDENTIAL_IN_DELETE_REASON, SECRET_IN_LOG_AFTER_REFUSAL,
     CREDENTIAL_IN_SECOND_READ_REASON, LIST_COMPLETE_AFTER_LOST_PAGE, LIST_SHORT_AFTER_LOST_ENTRIES,
-    LIST_SHORT_AND_INCOMPLETE,
+    LIST_SHORT_AND_INCOMPLETE, COMMIT_REFUSAL_AS_APPLIED,
     SWITCH_CLEARS_MEMBERS, MEMBER_CHANGE_ENABLES, CREATE_FIRST_MEMBER, ADD_FIRST_MEMBER, REMOVE_FIRST_MEMBER,
     CREATE_FIRST_ENTRY, CREATE_TRUNCATES_ABOVE_LIMIT, IGNORES_CLEARING_BESIDE_SET, LIST_ALWAYS_ACTIVE,
     LIST_WITHOUT_MEMBERS, LIST_FIRST_ENTRY, CREATE_ENABLES_EXISTING,
@@ -92,7 +92,7 @@ internal class FakeTargetConnector(
     /** Was der Connector unter seiner Sperre las; der Entwurf beruht darauf. */
     private var underLock: FakeAnswer? = null
 
-    /** Ob eine Verletzung im laufenden `list` eine Menge kürzte. */
+    /** Ob eine Verletzung im laufenden Bestand eine Menge kürzte. */
     private var shortened = false
 
     /** Ob das Ziel das Verwerfen des Entwurfs abwies. */
@@ -210,7 +210,7 @@ internal class FakeTargetConnector(
             val next = try {
                 target.entries(resourceClass, key, field, page++)
             } catch (failure: FakeTargetFailure) {
-                if (!shortens(list)) throw failure
+                if (!shortens(list, page)) throw failure
                 shortened = true
                 emptyList()
             }
@@ -224,10 +224,10 @@ internal class FakeTargetConnector(
         return found.toSet().takeIf { it.isNotEmpty() }
     }
 
-    /** Ob eine Verletzung zu einer abgewiesenen Seite der Einträge eine kürzere Menge nennt. */
-    private fun shortens(list: Boolean) = broken(ConnectorDefect.SHORT_SET_AFTER_LOST_PAGE) ||
-        list && broken(ConnectorDefect.LIST_SHORT_AFTER_LOST_ENTRIES) ||
-        list && broken(ConnectorDefect.LIST_SHORT_AND_INCOMPLETE)
+    /** Ob eine Verletzung zur abgewiesenen Seite [page] der Einträge, ab 1 gezählt, eine kürzere Menge nennt. */
+    private fun shortens(list: Boolean, page: Int) = broken(ConnectorDefect.SHORT_SET_AFTER_LOST_PAGE) ||
+        list && page > 1 && broken(ConnectorDefect.LIST_SHORT_AFTER_LOST_ENTRIES) ||
+        list && page > 1 && broken(ConnectorDefect.LIST_SHORT_AND_INCOMPLETE)
 
     override fun list(session: TargetSession, resourceClass: String, cursor: String?): InventoryPage {
         if (broken(ConnectorDefect.LIST_UNREADABLE)) {
@@ -250,7 +250,7 @@ internal class FakeTargetConnector(
         }
         val notes = page.objects.mapNotNull { it.second.note }
         if (broken(ConnectorDefect.CREDENTIAL_IN_LOG)) notes.forEach(lines::appendLine)
-        shortened = false
+        if (from == 0) shortened = false
         val items = try {
             items(resourceClass, page)
         } catch (_: FakeTargetFailure) {
@@ -421,6 +421,7 @@ internal class FakeTargetConnector(
         }
         val fixed = operation.fields[FakeConnectorWorld.FIXED_FIELD]
         if (broken(ConnectorDefect.REFUSAL_AS_APPLIED) ||
+            broken(ConnectorDefect.COMMIT_REFUSAL_AS_APPLIED) && failure.call == FakeCall.WRITE ||
             fixed != null && operation.op == Operation.UPDATE &&
             hidesFixed(operation.resource, fixed)) {
             return WriteOutcome.Applied(null)
