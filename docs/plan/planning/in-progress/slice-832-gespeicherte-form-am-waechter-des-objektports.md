@@ -75,14 +75,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
       `make e2e-embedded` startet dafür über den Budget-Runner im Modus `auto` mit `--closure`; §7 nennt auch
       Betriebsart und Grund.
 - [x] `make gates` grün.
 - [x] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
@@ -255,7 +255,7 @@ bestanden, mit zwei LOW (F-1, F-2) und zwei INFO (F-3, F-4). F-2 ist behoben, F-
 Die [Verifikation](../../../reviews/2027-01-01-slice-832-verifikation.md) ist bestanden; V-1 und V-3 schließen vier neue
 Fälle, V-2 ist unten nachgetragen, und der Nachtrag im Bericht bestätigt das auf `5425da259`. Die Übernahme von
 slice-825 mit WF-16 kam danach und ist auf `fd47fb0c9` bestätigt. Vor dem Bau las ein
-[Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md) den Plan. Das Ergebnis der E2E-Läufe steht aus.
+[Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md) den Plan. Beide E2E-Läufe sind grün.
 
 ### Geliefert
 
@@ -268,12 +268,22 @@ slice-825 mit WF-16 kam danach und ist auf `fd47fb0c9` bestätigt. Vor dem Bau l
 
 ### E2E-Läufe an der Closure
 
-Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/`. Die Läufe stehen aus.
+Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/`. Beide Targets liefen nacheinander auf
+`5d023e47d`; der Stand enthält den Code von slice-824 und slice-825. `main` auf `fc22929df` unterscheidet sich davon
+neben den Änderungen dieses Slice allein in Markdown-Dateien unter `docs/` und `spec/`; der Lauf zählt nach `SPEC-542`
+Anm. 10 Nr. 6 b).
 
 | Target | Commit | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
-| `make e2e-embedded` | offen | offen | offen | offen | offen | offen |
-| `make keycloak-e2e-embedded` | offen | offen | offen | offen | offen | offen |
+| `make e2e-embedded` | `5d023e47d` | 2027-01-01, Ende 19:18:23 | 0 | 518 | nicht erfasst | 1757 s |
+| `make keycloak-e2e-embedded` | `5d023e47d` | 2027-01-01, Ende 19:22:34 | 0 | 15 | nicht erfasst | nicht erfasst |
+
+- **Betriebsart:** `make e2e-embedded` lief über den Runner (`auto`, `--closure`) in zwei Gruppen mit 99 Klassen, Profil
+  „Freigabe“.
+- **Fälle von `make keycloak-e2e-embedded`:** 14 mit Keycloak und einer über den ganzen Weg.
+- **Limits:** Build 600 % CPU und 3 GiB; je Gruppe PostgreSQL 200 % und 1 GiB, die übrigen Dienste je 100 % und 256 oder
+  384 MiB. `make keycloak-e2e-embedded` lief mit 300 % CPU und 6 GiB.
+- **Zeitgleich:** kein anderes E2E-Target, aber `make gates` auf `main` und Probe- und Integrationsläufe anderer Slices.
 
 ### Weitere Belege
 
@@ -285,7 +295,8 @@ Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/
   Keine Stelle der 14 Mutationen ändert sich durch slice-825.
 - **Gates und Verträge:** Nach der Übernahme von slice-824 endet `make gates` auf `98fd7524a` mit 0. Auf `1947108d7`
   enden `make contract-test`, `make integration-test`, `make spec-abdeckung` und `make stempel-check` nacheinander
-  mit 0.
+  mit 0. Auf `5d023e47d` endet `make gates` mit 0; danach kommen allein Markdown-Dateien unter `docs/` und `spec/`
+  hinzu.
 - **Nach dem Merge von slice-829:** `make process-proof-check` Exit 0 mit der Sollform von `main`.
 
 ### Verlauf und Lerneintrag
@@ -311,6 +322,9 @@ V-3).
 
 **Folge-Slices:** keine aus diesem Slice. Auf ihn wartet
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+
+**Paarungen:** Der Zielort trägt `seit slice-832`, und jede Kennung des Registers hat ihren Beleg. Das Kästchen in §2
+setzt die Closure der Welle.
 
 **Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
