@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-283` Nr. 2 · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-428` Nr. 3
 und Nr. 7. Der Slice ändert keinen dieser Texte.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-850`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
