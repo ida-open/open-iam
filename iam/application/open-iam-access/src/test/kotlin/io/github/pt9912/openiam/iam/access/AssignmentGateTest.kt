@@ -465,6 +465,36 @@ class AssignmentGateTest {
         assertEquals(null, events.last().evaluations)
     }
 
+    /**
+     * Die Abweisung mit einem Code außerhalb des Vertrags und ohne gemeldete Auswertung endet in der Vorbereitung und
+     * in der Anwendung mit `POLICY_UNAVAILABLE`; ihr Ereignis nennt kein Modell, und die Zuweisung bleibt.
+     *
+     * @spec SPEC-388 Nr. 1 a) unbekannter Code ohne gemeldete Stände beim Beenden
+     * @spec SPEC-123 Ausgewertete Regeln a) und c) ohne gemeldeten Stand kein Eintrag bei der Abweisung
+     */
+    @Test
+    fun `eine unbekannte Abweisung ohne Auswertung beendet keine Zuweisung und nennt kein Modell`() {
+        guarded = true
+        gate.assign.execute(tx, context, fields)
+        verdict = RightsCheck.Reject(ErrorCode.ACCESS_DENIED, emptyList())
+        val before = assignments.map { it.toMap() }
+        val relations = relationWrites.toList()
+        val calls = listOf<() -> Any?>({ gate.end.prepare(tx, context, fields, emptyList()) },
+            { gate.end.execute(tx, context, fields) })
+        for (call in calls) {
+            val denied = assertThrows(CommandRejected::class.java) { call() }
+            assertEquals(listOf("POLICY_UNAVAILABLE", "POLICY_UNAVAILABLE", null),
+                listOf(denied.reasonCode, denied.message, denied.cause))
+            val event = checkNotNull(denied.event)
+            assertEquals(listOf("END", "REJECTED", "POLICY_UNAVAILABLE", null),
+                listOf(event.governance?.transition, event.outcome, event.reasonCode, event.evaluations))
+        }
+        assertEquals(before, assignments.map { it.toMap() })
+        assertEquals(relations, relationWrites)
+        assertEquals(1, drafts().size)
+        assertEquals(listOf("CREATE"), transitions())
+    }
+
     private fun transitions() = events.map { it.governance?.transition }
 
     private fun drafts() = appended.map { it.second }

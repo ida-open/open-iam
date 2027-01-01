@@ -98,7 +98,7 @@ class EngineObjectWriter(
         tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>, relations: Set<String>,
     ): ObjectMutationRights.Prepared? {
         if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
-        require(changes.size == 1) { "Der Objektpfad schreibt je Aufruf genau eine Änderung" }
+        requireSingle(changes)
         return rights?.prepare(tx, tenantId, changes.single(), relations)
     }
 
@@ -125,8 +125,9 @@ class EngineObjectWriter(
         tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>,
     ): WriteHandle {
         if (tx.scope != TransactionScope.Tenant(write.tenantId)) throw ScopeViolation()
-        require(write.validations == WriteValidations.APPLY)
-        require(write.actors.size == 1)
+        requireSingle(changes)
+        require(write.validations == WriteValidations.APPLY) { "Der Objektpfad wendet die Validierungen an" }
+        require(write.actors.isNotEmpty()) { "Ein Schreibvorgang nennt mindestens einen Handelnden" }
         val change = when (val input = changes.single()) {
             is ObjectWriteChange.Create -> input.copy(properties = input.properties.mapValues { (_, value) ->
                 checkNotNull(normalizeObjectValue(value))
@@ -276,9 +277,8 @@ class EngineObjectWriter(
         storeObject(bound, snapshot, after, named, write.causes)
         if (bound.formed == null) addTokenReferences(bound.tx, after)
         val relations = related(after.id)
-        val actor = write.actors.single()
         val event = effects.write(
-            bound.tx, before, after, Actor(actor.issuer, actor.principalId),
+            bound.tx, before, after, write.auditActor(),
             write.correlationId, write.causes, rightsChange = auditRights, evaluations = write.evaluations,
             processWrite = proof, changedAttributeIds = positions, versionProvenance = provenance,
         )
@@ -481,6 +481,13 @@ class EngineObjectWriter(
 /** Der Aufrufer legt das Audit der Abweisung in seiner Folgetransaktion an (SPEC-442). */
 internal class AuditableObjectWriteRejection(code: ErrorCode) : BlfException(code)
 
+/** Der erste Handelnde stellt den `actor` jedes Audit-Ereignisses (SPEC-440 Nr. 6 b)). */
+private fun WriteContext.auditActor() = actors.first().let { Actor(it.issuer, it.principalId) }
+
+/** Der Schreiber nimmt je Aufruf genau eine Änderung an; jede andere Zahl ist eine verletzte Vorbedingung. */
+private fun requireSingle(changes: List<ObjectWriteChange>) =
+    require(changes.size == 1) { "Der Objektpfad schreibt je Aufruf genau eine Änderung" }
+
 internal fun checkObjectWriteValues(snapshot: SchemaSnapshot, values: Map<String, ObjectValue>) {
     val finding = objectValueFindings(snapshot, values).firstOrNull() ?: return
     throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "${finding.path}: ${finding.code}")
@@ -513,7 +520,7 @@ internal class ObjectWriteEffects(
         recalculation?.relationChanged(tx, relation, relation.version + 1, eventId, write.causes, deletedObject)
     }
 
-    /** [actor] nennt den Handelnden des Audits; ohne ihn ist es der einzige Eintrag in `write.actors`. */
+    /** [actor] nennt den Handelnden des Audits; ohne ihn ist es der erste Eintrag in `write.actors`. */
     fun relation(
         tx: Transaction, relation: RelationInstance, write: WriteContext, deletionEvent: UUID? = null,
         actor: Actor? = null,
@@ -542,7 +549,7 @@ internal class ObjectWriteEffects(
         write: WriteContext, action: String, typeId: String, id: UUID, version: Long, now: java.time.Instant,
         actor: Actor? = null,
     ): AuditEventDraft {
-        val audited = actor ?: write.actors.single().let { Actor(it.issuer, it.principalId) }
+        val audited = actor ?: write.auditActor()
         return AuditEventDraft(
             tenantId = write.tenantId, auditId = ids(), actor = audited, action = action,
             objectRef = ObjectRef("OBJECT", typeId, id.toString(), version), occurredAt = now,

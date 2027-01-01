@@ -76,6 +76,7 @@ class ArchiveDeletionReplayTest {
     /**
      * @spec SPEC-125 g) (4), (7) und (9) · genannte und übrige Relationen, Nebenobjekt, ein Satz Ereignisse, Delta danach
      * @spec SPEC-440 Nr. 6 i) (3) · `ownAudit` ersetzt das Ereignis der Object-Komponente
+     * @spec SPEC-440 Nr. 6 b) `actor` beim Anwenden des Löschprotokolls
      */
     @Test
     fun `Ein Eintrag entfernt Objekt Nebenobjekt und Relationen mit einem Satz Folgen allein im Mandanten`() {

@@ -56,6 +56,11 @@ data class AppliedWrite(
 /**
  * Interner Schreibvertrag (SPEC-440 Nr. 6). Autorisierung, verwaltete Typen, Ledger, Audit-Append und Commit
  * liegen beim Aufrufer.
+ *
+ * Ein Aufruf trägt genau eine Änderung, `WriteValidations.APPLY` und mindestens einen Eintrag in
+ * `WriteContext.actors`; der erste stellt den `actor` jedes Audit-Ereignisses, alle gehen in Wächter und
+ * Rechteprüfung ein. [apply] nimmt ein Handle dieses Schreibers genau einmal. Ein Verstoß ist
+ * `IllegalArgumentException` vor jedem Datenzugriff, ohne Fehlercode und ohne Audit.
  */
 interface ObjectWriter {
     fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode

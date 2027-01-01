@@ -105,7 +105,10 @@ class MutationGuardTest {
         assertTrue(observed.calls.isNotEmpty())
     }
 
-    /** @spec SPEC-356 Nr. 7, Wächterausgänge zu gespeichertem Pseudonym, Entfernung und neuem Text */
+    /**
+     * @spec SPEC-356 Nr. 7, Wächterausgänge zu gespeichertem Pseudonym, Entfernung und neuem Text
+     * @spec SPEC-366 Nr. 1 a) genannt und nicht genannt nach dem Vergleich
+     */
     @Test
     fun `geführtes Pseudonym trennt gespeicherte Gleichheit geprüfte Ungleichheit und ausstehenden Vergleich`() {
         val previous = stored + ("mail" to PseudonymizedValue("D1.older.form"))

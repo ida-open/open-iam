@@ -205,17 +205,17 @@ class ObjectProcessRelationCommands internal constructor(
         return Prepared(judged, stored.id, plan, effective, checked, stand, null, current != null)
     }
 
-    /** Schreibt den vorbereiteten Befehl: Relationen, Teilnehmer, Ereignisse und Audit. */
+    /** Schreibt den vorbereiteten Befehl: Relationen, Ereignisse, Teilnehmer und Audit (SPEC-440 Nr. 5 l) und n)). */
     private fun write(tx: Transaction, prepared: Prepared): CommandResult {
         val (context, write, checked) = Triple(prepared.context, prepared.write, prepared.checked)
         val tenantId = context.tenantId
         val plan = prepared.plan
         val deletions = plan.removed.associateWith { writer.effects.beforeRelationDeletion(tx, it, write, null) }
         val applied = relationWriter.apply(tx, tenantId, prepared.stored, plan, write.causes)
-        mutations.applied(tx, tenantId, applied.mutation(), write.causes, write.correlationId)
         val effects = writer.effects
         val events = applied.removed.map { effects.relation(tx, it, write, deletions.getValue(it), PROCESS_ACTOR) } +
             applied.added.map { effects.relation(tx, it, write, actor = PROCESS_ACTOR) }
+        mutations.applied(tx, tenantId, applied.mutation(), write.causes, write.correlationId)
         audit.append(tx, TransactionScope.Tenant(tenantId), events.map { checks.processed(context, it, checked) })
         val resource = applied.requested.singleOrNull() ?: applied.removed.single()
         return CommandResult(CommandResult.Outcome.APPLIED, resource.relationId)

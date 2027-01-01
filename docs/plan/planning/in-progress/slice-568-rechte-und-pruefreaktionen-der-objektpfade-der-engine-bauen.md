@@ -218,10 +218,10 @@ Matrix bleiben. Vorhandene Fälle:
 | `ObjectComponent.kt` (Anlegen und Löschen einer Relation), `ObjectProcessRelationCommands.kt` · `write`, beide in `blf-engine` | update | die Ereignisse anhängen, bevor `applied` die Paare sperrt (`SPEC-440` Nr. 5 l); RE-1) |
 | `ObjectWriter.kt` in `blf-api` | update | KDoc nennt die Grenze: eine Änderung je Aufruf |
 | `ObjectMutationRights.kt`, `ObjectProcessObjectCommands.kt`, `RecalculationRightCheck.kt`, `ObjectWriteBack.kt` in `blf-engine`, `AssignmentGate.kt` in `open-iam-access` | lesen | Abbildung des Codes, Urheber und Handelnde je Weg |
-| `UnknownRightsAnswerTest.kt`, `ObjectWriterPreconditionsTest.kt`, `ObjectWriterActorsTest.kt`, `UncheckedModelInputTest.kt`, `EventsBeforeParticipantTest.kt`, `GuardedPseudonymTest.kt` in den Tests von `blf-engine` | neu | RC-1 / SV-1 / SV-3, SV-4 / BE-1, BE-2 / RE-1 / MG-1 |
+| `ObjectUnknownRightsAnswerTest.kt`, `RelationUnknownRightsAnswerTest.kt` mit `UnknownRightsAnswer.kt`, `ObjectWriterPreconditionsTest.kt`, `ObjectWriterActorsTest.kt`, `UncheckedModelInputTest.kt`, `RelationEventsBeforeParticipantTest.kt`, `GuardedPseudonymTest.kt` in den Tests von `blf-engine` | neu | RC-1 / SV-1 / SV-3, SV-4 / BE-1, BE-2 / RE-1 / MG-1 |
 | `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` in den Tests von `blf-engine` | update | wählbare Antwort der Rechteprüfung, Stand der Outbox beim Aufruf des Teilnehmers, Principal am Port |
-| `RecalculationRightCheckTest.kt`, `EngineObjectWriterTest.kt` in den Tests von `blf-engine` | update | VU-1, Tag zu MG-1 |
-| `ProcessStepDeferralTest.kt` in `blf-testing`, `AssignmentGateTest.kt` in `open-iam-access`, `MutationGuardTest.kt` in `open-iam-identity` | update | RC-1 am Prozessschritt und bei `END_ASSIGNMENT` mit leerer Liste, Tag zu MG-1 |
+| `RecalculationRightCheckTest.kt`, `EngineObjectWriterTest.kt`, `ObjectMutationCommandRightsTest.kt` in den Tests von `blf-engine` | update | VU-1, Tags zu MG-1 |
+| `ProcessStepDeferralTest.kt`, `ArchiveDeletionReplayTest.kt` in `blf-testing`, `AssignmentGateTest.kt` in `open-iam-access`, `MutationGuardTest.kt` in `open-iam-identity` | update | RC-1 am Prozessschritt und bei `END_ASSIGNMENT` mit leerer Liste, Tags zu SV-4 und MG-1 |
 | `harness/README.md` §Sensors, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` | ergänzen | Fälle im jeweiligen Commit und neu erzeugte Matrix |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 

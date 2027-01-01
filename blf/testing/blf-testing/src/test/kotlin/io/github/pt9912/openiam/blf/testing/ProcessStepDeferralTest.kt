@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -320,6 +321,36 @@ internal class ProcessStepDeferralTest {
         repeat(3) { test.run() }
         assertEquals(List(3) { event }, test.world.audited)
         assertEquals(3L, test.state().deferrals)
+    }
+
+    /**
+     * Die Abweisung eines Rechtevergleichs, dessen Code der Kern auf `POLICY_UNAVAILABLE` abbildet, wiederholt den
+     * Schritt ohne Versuch, aus der Vorbereitung und aus der Anwendung. Je Durchlauf steht genau ihr Ereignis mit den
+     * gemeldeten Auswertungen im Audit, bei leerer Liste ohne Auswertung.
+     *
+     * @spec SPEC-388 Nr. 1 a) unbekannter Code beim Prozess: Wiederholung ohne Versuch
+     * @spec SPEC-124
+     * @spec SPEC-401 Nr. 3 e)
+     */
+    @Test
+    fun `eine nicht verfügbare Rechteprüfung wiederholt den Schritt ohne Versuch mit ihren Auswertungen`() {
+        val model = AuditEvaluation("policy", "1", matchedRuleIds = emptyList())
+        for (way in listOf(Way.PREPARE, Way.APPLY)) for (reported in listOf(null, listOf(model))) {
+            val test = ProcessDeferralWorld()
+            val event = AuditEventDraft(
+                test.tenant, UUID(0, 1), Actor("system", "process"), "RELATION_DELETE",
+                ObjectRef("OBJECT", "group", "g", null), test.world.clock.now(), test.instance.correlationId,
+                "REJECTED", ErrorCode.POLICY_UNAVAILABLE.name, evaluations = reported,
+            )
+            val rejection = { CommandRejected(ErrorCode.POLICY_UNAVAILABLE.name, event) }
+            if (way == Way.PREPARE) test.failPrepare = rejection else test.failApply = rejection
+            test.world.audited.clear()
+            for (run in 1L..3L) {
+                assertEquals(State("entzug", "RUNNING", 0, run, seconds(1L shl run.toInt())), test.run(), "$way $run")
+                assertEquals(List(run.toInt()) { event }, test.world.audited, "$way $run")
+            }
+            assertEquals(emptyList<String>(), test.applied, "$way")
+        }
     }
 
     /**

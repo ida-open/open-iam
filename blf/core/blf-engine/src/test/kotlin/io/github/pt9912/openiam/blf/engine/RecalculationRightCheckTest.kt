@@ -503,4 +503,30 @@ class RecalculationRightCheckTest {
         open.clear()
         assertEquals(true, decide(job = unknownJob).causes.unknown)
     }
+
+    /**
+     * Zwei Vermerke mit verschiedenen Urhebern: Die Prüfung eines Attributs mit Vermerk zählt die Urheber des anderen
+     * Vermerks stets, die des eigenen allein, wenn sie ihn nicht beendet. Die Prüfung der Attribute ohne Vermerk zählt
+     * die Urheber beider.
+     *
+     * @spec SPEC-386 Nr. 9 a) (2) Urheber der Vermerke anderer Attribute
+     */
+    @Test
+    fun `die Urheber des anderen Vermerks zaehlen in jeder Pruefung`() {
+        val third = CauseSet.of(setOf(CauseOrigin.APPROVAL), setOf(ActorRecord("https://idp.example", "dritter")))
+        val ending = listOf(titleInput.copy(rewritten = true))
+        fun judged(inputs: List<RecalculationBlockInput>, relevant: Set<String>): List<Set<String>> {
+            existing.clear()
+            existing += block(inputs = inputs)
+            existing += block(attribute = "andere", causes = third)
+            seenActors.clear()
+            decide(relevant = relevant)
+            return seenActors.map { actors -> actors.map { it.principalId }.toSet() }
+        }
+        assertEquals(listOf(setOf("anleger", "dritter")), judged(ending, setOf("summary")))
+        assertEquals(listOf("summary" to 3L), removed)
+        assertEquals(listOf(setOf("anleger", "fremd", "dritter")), judged(listOf(titleInput), setOf("summary")))
+        assertEquals(listOf(setOf("anleger", "fremd", "dritter")), judged(ending, setOf("frei")))
+        assertEquals(listOf("summary" to 3L), removed)
+    }
 }

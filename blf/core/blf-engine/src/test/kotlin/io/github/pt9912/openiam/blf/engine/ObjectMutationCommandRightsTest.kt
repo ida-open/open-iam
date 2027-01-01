@@ -825,6 +825,8 @@ internal class ObjectMutationCommandRightsTest {
     /**
      * Die Aktualisierung mit eingebetteten Relationen übergibt dem Guard die Kennung des verglichenen Attributs
      * am betroffenen Objekt. Bei alleiniger Änderung des Titels ist die Vergleichsinformation leer.
+     *
+     * @spec SPEC-366 Nr. 1 a) Vergleichsinformation am Objektport
      */
     @Test
     fun `eine Aktualisierung mit Relationen gibt die verglichenen Pseudonyme an den Guard`() {

@@ -6,12 +6,15 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DeletionDeclarations
+import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.MutationChange
@@ -22,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OnlyBy
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
@@ -79,10 +83,16 @@ internal abstract class RelationCommandsFixture {
 
         override fun activeModel(tx: Transaction, scope: TransactionScope) =
             activeModelFailure?.let { throw it } ?: activeModel
+
+        override fun deletionDeclarations(typeId: String) =
+            DeletionDeclarations(false, if (typeId == "person") listOf(link, owner) else emptyList())
     }
 
     protected var model: ObjectMutationModel? = ObjectMutationModel(ModelStand("policy", "1", 1), emptySet(), setOf(LINK))
     protected var advantage = false
+
+    /** Ist sie gesetzt, antwortet der Rechtevergleich damit, gleich welchen Wert [advantage] hat. */
+    protected var rightsAnswer: RightsCheck? = null
     protected val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
 
     /** Ist es gesetzt, werfen `open` des Rechtevergleichs, die Quelle des Modells bzw. der Rechte diese Ausnahme. */
@@ -100,6 +110,7 @@ internal abstract class RelationCommandsFixture {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             checked += change to actors
+            rightsAnswer?.let { return it }
             return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList()) else RightsCheck.Allow(setOf(0), emptyList())
         }
     }
@@ -180,6 +191,22 @@ internal abstract class RelationCommandsFixture {
             typeOfFailure?.let { throw it }
             return state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
         }
+
+        override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
+            listOfNotNull(state.objects[Triple(tenantId, typeId, objectId)]).also { requireOwnTenant(tx, tenantId) }
+
+        override fun delete(
+            tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
+        ): Boolean {
+            requireOwnTenant(tx, tenantId)
+            return state.objects.remove(Triple(tenantId, typeId, objectId)) != null
+        }
+
+        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+            requireOwnTenant(tx, tenantId)
+    }
+    private val ledger = object : CommandLedger by InMemoryLedger(state) {
+        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = requireOwnTenant(tx, tenantId)
     }
     protected val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?) =
@@ -190,6 +217,9 @@ internal abstract class RelationCommandsFixture {
 
     /** Die Änderungen, die der Teilnehmer nach der Wirkung erhielt. */
     protected val participated = mutableListOf<MutationChange>()
+
+    /** Die Outbox, wie sie beim Aufruf von `applied` des Teilnehmers stand. */
+    protected val outboxWhenApplied = mutableListOf<List<OutboxEntry>>()
     protected val participantContext = mutableListOf<Triple<TenantId, CauseSet, String>>()
     protected val locked = mutableListOf<MutationTargets>()
     protected val participant = object : MutationParticipant {
@@ -206,6 +236,7 @@ internal abstract class RelationCommandsFixture {
         override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
             requireOwnTenant(tx, tenantId)
             participated += change
+            outboxWhenApplied += state.outbox.map { it.second }
             participantContext += Triple(tenantId, causes, correlationId)
         }
     }
@@ -218,15 +249,15 @@ internal abstract class RelationCommandsFixture {
 
     protected fun component(
         bound: ObjectMutationRights? = rights, managedType: String? = null, managedRelation: String? = null,
-        validations: ObjectValidations? = null,
+        validations: ObjectValidations? = null, counters: CounterStore = this.counters,
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
-        InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
+        InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = ledger,
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
         tenants = state.activeTenants(),
         rightsMutation = bound,
-        standCauses = InMemoryStandCauses(state), validations = validations,
+        standCauses = InMemoryStandCauses(state), validations = validations, versionProvenance = memory,
     )
 
     protected val n = seed("note", UUID(0, 3))
