@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.policy.GuardFixture.change
 import io.github.pt9912.openiam.blf.policy.GuardFixture.identity
 import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.OWN
@@ -21,7 +22,9 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.text
 import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Prüfung auf eigene Vorteile mit pseudonymisierten Werten (SPEC-386 Nr. 4 a), SPEC-388 Nr. 1 b)): Die Regel erlaubt
@@ -192,5 +195,20 @@ class PseudonymOwnAdvantageTest {
             formsFailure = { BlfException(ErrorCode.POLICY_UNAVAILABLE) }
         }
         assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel), failing.check(toThird, OWN))
+    }
+
+    /**
+     * Ein Konflikt oder Verbindungsverlust beim Lesen der Gleichheitsformen verlässt den Wächter unverändert.
+     *
+     * @spec SPEC-388 Nr. 1 a) TransactionFailed der Sicht
+     */
+    @Test
+    fun `TransactionFailed der Gleichheitsformen erreicht den Aufrufer`() {
+        val toThird = setting(OTHER_IDENTITY, otherX.first, d1("k2", "z2"), listOf(form("k1", "z"), form("k2", "z2")))
+        for (kind in listOf(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.UNAVAILABLE)) {
+            val failure = TransactionFailed(kind)
+            val world = world(listOf(sameAlias), ownY, otherX).apply { formsFailure = { failure } }
+            assertSame(failure, assertThrows<Exception> { world.check(toThird, OWN) })
+        }
     }
 }

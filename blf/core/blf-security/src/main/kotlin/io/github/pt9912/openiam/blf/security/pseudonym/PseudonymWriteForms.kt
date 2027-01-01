@@ -175,8 +175,9 @@ class PseudonymWriteForms(
     }
 
     /**
-     * Die Siegelzeile liest und schreibt der `RecordStore`. Ein SQL-Fehler ist dort keine `RuntimeException` und geht
-     * unverändert an die Einstufung der `UnitOfWork`; eine unlesbare Zeile ist ein Ausfall der Pseudonymisierung.
+     * Die Siegelzeile liest und schreibt der `RecordStore`. Ein Fehler der Datenhaltung geht unverändert weiter: beim
+     * Lesen als `TransactionFailed`, beim Schreiben als SQL-Fehler, der keine `RuntimeException` ist und den die
+     * `UnitOfWork` einstuft. Eine unlesbare Zeile ist ein Ausfall der Pseudonymisierung.
      */
     private inline fun <T> sealOperation(operation: () -> T): T = try {
         operation()

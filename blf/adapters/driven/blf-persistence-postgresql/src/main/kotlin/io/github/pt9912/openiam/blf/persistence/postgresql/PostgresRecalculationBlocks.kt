@@ -42,17 +42,21 @@ internal class PostgresRecalculationBlocks(
         tenantId: TenantId,
         objectId: UUID,
         attributeId: String,
-    ): PortableRecalculationBlock? = openAccess(tx, tenantId).sql.query(
-        "SELECT * FROM blf_recalculation_block WHERE tenant_id = ? AND object_id = ? AND attribute_id = ?",
-        listOf(tenantId.value, objectId, attributeId),
-    ) { rows -> if (rows.next()) block(tenantId, rows) else null }
+    ): PortableRecalculationBlock? = tx.reading {
+        openAccess(tx, tenantId).sql.query(
+            "SELECT * FROM blf_recalculation_block WHERE tenant_id = ? AND object_id = ? AND attribute_id = ?",
+            listOf(tenantId.value, objectId, attributeId),
+        ) { rows -> if (rows.next()) block(tenantId, rows) else null }
+    }
 
     override fun portableBlocksOf(
         tx: Transaction, tenantId: TenantId, objectId: UUID,
-    ): List<PortableRecalculationBlock> = openAccess(tx, tenantId).sql.query(
-        "SELECT * FROM blf_recalculation_block WHERE tenant_id = ? AND object_id = ? ORDER BY $BLOCK_ORDER",
-        listOf(tenantId.value, objectId),
-    ) { rows -> readBlocks(tenantId, rows) }
+    ): List<PortableRecalculationBlock> = tx.reading {
+        openAccess(tx, tenantId).sql.query(
+            "SELECT * FROM blf_recalculation_block WHERE tenant_id = ? AND object_id = ? ORDER BY $BLOCK_ORDER",
+            listOf(tenantId.value, objectId),
+        ) { rows -> readBlocks(tenantId, rows) }
+    }
 
     override fun putPortableBlock(
         tx: Transaction,

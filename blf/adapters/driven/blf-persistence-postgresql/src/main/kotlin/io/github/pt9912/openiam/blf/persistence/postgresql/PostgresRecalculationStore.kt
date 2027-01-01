@@ -137,11 +137,13 @@ class PostgresRecalculationStore internal constructor(
         }
 
     override fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob> =
-        openAccess(tx, tenantId).queryObjects(
-            "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND object_id = ANY (?) " +
-                "AND status IN ('PENDING', 'IN_PROGRESS', 'QUARANTINED') ORDER BY job_id",
-            tenantId, objectIds,
-        ) { rows -> jobs(tenantId, rows) }
+        tx.reading {
+            openAccess(tx, tenantId).queryObjects(
+                "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND object_id = ANY (?) " +
+                    "AND status IN ('PENDING', 'IN_PROGRESS', 'QUARANTINED') ORDER BY job_id",
+                tenantId, objectIds,
+            ) { rows -> jobs(tenantId, rows) }
+        }
 
     override fun list(
         tx: Transaction,

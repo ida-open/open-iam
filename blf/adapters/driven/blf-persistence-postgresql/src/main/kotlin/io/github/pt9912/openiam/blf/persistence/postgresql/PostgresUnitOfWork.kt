@@ -24,9 +24,11 @@ import java.sql.Wrapper
  * die Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
  * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock und Sperrzeitgrenze sind
  * `CONFLICT`, jeder andere Fehler der Datenhaltung vor dem Commit `UNAVAILABLE`, während des Commits
- * `OUTCOME_UNKNOWN` (SPEC-441 Nr. 2 h) (5)). Eine andere Ausnahme von `work` geht unverändert weiter. Kehrt `work` in
- * einer abgebrochenen Transaktion ([JdbcTransaction.aborted]) normal zurück, rollt `execute` zurück und endet mit einer
- * `IllegalStateException` (SPEC-441 Nr. 2 a)).
+ * `OUTCOME_UNKNOWN` (SPEC-441 Nr. 2 h) (5)). Die Lesungen der Speicher, die Wächter, Vorschau und Entscheidung
+ * erreichen, stuft schon die lesende Operation so ein ([reading]), jede andere Anweisung `execute`. Eine andere
+ * Ausnahme von `work` geht unverändert weiter. Kehrt `work` in einer abgebrochenen Transaktion
+ * ([JdbcTransaction.aborted]) normal zurück, rollt `execute` zurück und endet mit einer `IllegalStateException`
+ * (SPEC-441 Nr. 2 a)).
  */
 class PostgresUnitOfWork private constructor(
     private val connections: () -> Connection,
@@ -147,12 +149,12 @@ class PostgresUnitOfWork private constructor(
 /**
  * Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. Sie ist abgebrochen ([aborted], SPEC-441
  * Nr. 2 a)), auch wenn `work` den Fehler fängt: nach einer `SQLException` aus einem beobachteten Objekt ([observe];
- * daraus folgen die Verletzungen der Speicher), nach einem `CONFLICT`, das ein Speicher selbst meldet ([aborting]), und
- * wenn der Lesegang der Policy mit einer `SQLException` oder einem `TransactionFailed` endet. Was der Lesegang bis zum
- * Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, bricht nicht ab (SPEC-388 Nr. 7 e)). Danach enden
- * [connectionFor], [withinPolicyBudget] und jeder Aufruf an einem beobachteten Objekt mit einer
- * `IllegalStateException`, ohne die Verbindung zu erreichen; ausgenommen sind `close`, `isClosed`, `free` und die
- * Methoden von `Object`.
+ * daraus folgen die Verletzungen der Speicher), nach einem `CONFLICT`, das ein Speicher selbst meldet ([aborting]),
+ * nach einem `TransactionFailed` aus [reading] und wenn der Lesegang der Policy mit einem `TransactionFailed` endet.
+ * Was der Lesegang bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, bricht nicht ab
+ * (SPEC-388 Nr. 7 e)). Danach enden [connectionFor], [withinPolicyBudget] und jeder Aufruf an einem beobachteten
+ * Objekt mit einer `IllegalStateException`, ohne die Verbindung zu erreichen; ausgenommen sind `close`, `isClosed`,
+ * `free` und die Methoden von `Object`.
  */
 internal class JdbcTransaction(
     override val scope: TransactionScope,
@@ -181,6 +183,14 @@ internal class JdbcTransaction(
         aborted = true
     }
 
+    /** Wahr, wenn die laufende Frist der Policy [failure] als `POLICY_UNAVAILABLE` meldet. */
+    fun policyUnavailable(failure: SQLException): Boolean =
+        policyBudget != null && PostgresPolicyBudget.isPolicyReadFailure(failure, reading = true)
+
+    /**
+     * Ein Fehler der Datenhaltung, den die Frist nicht als `POLICY_UNAVAILABLE` meldet, endet eingestuft als
+     * `TransactionFailed`, auch am Sicherungspunkt und am Statement-Limit (SPEC-388 Nr. 7 e)).
+     */
     fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T {
         check(!closed && policyBudget == null)
         requireOpen()
@@ -190,7 +200,7 @@ internal class JdbcTransaction(
             return budget.read(work)
         } catch (failure: SQLException) {
             aborted = true
-            throw failure
+            throw PostgresUnitOfWork.classify(failure)
         } catch (failure: TransactionFailed) {
             aborted = true
             throw failure
@@ -292,6 +302,21 @@ internal class JdbcTransaction(
  * der Datenhaltung selbst meldet (SPEC-441 Nr. 2 a) (1)).
  */
 internal fun <T : Throwable> Transaction.aborting(failure: T): T = failure.also { (this as? JdbcTransaction)?.abort() }
+
+/**
+ * Führt die Lesung in [work] aus. Ein Fehler der Datenhaltung bricht die Transaktion ab und endet als
+ * `TransactionFailed` mit der Art nach SPEC-441 Nr. 2 h) (5). In der Frist der Policy geht roh weiter, was sie als
+ * `POLICY_UNAVAILABLE` meldet (SPEC-388 Nr. 7 e)).
+ */
+internal inline fun <T> Transaction.reading(work: () -> T): T = try {
+    work()
+} catch (failure: SQLException) {
+    throw readFailure(failure)
+}
+
+internal fun Transaction.readFailure(failure: SQLException): Exception =
+    if ((this as? JdbcTransaction)?.policyUnavailable(failure) == true) failure
+    else aborting(PostgresUnitOfWork.classify(failure))
 
 /**
  * Führt das Anlegen in [work] aus; eine Eindeutigkeitsverletzung ist dort `CONFLICT` und bricht die Transaktion ab:

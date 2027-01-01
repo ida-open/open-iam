@@ -132,6 +132,14 @@ prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis de
 Bei einer `IOException` vor, während und nach der ersten Rechnung prüft er die bis dahin ausgewerteten Stände.
 `RecalculationBlockJobsTest` prüft die Sortierung mit einer Modellkennung vor dem Regelpaket.
 
+Endet eine Lesung der Rechteprüfung am Speicher mit Konflikt oder Verbindungsverlust, halten diese Fälle den Ausgang:
+`PostgresReadFailureTest` stuft am Adapter jede Lesung ein, die Wächter, Vorschau und Entscheidung erreichen, in der
+Frist der Policy und außerhalb. `GuardReadFailureTest`, `PseudonymOwnAdvantageTest`, `SecurityTest` und
+`PendingValueRightsTest` prüfen, dass Wächter, Autorisierungsschritt und Vorschau den Fehler unverändert weitergeben.
+`UnreadPathFailureTest` und `PendingValueRightsTest` prüfen dasselbe an einem Pfad, den die Auswertung nicht liest.
+`RightsReadFailureTest` prüft Wiederholung, Ende und Wirkung im Objektbefehl und mit einem Fehler im Wächter in
+Neuberechnung und Prozessschritt. · seit slice-825
+
 Für Regelresultate in Prozessfeldern prüft der Lauf die Unterscheidung beim Laden eines Stands.
 Eine unbekannte Operation im Feld und `result` in einer Regel gelten als Integritätsfehler.
 Der Prozesskern schreibt und liest mit der Engine die Belege zu Regelresultaten und Attributlesungen.

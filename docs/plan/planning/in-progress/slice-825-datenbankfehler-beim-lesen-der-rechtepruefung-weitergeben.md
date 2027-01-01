@@ -122,10 +122,11 @@ Relation ohne Ende weiterhin.
 | `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`), `blf/core/blf-engine/src/main/` (`RuleGraphCalculationPreview.kt`), `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | read | Fangstellen |
 | `blf/core/blf-engine/src/main/` (`RelationExpressionReads.kt`) | update | `TransactionFailed` des Speichers verlässt `resolve` sofort (`SPEC-461` Nr. 6) |
 | `blf/core/blf-security/src/main/` (`PseudonymWriteForms.kt`) | update | Kommentar zum SQL-Fehler am `RecordStore` |
-| `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `src/test/` (`PostgresPolicyBudgetTest`, `PostgresPolicyDataSourceTest`) | update | RF-1 bis RF-5 am Adapter |
-| `blf/core/blf-policy/src/test/`, `blf/core/blf-security/src/test/` (`SecurityTest`), `blf/testing/blf-testing/src/test/` (`PendingValueRightsTest`) | update | RF-1 bis RF-4 am Kern |
-| `blf/core/blf-engine/src/test/` | update | RF-6 bis RF-9 |
-| `blf/core/blf-process/src/test/` | update | RF-8 am Prozessschritt |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`RechtepruefungLesefehlerIntegrationTest`), `src/test/` (`PostgresReadFailureTest`) | create | RF-1 bis RF-5 am Adapter |
+| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAbortedTransactionTest`, `PostgresPolicyBudgetTest`) | update | Ausgang der Frist ist `TransactionFailed`; Vorrang des ersten Fehlers beim Zurückrollen |
+| `blf/core/blf-policy/src/test/` (`GuardReadFailureTest` neu, `PseudonymOwnAdvantageTest`), `blf/core/blf-security/src/test/` (`SecurityTest`), `blf/testing/blf-testing/src/test/` (`PendingValueRightsTest`) | update | RF-1 bis RF-4 am Kern, RF-9 b) |
+| `blf/core/blf-engine/src/test/` (`UnreadPathFailureTest`) | create | RF-9 a) und c) am Objektport mit Validierungen |
+| `blf/testing/blf-testing/src/test/` (`RightsReadFailureTest`, `RightsReadFailureWorld`) | create | RF-6 bis RF-8 mit ausgeliefertem Wächter, Vorschau und Autorisierungsschritt; `blf-engine` und `blf-process` binden `blf-policy` in Tests nicht |
 | `spec/specification.md` | update | `SPEC-461` Nr. 6, Historie; mit diesem Planstand eingetragen, der Bau ändert sie nicht |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
@@ -144,7 +145,36 @@ Hälften: Integration belegt, womit die Lesung des Adapters endet, Unit, dass de
 | RF-6 | Objektbefehl; Konflikt an der Lesung des Wächters, der Vorschau und der Entscheidung, je einmal und bei jedem Versuch | einmal: zweiter Lauf gelingt, eine Version, ein Audit-Ereignis; immer: `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS` Läufen, nichts geschrieben | Konflikt als Abweisung; keine Wiederholung | Unit |
 | RF-7 | Objektbefehl; Verbindungsverlust an denselben drei Stellen | `PERSISTENCE_UNAVAILABLE` nach einem Lauf, nichts geschrieben | Verbindungsverlust als `POLICY_UNAVAILABLE`; Wiederholung wie beim Konflikt | Unit |
 | RF-8 | Neuberechnung und Prozessschritt; Lesung des Wächters endet mit Konflikt (einmal, immer) oder Verbindungsverlust | Konflikt einmal: Wirkung genau einmal, kein Versuch über die Übernahme hinaus; Konflikt immer und Verbindungsverlust: ein gezählter Versuch mit Backoff, keine Wirkung | Ausgang `POLICY_UNAVAILABLE` ohne Versuch; erster Konflikt zählt einen Versuch | Unit |
-| RF-9 | Ausdruck mit zwei Pfaden, der zweite wird nicht gelesen; seine Lesung endet mit `CONFLICT` bzw. `UNAVAILABLE`; a) Objektbefehl; b) Vorschau eines Objekts mit offenem Auftrag der Neuberechnung; c) Relation ohne Ende am nicht gelesenen Pfad im Objektbefehl | a) `PERSISTENCE_UNAVAILABLE`, bei `CONFLICT` nach `TRANSACTION_MAX_ATTEMPTS` Läufen, nichts geschrieben; b) `TransactionFailed` mit der Art; c) der Befehl gelingt | Fehler am Pfad festgehalten (a, b); Relation ohne Ende endet sofort (c) | Unit |
+| RF-9 | Ausdruck mit zwei Pfaden, der zweite wird nicht gelesen; seine Lesung endet mit `CONFLICT` bzw. `UNAVAILABLE`; a) Objektbefehl; b) Vorschau eines Objekts mit offenem Auftrag der Neuberechnung; c) Relation ohne Ende am nicht gelesenen Pfad im Objektbefehl | a) `PERSISTENCE_UNAVAILABLE`, bei `CONFLICT` nach `TRANSACTION_MAX_ATTEMPTS` Läufen, nichts geschrieben; b) `TransactionFailed` mit der Art; c) der Befehl endet im ersten Lauf mit dem Code des gelesenen Pfads | Fehler am Pfad festgehalten (a, b); Relation ohne Ende endet sofort (c) | Unit |
+
+**Zuordnung je Aufrufstelle und Art der Ausnahme** (gebauter Stand). „Einstufung“ heißt `CONFLICT` bei `40001`,
+`40P01` und `55P03`, sonst `UNAVAILABLE` (`SPEC-441` Nr. 2 h) (5)); der SQL-Fehler ist die Ursache, und die Transaktion
+ist abgebrochen. Jede Zeile der ersten Gruppe liest über `Transaction.reading` (`PostgresUnitOfWork.kt`).
+
+| Aufrufstelle | Art | Satz | Ausgang | Fall |
+|---|---|---|---|---|
+| `PostgresCounterStore.lock`, Sperre und Lesen | `SQLException` | `SPEC-388` Nr. 1 a), Nr. 7 e) | Einstufung | RF-1 |
+| `PostgresRecordStore.get`, `find`, `count` | `SQLException` | wie zuvor | Einstufung | RF-1 |
+| `PostgresRegisteredObjectStore.typeOf`, `find`, `page`, `pageByValue`, `equalityForms`, `valueEqualityForms` | `SQLException` | wie zuvor | Einstufung | RF-2 |
+| `PostgresObjectStore.typeOf`, `find`, `page` | `SQLException` | wie zuvor | Einstufung | RF-2 |
+| `PostgresRelationStore.find`, `count`, `between`, `bySource`, `byTarget` | `SQLException` | wie zuvor | Einstufung | RF-2 |
+| `PostgresRecalculationStore.unfinished`, `openActivations`, `openCauses`, `findBlock`, `blocksOf` samt den Formen `portable…` | `SQLException` | wie zuvor | Einstufung | RF-3 |
+| jede dieser Lesungen in `withinPolicyBudget` | `57014`, Zustand außerhalb `08`, `25`, `2D`, `3B`, `40`, `57`, kein `CONFLICT` | `SPEC-388` Nr. 7 e) | bleibt roh; die Frist meldet `POLICY_UNAVAILABLE`, die Transaktion läuft weiter | RF-5 |
+| dieselbe Lesung in `withinPolicyBudget` | jeder andere Zustand | `SPEC-388` Nr. 7 e), `SPEC-382` Nr. 1 b) | Einstufung | RF-4 |
+| `JdbcTransaction.withinPolicyBudget`, Sicherungspunkt und Statement-Limit | `SQLException` vor und nach dem Lesen | `SPEC-388` Nr. 7 e) | Einstufung; `57014` auch hier `POLICY_UNAVAILABLE` | RF-4 |
+| `PostgresPolicyBudget.recover`, Zurückrollen scheitert | `SQLException` nach `SQLException` oder `TransactionFailed` | `SPEC-382` Nr. 1 b) | der erste Fehler gilt, das Zurückrollen ist unterdrückte Ausnahme | RF-4 |
+| `PostgresPolicyBudget.recover`, Zurückrollen scheitert | `SQLException` nach jeder anderen Ausnahme | `SPEC-382` Nr. 1 b) | Einstufung des Zurückrollens | Bestand: `PostgresPolicyBudgetTest` |
+| `ModelRightsChangeGuard.open`, `check` | `TransactionFailed` | `SPEC-388` Nr. 1 a) | unverändert | RF-1, RF-2 |
+| `RuleGraphCalculationPreview.preview` | `TransactionFailed` | `SPEC-388` Nr. 1 a) | unverändert, auch nach der ersten Rechnung | RF-3 |
+| `DefaultAuthorizationStep.authorize` | `TransactionFailed` | `SPEC-382` Nr. 1 b) | unverändert | RF-4 |
+| `RelationExpressionReads.resolve` | `TransactionFailed` einer Lesung | `SPEC-461` Nr. 6 | verlässt `resolve` sofort | RF-9 a), b) |
+| `RelationExpressionReads.resolve` | Ziel einer Relation fehlt | `SPEC-461` Nr. 6, `SPEC-441` Nr. 1 b) | `CONFLICT` am Pfad, wirkt beim Lesen des Pfads | RF-9 c) |
+| `ObjectTransactions` | `TransactionFailed` | `SPEC-441` Nr. 2 e) | Wiederholung bei `CONFLICT`, sonst und am Ende `PERSISTENCE_UNAVAILABLE` | RF-6, RF-7 |
+| `RecalculationRunner.process` | `TransactionFailed` | `SPEC-004` h) | Wiederholung bei `CONFLICT`, sonst und am Ende ein gezählter Versuch | RF-8 |
+| `ProcessKernel.advance` | `TransactionFailed` | `SPEC-401` Nr. 3 e) | wie zuvor | RF-8 |
+
+Lesungen, die allein schreibende oder verwaltende Wege erreichen, stuft weiter `PostgresUnitOfWork.execute` ein. Start
+und Verdrahtung der Anwendung ändern sich nicht.
 
 **Satztabelle:**
 

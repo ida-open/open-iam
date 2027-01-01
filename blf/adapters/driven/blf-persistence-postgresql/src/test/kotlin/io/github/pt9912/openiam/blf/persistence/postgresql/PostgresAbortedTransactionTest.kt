@@ -190,9 +190,9 @@ class PostgresAbortedTransactionTest {
     }
 
     /**
-     * Im Lesegang der Policy bricht eine `SQLException`, die das Budget weiterreicht (hier `40001`), die Transaktion
-     * ab; ebenso ein `TransactionFailed` aus dem gescheiterten Rückrollen auf den Sicherungspunkt. `57014` meldet das
-     * Budget als `POLICY_UNAVAILABLE`, und die Transaktion schreibt danach fest.
+     * Im Lesegang der Policy endet eine `SQLException`, die das Budget weiterreicht (hier `40001`), als `CONFLICT` und
+     * bricht die Transaktion ab; ebenso bricht ein `TransactionFailed` aus dem gescheiterten Rückrollen auf den
+     * Sicherungspunkt ab. `57014` meldet das Budget als `POLICY_UNAVAILABLE`, und die Transaktion schreibt danach fest.
      *
      * @spec SPEC-441 Nr. 2 a)
      * @spec SPEC-388 Nr. 7 e)
@@ -200,7 +200,10 @@ class PostgresAbortedTransactionTest {
     @Test
     fun `der Lesegang der Policy bricht ab ausser nach POLICY_UNAVAILABLE`() {
         aborted { tx ->
-            assertThrows<SQLException> { tx.withinPolicyBudget(1_000) { throw SQLException("probe", "40001") } }
+            val failure = assertThrows<TransactionFailed> {
+                tx.withinPolicyBudget(1_000) { throw SQLException("probe", "40001") }
+            }
+            assertEquals(TransactionFailed.Kind.CONFLICT, failure.kind)
         }
         assertEquals(listOf("rollback"), events)
         events.clear()
@@ -222,21 +225,25 @@ class PostgresAbortedTransactionTest {
     /**
      * Abbruchrichtung im Lesegang der Policy je Zustand: Beim Lesen bricht jeder Zustand der Klassen `08`, `25`, `2D`,
      * `3B`, `40` und `57` außer `57014` ab, ebenso ein `CONFLICT` außerhalb dieser Klassen (`55P03`); ein Fehler vor
-     * dem Lesen bricht ab, auch mit einem Zustand außerhalb der Klassen. Ein Zustand außerhalb der Klassen beim Lesen,
-     * auch `23505`, meldet `POLICY_UNAVAILABLE`, und die Transaktion schreibt danach fest.
+     * dem Lesen bricht ab, auch mit einem Zustand außerhalb der Klassen. Der Abbruch endet als `TransactionFailed` mit
+     * der Art des Zustands und der `SQLException` als Ursache. Ein Zustand außerhalb der Klassen beim Lesen, auch
+     * `23505`, meldet `POLICY_UNAVAILABLE`, und die Transaktion schreibt danach fest.
      *
      * @spec SPEC-388 Nr. 7 e)
-     * @spec SPEC-441 Nr. 2 a)
+     * @spec SPEC-441 Nr. 2 a) und h) (5)
      */
     @Test
     fun `die Abbruchrichtung im Lesegang der Policy folgt Zustand und Zeitpunkt`() {
-        for (state in listOf("08006", "25P02", "2D000", "3B001", "40002", "57P01", "55P03")) {
+        val conflicts = setOf("40001", "40P01", "55P03")
+        for (state in listOf("08006", "25P02", "2D000", "3B001", "40002", "57P01") + conflicts) {
             events.clear()
             aborted { tx ->
-                val failure = assertThrows<SQLException>(state) {
+                val failure = assertThrows<TransactionFailed>(state) {
                     tx.withinPolicyBudget(1_000) { throw SQLException("probe", state) }
                 }
-                assertEquals(state, failure.sqlState)
+                assertEquals(state in conflicts, failure.kind == TransactionFailed.Kind.CONFLICT, state)
+                assertEquals(state !in conflicts, failure.kind == TransactionFailed.Kind.UNAVAILABLE, state)
+                assertEquals(state, (failure.cause as SQLException).sqlState)
             }
             assertEquals(listOf("rollback"), events, state)
         }
@@ -244,8 +251,9 @@ class PostgresAbortedTransactionTest {
         failingState = "42P01"
         aborted { tx ->
             failing += "Statement.executeQuery"
-            val failure = assertThrows<SQLException> { tx.withinPolicyBudget(1_000) { 1 } }
-            assertEquals("42P01", failure.sqlState)
+            val failure = assertThrows<TransactionFailed> { tx.withinPolicyBudget(1_000) { 1 } }
+            assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
+            assertEquals("42P01", (failure.cause as SQLException).sqlState)
         }
         assertEquals(listOf("rollback"), events)
         for (state in listOf("42P01", "23505")) {
