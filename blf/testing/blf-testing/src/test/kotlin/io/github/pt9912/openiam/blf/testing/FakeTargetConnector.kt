@@ -24,7 +24,7 @@ internal enum class ConnectorDefect {
     CREATE_WITHOUT_EFFECT, UPDATE_WITHOUT_EFFECT, ADD_WITHOUT_EFFECT, REMOVE_WITHOUT_EFFECT, DISABLE_WITHOUT_EFFECT,
     ENABLE_WITHOUT_EFFECT, DELETE_WITHOUT_EFFECT, CLEARS_UNNAMED_FIELD, UPDATE_CLEARS_MEMBERS,
     CLEARS_FIELD_WITH_OTHER_OPERATION, CREATE_DROPS_FIELD, CREATE_DROPS_MEMBERS, EFFECT_AS_RETRYABLE,
-    ABSENT_AS_UNREADABLE, HIDES_MEMBER_IN_READ,
+    ABSENT_AS_UNREADABLE, HIDES_MEMBER_IN_READ, SEVERAL_ENTRIES_AS_RETRYABLE, REMOVED_ENTRY_AS_RETRYABLE,
     READS_BEFORE_REJECTING, SENDS_UNDESCRIBED, OTHER_CODE_FOR_UNDESCRIBED,
     ACTIVE_CONSTANT, ACTIVE_WITHOUT_DISABLE, ACTIVE_WITHOUT_DISABLE_IN_LIST,
     COMPLETE_ON_EVERY_PAGE, COMPLETE_DESPITE_GAP, UNREADABLE_AS_EMPTY_PAGE, NEVER_COMPLETE, LISTS_TWICE, ENDLESS_LIST,
@@ -40,6 +40,7 @@ internal enum class ConnectorDefect {
     CREATE_OVERWRITES, CREATE_REPORTS_APPLIED, LOST_ANSWER_AS_RETRYABLE,
     SHOWS_UNLISTED_FIELD, UNLISTED_FIELD_IN_LIST, DROPS_IDENTITY_FIELD,
     KEPT_VALUE_APPLIED, KEPT_VALUE_BLOCKS_OTHERS, KEPT_VALUE_CLEARED_DESPITE_REJECTION,
+    KEPT_VALUE_CLEARED_UNSEEN, KEPT_VALUE_HIDDEN_AFTER_REJECTION,
     UNKNOWN_STATE_AS_FOUND, UNKNOWN_STATE_AS_ACTIVE, UNKNOWN_STATE_SPOILS_PAGE, UNKNOWN_STATE_OMITS_OBJECT,
 }
 
@@ -60,6 +61,9 @@ internal class FakeTargetConnector(
 
     /** Einträge je Objektschlüssel, die am Ziel stehen und im Lesen fehlen. */
     private val unseen = mutableMapOf<String, Set<TypedValue>>()
+
+    /** Felder je Objektschlüssel, die am Ziel fehlen und im Lesen stehen. */
+    private val stale = mutableMapOf<String, Map<String, Set<TypedValue>>>()
     private var descriptorCalls = 0
 
     fun log(): String = lines.toString()
@@ -121,6 +125,7 @@ internal class FakeTargetConnector(
         val fields = described.fields.mapNotNull { field ->
             entries(resourceClass, key, field.name)?.let { field.name to it }
         }.toMap().toMutableMap()
+        fields += stale[key].orEmpty()
         described.identityField?.takeUnless { broken(ConnectorDefect.DROPS_IDENTITY_FIELD) }?.let {
             fields[it] = setOf(TypedValue.Text("id-$key"))
         }
@@ -240,9 +245,30 @@ internal class FakeTargetConnector(
         return WriteOutcome.Rejected(code, failure.message.takeIf { broken(ConnectorDefect.CREDENTIAL_IN_REASON) })
     }
 
-    private fun applied(tag: String?): WriteOutcome = if (broken(ConnectorDefect.EFFECT_AS_RETRYABLE)) {
-        WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
-    } else WriteOutcome.Applied(tag)
+    private fun applied(tag: String?, denied: Boolean = false): WriteOutcome =
+        if (denied || broken(ConnectorDefect.EFFECT_AS_RETRYABLE)) {
+            WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+        } else WriteOutcome.Applied(tag)
+
+    /** Die Verletzung meldet genau diese Änderung trotz Wirkung als erneut zu senden. */
+    private fun deniesEffect(operation: WriteOperation): Boolean = operation.fields.any { (name, value) ->
+        val (_, _, resourceClass, key) = operation.resource
+        val before = target.snapshot(resourceClass, key)?.fields?.get(name).orEmpty()
+        val removes = value.isNotEmpty() && before.size > 1 && before.any { it !in value }
+        broken(ConnectorDefect.SEVERAL_ENTRIES_AS_RETRYABLE) && value.size > 1 ||
+            broken(ConnectorDefect.REMOVED_ENTRY_AS_RETRYABLE) && removes
+    }
+
+    /** Was eine Verletzung nach der Abweisung am behaltenen Wert ändert, am Ziel oder allein im Lesen. */
+    private fun spoilKept(resource: ResourceRef, names: Set<String>) {
+        val (_, _, resourceClass, key) = resource
+        val before = target.snapshot(resourceClass, key)?.fields.orEmpty().filterKeys { it in names }
+        if (broken(ConnectorDefect.KEPT_VALUE_HIDDEN_AFTER_REJECTION)) unseen[key] = before.values.flatten().toSet()
+        if (broken(ConnectorDefect.KEPT_VALUE_CLEARED_UNSEEN)) {
+            stale[key] = before.mapValues { it.value.toSet() }
+            target.change(resourceClass, key, null) { it.copy(fields = it.fields - names) }
+        }
+    }
 
     private fun create(operation: WriteOperation, guard: WriteGuard): WriteOutcome {
         if (guard.beforeWrite() == WritePermission.STOP) return WriteOutcome.Stopped(null, null)
@@ -266,9 +292,11 @@ internal class FakeTargetConnector(
             target.change(resourceClass, key, null) { it.copy(fields = it.fields - kept.keys) }
             return keptOutcome()
         }
+        if (kept.isNotEmpty()) spoilKept(operation.resource, kept.keys)
         if (kept.isNotEmpty() && (sent.fields.isEmpty() || broken(ConnectorDefect.KEPT_VALUE_BLOCKS_OTHERS))) {
             return keptOutcome()
         }
+        val denied = deniesEffect(operation)
         var expected = operation.expectedVersionTag?.toIntOrNull()
         if (broken(ConnectorDefect.IGNORES_VERSION)) expected = null
         repeat(ATTEMPTS) {
@@ -276,7 +304,7 @@ internal class FakeTargetConnector(
             val answer = target.change(resourceClass, key, expected) { changed(it, sent) }
             if (answer != null) {
                 val tag = answer.note.takeIf { broken(ConnectorDefect.CREDENTIAL_IN_APPLY) } ?: "${answer.version}"
-                return if (kept.isEmpty()) applied(tag) else keptOutcome()
+                return if (kept.isEmpty()) applied(tag, denied) else keptOutcome()
             }
             if (concurrency == FakeConcurrency.CONDITIONAL_WRITE) {
                 return WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
