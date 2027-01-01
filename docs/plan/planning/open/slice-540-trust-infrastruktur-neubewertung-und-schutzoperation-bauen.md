@@ -72,7 +72,8 @@ Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
   [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md). Hier laufen diese
   Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu
   `PEP-CT-08`, `DEC-CT-12`, mit `EnforcementPointPort` `DEC-CT-14` und die Ergebnisse und Ausnahmen nach `SPEC-652`
-  Nr. 5.
+  Nr. 5. Verbleibende Exposition nach `SPEC-652` Nr. 6 c) und d): Maßnahme `VERIFIED` und neue `PERMIT` auch bei
+  `POSSIBLE`, Eintrag in `exposure` bis zu `NONE`, eine Eskalation nach der Frist.
 - Die generische Entscheidung, Sicherheitsinformationen und Auflagen —
   [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
 - Der Notfallentzug ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h))
