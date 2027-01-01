@@ -112,6 +112,24 @@ enum class ErrorCode {
 
     /** Mindestens eine Validierung weist die Änderung ab (SPEC-461 Nr. 3 b)); siehe [ValidationRulesRejected]. */
     VALIDATION_RULE_REJECTED,
+
+    /** Das Ziel ist vorübergehend nicht les- oder schreibbar (SPEC-678 Nr. 1). */
+    CONNECTOR_RETRYABLE,
+
+    /** Das Ziel oder der Connector weist den Aufruf dauerhaft ab (SPEC-678 Nr. 1). */
+    CONNECTOR_PERMANENT_FAILURE,
+
+    /** Der Connector beschreibt die Operation nicht, oder ihr Nachweis fehlt (SPEC-678 Nr. 2). */
+    CAPABILITY_MISSING,
+
+    /** Die Ressource betrifft einen Teil außerhalb der Bindung (SPEC-678 Nr. 1). */
+    FIELD_NOT_MANAGED,
+
+    /** Eine Sperre oder ein nicht bestimmbarer Teil hält das Schreiben auf (SPEC-678 Nr. 1). */
+    WRITE_LOCKED,
+
+    /** Kennung oder bestätigter Stand weichen vom Objekt im Ziel ab (SPEC-678 Nr. 1). */
+    OWNERSHIP_MISSING,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

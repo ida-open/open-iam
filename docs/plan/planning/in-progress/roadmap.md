@@ -207,12 +207,12 @@ Parallele Sessions:
   `slice-539` und `slice-540`. Die zwei anderen gehören `wave-004-kern`; die Slices aus `wave-014-nachtraege-am-kern`,
   die nicht auf diese Welle warten, nutzen sie nur, wenn dort kein Slice der `wave-004-kern` starten kann. Ein Slice in
   `in-progress/` behält seinen Platz. Ausnahme nach Entscheidung des Nutzers vom 2027-01-01:
-  [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md) nimmt einmalig den nächsten frei
-  werdenden Platz
-  von `wave-004-kern`. Dort folgen [slice-843](../open/slice-843-unveraenderte-testklassen-uebernehmen.md)
-  und [slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md). Auf dem zweiten
-  Platz läuft [slice-833](../open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md),
-  sobald `slice-825` in `done/` liegt; er teilt mit jenen keine Hauptdatei.
+  [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md) nimmt einmalig den nächsten
+  frei werdenden Platz von `wave-004-kern`. Dort folgen
+  [slice-843](../open/slice-843-unveraenderte-testklassen-uebernehmen.md)
+  und [slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md). Den zweiten
+  Platz nimmt [slice-833](../open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md),
+  sobald er frei ist; er teilt mit jenen keine Hauptdatei.
   [slice-845](../open/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) folgt auf einem Platz, der dort frei ist,
   nie zugleich mit `slice-841`, weil beide den Runner ändern.
   [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) folgt zuletzt, soweit er nicht entfällt.

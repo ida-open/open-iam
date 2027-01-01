@@ -3,6 +3,9 @@ package io.github.pt9912.openiam.blf.api
 /** Datentypen des Snapshots, eine geschlossene Menge (SPEC-254). */
 enum class DataType { TEXT, INTEGER, DECIMAL, BOOLEAN, DATE, DATETIME, UUID, ENUM, LIST }
 
+/** Die Datentypen, deren Wert ein [TypedValue] ist, für Deklarationen außerhalb des Typmodells (SPEC-001). */
+enum class ValueType { TEXT, BOOLEAN, INTEGER, UUID, ENUM }
+
 /** Pseudonymisierung eines Attributs im Snapshot; `NONE` ist die fehlende Annotation (SPEC-235 Nr. 1). */
 enum class Pseudonymization { NONE, DETERMINISTIC, TOKENIZED }
 

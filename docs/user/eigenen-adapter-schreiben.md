@@ -19,7 +19,8 @@ Temporal; ob Sie sie nutzen, steht Ihnen frei. Schreiben Sie selbst, wenn Ihre T
 | Ein anderer Broker als Kafka oder NATS | Driven Adapter für `MessagePublisher`; für den Empfang ein Consumer als Driving Adapter von `MessageIntakePort` im selben Artefakt |
 | Ein anderer Ablageort außerhalb der Datenhaltung | Driven Adapter für `DeletionLogArchive` und `DurableMarkArchive` |
 | Eine andere Workflow-Engine | Driven Adapter für `ProcessExecution` und im selben Artefakt ein Worker als Driving Adapter von `ProcessStepPort` |
-| Eigenes Zielsystem | Driven Adapter für `ProvisioningTarget` |
+| Eigenes Zielsystem für die Konten der Identitäten | Driven Adapter für `ProvisioningTarget` |
+| Eigenes Zielsystem einer anderen [Fachdomäne](ueberblick.md#provisionierung-für-jede-fachdomäne) | Connector: Driven Adapter für `TargetConnector` |
 | Eigener Secret-Speicher, Telemetrie-Export, Schlüsselbestand des Audits | Driven Adapter für `SecretProvider`, `ObservabilityPort`, `AuditKeyProvider` |
 | Schlüssel für Zuordnungen, Cursor und Pseudonyme, Zuteilung der Systemrolle | Driven Adapter für `LookupKeyProvider`, `CursorKeyProvider`, `PseudonymKeyProvider`, `SystemRoleProvider` |
 | Eine eigene führende Quelle statt CSV oder SAP SuccessFactors | Driven Adapter für `IdentitySource` |
@@ -291,6 +292,9 @@ bleibt dabei `FAIL` mit Hinweis auf die Testinstanz. Unerwartete Ausnahmen des A
 abgelaufene Fristen. Bei einem Ausfallaufruf für gewöhnliche Ausnahmen ergibt ein `java.lang.Error`
 ebenfalls `ERROR`. Nicht ausführbare und ganz geprüfte Fälle führen keinen Teilvermerk.
 
+Für `target-connector` nennt der Bericht zu einer Ausnahme nie ihre Meldung, sondern Klasse und Stelle, auch bei
+Fabrik, Mitteln und Schließen des Aufbaus: [Besonderheiten von `TargetConnector`](#nachschlagen-besonderheiten-je-port).
+
 **Erfolg:** Alle Fälle bestehen, auch die [Isolationsfälle](#nachschlagen-isolationsfälle). Ein Port ohne Fall oder ohne
 Isolations-Fall ist ein Fehler Ihres Prüfaufbaus. Der mitgelieferte Adapter besteht dieselben Fälle.
 
@@ -525,6 +529,7 @@ Spezifikation die Fälle zu finden. Je nach Port kommen [Isolationsfälle](#nach
 | `MessagePublisher` | `blf-api` | `blf-testing` | `messaging` | `MSG-CT` | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) |
 | `ObservabilityPort` | `blf-api` | `blf-testing` | `observability` | `OBS-CT` | [SPEC-455](../../spec/specification.md#spec-455--observability-port) |
 | `ProcessExecution` | `blf-api` | `blf-testing` | `process-execution` | `PRC-CT` | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) |
+| `TargetConnector` | `blf-provisioning-api` | `blf-testing` | `target-connector` | `PTC-CT` | [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek), [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) |
 | `AuditKeyProvider` | `blf-api` | `blf-testing` | `audit-key` | `AKP-CT` | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) |
 | `PolicyPort` | `blf-api` | `blf-testing` | `policy` | `POL-CT` | [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) |
 | `PolicyDataSource` | `blf-api` | `blf-testing` | `policy-data-source` | `PDS-CT` | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) |
@@ -787,6 +792,76 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   Davon hängt die Grenze zwischen Mandanten ab; das Framework prüft Ihre Antwort nicht. `find` liefert
   keinen Eintrag außerhalb der genannten Basen und löst keine Aliasse auf. Die Zugangsdaten sind die der
   Verweisfunktionen. Das Testkit führt dafür Vertragsfälle.
+- `TargetConnector`: Er liest und schreibt Ressourcen einer Fachdomäne an ihrem Ziel; Auftrag, Sperren und Prüfungen
+  führt die Provisionierungsbibliothek. Der Deskriptor nennt je Klasse die Operationen und Felder, die er beherrscht.
+  Eine Operation, die er dort nicht nennt, weist `apply` mit `CAPABILITY_MISSING` ab, ohne das Ziel aufzurufen.
+  - **Leer im Ziel:** Ermitteln Sie am Ziel für jedes Feld (`whenEmpty`) und für die Mitglieder (`membersWhenEmpty`),
+    was ein Objekt ohne Eintrag zulässt. `UNRESTRICTED`: Es kann dann etwas zulassen, das es mit einem Eintrag nicht
+    zuließe, etwa jede Quelle statt einer. Das gilt auch, wenn es von Produkt, Version oder Konfiguration abhängt.
+    `NOT_UNRESTRICTED`: Das ist ausgeschlossen, auch weil das Ziel ein Leeren nicht zulässt. In jedem anderen Fall
+    nennen Sie `UNKNOWN`; die Bibliothek behandelt es wie `UNRESTRICTED`. Eine Voreinstellung gibt es nicht.
+    `membersWhenEmpty` bleibt genau dann leer, wenn die Klasse weder `ADD_MEMBER` noch `REMOVE_MEMBER` nennt.
+  - **Grenzen des Connectors:** Eine Grenze, die allein Ihr Connector prüft, prüft er in jedem `apply` vor
+    `beforeWrite` erneut.
+  - **Nachweis:** `TargetConnectorContract.run` nimmt Ihre Angaben (`ConnectorContractSetup`) und eine Fabrik, die je
+    Fall einen `ConnectorSubject` aus Connector und Mitteln am Ziel (`ConnectorTargetAccess`) aufbaut. Er liefert den
+    Bericht und den Nachweis (`ConnectorEvidence`) mit einem Ergebnis je Klasse, Operation und Feld. Der Nachweis gilt
+    allein für die Version des Connectors, das Zielprodukt, seine Version und die Konfiguration, die er nennt.
+  - **Ihre Mittel am Ziel:** Der Vertrag vergleicht jede Wirkung mit dem Ziel selbst, nicht nur mit dem, was Ihr
+    Connector liest. `snapshot` liefert deshalb den wirksamen Inhalt und liest am Connector vorbei, ohne Entwürfe und
+    vorgemerkte Änderungen; nach dem Löschen liefert es nichts. `put` setzt genau den übergebenen Inhalt, auch doppelte
+    Einträge, Mitglieder, Aktivsein und das Feld außerhalb des Deskriptors; `snapshot` zeigt ihn danach. `calls` zählt
+    lesende und schreibende Zielaufrufe Ihres Connectors und die Antworten und Fehlertexte an ihn, die den Wert aus
+    `credential` enthielten. Wirkt ein Mittel nicht, ist die Zeile `ERROR`, nicht bestanden. Ob `snapshot`,
+    `opensWhenEmpty` und `log` die Wahrheit sagen, prüfen Sie. Kennt Ihr Ziel kein Aktivsein, nennt `snapshot`
+    `active = true`.
+  - **Schreiben und Entwurf:** `calls` zählt als schreibend nur den Aufruf, der den wirksamen Zustand ändern kann, bei
+    einem Entwurf die Übernahme, auch eine abgewiesene oder unbeantwortete. Jeder andere Aufruf zählt als lesend, auch
+    Sperren, Füllen, Prüfen, Verwerfen und Freigeben. Das gilt allein für die Zählung; den Ausgang eines stehen
+    gebliebenen Entwurfs regelt [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek)
+    Nr. 1. `WRITE_DELAYED` verzögert die Übernahme.
+  - **Sperre:** `beforeNextWrite` löst nach dem letzten Lesen Ihres Connectors aus, auch wenn er dann eine Sperre
+    hält. `intervene` ändert das Objekt so, wie es ein anderer Schreiber täte, und meldet `LOCKED_OUT`, wenn das Ziel
+    das allein wegen der Sperre abweist. Das ist kein Fehler; der Nachweis nennt es. Jede andere Abweisung ist eine
+    Ausnahme. `beforeNextLock` löst aus, unmittelbar bevor Ihr Connector eine Sperre nimmt, die andere Schreiber
+    ausschließt. Nimmt er keine, geben Sie ein leeres `AutoCloseable` zurück; die Zeilen „Eingriff vor der Sperre“ und
+    „Objekt entsteht vor der Sperre“ sind dann `OMITTED` mit „das Mittel sah keine Sperre“. Steht dieser Vermerk im
+    Bericht eines Connectors, der eine Sperre nimmt, meldet Ihr Mittel sie nicht, und der Durchgang belegt nichts. Das
+    Testkit erkennt das nicht in jedem Fall; halten Sie den Vermerk gegen die Beschreibung Ihres Connectors.
+  - **Zugangsdaten:** Nach `exposeCredential(refused)` enthält jede Antwort Ihres Ziels an den Connector den Wert aus
+    `credential`. Zählen Sie ab da jeden Zielaufruf, den auch `calls` zählt, beginnend bei 1, und weisen Sie jeden ab,
+    dessen Nummer in `refused` liegt: Er ändert nichts, und sein Fehlertext enthält den Wert ebenso. Welche Art von
+    Aufruf es ist, müssen Sie nicht unterscheiden. Das Testkit weist so nacheinander jeden Aufruf von `read`, `list` und
+    jeder Operation ab, allein und mit allen folgenden, je in einem eigenen Aufbau aus Ihrer Fabrik. Ihre Fabrik läuft
+    deshalb oft; jeder Aufbau beginnt ohne offene Sitzung, Sperre oder Entwurf. Alle Aufbauten dürfen dasselbe Ziel
+    nutzen, auch wenn es seine Objekte behält: Das Testkit setzt dann über `put` dieselben Objekte erneut. Ihre Fabrik
+    selbst legt nicht bei jedem Aufbau weitere Objekte der Klasse an. Endet die Folge nicht, während der Bestand wächst,
+    ist die Zeile `ERROR`. Ändert sich das Ziel, obwohl Ihr Mittel jeden Aufruf abweisen soll, ebenso. Können
+    Erfolgsantworten Ihres Ziels keinen freien Text tragen, geben Sie die drei Zeilen zur Antwort als nicht anwendbar
+    an.
+  - **Nach einer Abweisung:** `read` liefert dann `Unreadable` oder denselben Inhalt wie sonst, nie weniger und nie
+    `Absent`. `list` nennt zu keinem Objekt weniger Einträge oder Mitglieder oder ein anderes Aktivsein, auch ohne
+    `complete`, und `complete` allein mit jedem Objekt und dessen ganzem Inhalt. `apply` liefert `Applied` allein, wenn
+    das Ziel den verlangten Stand führt. Auch Fehlertexte beim Verwerfen und Freigeben gehören weder ins Ergebnis noch
+    ins Log, und ebenso wenig der Wert eines Felds mit `secret`.
+  - **Ihre Beispielwerte:** `first` und `second` eines Felds sind verschieden. Setzt Ihr Ziel in ein leeres Feld selbst
+    einen Wert ein, nennen Sie ihn in `insertedForAll`, wenn er alles erlaubt, oder in `insertedForNone`, wenn er nichts
+    erlaubt. `inventoryObjects` ist eine Zahl von Objekten, die `list` auf mindestens zwei Seiten nennt; kommt alles auf
+    einer Seite, entfällt die Zeile zum Seitenwechsel mit Grund und belegt nichts. Dasselbe gilt für `acrossPages`.
+    Liefert Ihr Ziel große Seiten, verkleinern Sie für den Lauf die Seitengröße Ihres Connectors, statt
+    `inventoryObjects` zu erhöhen. Ein Feld mit `changeable = false` versucht der Vertrag zu leeren und zu ändern, wenn
+    die Klasse `UPDATE` nennt.
+  - **Kennung:** Nennt Ihre Klasse ein `identityField`, erhält jedes `apply` außer `CREATE` die Kennung, die das `read`
+    davor dort zeigte, in `targetIdentity`. Mit gesetztem `confirmedState` bleibt `targetIdentity` leer.
+  - **Entfallene Zeilen:** `OMITTED` heißt, dass die Zeile nichts belegt; der Bericht nennt den Grund. Lesen Sie diese
+    Zeilen, bevor Sie sich auf einen bestandenen Fall berufen.
+  - **Nicht anwendbar:** Eine Prüfung nehmen Sie mit `ConnectorNotApplicable` allein dann aus, wenn es ihren Gegenstand
+    am Ziel nicht gibt, und nennen den Grund. Dass Ihr Connector oder sein Client sie nicht erfüllen kann, ist keiner.
+    Ob der Grund zutrifft, prüfen Sie; das Testkit prüft nur, dass er dasteht.
+  - **Keine Werte im Bericht:** Die Meldung einer Ausnahme kann Werte Ihres Ziels tragen. Bericht und Nachweis nennen
+    deshalb die Operation des Ports oder das Mittel und je Ausnahme und Ursache Klassenname, Klasse, Methode und Zeile.
+    Das gilt auch für einen `java.lang.Error`, die Fabrik und das Schließen des Aufbaus. Nennen Sie in Ihren Gründen
+    ebenfalls keinen Wert.
 - `ProcessExecution`: `wake` und `cancel` sind idempotent und gelingen erst, wenn die Engine den Auftrag dauerhaft
   angenommen hat. Rufen Sie `advance` mindestens einmal und wiederholen Sie nach Ausnahme oder ausbleibender Antwort
   **ohne Höchstzahl**; folgen Sie `CONTINUE`, `WAIT` mit `delay` (erneut nach `delay`, früher allein nach `wake`) und
