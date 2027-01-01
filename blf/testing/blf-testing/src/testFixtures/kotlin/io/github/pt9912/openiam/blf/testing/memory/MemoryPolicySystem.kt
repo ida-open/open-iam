@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.testing.ResponsibilitySubject
 import io.github.pt9912.openiam.blf.testing.RightsChangeGuardSubject
 import io.github.pt9912.openiam.blf.testing.RightsGuardLocks
 import io.github.pt9912.openiam.blf.testing.SystemRoleSubject
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -80,3 +81,6 @@ private class OutageUnitOfWork(
         return delegate.execute(scope, work)
     }
 }
+
+/** Derselbe Rechte-Guard wie im Vertragslauf für speichergebundene Kompositionsproben. */
+fun memoryRightsChangeGuard(): RightsChangeGuard = MemoryPolicySystem(null).rightsGuard().guard

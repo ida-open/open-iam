@@ -78,6 +78,10 @@ Wartezeit erneut, spätestens nach dem eingestellten Abstand. Die Provisionierun
 - **Beheben:** Prüfen Sie beim genannten Mandanten die Verfügbarkeit seiner Datenhaltung und den gemeldeten Code.
   Bei der Regelaktivierung nennt die Warnung etwa den nicht verfügbaren Stand (`RULE_SNAPSHOT_UNAVAILABLE`).
 
+Das gilt für Ausnahmen. Ein `java.lang.Error` zählt in beiden Metriken nicht. Außer bei einem `VirtualMachineError`
+arbeitet der Aufruf auch dann die übrigen Mandanten ab. Was danach mit der Arbeit geschieht, steht unter
+[Wenn eine Arbeit insgesamt steht](#wenn-eine-arbeit-insgesamt-steht).
+
 ## Neuberechnung
 
 Ein Neuberechnungsauftrag rechnet die berechneten Attribute eines Objekts nach, wenn sich eine Eingabe geändert hat
@@ -461,6 +465,11 @@ stateDiagram-v2
   }
 ```
 
+**Nach einem schweren Fehler (`Error`):** Trifft er einen übernommenen Lauf, kommt der Lauf nach Ablauf der Übernahme
+wieder, und der Versuch zählt. Trifft er den Abgleich des Schlüsselbestands, hält die Instanz der Anwendung beides an,
+Abgleich und Läufe, bis zu ihrem Neustart, siehe
+[Wenn eine Arbeit insgesamt steht](#wenn-eine-arbeit-insgesamt-steht).
+
 **Ein Lauf kann ohne Meldung stehen bleiben:** `REKEY_VAULT` braucht eine Instanz der Anwendung, die den neuen Schlüssel
 schon als aktiven führt. Gibt es keine, bleibt der Lauf ohne Quarantäne `PENDING`. Sie erkennen das allein daran, dass
 sein Fortschritt (`processed`) stillsteht. Stellen Sie dann die übrigen Instanzen um, siehe [Einen Schlüssel wechseln
@@ -548,5 +557,20 @@ an Verbraucher und Broker zu.
 
 | Signal | Bedeutung | Was Sie tun |
 |---|---|---|
-| `blf.work.halted`, `iam.work.halted` über 0 | Eine Instanz der Anwendung hat die genannte Arbeit nach einem schweren Fehler angehalten. | Ursache im Protokoll suchen, beheben und die Instanz neu starten; vorher nimmt sie diese Arbeit nicht wieder auf |
+| `blf.work.halted`, `iam.work.halted` über 0 | Eine Instanz der Anwendung hat die genannte Arbeit nach einem schweren Fehler angehalten. | Ursache suchen, beheben und die Instanz neu starten; vorher nimmt sie diese Arbeit nicht wieder auf |
 | `blf.work.tenant.failed`, `iam.work.tenant.failed` steigen fortgesetzt | Die genannte Arbeit scheitert in einem Mandanten; die übrigen Mandanten laufen weiter. | Den Logeintrag lesen: Er nennt den Mandanten und, soweit bekannt, den Fehlercode |
+
+`blf` steht für die Arbeiten des Kerns, `iam` für die Provisionierung. Das Merkmal `work` nennt die Arbeit.
+
+Ein schwerer Fehler ist ein `java.lang.Error`. Das Protokoll nennt dazu allein `operation`, die Arbeit, und `error`:
+
+- **`VIRTUAL_MACHINE_ERROR`:** In der Voreinstellung der `Basiskomposition` endet der ganze Prozess sofort. Ihre
+  Plattform muss ihn neu starten. Wiederholt sich das, prüfen Sie zuerst den Speicher der JVM.
+- **`ERROR`, ohne dass `work.halted` die Arbeit nennt:** Die Arbeit läuft weiter. Der betroffene Auftrag kommt nach
+  Ablauf seiner Übernahme wieder und endet, wenn seine Versuche erschöpft sind.
+- **`ERROR`, und `work.halted` nennt die Arbeit:** Diese Instanz führt sie bis zu ihrem Neustart nicht mehr aus. So
+  lange bleibt auch der Wert 1 stehen; einen Worker zu schließen oder neu zu erzeugen ändert daran nichts. Andere
+  Instanzen arbeiten weiter. Treffen sie auf denselben Fehler, halten sie die Arbeit ebenso an.
+
+Den Fehlertext und den Stapel schreibt das Framework nicht ins Protokoll. Einzelheiten je Worker stehen unter
+[Alles in einem JVM-Prozess betreiben](komposition.md#alles-in-einem-jvm-prozess-betreiben).

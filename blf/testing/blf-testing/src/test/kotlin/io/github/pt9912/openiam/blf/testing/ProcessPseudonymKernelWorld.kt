@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.LifecycleState
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -71,6 +72,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import java.time.Duration
+import io.github.pt9912.openiam.blf.testing.memory.inPeer
 import java.time.Instant
 import java.util.Base64
 import java.util.UUID
@@ -115,7 +117,7 @@ internal class ProcessPseudonymKernelWorld(
     /** Der Wert jeder Vorbereitung des Objektbefehls, in ihrer Reihenfolge. */
     val prepared = mutableListOf<String>()
 
-    /** Läuft zwischen Vorbereitung und Anwenden des Objektbefehls. */
+    /** Läuft als gleichzeitiger Aufrufer zwischen Vorbereitung und Anwenden des Objektbefehls. */
     var beforeApply: () -> Unit = {}
 
     /** Läuft einmal nach der nächsten zurückgerollten Transaktion des Kerns. */
@@ -157,10 +159,10 @@ internal class ProcessPseudonymKernelWorld(
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
-            beforeApply()
+            inPeer(beforeApply)
             if (event == Event.TOKEN) {
                 world.pseudonyms.keys.random += token(tokens)
-                world.create("pin" to "vergibt-$tokens")
+                inPeer { world.create("pin" to "vergibt-$tokens") }
             }
             return updating.apply(tx, prepared).also {
                 if (event == Event.PLAIN) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
@@ -257,7 +259,8 @@ internal class ProcessPseudonymKernelWorld(
         catalog.activate(TENANT, original?.content ?: paket(attribute, maxAttempts, compare != null, ending))
         val content = catalog.active.getValue(TENANT).single()
         fixture.inTenant(TENANT) { tx ->
-            MemoryTenantRegistry(null).insert(tx, Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
+            val tenant = MemoryTenantRegistry(null).find(tx, TENANT, LockMode.NONE)
+            check(tenant == Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
             kernel.activated(RegularPublication.checked(
                 PackageLockAuthority.exclusive(counters, tx, TENANT, PACKAGE), content, now,
                 Actor("iss", "aktivierung"),

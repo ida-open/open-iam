@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ActingPrincipal
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -54,6 +55,22 @@ class AdoptOperatorBindings(
     private val targetPath: Boolean = true,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
 ) : OperatorBindingPort, InitializationParticipant {
+    /** Die laufende Komposition gibt den Betreiberzugang frei. Die Wiederherstellung gehört zum Start. */
+    constructor(
+        unitOfWork: UnitOfWork,
+        records: RecordStore,
+        tenants: TenantRegistry,
+        counters: CounterStore,
+        audit: AuditWriter,
+        clock: Clock,
+        sourceProfiles: Map<String, OperatorSourceProfile>,
+        targetRemoval: TargetRemovalParticipant?,
+        initialized: () -> Boolean,
+    ) : this(unitOfWork, records, tenants, counters, audit, clock, sourceProfiles, targetRemoval) {
+        this.initialized = initialized
+    }
+
+    private var initialized: () -> Boolean = { true }
     private val store = OperatorBindingRecords(records)
     private val validation = OperatorBindingValidation(sourceProfiles)
     private val ready = ConcurrentHashMap.newKeySet<TenantId>()
@@ -61,6 +78,7 @@ class AdoptOperatorBindings(
     private val restoreGate = ReentrantReadWriteLock()
     private val log = System.getLogger(AdoptOperatorBindings::class.java.name)
     private val frameworkLog = FrameworkLog(null, clock, AdoptOperatorBindings::class.java.name)
+    private val barrier = ActivityBarrier(frameworkLog)
 
     init {
         if (maxAttempts < 1) throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
@@ -72,9 +90,13 @@ class AdoptOperatorBindings(
         removedBindingIds: List<String>,
         changedBy: Actor?,
     ) {
+        val principal = ActingPrincipal.of(changedBy)
+        if (changedBy != null && principal == null) warnActor(tenantId)
+        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        barrier.check("applyOperatorBindings", TransactionScope.Tenant(tenantId))
         restoreGate.read {
             tenantAdoptions.computeIfAbsent(tenantId) { ReentrantLock() }.withLock {
-                applyLocked(tenantId, bindings, removedBindingIds, changedBy)
+                applyLocked(tenantId, bindings, removedBindingIds, principal)
             }
         }
     }
@@ -83,11 +105,9 @@ class AdoptOperatorBindings(
         tenantId: TenantId,
         bindings: List<OperatorBinding>,
         removedBindingIds: List<String>,
-        changedBy: Actor?,
+        principal: Actor?,
     ) {
         val removed = removedBindingIds.toSet()
-        val principal = ActingPrincipal.of(changedBy)
-        if (changedBy != null && principal == null) warnActor(tenantId)
         val correlation = UUID.randomUUID().toString()
         val adoption = Adoption(tenantId, bindings.associateBy { it.bindingId }, removed, principal, correlation)
         try {
@@ -206,7 +226,7 @@ class AdoptOperatorBindings(
         }
     }
 
-    /** Meldet eine Angabe `changedBy` ohne handelnden Principal, ohne ihren Wert (SPEC-357 Nr. 2). */
+    /** Meldet eine Angabe `changedBy` ohne handelnden Principal, ohne ihren Wert, auch vor jeder Abweisung (SPEC-357 Nr. 2). */
     private fun warnActor(tenantId: TenantId) = frameworkLog.log(
         LogLevel.WARN, "changedBy nennt keinen handelnden Principal",
         FrameworkLog.scopeFields(TransactionScope.Tenant(tenantId)) + ("operation" to "applyOperatorBindings"),

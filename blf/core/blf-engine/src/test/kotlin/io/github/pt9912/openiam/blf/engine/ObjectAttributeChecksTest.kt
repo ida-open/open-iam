@@ -1,11 +1,16 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AuthorizationDenied
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BoundObjectCreator
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Question
@@ -19,10 +24,11 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
- * Attributfragen des Objektports bei aktivem Modell: `get` fragt `object.read` und je Attribut `attribute.read`,
- * `create` je gesetztem Attribut `attribute.write` mit `NEW`.
+ * Attributfragen des Objektports bei jeder Umsetzung der Policy: `get` fragt `object.read` und je Attribut
+ * `attribute.read`, `create` je gesetztem Attribut `attribute.write` mit `NEW`.
  *
  * @spec SPEC-440 Nr. 4 a)
  */
@@ -38,23 +44,23 @@ class ObjectAttributeChecksTest {
     private val base = PermissionAuthorization(state)
     private val asked = mutableListOf<Question>()
     private var hidden = setOf<String>()
+    private var refusal = PolicyDecision(PolicyDecision.Outcome.HIDE)
+    private var deniedAction: String? = null
     private val authorization = object : AuthorizationStep by base {
         override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
             asked += questions
+            if (questions.any { it.action == deniedAction }) throw AuthorizationDenied(ModelStand("modell", "1", 1))
             return questions.map {
                 if (it.action == "attribute.read" && it.resource.attributeId in hidden) {
-                    PolicyDecision(PolicyDecision.Outcome.HIDE)
+                    refusal
                 } else PolicyDecision(PolicyDecision.Outcome.ALLOW)
             }
         }
     }
-    private val checked = component(true)
-    private val plain = component(false)
-
-    private fun component(attributeChecks: Boolean) = ObjectComponent(
+    private val checked = ObjectComponent(
         InMemoryUnitOfWork(state), InMemoryObjects(state), OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), StubCatalog(listOf(snapshot)), listOf(RecordingParticipant(state)), { Instant.EPOCH },
-        ledger = InMemoryLedger(state), counters = SharedCounter, modelAttributeChecks = attributeChecks,
+        ledger = InMemoryLedger(state), counters = SharedCounter,
     )
 
     private val context = SecurityContext(
@@ -70,8 +76,8 @@ class ObjectAttributeChecksTest {
     private fun created() = checked.create(context, ObjectCreation("c-1", "identity", values)).objectId
 
     /**
-     * Nach `object.create` fragt das Framework je gesetztem Attribut `attribute.write` mit `NEW`; die Reihenfolge der
-     * Fragen legt die Spezifikation nicht fest, der Fall vergleicht sie sortiert. Ohne aktives Modell fragt es keines.
+     * Nach `object.create` fragt das Framework je gesetztem Attribut `attribute.write` mit `NEW`. Die
+     * Reihenfolge vergleicht dieser Fall nicht.
      *
      * @spec SPEC-385 Nr. 7
      */
@@ -81,9 +87,6 @@ class ObjectAttributeChecksTest {
         val writes = asked.filter { it.action == "attribute.write" }
         assertEquals(setOf("email", "name", "phone"), writes.map { it.resource.attributeId }.toSet())
         assertEquals(setOf(ResourceKind.NEW), writes.map { it.resource.kind }.toSet())
-        asked.clear()
-        plain.create(context, ObjectCreation("c-2", "identity", values))
-        assertEquals(emptyList<Question>(), asked.filter { it.action == "attribute.write" })
     }
 
     /**
@@ -110,17 +113,41 @@ class ObjectAttributeChecksTest {
     }
 
     /**
-     * Ohne aktives Modell fragt `get` kein Attribut und lässt nichts weg.
+     * Gibt ein eigener Autorisierungsschritt `DENY` als Entscheidung zurück, statt eine Ausnahme zu werfen, verweigert
+     * das den ganzen Abruf; das Attribut fehlt nicht nur. `FAILED` behält seinen Code.
      *
-     * @spec SPEC-440 Nr. 4 a)
+     * @spec SPEC-126
      */
     @Test
-    fun `get ohne Attributpruefung fragt kein Attribut und laesst nichts weg`() {
+    fun `get verweigert den Abruf bei DENY und FAILED eines eigenen Autorisierungsschritts`() {
         val id = created()
-        asked.clear()
         hidden = setOf("email")
-        assertEquals(3, plain.get(context, "identity", id).properties.size)
-        assertEquals(emptyList<Question>(), asked.filter { it.action == "attribute.read" })
+        val limit = ErrorCode.POLICY_LIMIT_EXCEEDED
+        for ((decision, code) in listOf(PolicyDecision(PolicyDecision.Outcome.DENY) to ErrorCode.ACCESS_DENIED,
+            PolicyDecision(PolicyDecision.Outcome.FAILED, limit) to limit)) {
+            refusal = decision
+            assertEquals(code, assertThrows<BlfException> { checked.get(context, "identity", id) }.code)
+        }
+    }
+
+    /**
+     * Wirft der Autorisierungsschritt bei einem Leserecht eine Abweisung mit Modellstand, erhält der Aufrufer von `get`
+     * und `update` `ACCESS_DENIED` ohne ihn.
+     *
+     * @spec SPEC-126
+     */
+    @Test
+    fun `eine Abweisung am Leserecht nennt keinen Modellstand`() {
+        val id = created()
+        val change = ObjectUpdate("u-1", "identity", id, 1, mapOf("name" to TypedValue.Text("Eva")))
+        for (action in listOf("object.read", "attribute.read")) {
+            deniedAction = action
+            for (call in listOf({ checked.get(context, "identity", id) }, { checked.update(context, change) })) {
+                val failure = assertThrows<BlfException>(action) { call() }
+                assertEquals(ErrorCode.ACCESS_DENIED, failure.code, action)
+                assertEquals(BlfException::class, failure::class, action)
+            }
+        }
     }
 
     /**
@@ -142,5 +169,32 @@ class ObjectAttributeChecksTest {
         val result = creator.create(context, "c-3", values)
         val stored = state.objects.getValue(Triple(TenantId("a"), "identity", result.objectId))
         assertEquals(setOf("name", "email", "phone"), stored.properties.keys)
+    }
+
+    /**
+     * Die Anlage eines verwalteten Typs über den gebundenen Eingang wiederholt ihr Ergebnis allein mit dem Recht, das
+     * das Modul nennt.
+     *
+     * @spec SPEC-443 Nr. 4
+     */
+    @Test
+    fun `die Wiederholung einer Anlage des Moduls braucht dessen Recht`() {
+        var bound: BoundObjectCreator? = null
+        ObjectComponent(
+            InMemoryUnitOfWork(state), InMemoryObjects(state), OutboxEventWriter(InMemoryOutbox(state)), authorization,
+            InMemoryAudit(state), StubCatalog(listOf(snapshot)), listOf(RecordingParticipant(state)), { Instant.EPOCH },
+            ledger = InMemoryLedger(state), counters = SharedCounter, isManagedType = { it == "identity" },
+            moduleCreations = listOf(ModuleObjectCreation("identity", "identity.create", MANAGE) { bound = it }),
+        )
+        val creator = checkNotNull(bound)
+        val result = creator.create(context, "c-4", values)
+        assertEquals(result, creator.create(context, "c-4", values))
+        deniedAction = MANAGE
+        assertEquals(ErrorCode.ACCESS_DENIED,
+            assertThrows<BlfException> { creator.create(context, "c-4", values) }.code)
+    }
+
+    private companion object {
+        const val MANAGE = "identity.manage"
     }
 }

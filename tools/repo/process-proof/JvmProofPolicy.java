@@ -17,7 +17,7 @@ final class JvmProofPolicy {
             "blf/persistence/postgresql/CreateOnlyProcessSchema", "blf/persistence/postgresql/RecordErasure",
             "blf/persistence/postgresql/JdbcTableErasure", "blf/persistence/postgresql/TableErasure");
     private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "process", "receive", "eventAuthority", "claimDue", "claimGroup", "claimPlan", "advance", "advanceClaim",
-            "applyWithRights", "applyStep", "decided", "retrying", "held", "readLeasedDefinition", "fail", "failurePlan", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
+            "applyWithRights", "applyStep", "decided", "retrying", "held", "readLeasedDefinition", "fail", "failurePlan", "finishExpiredLease", "verifyBudget", "lockPackage", "enqueueCancellation", "definition", "definitions");
     private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence", "transaction", "attempts");
     private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate",
             "initialAttempt", "revoke", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare", "lockInstance",
@@ -30,6 +30,7 @@ final class JvmProofPolicy {
             SelectionEntry.part("blf/process/ProcessKernel$commands$", ""),
             SelectionEntry.part("blf/process/ProcessKernel$events$", ""),
             outer("blf/process/ProcessKernel", KERNEL),
+            exact("blf/process/ProcessEntry", "step"),
             outer("blf/catalog/RulePackageCatalog", CATALOG),
             outer("blf/catalog/RegularPackageStands", Set.of("activeForPublication", "activeRegularPackage",
                     "abortWitnesses", "readHistorical", "activatedSequence", "metadataKey", "loadRegular", "standReceipt",
@@ -45,7 +46,8 @@ final class JvmProofPolicy {
             outer("blf/process/ProcessPathWriteKt", Set.of("preview", "recordedPath")),
             outer("blf/process/ProcessVersionHistory", Set.of("foreignChanges", "foreignAt")),
             exact("blf/process/ProcessCommandStepKt", "reason", "based", "resultsWith"),
-            outer("blf/process/ProcessClaimPlanner", Set.of("plan")),
+            outer("blf/process/ProcessClaimPlanner", Set.of("plan", "verify")),
+            exact("blf/process/ProcessClaimPlan", "needsVerification"), outer("blf/process/ProcessClaimGroup"),
             outer("blf/process/ProcessWaitingSteps"), outer("blf/process/Wegwechsel"),
             outer("blf/engine/BrokerMessageIntake", Set.of("verify", "receiveAdmitted", "kernel")),
             outer("blf/engine/OutboxEventWriter"),

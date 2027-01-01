@@ -616,7 +616,14 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
 - `RecalculationStore`: Der Berechnungsstand gilt je Mandant, Objekt, Attribut und Paket. Die bestehende Objektsperre
   deckt Vergleich und Fortschreibung auch beim ersten Abschluss ab. Der Adapter entfernt die Marker zusammen mit
   dem Objekt in derselben Transaktion.
-- `PolicyPort`: ohne zutreffende Erlaubnis und bei Fehlern verweigern, nichts über einen Entzug hinaus halten.
+- `PolicyPort`: ohne zutreffende Erlaubnis und bei Fehlern verweigern, nichts über einen Entzug hinaus halten. Je
+  Attribut kommt eine Frage `attribute.read` bzw. `attribute.write`, auch bei ungeschützten Attributen. Ohne Festlegung
+  zum Attribut ist die Antwort beim Lesen `ALLOW` oder `HIDE`, mit `explicit` stets `HIDE`; `DENY` weist den ganzen
+  Abruf ab ([Eigene Policy](autorisierung-einrichten.md#eine-eigene-policy-einsetzen), `POL-CT-26`).
+- `UnitOfWork`: Ein Aufruf im Faden einer offenen Transaktion ist ein Programmfehler und endet sofort, ohne Verbindung
+  und Sperre. Bilden Sie die Lesewege einer Komposition aus derselben Instanz: `PostgresUnitOfWork.rightsSnapshot()` und
+  `readOnlySnapshot()` teilen ihre Erkennung. Die Umsetzung des Objektports fragt vor dem Ändern die Leserechte und
+  verrät ohne sie weder Existenz noch Version noch einen vergebenen Wert (`OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`).
 - `SecretProvider`: `resolve(ref)` liefert zu `SecretRef { scope, name }` genau einen Wert der Art `PASSWORD`,
   `BEARER_TOKEN`, `CLIENT_CREDENTIALS { clientId, clientSecret }` oder `KEY_AND_CERTIFICATE_CHAIN`. Die Referenz steht
   in einer Betreiberbindung oder in der Konfiguration einer Verbindung der Installation, nie in der Konfiguration eines

@@ -212,8 +212,8 @@ Einschränkungsprotokolls.
 in `done/`.
 
 Der eigenständige Harness-Träger
-[slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`; seine
-belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
+[slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`;
+seine belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

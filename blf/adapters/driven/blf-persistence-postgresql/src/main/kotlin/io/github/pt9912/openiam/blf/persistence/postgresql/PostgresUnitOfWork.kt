@@ -31,10 +31,19 @@ import java.sql.Wrapper
 class PostgresUnitOfWork private constructor(
     private val connections: () -> Connection,
     private val mode: IsolationMode,
+    private val active: ThreadLocal<JdbcTransaction?> = ThreadLocal(),
 ) : UnitOfWork {
     constructor(connections: () -> Connection) : this(connections, IsolationMode.COMMITTED)
 
-    private val active = ThreadLocal<JdbcTransaction?>()
+    /**
+     * [Companion.rightsSnapshot] über dieselbe Quelle und denselben Vermerk der offenen Transaktion je Faden: Ein
+     * Aufruf in einer Transaktion dieser oder einer anderen so gebildeten Instanz endet sofort mit einer
+     * `IllegalStateException`, ohne Verbindung und ohne Sperre (SPEC-441 Nr. 2 b)).
+     */
+    fun rightsSnapshot(): UnitOfWork = PostgresUnitOfWork(connections, IsolationMode.RIGHTS, active)
+
+    /** [Companion.readOnlySnapshot] über dieselbe Quelle und denselben Vermerk wie [rightsSnapshot]. */
+    fun readOnlySnapshot(): UnitOfWork = PostgresUnitOfWork(connections, IsolationMode.READ_ONLY, active)
 
     override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T =
         messmarke(PostgresMarke.TX) { ausfuehren(scope, work) }
@@ -107,11 +116,14 @@ class PostgresUnitOfWork private constructor(
     }
 
     companion object {
-        /** Ein Mandantenleser erwirbt die Rechtesperre vor dem Snapshot auf derselben Verbindung. */
+        /**
+         * Ein Mandantenleser erwirbt die Rechtesperre vor dem Snapshot auf derselben Verbindung. Der Vermerk der
+         * offenen Transaktion gilt allein für diese Instanz; eine Komposition bildet sie aus ihrer schreibenden.
+         */
         fun rightsSnapshot(connections: () -> Connection): UnitOfWork =
             PostgresUnitOfWork(connections, IsolationMode.RIGHTS)
 
-        /** Das Lesebild steht bis zum Transaktionsende fest. PostgreSQL weist Schreibversuche ab. */
+        /** Das Lesebild steht bis zum Transaktionsende fest, PostgreSQL weist Schreibversuche ab; eigener Vermerk. */
         fun readOnlySnapshot(connections: () -> Connection): UnitOfWork =
             PostgresUnitOfWork(connections, IsolationMode.READ_ONLY)
 
@@ -172,7 +184,7 @@ internal class JdbcTransaction(
     fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T {
         check(!closed && policyBudget == null)
         requireOpen()
-        val budget = PostgresPolicyBudget(connection, timeoutMillis)
+        val budget = PostgresPolicyBudget(connection, timeoutMillis, ::checkStatement)
         policyBudget = budget
         try {
             return budget.read(work)
@@ -208,10 +220,22 @@ internal class JdbcTransaction(
     private fun observe(types: List<Class<*>>, target: Any): Any =
         Proxy.newProxyInstance(types.first().classLoader, types.toTypedArray(), Observer(target))
 
+    /** Die Lesesicht erlaubt nur die einzelnen SELECT-Anweisungen des Adapters einschließlich FOR SHARE.
+     * Die schreibenden Funktionen des Tresors und schreibende CTEs gehören zum regulären Schreibweg.
+     */
+    private fun checkStatement(method: Method, values: Array<out Any?>) {
+        if (!prelockedRights || method.name !in SQL_METHODS) return
+        val sql = (values.firstOrNull() as? String)?.trimStart() ?: return
+        val read = sql.startsWith("SELECT ") && ';' !in sql &&
+            !sql.startsWith("SELECT $VAULT_SCHEMA.") && !WRITE_FUNCTION.containsMatchIn(sql)
+        check(read) { "Schreibende Anweisung in der Rechte-Lesesicht" }
+    }
+
     private inner class Observer(val target: Any) : InvocationHandler {
         override fun invoke(proxy: Any, method: Method, arguments: Array<out Any?>?): Any? {
             if (method.declaringClass != Any::class.java && method.name !in RELEASING) requireOpen()
             val values = arguments.orEmpty().map(::unobserved).toTypedArray()
+            checkStatement(method, values)
             if (method.name == "unwrap") requireSql(values.single() as Class<*>)
             val result = try {
                 method.invoke(target, *values)
@@ -240,6 +264,9 @@ internal class JdbcTransaction(
     }
 
     private companion object {
+        val SQL_METHODS = setOf("prepareStatement", "prepareCall", "execute", "executeUpdate",
+            "executeQuery", "executeLargeUpdate", "addBatch")
+        val WRITE_FUNCTION = Regex("""(?i)\b(nextval|setval)\s*\(|\bINTO\b""")
         val RELEASING = setOf("close", "isClosed", "free")
 
         fun isSql(type: Class<*>) = type.isInterface && type.packageName == "java.sql"

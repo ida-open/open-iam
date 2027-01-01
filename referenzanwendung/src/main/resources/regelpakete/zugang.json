@@ -33,7 +33,9 @@
         "actions": [
           "object.create",
           "attribute.write",
-          "object.update"
+          "object.update",
+          "object.read",
+          "attribute.read"
         ],
         "resource": {
           "typeId": "identity"

@@ -135,14 +135,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
-gegen den Bestand gelesen.
+Die Pfade in `blf-provisioning` legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+`blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Vergleich der Teile, Fassungen, Nachweis je `configurationDigest`, Kennzeichen nach einem Restore |
-| `blf/ports/blf-provisioning-api/` | update | Beschreibung der Angaben; die Datentypen stehen seit slice-541 |
+| `blf/ports/blf-provisioning-api/` | update | Beschreibung der Angaben; die Datentypen stehen seit slice-824 und slice-541 |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14`, `PTC-CT-16`, Klasse in `unguardedClasses` aus `PTC-CT-17`, Kopie in einem anderen Teil aus `PTC-CT-20` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111` und `PRV-CT-141` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135`, `PRV-CT-137`, `PRV-CT-153`, `PRV-CT-157` und `PRV-CT-209` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
@@ -334,8 +335,9 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Verlangt der Bau eine Änderung an den Datentypen aus slice-541, ändert sich der Signaturstand ein zweites Mal. Vor dem
-  ersten Release ist das zulässig; die Closure nennt die Änderung. — **Ausgang:** bei der Closure.
+- Verlangt der Bau eine Änderung an den Datentypen aus slice-824 oder slice-541, ändert sich der Signaturstand ein
+  zweites Mal. Vor dem ersten Release ist das zulässig; die Closure nennt die Änderung. — **Ausgang:** bei der
+  Closure.
 - Umfang: Mit den Zellen zum Stand nach einem Restore wächst der zweite Liefer-Punkt, mit denen zum Schutz der Teile
   und zum Leserecht der erste. Trägt er vor `next/` nicht, ist die Naht zwischen Teilen und Konfiguration (§4). —
   **Ausgang:** bei der Closure.

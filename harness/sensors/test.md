@@ -1,5 +1,30 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
+Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Sperre bis zum Commit,
+anschließende Freigabe und Verlust bei laufender Komposition.
+Fehlende Schlüsselspalten bei der ersten Registrierung führen zum technischen Startfehler
+für `blf_installation_module` und zur Freigabe beider Verbindungen.
+Die Startprobe prüft die Freigabe beider Verbindungen nach Bestätigungsfehlern
+bei der Registrierung und bei der folgenden Arbeit. Sie zählt im Startfaden die Sitzung, ihre Bestätigungen
+und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
+Abweisung an Prozess, Betreiberübergabe, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.
+Die gespeicherte Ausstellerprüfung verlangt die externe Bereitschaft.
+Die JDBC-Probe meldet den Ausfall nur dem aufrufenden Faden. Der erste Ausfall der
+Bestätigung trifft den zugelassenen Aufruf, der nächste scheitert an der internen Bereitschaft.
+Die Prozessports für Schritte und Hintergrundarbeit weisen die Annahme ab.
+Die direkte Übernahme über `claim` trifft auf den gesperrten Schreibweg.
+Der Abschaltfall wartet vor dem Schließen auf den ersten Verbindungsabruf des Archivfadens.
+Die JDBC-Probe zur Prozessaktivierung verlangt den Ausschluss und die Prüfung der Tabellennamen
+vor der ersten wartenden Tabellensperre. Sie prüft die Suche nach der Herkunft über den
+qualifizierten PostgreSQL-Systemkatalog. Die Startprobe bindet auch die Schlüssel des Verzeichnisses daran.
+Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise,
+die Rücknahme eines Probeeintrags nach Lesefehler und INFO erst nach bestätigtem Commit (K1 bis K3, K10).
+
+Der Ergebnisabgleich für Embedded prüft die Testauswahl gegen die registrierten Fälle und JUnit-Berichte.
+Die Gegenfälle decken Lücken, doppelte Fälle, geteilte Klassen und fehlende zeitliche Überschneidung ab.
+Auch bei passendem XML fallen eine Methode ohne Instanz, eine Instanz ohne Methode und eine geteilte Klasse auf.
+Eine leere Gruppe scheitert bereits vor dem Vergleich der Laufzeiten.
+
 Der Speichervertrag von `AuditLog` prüft in `PERS-CT-07` auch die Kette einer bisherigen und einer ausgelassenen
 Prozessauswahl mit festem Prüfwert für die erste und vorgegebenem kanonischem Inhalt für die zweite.
 Bei einer gemeinsamen Kette mehrerer Mandanten schlagen `ISO-06` und `PERS-CT-07` fehl.
@@ -30,6 +55,53 @@ und ihrer Eingänge am Auslösertyp. Der Lauf prüft unabhängige Berechnungen, 
 und über Paketgrenzen in beiden Ladefolgen sowie einen Weg über einen anderen Typ mit gleichnamigem
 Attribut. Jede Abfrage erhält eine Transaktion mit dem Geltungsraum des jeweiligen Mandanten.
 Derselbe Lader liest nach einem Standwechsel und beim Wechsel des Mandanten die aktiven Stände.
+
+`ForeignCommandRecordTest` prüft das Verwerfen fremder Kommandoaufzeichnungen vor Frist und Digest,
+den Ausfall bei einem anderen Schlüssel desselben Mandanten und die Wiedergabe mit wertgleicher Kopie.
+Prozess und Quellenlauf erhalten die Aufzeichnung für ihren jeweiligen Schlüssel ohne Inhaltsvergleich.
+`AuditIssuerKeyRecordTest` prüft den Schlüsselnachweis hinter gemischten und vollständig fremden Seiten,
+die Grenze vor der Filterung und den Abbruch bei wiederkehrender Position trotz eigenem Treffer.
+Der Nachweis scheitert an wiederholten eigenen Kennungen innerhalb einer Seite und über Seiten hinweg.
+Auch die Endkennung einer fremden Zeile schließt als verwendeter Cursor ein späteres eigenes Ereignis
+mit dieser Kennung aus. Eine fremde Kennung vor dem Seitenende lässt den eigenen Treffer gleicher
+Kennung auf derselben Seite oder auf der Folgeseite bestehen.
+Beide Klassen prüfen die Warnung ohne Daten und an jeder Abweisung Code, Text und Ursache.
+
+`CheckedProvenanceStoreTest` in `blf-model-tests` prüft die Hülle um die Versionsherkunft: Eine Version eines anderen
+Mandanten fehlt allein und neben eigenen, eine eigene zu anderem Objekt, anderem Typ, außerhalb des Bereichs oder außer
+der Folge ist ein Portausfall. `ProcessForeignRowsTest` in `blf-process` stellt je Lage dieselbe Instanz mit fremder und
+mit fehlender Zeile: am gesperrten Objekt, an jeder Version der Historie und am Endobjekt einer gespeicherten Eingabe.
+`ProcessEmitForeignObjectTest` vergleicht das Ereignis bei fremdem Objekt mit dem ohne bestehendes Objekt.
+`ReidentificationKernelContractTest` vergleicht Ergebnis, Fragen und Auflösung der Rückführung bei fremdem, fehlendem
+und eigenem Objekt, `RekeyEntriesTest` Zähler und Tresorzugriffe der Tresorumstellung mit und ohne fremde Version. Jede
+Klasse führt dazu eine eigene Zeile zu anderer Kennung. Grenze: `typeOf` und die Einträge einer Objektseite tragen
+keinen Mandanten.
+· seit slice-791
+
+`ModuleWriteUnitOfWorkTest` prüft in Installation und Mandant den Schutz der Arbeitstransaktion vor
+jedem Aufruf der Facharbeit (A1), die Abweisung einer geschlossenen Bindung auch nach Neubindung (A2)
+und den Ausschlussversuch für beide gebundenen Namen vor und nach Commit bzw. Rollback (A3).
+
+`ObjectMutationPreparationTest` prüft die Vorbereitung eines Objektbefehls an zwei Zugängen zum selben
+Speicher. Die Vorprüfung liest den Mandantensatz ohne Sperre. Bei fehlendem, gelöschtem, gesperrtem
+oder zur Löschung vorgemerktem Mandanten prüft der Fall den Fehlercode und dass der Lesezugang
+geschlossen bleibt. Bei aktivem Mandanten läuft der Leseauftrag nach Abschluss der Vorprüfung in
+einer eigenen Transaktion. Dabei genügt eine wertgleiche Kennung. Nach einer Sperre prüft
+der nächste Aufruf den Mandanten erneut. Nennt die Antwort auf `find` eine andere Kennung,
+bricht die Vorprüfung in jedem Zustand des gelieferten Satzes mit `PERSISTENCE_UNAVAILABLE`
+ab. Der Lesezugang bleibt geschlossen.
+
+Bei Objekt- und Relationsbefehlen trennt `ObjectCommandTenantTest` im Testkit Vorprüfung,
+Lesetransaktion und Schreibversuch. Bei Abweisung in der Vorprüfung erreicht der Aufruf weder die Sperrwahl
+noch den Rechtezähler, auch bei Modellfehler. Im aktiven Mandanten liegt die geteilte Prüfung
+bei beiden Zählermodi und Autorisierungswegen vor dem Vergleich der Stände.
+`ObjectMutationSuspensionTest` protokolliert am Speicherdouble eine Sperre nach der Lesetransaktion
+oder nach einem Versionskonflikt. Er prüft die Rücknahme der Zählererhöhung und die erneute Vorprüfung
+beim Wiederholen. `ObjectMutationBindingTest` prüft den Aufbau ohne Registry.
+`IdentityMutationTenantTest` bindet die Anlage von Personen und Organisationseinheiten an den
+Objektport. Bei Abweisung in der Vorprüfung bleiben Modell und Principalzuordnung ungelesen. Nach der
+Sperre eines zuvor aktiven Mandanten prüft der Fall bei beiden Zählermodi und Autorisierungswegen die
+Antwortkennung vor dem Zustand, die Rücknahme der Erhöhung und den Abbruch vor dem Versionsvergleich.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
@@ -228,6 +300,27 @@ Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die T
 Zeichenintervalle und Ordnung nach Unicode-Codepunkten, literale Suche und Ersetzung sowie
 die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
 
+## Attributfragen und Leserecht vor dem Ändern
+
+`ObjectReadRightsBeforeChangeTest` in `blf-engine` hält jeden Aufruf des Autorisierungsschritts fest. Der Fall zur Folge
+bricht an jedem Platz mit `HIDE`, `DENY` und `FAILED` ab: Objekt, Attribute nach Kennung, Ziele entfernter Relationen
+nach der Textform ihrer Kennung. Weitere Fälle vergleichen die Abweisungen ohne Leserecht an Objekt, Quelle, Attribut
+und Ziel mit veralteter Version, fehlender Kennung, vergebenem Wert und nicht deklarierter Relationsart, dazu die
+Wiederholung mit einer Aufzeichnung ohne Leserechtsfragen, ihre Fragen auf Typebene nach dem Löschen und die Sperren der
+lesenden Aufrufe. Weitere Fälle stellen zwischen zwei Lesungen desselben Aufrufs eine andere Lage her: Eine Relation
+entsteht, verschwindet oder zeigt auf ein anderes Ziel. Sie halten die Zahl der Versuche, die vor der ersten Frage
+gesperrten Objekte und die Antwort ohne Leserecht fest, auch beim Löschen eines Objekts.
+`ObjectProcessRelationCommandsTest` prüft dafür den Konflikt der Prozessbefehle, `ArchiveDeletionReplayTest` die
+Wiederholung eines Eintrags bei geändertem Typ und erfolglosem Löschen. `ObjectAttributeChecksTest` prüft `DENY` und
+`FAILED` als Entscheidung eines eigenen Autorisierungsschritts, die Abweisung am Leserecht ohne Modellstand und das
+Recht des Moduls bei der Wiederholung einer Anlage.
+`ObjectPseudonymFailureTest` prüft den Inhaltsvergleich der Wiederholung vor dem Leserecht, `RuntimeBoundaryTest` ein
+Verbot an einem ungeschützten Attribut bei `validate` und `evaluate`, `AttributeSelectionTest` dasselbe am Suchattribut;
+beide prüfen Lesetransaktion und Sperrfolge ihrer Aufrufe.
+`GrantPolicyTest` leitet die Antwort der festen Zuteilung aus dem Recht am Objekt ab. `PostgresUnitOfWorkTest` und
+`MemoryDoublesTest` prüfen, dass eine offene Transaktion im selben Faden jede Instanz derselben Komposition bzw.
+desselben Speichers ausschließt. · seit slice-820
+
 ## Testbindung der Policy-Fragen und numerischen Ausdrücke
 
 `blf-policy` prüft geschachtelte Bedingungen mit fehlenden Argumenten und ihre Auswertung im Änderungsvergleich.
@@ -241,7 +334,8 @@ und liefert für `1.231` den Fehlercode `EVALUATION_ERROR`.
 `blf-testing` prüft das Entfernen einer Relation über `deleteRelation` und `update` mit `removeRelations` am Objektport
 mit `DefaultAuthorizationStep` und `TenantModelPolicy`. Die Fälle beobachten die Typ-Leseberechtigung bei fehlender
 Relation und die Löschberechtigung bei vorhandener Relation. Der Policy-Vertrag prüft fremde und unbekannte Kennungen
-für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`). Alle registrierten Policy-Fälle laufen am Double und am
+für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`) und die Antwort ohne
+Festlegung zum Attribut (`POL-CT-26`). Alle registrierten Policy-Fälle laufen am Double und am
 Modell. Ein Katalogfall prüft die wiederholte Modelllöschung, die Mandantentrennung, den Schutz der höchsten Sequenz
 und die erneute Einreichung mit Erstellerunterschrift vor der Freigabe.
 · seit slice-375
@@ -670,6 +764,12 @@ Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen 
 bei Fund, Fehlen, Duplikat und begrenzter Tilgung. Die gebundene Lesung geht als eigener Auftrag weiter.
 Die Texte der Einrichtung und des Nachtrags setzen dieselbe Funktion ein und prüfen die Rollen gleich. · seit slice-317
 
+## Abgewiesene Löschung am Objektport
+
+`ObjectPortViolationTest` verlangt am Speicher-Double für eine lesbare Quelle, eine verborgene Quelle
+und beide gemeinsam jeweils `OBJECT_REFERENCED` als Code und als vollständige Meldung. Gibt das Double
+gezielt die lesbare, die verborgene oder beide Kennungen aus, schlägt jeweils genau `OCP-SC-07` fehl.
+
 ## Geschützte Werte am Objektport
 
 `ObjectPseudonymWriteTest`, `ObjectTokenWriteTest` und `ObjectPseudonymFailureTest` in `blf-testing` fahren den Kern mit
@@ -736,6 +836,51 @@ Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur
 Übernahme zwischen Planung und Paketsperre, abgelaufene Lease, fehlendes Audit, `advance`, Signale und einen
 scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process` hält den Takt des Workers mit gestellter Zeit,
 `ProcessWorkerTest` seine Bindung daran. · seit slice-775
+
+Bei `TenantRunTest` laufen nach einem `LinkageError` die übrigen Mandanten. Am Ende hat der erste `Error`
+Vorrang vor einer früheren oder späteren Ausnahme. Nur die Ausnahme zählt und erzeugt eine Warnung.
+Ein VM-Fehler, fehlende Bereitschaft, Fadenabbruch oder ein `Error` beim Zählen beendet den Lauf sofort.
+Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelastet. · seit slice-567
+
+`WorkerErrorTest` prüft den Rückruf bei VM-Fehler, den Stopp einer Arbeit, den Wechsel des Fadens,
+die Logfelder und die Momentwerte. `ProcessWorkerThreadsTest` prüft mit gestellter Uhr auch den Abstand
+bis zum Wechsel des Fadens. `RecalculationWorkerTest` und `WorkRoundsTest` stellen die Uhr bis
+zur Freigabe nach einem gezählten Fehler und einer späteren Ausnahme eines früheren Aufrufs.
+`WorkerErrorTest` unterbricht oder schließt in der Wartezeit. Er prüft auch, dass der Momentwert über Schließen und
+Neustart des Workers und bei zwei Workern eines Replikats einmal bis zu dessen Ende steht, und dass Zeile und Rückruf
+einem gescheiterten Anhalten der Fäden folgen. Wo zwei Fäden denselben Schritt aufrufen könnten, hält die Probe den
+zweiten bis zur Meldung des Fehlers fest.
+`IamBackgroundWorkPortTest` prüft den Aufrufer ohne Faden mit Fehler
+vor der Übernahme, beim Lesen und nach dem Schreiben. Die Fälle an den Läufern prüfen die Wirkung
+des Aufschubs und die Höchstzahl nach Ablauf der Lease auch am Worker. · seit slice-567
+
+`WorkerErrorCompositionTest` in der Referenzanwendung prüft jede Worker-Fabrik beider Kompositionen: den Rückruf mit
+Status 1 samt Logzeile und die Sperre einer angehaltenen Arbeit samt Momentwert über alle Worker des Replikats bis zu
+dessen Ende, auch für die Provisionierung. Ein weiteres Replikat und ein Neustart nehmen die Arbeit an. Die
+Voreinstellung `Runtime.halt` läuft je Komposition in einer eigenen JVM, deren Shutdown-Hook ausbleibt.
+· seit slice-567
+
+`ProcessWorkerThreadsTest` prüft die ungezählte Verzweigung im Übergang eines Schritts mit Lease.
+Die Zählung pro Aufruf und Mandant hält `WorkFailureTest` auch bei wiederverwendeten Fehlerobjekten fest.
+`TenantFailureChecks`, `ProcessUnavailableStandTest` und `IamBackgroundWorkPortTest` prüfen den ersten Fehler,
+den sofortigen Abbruch bei einem VM-Fehler und die Zähler der Mandantenausfälle an den Arbeitseingängen.
+`PurgeGroupsTest` prüft das Unterbrechungszeichen beim Abgleich und in der Gruppe.
+`ProcessUnavailableStandTest` und `ProcessStepDeferralErrorTest` prüfen beide Aufschubwege vor und nach
+der Übernahme bei Fehlern der Meldung nach dem Commit. · seit slice-567
+
+`RecalculationLeaseTest` und `ProcessLeaseTest` prüfen die Gruppengrenze vor dem letzten Versuch,
+die Einzelübernahme nach Ablauf der Lease, die Wirkung eines Fehlers in der abschließenden Prüfung
+und das Verhalten der übrigen fälligen Einheiten. Nach langsamer Vorbereitung läuft die volle
+Frist ab Prüfungsbeginn. Die weitere Transaktion lässt den Stand bei gesperrtem Mandanten
+unverändert, ebenso nach Zurückstellung und bei geänderter Frist derselben Version.
+Die Folge der Fälligkeit gilt auch gegen die Folge der Kennung. Bei belegtem Platz zählt eine abgelaufene Lease
+weder zur Gruppe noch zum Rest noch als vorausgehende Einheit. Kehrt ein Lauf nicht zurück, beginnt die nächste
+nach seiner Frist. Der Prozessfall umfasst auch das Abschalten, den fälligen Entzug und die Prüfung in `advance`.
+Ohne Übernahme beendete Einheiten bilden keine
+eigene Gruppe und halten keine Einzelübernahme auf. Nach einem VM-Fehler sperrt allein `runDue` den Platz auf Dauer;
+`advance` und `claim` lassen ihn frei. `ProcessLifecycleTest` prüft die nächste Instanz im Folgeaufruf.
+`ExpiredLeaseSlotTest` prüft die Belegung bis zur Frist, die weitere Transaktion und die Sperre nach einem VM-Fehler.
+· seit slice-567
 
 `TenantFailureChecks` in `blf-testing` prüft Mandantenausfälle bei Neuberechnung, Nachholen, Regelaktivierung,
 Ereignisverarbeitung und Pseudonymisierung. `IamBackgroundWorkPortTest` prüft sie für die Provisionierung.
@@ -1048,8 +1193,9 @@ Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `Ope
 
 `StoreAnswersTest` in `blf-engine` führt Objektports und Prozessbefehle über Doubles, die vertragswidrig antworten:
 Seiten außer der Ordnung, mit doppelter Kennung oder fremder Art, Objekte anderer Kennung, jede Verletzung an jeder
-schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest` prüft dieselben
-Regeln an den Speichern selbst, mit den Lesungen je Seite, und die Wirkung eines gescheiterten Pfads allein beim Lesen.
+schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest`, auch in
+`blf-engine`, prüft dieselben Regeln an den Hüllen aus `blf-model`, mit den Lesungen je Seite, und die Wirkung eines
+gescheiterten Pfads allein beim Lesen.
 `RecalculationMissingEndTest` hält Neuberechnung und Anlage der Aufträge, `RuleGraphCalculationPreviewTest` und
 `MutationReadViewTest` die Lesesicht. In `blf-testing` belegt `ModelRightsGuardContractTest` die Abweisung am
 ausgelieferten Rechtevergleich und `RecalculationBlockJobsTest` ein verlorenes Compare-and-Set eines Vermerks.
@@ -1089,7 +1235,30 @@ Angaben eines bereits geprüften Tokens und die eigene Telemetrie gegen `OBS-CT`
 laufen am Double, und kein Fall prüft ein Token.
 · seit slice-805
 
+## Driving Ports aus einer Activity
+
+`ActivityPortsTest` in der Referenzanwendung ruft jede ändernde Operation jeder produktiven Umsetzung eines Driving
+Ports im Ausführungskontext einer Activity, auf einem davon gestarteten Plattform- und virtuellen Thread und auf
+dessen Kind. Die Ports hinter der Umsetzung zeichnen jeden Zugriff auf. Die Fälle halten Code, Text, Ursache und den
+ganzen Logeintrag, den Vorrang von Bereitschaft und Sperre vor jeder Prüfung der Eingabe, die Warnung der
+Betreiberübergabe auch vor der Bereitschaft und das Ende des Kontexts nach Rückkehr und Ausnahme. Zu den ändernden
+Operationen zählt `read` am `ReidentificationPort`; es schreibt den Ablauf der Freigabe fest. Derselbe Aufruf erreicht
+ohne Kontext und auf einem unabhängigen Thread einen Port oder endet mit dem Fehler seiner Eingabe.
+`DrivingPortInventoryTest` hält die Schnittstellen beider API-Module und die Klassen auf dem Klassenpfad gegen die
+Einordnung in `DrivingPorts` und die Aufrufe in `ActivityPorts`. Ein Port, eine Operation oder eine Umsetzung ohne
+Eintrag wird rot. Ein Lambda einer Port-Schnittstelle führt keine Klasse und fällt nicht darunter.
+`ActivityObjectPortTest` in `blf-testing` ruft Befehle und Lesungen am Objektport des Kerns und des Doubles an einem
+gefüllten Bestand, auch mit je einer Eingabe für jede Formprüfung, `ActivityDoublesTest` die ändernden Operationen der
+übrigen Doubles. Den Aufruf einer registrierten Activity durch den Prozesskern prüfen diese Fälle nicht.
+· seit slice-776
+
 ## Testbindung der Freigeberschlüssel
+
+`ActivityAllowlistTest` prüft am Port des Katalogs die Abweisung aus dem Ausführungskontext einer Activity
+für Mandant und Installation vor dem Lesen der Liste, den Vorrang der Initialisierung und die Logmeldungen.
+Die Fälle trennen unabhängige und geschachtelte Aufrufe, prüfen die Vererbung auf Plattform- und virtuelle Threads
+und übergeben nach Rückkehr und Ausnahme auf denselben Threads erneut.
+· seit slice-776
 
 `TenantAllowlistInputTest` in `blf-catalog` prüft an der Übernahme über den Aufbau im Speicher den Urheber im Ereignis,
 den Logeintrag je Übergabe und die ausgeschlossenen Zeichen von `keyId` und `principal`, danach eine Aktivierung gegen

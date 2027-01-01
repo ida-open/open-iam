@@ -29,7 +29,9 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.time.Duration
 import java.util.UUID
 
@@ -49,13 +51,28 @@ internal class GrantTransactions(
     private val ids: CorrelationIdForm,
     private val metrics: ObservabilityPort?,
 ) {
+    private val barrier = ActivityBarrier(FrameworkLog(metrics, clock, DefaultReidentification::class.java.name))
+
+    /** Zugang nach [enter]; [run] verlangt ihn, damit keine Operation die Prüfungen davor auslässt. */
+    class Entry internal constructor(val context: SecurityContext)
+
+    /**
+     * Bereitschaft und Ausführungskontext einer Activity vor jeder Lesung der Eingabe. Auch das Lesen einer Freigabe
+     * ist ändernd, weil es `EXPIRED` festschreibt (SPEC-401 Nr. 3 d)).
+     */
+    fun enter(operation: String, context: SecurityContext): Entry {
+        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        barrier.check("ReidentificationPort.$operation", context)
+        return Entry(context)
+    }
+
     fun <T> run(
-        context: SecurityContext,
+        entry: Entry,
         phase: AuditReidentificationPhase?,
         command: String? = null,
         work: (GrantSession) -> T,
     ): T {
-        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        val context = entry.context
         val tenant = context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         ids.check(context.correlationId)

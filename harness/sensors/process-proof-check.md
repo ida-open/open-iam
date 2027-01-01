@@ -9,6 +9,17 @@ Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich
 Jede Switch-Zielzuordnung enthält den Default, und jede dynamische Aufrufstelle trägt das tatsächliche
 Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
+Der Konstruktor der Basiskomposition bindet die Schreibsitzung, reicht die Mandantenregistry
+an die Objektkomponente und übergibt die Bereitschaft an
+den Empfänger der Betreiberübergabe. Der Lauf hält auch die Abfrage der
+Bereitschaft vor der Aktivierung im Regelkatalog und den Modulausschluss vor der Tabellensperre für
+die Prozessaktivierung. Im selben Konstruktor hält er, dass Schreibsitzung, Lesestand der Rechte und schreibfreies
+Lesebild aus einer Transaktionsführung entstehen. Zur Java-Methode gehört die Quellform ihrer Datei je gepinntem JDK.
+
+`ProcessEntry.step` hält am Eingang des Prozessschritts die Bereitschaft vor der Abweisung aus dem
+Ausführungskontext einer Activity; an `RulePackageCatalog.activate` steht dieselbe Folge im gehaltenen Körper.
+· seit slice-776
+
 Die Sollform umfasst die Übergabe der früheren Regelschritte beim Lesen von Befehlsfeldern, die
 Typentscheidung für `result`, die Behandlung im Modell und die Eingaben der Ereignisgrundlage
 in Auswertungsreihenfolge. Zu den geprüften Klassen gehören `RulePackageReader` und `RulePackageKt`.
@@ -74,6 +85,11 @@ Die konkrete Klasse `AttributeRead` bindet dabei Endtyp, Attributkennung und Rel
 Konstruktor, Feldern und Zugriffsmethoden. Der reguläre Checkerfall liest jedes der drei zurückgegebenen
 Wertfelder und prüft es gegen direkt vorgegebene Erwartungen.
 Die unabhängige Prüfung liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
+
+Zur Übernahme fälliger Instanzen hält die Sollform `ProcessClaimGroup` ganz, also Reihenfolge, Grenze der Gruppe,
+Paketsperren, die erneute Abbruchentscheidung unter der Sperre und die Buchung. Zur Prüfung nach der letzten Lease hält
+sie `ProcessClaimPlan.needsVerification`, `ProcessKernel.verifyBudget` und `ProcessClaimPlanner.verify`.
+· seit slice-567
 
 **Auswahllisten:** Welche Körper die Sollform hält, sagen `JvmProofPolicy` und `ExpressionProofPolicy`. Jeder Eintrag
 muss an den gelesenen Hauptklassen treffen, auf jedem JDK für sich. Trifft einer nichts, meldet der Lauf

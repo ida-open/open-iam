@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -84,14 +86,16 @@ class KompositionsStartTest {
             assertEquals(listOf(endpoint), ref.access.endpoints)
             assertEquals("keycloak", binding.target.targetType)
 
-            assertEquals(1, database.opens)
+            assertEquals(2, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
             assertEquals(4, database.startLeases)
+            assertEquals(database.startLeases, database.moduleStore.confirmations)
+            assertEquals(database.startLeases * (database.moduleStore.artifacts.size + 1), database.moduleStore.protections)
             assertEquals(Referenzschema.module.toSet() + "referenzanwendung",
                 database.moduleStore.artifacts)
             assertEquals(0, database.closes)
         }
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
     }
 
     /**
@@ -248,7 +252,7 @@ class KompositionsStartTest {
             assertEquals(4, database.startLeases)
             assertEquals(0, database.closes)
         }
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
     }
 
     /**
@@ -275,7 +279,7 @@ class KompositionsStartTest {
             val worker = app.processWorker(Duration.ofMillis(1)).start()
             held.await()
             assertEquals(threads ?: 2, app.close(Duration.ZERO))
-            assertEquals(1, database.closes)
+            assertEquals(2, database.closes)
 
             val leases = database.startLeases
             val ref = ProcessExecutionRef(TenantId("t"), UUID(0, 1), "c")
@@ -330,10 +334,10 @@ class KompositionsStartTest {
         assertEquals(IntakeResult.ACKNOWLEDGE, receive())
         app.processWorker(Duration.ofMillis(1)).start()
         held.await()
+        val delivery = archive.get()
         val closed = CompletableFuture<Int>()
         Thread { closed.complete(app.close(Duration.ofSeconds(50))) }.apply { isDaemon = true }.start()
 
-        val delivery = archive.get()
         delivery.join(Duration.ofSeconds(20))
         assertFalse(delivery.isAlive, "der Archivtransport läuft während des Abschaltens weiter")
         assertEquals(IntakeResult.RETRY, receive())
@@ -356,9 +360,9 @@ class KompositionsStartTest {
         assertFalse(closed.isDone)
         release.countDown()
         assertEquals(0, closed.get())
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
         assertEquals(0, app.close(Duration.ZERO))
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
     }
 
     /**
@@ -387,7 +391,7 @@ class KompositionsStartTest {
         assertTrue(Thread.interrupted(), "das Unterbrechungszeichen fehlt")
         released.set(true)
         assertEquals(2, running)
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
     }
 
     /**
@@ -416,9 +420,94 @@ class KompositionsStartTest {
         closing.set(app)
         assertSame(failure, assertThrows<IllegalStateException> { app.close() })
         assertEquals(ErrorCode.NOT_INITIALIZED, (late.get() as? BlfException)?.code)
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
         val refused = assertThrows<BlfException> { app.processes.claim(TenantId("t")) }
         assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
+    }
+
+    /** @spec SPEC-428 Nr. 4 · K3 Fehlende Schlüsselspalten beim ersten Eintrag verhindern den Start. */
+    @Test
+    fun `fehlende Schlüssel des Verzeichnisses führen zum technischen Startfehler`() {
+        val database = Verbindungsprobe()
+        database.moduleStore.directoryMissing = true
+        val failure = assertThrows<InitializationFailed> { build(database, null) {}.close() }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals("blf_installation_module", failure.parameter)
+        assertTrue(database.moduleStore.artifacts.isEmpty())
+        assertEquals(2, database.closes)
+    }
+
+    /** @spec SPEC-428 Nr. 3 c) · K2 Fehler der Sitzung beim Eintragen oder in der folgenden Startarbeit */
+    @Test
+    fun `eine ausgefallene Bestätigung im Start gibt Vorrat und Bindung frei`() {
+        for (lease in listOf(1, 2)) {
+            val database = Verbindungsprobe()
+            val failure = assertThrows<InitializationFailed> {
+                build(database, null) {
+                    if (database.startLeases + 1 == lease) database.moduleStore.bindingValid = false
+                }.close()
+            }
+            assertEquals(ErrorCode.PORT_UNAVAILABLE, failure.code)
+            assertEquals("ModuleUseStore", failure.port)
+            assertEquals(lease == 1, database.moduleStore.artifacts.isEmpty())
+            assertEquals(2, database.closes)
+        }
+    }
+
+    /** @spec SPEC-480 Nr. 6 f) · K3 Die Ausstellerprüfung verlangt beide Bereitschaftsmeldungen bei jedem Aufruf. */
+    @Test
+    @Timeout(20)
+    fun `die gespeicherte Ausstellerprüfung erkennt fehlende Bereitschaft und Bindungsverlust`() {
+        val database = Verbindungsprobe()
+        build(database, null) {}.use { app ->
+            var ready = false
+            val record = app.issuerKeyRecord { ready }
+            fun failure() = assertThrows<BlfException> { record.isRecorded(TenantId("t"), "issuer", 2048) }.code
+            database.moduleStore.startThreadBindingValid = false
+            assertEquals(ErrorCode.NOT_INITIALIZED, failure())
+            ready = true
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure())
+            assertEquals(ErrorCode.NOT_INITIALIZED, failure())
+        }
+    }
+
+    /** @spec SPEC-428 Nr. 8 a) · K3 Verlust schließt die Bindung und sperrt Prozess, Broker und Hintergrundarbeit. */
+    @Test
+    @Timeout(20)
+    fun `eine ausgefallene Bestätigung sperrt sofort und schließt die Bindung`() {
+        val database = Verbindungsprobe()
+        val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration {}
+        }
+        val messaging = CalculationMessaging(ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), observer)
+        build(database, null, messaging) {}.use { app ->
+            val intake = checkNotNull(app.calculationIntake)
+            val work = app.eventProcessing
+            val process = app.processes
+            val steps = app.processSteps
+            val adoption = app.operatorBindings
+            database.moduleStore.bindingValid = false
+            val failure = assertThrows<TransactionFailed> {
+                app.unitOfWork.execute(TransactionScope.Installation) { error("ungeschützte Arbeit") }
+            }
+            assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
+            assertNotReady(work, database)
+            val ref = ProcessExecutionRef(TenantId("t"), UUID(0, 1), "c")
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+                adoption.apply(ref.tenantId, emptyList(), emptyList(), null)
+            }.code)
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+                process.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
+            }.code)
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { steps.advance(ref) }.code)
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
+                process.claim(ref.tenantId)
+            }.code)
+            assertEquals(IntakeResult.RETRY, intake.receive("blf_${Basiskomposition.INSTALLATION_ID}_recalculation",
+                InboundMessage("RoleAssignmentChanged.v1", emptyMap(), byteArrayOf())))
+            assertEquals(1, database.closes)
+        }
+        assertEquals(2, database.closes)
     }
 
     /** Eine Komposition, die vor jeder geliehenen Verbindung [take] ruft. */

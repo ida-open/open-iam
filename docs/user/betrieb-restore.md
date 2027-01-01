@@ -426,21 +426,35 @@ Ablage gelten alle Zusagen nicht, dass etwas nach einem Restore erneut angewende
 
 ## Stillgelegtes Modul austragen
 
-Beenden Sie vor dem Austragen jeden anderen Prozess, der das Modul bindet.
+Beenden Sie vor dem ersten Einsatz des Werkzeugs sämtliche Schreiber mit altem Stand. Verhindern Sie
+ihren Neustart. Danach beenden Sie für ein Austragen alle Replikate, die das betreffende Modul binden.
+Rechnen Sie für jede laufende Komposition mit Modulen zusätzlich zum konfigurierten Verbindungsvorrat
+eine eigene PostgreSQL-Sitzung ein. Bei zehn Arbeitsverbindungen und zwei Replikaten sind das 22
+Verbindungen zuzüglich Werkzeug, Verwaltung und anderer Dienste. Die Bindung braucht eine frische
+physische Verbindung derselben Installation außerhalb des Vorrats. Schalten Sie weder eine automatische
+Wiederverbindung noch einen Pool zwischen diese Sitzung und PostgreSQL.
+
+Bei Verlust der Bindung starten Sie die Komposition neu. Bereits geschützte Arbeit kann bis zum
+Transaktionsende laufen. Warten Sie auch darauf, dass der Server ein getrenntes Sitzungsende erkannt hat.
 
 Welche Tabellen zu einem Modul gehören, sagt der Nachweis in `blf_installation_module_origin`: je Modul alle Tabellen
 mit ihrer Historie, auch die einer früheren Fassung. Die Bereitstellung schreibt ihn; ein Start ändert ihn nicht. Wie
 Sie ihn einrichten, steht unter [Nachweis der Modultabellen](#nachweis-der-modultabellen-einrichten-und-fortschreiben).
 
-Rufen Sie dann in einer Werkzeugkomposition mit dem Modul `ModuleRegistry.deregister(artifactName)` auf. Der Lauf prüft
-jede nachgewiesene Tabelle des Moduls über alle Mandanten unter ausschließlicher Sperre des Verzeichniseintrags:
+Verwenden Sie eine Werkzeugkomposition mit der Moduldeklaration und dem `PostgresModuleUseStore` derselben
+Installation. Starten Sie darin keine Laufzeit und rufen Sie `ModuleRegistry.deregister(artifactName)` auf.
+Das Werkzeug versucht zuerst den Ausschluss des Namens, auch bei fehlendem Eintrag. Unter diesem
+Ausschluss und der Sperre des Verzeichnisses prüft es die nachgewiesenen Tabellen über alle Mandanten.
 
 | Ergebnis | Bedeutung |
 |---|---|
-| `DEREGISTERED` | Der Nachweis ist vollständig und jede Tabelle leer. Der Eintrag ist entfernt, der Nachweis bleibt. |
-| `IN_USE` | Eine Tabelle führt Zeilen oder ist nicht lesbar, oder der Nachweis fehlt, nennt das Modul oder eine seiner Tabellen nicht, ist verändert oder gehört zu einem anderen Stand. Der Eintrag bleibt. |
+| `DEREGISTERED` | Der Nachweis ist vollständig und jede Tabelle leer. Der Eintrag fehlt nach bestätigtem Commit. Der Nachweis bleibt. Erst dann erscheint die INFO-Meldung mit dem Artefaktnamen. |
+| `IN_USE` | Die Deklaration fehlt, der Name ist durch Bindung, laufende Arbeit oder Werkzeug belegt, eine Tabelle führt Zeilen oder ist nicht lesbar, oder der Nachweis fehlt, nennt das Modul oder eine seiner Tabellen nicht, ist verändert oder gehört zu einem anderen Stand. Der Eintrag bleibt. |
 
-Bei `IN_USE` ohne Zeilen in den Tabellen richten Sie den Nachweis ein und wiederholen den Aufruf. Das Löschen eines
+Prüfen Sie bei `IN_USE` zuerst Deklaration, Sitzungen und offene Transaktionen. Richten Sie einen fehlenden
+Nachweis anhand der vollständigen Installationsunterlagen ein. Wiederholen Sie den Aufruf erst nach
+Klärung der Ursache. Prüfen Sie bei einem technischen Fehler den Verzeichnisstand, insbesondere
+bei unbekanntem Commitausgang. Eine fehlende Erfolgsmeldung belegt keinen Rollback. Das Löschen eines
 Mandanten erreicht die Tabellen eines ausgetragenen Moduls nicht; tragen Sie den Eintrag deshalb nie von Hand aus.
 
 Wollen Sie die leeren Tabellen danach entfernen, übergeben Sie das DDL zusammen mit der neuen Zuordnung an die
@@ -454,8 +468,10 @@ Schemamigrationen übergeben ihren bekannten Ausgangs- und Zielstand mit dem DDL
 `PostgresReplayCatalogSetup.migrate`. Die Bereitstellung prüft den gesicherten Katalog und hält die Tabellensperren
 bis zum gemeinsamen Commit des neuen DDL- und Inventarstands.
 Für eine neue Installation liefert `PostgresReplayCatalogSetup.newInstallation` die Anweisungen des Nachweises.
-Übergeben Sie ihr das Inventar aus der Schemaableitung (`replayInventory`). Führen Sie zuerst das erzeugte DDL aus und
-danach diese Anweisungen, beides in einer Transaktion. Archivieren Sie `manifest` dieses Inventars mit der eindeutigen
+Übergeben Sie ihr das Inventar aus der Schemaableitung (`replayInventory`). Führen Sie zuerst die Anweisungen aus
+`PostgresReplayCatalogSetup.beforeInstallation(modules)` aus, danach das erzeugte DDL und zuletzt den Nachweis.
+Alle drei Schritte gehören in dieselbe Transaktion und verwenden denselben Stand der Modulzuordnung.
+Archivieren Sie `manifest` dieses Inventars mit der eindeutigen
 Versions- und Sicherungszuordnung in den Installationsunterlagen.
 Ein regelmäßig erstellter Datenbankdump enthält den eingerichteten Nachweis gemeinsam mit den Fachtabellen.
 
@@ -498,7 +514,7 @@ Ergebnis mit `PostgresModuleInventory.parse`; der Aufruf weist jede andere Form 
 
 | Vorgang | Aufruf |
 |---|---|
-| Neue Installation | `PostgresReplayCatalogSetup.newInstallation(inventory, modules)`, nach dem DDL in derselben Transaktion |
+| Neue Installation | `PostgresReplayCatalogSetup.beforeInstallation(modules)`, DDL und `PostgresReplayCatalogSetup.newInstallation(inventory, modules)` in einer Transaktion |
 | Bestand ohne gültigen Nachweis, auch nach einem Restore | `PostgresReplayCatalogSetup.adoptModules` |
 | Migration mit Wechsel der Typen oder Relationen | `PostgresReplayCatalogSetup.migrate` mit `PostgresModuleMigration` |
 | Migration allein an anderen Tabellen von Modulen | `PostgresReplayCatalogSetup.migrateModules` |

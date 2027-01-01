@@ -230,7 +230,7 @@ internal class ProcessWorkTest {
 
     /** Trägt für die Instanz [ref] in eigener Transaktion eine Wartezeit des Weckauftrags von 60 Sekunden ein. */
     private fun postponeWake(ref: ProcessExecutionRef) {
-        test.satz.unit.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
+        test.satz.peer.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
             val changed = test.satz.records.update(
                 tx, ref.tenantId, ProcessKernel.TABLE, listOf(RecordValue.Uuid(ref.instanceId)), Record(emptyMap()),
                 Record(mapOf("execution_retry_at" to RecordValue.DateTime(test.clock.now().plusSeconds(60)))),

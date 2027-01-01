@@ -241,8 +241,8 @@ class JdbcStandCausesTest {
         }
 }
 
-private const val TABLES_READ = "SELECT table_class.relname FROM pg_class table_class " +
-    "JOIN pg_namespace scope ON scope.oid = table_class.relnamespace " +
+private const val TABLES_READ = "SELECT table_class.relname FROM pg_catalog.pg_class table_class " +
+    "JOIN pg_catalog.pg_namespace scope ON scope.oid = table_class.relnamespace " +
     "WHERE scope.nspname = 'public' AND table_class.relkind IN ('r', 'p')"
 private const val CATALOG_READ = "WITH managed AS ("
 private const val CARRIER_READ = "SELECT causes, setup, confirmed_from, confirmed_by FROM blf_stand_cause WHERE tenant_id = ? AND stand_key = ?"

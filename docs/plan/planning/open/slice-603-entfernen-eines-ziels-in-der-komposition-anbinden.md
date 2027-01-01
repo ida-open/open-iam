@@ -109,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `iam/application/open-iam-provisioning/src/main/` | update | `TargetRemovalParticipant`; Vergleich des Beitrags und seines Konfigurationsteils aus slice-786 auf diesem Weg |
-| `blf/core/blf-security/src/main/` (`AdoptOperatorBindings.kt`) | update | `notifyRemoval` löst Identität und Person des `changedBy` über `PrincipalIdentity` auf |
+| `blf/core/blf-security/src/main/` (`AdoptOperatorBindings.kt`) | update | `notifyRemoval` löst Identität und Person des `changedBy` über `PrincipalIdentity` auf; dabei die KDoc-Zeile von `warnActor` mit 128 Zeichen umbrechen (Nachschau zu slice-776, F-5) |
 | `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `targetRemoval` und `PrincipalIdentity` der Übergabe gebunden |
 | `referenzanwendung/src/durchstich/`, Einheitsfälle in `open-iam-provisioning` | neu | `CAU-E2E-21` a) bis d), `BES-E2E-009`, Einheitsfälle je Zustand des Auftrags |
 | `docs/plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md` | update | R-45 aufgelöst |

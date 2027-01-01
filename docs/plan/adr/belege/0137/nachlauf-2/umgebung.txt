@@ -1,0 +1,80 @@
+Auszug aus der Aufzeichnung des äußeren Laufs
+2026-12-31T07:57:14+0100 check-816-572-neu2 [(300, 5368709120), (100, 268435456), (500, 7784628224)] . ['make', 'skalierungsmessung', 'PROTOKOLL=./build/572neu.txt']
+2026-12-31T07:57:14+0100 Start check-816-572-neu2 wait 0.024740274995565414 2000 33362550784 16500879360
+0411455de45f0460885533b693f25c5d2b328c95
+ENDE 2026-12-31T08:12:22Z status=0
+ARCHIV pruefung=ausgaben ergebnis=PASS
+2026-12-31T09:12:24+0100 scope {'cpu.stat': 'usage_usec 570991716\nuser_usec 551358823\nsystem_usec 19632892\ncore_sched.force_idle_usec 0\nnr_periods 3268\nnr_throttled 959\nthrottled_usec 108224711\nnr_bursts 0\nburst_usec 0', 'cpu.max': '300000 100000', 'memory.peak': '3141017600', 'memory.max': '2147483648'} elapsed 4509.875766712008 exit 0
+
+Speichergrenzen des Aufrufs in Byte und Zuteilung für die Schemaerzeugung
+2026-12-31T08:00:16+01:00 Aufruf now=588767232 old=5368709120 new=2147483648
+2026-12-31T08:00:29+01:00 Aufruf now=618143744 old=2147483648 new=4294967296
+2026-12-31T08:00:29+01:00 Aufruf now=618176512 old=4294967296 new=2147483648
+2026-12-31T08:00:29+01:00 Generator 1 GiB CPU 1
+2026-12-31T08:01:00+01:00 Aufruf now=619274240 old=2147483648 new=4294967296
+2026-12-31T08:01:15+01:00 Aufruf now=654774272 old=4294967296 new=2147483648
+2026-12-31T08:01:15+01:00 Generator 1 GiB CPU 1
+2026-12-31T08:01:17+01:00 Generator 1 GiB CPU 1
+2026-12-31T08:28:18+01:00 Aufruf now=227471360 old=2147483648 new=4294967296
+2026-12-31T08:28:31+01:00 Aufruf now=289632256 old=4294967296 new=2147483648
+2026-12-31T08:28:31+01:00 Generator 1 GiB CPU 1
+
+Dienstnamen bei der Prüfung der zeitweise höheren Speichergrenze
+2026-12-31T08:00:29+01:00 Aufruf messarchiv
+messhilfe
+postgres
+2026-12-31T08:00:29+01:00 Aufruf messarchiv
+messhilfe
+postgres
+2026-12-31T08:01:00+01:00 Aufruf messarchiv
+messhilfe
+postgres
+2026-12-31T08:01:15+01:00 Aufruf messarchiv
+messhilfe
+postgres
+2026-12-31T08:01:17+01:00 Aufruf messarchiv
+messhilfe
+postgres
+2026-12-31T08:28:18+01:00 Aufruf messarchiv
+messhilfe
+postgres
+2026-12-31T08:28:31+01:00 Aufruf messarchiv
+messhilfe
+postgres
+
+Gleichzeitige Arbeiten und Abbau (Auszüge und zeitliche Zuordnung)
+31.12.2026 MEZ. Erste Anfrage um 07:54:28 für 16,25 GiB zuzüglich 2 GiB Reserve.
+Diese Anfrage endete ohne Buchung und ohne Messlauf. Der Auszug oben gehört zur zweiten Anfrage.
+Aufsicht mit 256 MiB und 100 % CPU. Make-Aufruf mit 300 % CPU, anfänglich 5 GiB.
+Vor Compose 2 GiB, während der Schemaerzeugung zeitweise 4 GiB nach Kontrolle der Dienstliste.
+Für den Generator außerhalb des Messfensters 1 GiB und 100 % CPU auf den logischen CPUs 6 bis 19.
+Die Weiterleitung von Docker-Aufrufen erfasst auch die Prüfung der Dienste beim Abbau.
+
+Parallel laufende Prüfungen desselben Projekts, Beginn und Ende des jeweiligen Aufrufs in MEZ
+07:57:57–08:16:32   Gegenproben zu Ressource und Historie
+07:59:49–08:07:47   Prüfung des Adapterstands
+08:07:48–08:15:38   Gegenprobe zu Verzeichniszugang und Formübernahme
+08:15:39–08:23:35   Prüfung der Katalogbindung
+08:19:37–08:22:21   Erster Versuch der Kataloggegenprobe bis zum JVM-Fehler
+08:24:03–08:31:54   Prüfung der Veröffentlichung und der Verzeichniszugriffe
+08:24:35–08:31:57   Erneute Kataloggegenprobe
+08:31:57–08:43:20   Gegenprobe zur Sichtbarkeit bei der Veröffentlichung
+08:32:19–08:36:11   make gates vor Aufteilung der Tests
+08:33:39–08:33:40   Aufbereitung der Laufbelege
+08:36:14–08:37:26   make solid-check
+08:43:21–08:52:09   JVM-, Vertrags- und Integrationsprüfung nach Aufteilung der Tests
+08:52:31–08:58:14   make gates nach Aufteilung der Tests
+08:53:07–08:53:08   Aufbereitung der Laufbelege
+
+Nachweise aus Prozessbildern und Buchung, einzelne Beobachtungszeitpunkte in MEZ
+08:19:37   Weitere Projektprüfung während A-lauf4-r1
+08:32:19   Mehrere externe Test- und Kernprüfungen während B-lauf1-r1
+08:37:16   5 GiB verfügbar bei 15 von 15 GiB belegtem Swap laut free -g
+08:37:48   Anfrage für make e2e-embedded
+08:39:31   Start von make e2e-embedded mit einer Umgebung während B-lauf2-r1
+08:43:21   Externe Kernprüfungen, Start der Prüfung der aufgeteilten Fälle nach 408,724 s Wartezeit
+08:52:31   Weitere externe Prüfungen
+08:53:07   Weitere externe Prüfungen
+09:07:16   Messung, make e2e-embedded und eine externe Prüfung gleichzeitig erfasst
+
+09:12:28 MEZ   Abbau kontrolliert. 0 Container, 0 Volumes, 0 Netze der Messung. Buchung frei.

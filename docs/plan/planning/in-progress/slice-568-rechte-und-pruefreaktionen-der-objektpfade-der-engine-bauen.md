@@ -302,6 +302,22 @@ neue Datei `ActiveCalculationInputs.kt` aus §3 A von
 [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). 642 beansprucht
 und ändert bis zur Übergabe nach 568 in `done/` keinen Kotlin-Pfad aus 568 B.
 Kein anderer Lauf beansprucht oder ändert einen der betroffenen Pfade.
+[slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
+liegt ebenfalls auf `main` in `done/`. B übernimmt daraus:
+
+- den Stand von `ObjectComponent.kt` und `ObjectRelationWriter.kt`; `RE-1` ordnet dort allein Ereignisse und Teilnehmer,
+- `object.read` und `attribute.read` für die Principals der Fälle über den Objektport (`RC-1`, `BE-1`, `SV-3`, `SV-4`,
+  `RE-1`); ohne sie enden die Fälle vor der gemeinten Prüfung mit `ACCESS_DENIED`,
+- den Rang des Leserechts vor `ATTRIBUTE_SOURCE_MANAGED`, falls `MG-1` über den Port läuft,
+- keine Leserechtsfrage auf den Wegen eines Prozesses.
+
+Aus [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) übernimmt B:
+
+- an jeder ändernden Operation die Folge Bereitschaft, Sperre aus einer Activity, Form der Eingabe, Rechte; die
+  Formprüfungen des Objektports stehen in `ObjectCallForm.kt`,
+- die Einordnung in `DrivingPorts` und die Aufrufe in `ActivityPorts` der Referenzanwendung: Eine neue Operation oder
+  Umsetzung eines Driving Ports ohne Eintrag macht `DrivingPortInventoryTest` rot.
+
 Die Koordination übergibt den integrierten Stand der
 Urheberlesungen, der Prozessbefehle, der Objektkomponente mit Mandantenprüfung und Activity-Sperre,
 des Writers mit den geprüften Lesungen und des Läufers nach allen Übergaben. Die Übergabe umfasst

@@ -96,7 +96,8 @@ class ObjectVersionProvenancePostgresTest {
         val updatedBy = caller(tenant, 2, "editor")
         val rejectedBy = caller(tenant, 3, "editor")
         val fail = AtomicBoolean()
-        val grants = listOf("object.create", "object.update", "object.delete").map { Grant("writer", it, TYPE) }
+        val grants = listOf("object.create", "object.read", "object.update", "object.delete")
+            .map { Grant("writer", it, TYPE) }
         Basiskomposition(::connection, grants = grants, registry = registry,
             identityLookupKeys = ReferenzStartarchiv.keys,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
@@ -158,6 +159,7 @@ class ObjectVersionProvenancePostgresTest {
         val plan = Files.createDirectory(work.resolve("migration"))
         prepareUpgrade(plan, schema, exampleUrl, url)
         assertRollbackOnCatalogMismatch(plan, exampleUrl, unit, first)
+        assertUpgradeExcluded(exampleUrl) { ObjectVersionProvenanceUpgrade.install(plan, it) }
         ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(exampleUrl) }
         assertThrows<IllegalStateException> {
             ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(exampleUrl) }
@@ -185,6 +187,7 @@ class ObjectVersionProvenancePostgresTest {
         val proof = processProvenance(first)
         unit.execute(TransactionScope.Tenant(tenant)) { tx -> legacy.insertFixture(tx, tenant, first) }
         prepareUpgrade(plan, neutral, oldUrl, targetUrl)
+        assertUpgradeExcluded(oldUrl) { ObjectVersionProvenanceUpgrade.install(plan, it) }
         ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(oldUrl) }
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             assertEquals(listOf(first), legacy.versions(tx, tenant, first.typeId, first.id))
@@ -290,7 +293,7 @@ class ObjectVersionProvenancePostgresTest {
         keys: PseudonymKeyProvider? = null, forms: PseudonymVersionForms? = null,
     ): ObjectComponent {
         val storeDelegate = object : ObjectStore by store {}
-        val granted = GrantPolicy(listOf(Grant("writer", "object.update", TYPE)))
+        val granted = GrantPolicy(listOf("object.read", "object.update").map { Grant("writer", it, TYPE) })
         return ObjectComponent(
             unit, storeDelegate, OutboxEventWriter(outbox),
             DefaultAuthorizationStep(tenants, granted, BlfObjectPolicyData(storeDelegate), { NOW }),

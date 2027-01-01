@@ -94,7 +94,14 @@ class ManifestWiringTest {
         val factsKernel = "io/github/pt9912/openiam/blf/engine/ManifestFactsKernel.completeEmpty:"
         val proofFactory = internalName(emptyProof) + "\$Companion.proveEmpty:"
         val remove = internalName(InstallationManifestWrite::class.java) + ".remove:"
-        assertOrderedCalls(statements, registry.name, "deregister", listOf(factsKernel, proofFactory, remove))
+        val exclusion = "io/github/pt9912/openiam/blf/api/ModuleUseStore.tryExclude:"
+        val inspect = internalName(InstallationManifestWrite::class.java) + ".inspect:"
+        val path = listOf(exclusion, inspect, "io/github/pt9912/openiam/blf/api/ModuleUseStore.provenEmpty:",
+            factsKernel, proofFactory, remove)
+        assertOrderedCalls(statements, registry.name, "deregister", path)
+        assertThrows<AssertionFailedError> {
+            assertOrderedCalls(statements.filterNot { it.target.startsWith(exclusion) }, registry.name, "deregister", path)
+        }
         assertOrderedCalls(statements, registry.name, "register(", listOf(
             internalName(registry) + ".requireParticipants:",
             "io/github/pt9912/openiam/blf/api/UnitOfWork.execute:",

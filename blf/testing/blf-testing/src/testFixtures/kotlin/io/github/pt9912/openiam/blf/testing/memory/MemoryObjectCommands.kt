@@ -25,7 +25,8 @@ import java.util.UUID
 
 /**
  * `ObjectCommandPort` im Speicher (SPEC-440 Nr. 1 bis Nr. 3, SPEC-125, SPEC-443): Reihenfolge der Prüfungen nach
- * SPEC-440 Nr. 5 (Form, Mandant, `commandId`, Berechtigung, Existenz und Version, Schema, Kardinalität, Schreiben).
+ * SPEC-440 Nr. 5 (Form, Mandant, `commandId`, Leserechte in der Folge nach SPEC-383 Nr. 4 a), übrige Berechtigung,
+ * Relationsart, Existenz und Version, Schema, Kardinalität, Schreiben).
  * Ein Fehler verändert nichts: Jede Operation prüft vollständig, bevor sie schreibt.
  */
 internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandPort {
@@ -43,7 +44,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
         form(command.typeId, command.properties.keys, command.relations.map { it.relationTypeId })
         w.requireActive(tenantId, write = true)
@@ -51,7 +52,10 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val masked = commandContent(tenantId, content.typeId, content.properties) { properties ->
             content.copy(properties = properties)
         }
-        return w.once(tenantId, context, "create", command.commandId, content, masked) {
+        val changes = RequiredChanges(command.properties.keys, command.relations.map(::addedTarget)) {
+            it.creates(command.typeId)
+        }
+        return w.once(tenantId, context, "create", command.commandId, content, changes, { RequiredReads.none }, masked) {
             doCreate(tenantId, context, command)
         } as ObjectWriteResult
     }
@@ -61,8 +65,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         w.pseudonyms.checkEarlyCommandMac(tenantId, command.typeId, command.properties)
         early(CMD_PSEUDO_BEFORE_PERMISSION, tenantId, command.typeId, command.properties)
         if (d(CMD_UNKNOWN_TYPE_BEFORE_PERMISSION)) requireKnown(command.typeId)
-        if (!grants.creates(command.typeId) && !d(CMD_CREATE_RIGHT_UNCHECKED)) denied()
-        command.relations.forEach { requireRelationRight(grants, it.relationTypeId) }
+        requireCreateRights(grants, command)
         val id = w.newId()
         val version = if (d(CMD_CREATE_STARTS_AT_ZERO)) 0L else 1L
         if (mismatch(command.schemaVersion) && d(CMD_SCHEMA_VERSION_MUTATES)) {
@@ -82,6 +85,15 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version + bumped, properties)
         val written = if (d(CMD_CREATE_IGNORES_RELATIONS)) emptyList() else write(tenantId, id, added)
         return result(id, version + bumped, if (d(CMD_CREATE_RESULT_NO_RELATIONS)) emptyList() else written)
+    }
+
+    /** Das Anlegen fragt kein Leserecht (SPEC-383 Nr. 4). */
+    private fun requireCreateRights(grants: Grants, command: ObjectCreation) {
+        if (d(CMD_CREATE_ASKS_READ) && !grants.reads(command.typeId)) denied()
+        if (d(CMD_CREATE_ASKS_ATTRIBUTE_READ)) w.requireAttributeReads(grants, command.properties.keys)
+        if (!grants.creates(command.typeId) && !d(CMD_CREATE_RIGHT_UNCHECKED)) denied()
+        if (!grants.writes(command.properties.keys) && !d(CMD_CREATE_ATTRIBUTE_WRITE_UNCHECKED)) denied()
+        command.relations.forEach { requireRelationRight(grants, it.relationTypeId) }
     }
 
     /** Die Eigenschaften nach der Pseudonymisierung; [partial] ist die Wirkung der Verletzung, die sie hinterlässt. */
@@ -125,7 +137,9 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         if (w.attributes(typeId) == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
     }
 
+    /** Eine Relationsart ohne Deklaration verweigert auch ein Recht, das sie nennt (SPEC-382 Nr. 1 h)). */
     private fun requireRelationRight(grants: Grants, relationTypeId: String) {
+        if (relationTypeId !in w.declarations && !d(CMD_UNDECLARED_RELATION_CREATE_ALLOWED)) denied()
         if (!grants.createsRelation(relationTypeId) && !d(CMD_RELATION_CREATE_RIGHT_UNCHECKED)) denied()
     }
 
@@ -237,9 +251,12 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun update(context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
-        form(command.typeId, command.properties.keys, command.addRelations.map { it.relationTypeId })
+        form(
+            command.typeId, command.properties.keys,
+            command.addRelations.map { it.relationTypeId } + command.removeRelations.map { it.relationTypeId },
+        )
         w.requireActive(tenantId, write = true)
         val content = if (d(CMD_CID_CONTENT_WITHOUT_VERSION)) {
             command.copy(commandId = "", expectedVersion = 0)
@@ -247,8 +264,12 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
             command.copy(commandId = "")
         }
         val masked = commandContent(tenantId, content.typeId, content.properties) { content.copy(properties = it) }
-        return w.once(tenantId, context, "update", command.commandId, content, masked) {
-            doUpdate(tenantId, context, command)
+        val reads = { updateReads(tenantId, command) }
+        val changes = RequiredChanges(command.properties.keys, command.addRelations.map(::addedTarget)) { grants ->
+            grants.updates(command.typeId) && command.removeRelations.all { grants.deletesRelation(it.relationTypeId) }
+        }
+        return w.once(tenantId, context, "update", command.commandId, content, changes, reads, masked) {
+            doUpdate(tenantId, context, command, it)
         } as ObjectWriteResult
     }
 
@@ -270,11 +291,53 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         }
     }
 
-    private fun doUpdate(tenantId: TenantId, context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
+    private fun updateReads(tenantId: TenantId, command: ObjectUpdate): RequiredReads {
+        val attributes = command.properties.filterValues { it != null || !d(CMD_UPDATE_REMOVED_ATTRIBUTE_UNCHECKED) }
+        val targets = command.removeRelations.sortedBy { it.relationId.toString() }.flatMap { removal ->
+            removalReads(removal.relationTypeId, w.relationsOf(tenantId)[removal.relationId]?.takeIf {
+                it.relationTypeId == removal.relationTypeId &&
+                    (it.sourceId == command.objectId || d(CMD_REMOVE_RELATION_WRONG_SOURCE_ACCEPTED))
+            })
+        }
+        return RequiredReads(ReadRight(command.typeId, command.objectId), attributes.keys, targets)
+    }
+
+    /**
+     * Das Ziel einer vorhandenen, sonst beide Typen der Deklaration, ohne sie die genannte Kennung (SPEC-383 Nr. 4 a)
+     * und b)).
+     */
+    private fun removalReads(relationTypeId: String, found: RelationInstance?): List<ReadRight> {
+        val declaration = w.declarations[relationTypeId]
+            ?: return listOf(ReadRight(relationTypeId, null)).filterNot { d(CMD_UNDECLARED_REMOVAL_READ_UNCHECKED) }
+        if (found != null) return listOf(ReadRight(declaration.targetTypeId, found.targetId))
+        if (d(CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ)) return emptyList()
+        val target = ReadRight(declaration.targetTypeId, null).takeUnless { d(CMD_MISSING_RELATION_ONLY_SOURCE_TYPE) }
+        return listOfNotNull(ReadRight(declaration.sourceTypeId, null), target)
+    }
+
+    /** Die Leserechte der entfernten Ziele; [found] nennt, ob die Verletzungen ein vorhandenes Ziel betreffen. */
+    private fun requireTargetReads(tenantId: TenantId, grants: Grants, reads: RequiredReads, found: Boolean) {
+        if (found && d(CMD_REMOVE_TARGET_UNCHECKED)) return
+        try {
+            reads.targets.forEach { w.requireRead(tenantId, grants, it) }
+        } catch (denied: BlfException) {
+            if (found && d(CMD_REMOVE_HIDDEN_TARGET_INVALID)) throw BlfException(ErrorCode.RELATION_INVALID)
+            throw denied
+        }
+    }
+
+    private fun doUpdate(
+        tenantId: TenantId, context: SecurityContext, command: ObjectUpdate, reads: RequiredReads,
+    ): ObjectWriteResult {
         val grants = Grants(context)
         w.pseudonyms.checkEarlyCommandMac(tenantId, command.typeId, named(command.properties))
         early(CMD_PSEUDO_BEFORE_PERMISSION, tenantId, command.typeId, command.properties)
-        val right = grants.updates(command.typeId) || d(CMD_UPDATE_RIGHT_UNCHECKED)
+        if (!d(CMD_UPDATE_READ_UNCHECKED)) w.requireRead(tenantId, grants, checkNotNull(reads.source))
+        w.requireAttributeReads(grants, reads.attributes)
+        val removesFound = command.removeRelations.any { it.relationId in w.relationsOf(tenantId) }
+        val late = d(CMD_REMOVE_TARGET_AFTER_ADDITION)
+        if (!late) requireTargetReads(tenantId, grants, reads, removesFound)
+        val right = updateRight(grants, command)
         if (right) early(CMD_PSEUDO_BEFORE_VERSION, tenantId, command.typeId, command.properties)
         val stored = locate(tenantId, command.typeId, command.objectId, right, command.expectedVersion)
         early(CMD_PSEUDO_BEFORE_SCHEMA, tenantId, command.typeId, command.properties)
@@ -285,6 +348,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         command.addRelations.forEach { requireRelationRight(grants, it.relationTypeId) }
         early(CMD_PSEUDO_BEFORE_RELATIONS, tenantId, command.typeId, command.properties)
         val added = plan(tenantId, grants, command.typeId, stored.id, command.addRelations)
+        if (late) requireTargetReads(tenantId, grants, reads, removesFound)
         val removed = removals(tenantId, grants, stored.id, command.removeRelations)
         val existing = w.relationsOf(tenantId).values.filter { it.sourceId == stored.id }
         checkCardinality(command.typeId, added, existing, removed)
@@ -301,6 +365,16 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val relationBump = d(CMD_UPDATE_RELATION_BUMPS_VERSION) && (added.isNotEmpty() || removed.isNotEmpty())
         if (relationBump) stored.version++
         return result(stored.id, stored.version, written)
+    }
+
+    /** Das Recht zum Ändern, danach `attribute.write` und die Deklaration jeder entfernten Relationsart. */
+    private fun updateRight(grants: Grants, command: ObjectUpdate): Boolean {
+        val right = grants.updates(command.typeId) || d(CMD_UPDATE_RIGHT_UNCHECKED)
+        if (right && !grants.writes(command.properties.keys) && !d(CMD_UPDATE_ATTRIBUTE_WRITE_UNCHECKED)) denied()
+        if (right && !d(CMD_UNDECLARED_REMOVAL_AFTER_VERSION)) {
+            command.removeRelations.forEach { declaration(it.relationTypeId) }
+        }
+        return right
     }
 
     private fun retainedTokens(
@@ -391,7 +465,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
             it.relationTypeId == removal.relationTypeId &&
                 (it.sourceId == sourceId || d(CMD_REMOVE_RELATION_WRONG_SOURCE_ACCEPTED))
         } ?: rejectEmbeddedRemoval(grants, removal, stored)
-        requireExplicitRemovalRights(tenantId, grants, relation, CMD_REMOVE_ASKS_RELATION_RIGHT_FIRST)
+        requireRelationDeleteRight(grants, relation.relationTypeId)
         if (relation.version != removal.expectedVersion && !d(CMD_RELATION_REMOVE_VERSION_UNCHECKED)) {
             throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
         }
@@ -399,44 +473,18 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
     }
 
     /**
-     * Eine fehlende oder fremde Relation einer deklarierten Art beantwortet allein das Lesen des Quelltyps (SPEC-440
-     * Nr. 4 e), SPEC-126); eine Frage `relation.delete` ohne Ziel gibt es nicht (SPEC-382 Nr. 1 h)).
+     * Eine fehlende oder fremde Relation ist nach den Leserechten an beiden Typen `OBJECT_NOT_FOUND` (SPEC-440 Nr. 4
+     * e), SPEC-126); eine Frage `relation.delete` ohne Ziel gibt es nicht (SPEC-382 Nr. 1 h)).
      */
     private fun rejectEmbeddedRemoval(grants: Grants, removal: RelationToRemove, stored: RelationInstance?): Nothing {
-        if (removal.relationTypeId !in w.declarations) requireRelationDeleteRight(grants, removal.relationTypeId)
-        val sourceTypeId = declaration(removal.relationTypeId).sourceTypeId
+        declaration(removal.relationTypeId)
+        if (d(CMD_REMOVE_ASKS_RELATION_RIGHT_FIRST)) requireRelationDeleteRight(grants, removal.relationTypeId)
         val detail = if (stored != null && d(CMD_REMOVE_MESSAGE_REVEALS_OTHER_SOURCE)) {
             "${removal.relationId} (${stored.sourceId})"
         } else {
             removal.relationId.toString()
         }
-        missingRemoval(grants, sourceTypeId, detail)
-    }
-
-    private fun missingRemoval(grants: Grants, sourceTypeId: String, detail: String? = null): Nothing {
-        val code = if (grants.reads(sourceTypeId) || d(CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ)) {
-            ErrorCode.OBJECT_NOT_FOUND
-        } else {
-            ErrorCode.ACCESS_DENIED
-        }
-        throw BlfException(code, if (detail == null) code.name else "${code.name}: $detail")
-    }
-
-    private fun requireExplicitRemovalRights(
-        tenantId: TenantId,
-        grants: Grants,
-        relation: RelationInstance,
-        earlyRight: ObjectPortDefect,
-    ) {
-        if (d(earlyRight)) requireRelationDeleteRight(grants, relation.relationTypeId)
-        requireReadableRemovalTarget(tenantId, grants, relation.targetId)
-        requireRelationDeleteRight(grants, relation.relationTypeId)
-    }
-
-    private fun requireReadableRemovalTarget(tenantId: TenantId, grants: Grants, targetId: UUID) {
-        if (d(CMD_REMOVE_TARGET_UNCHECKED)) return
-        val stored = w.objectsOf(tenantId)[targetId]
-        if (stored == null || !grants.reads(stored)) throw BlfException(ErrorCode.RELATION_INVALID)
+        throw BlfException(ErrorCode.OBJECT_NOT_FOUND, "${ErrorCode.OBJECT_NOT_FOUND.name}: $detail")
     }
 
     private fun requireSourceType(declaration: RelationDeclaration, actual: String) {
@@ -453,11 +501,15 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
         form(command.typeId, emptySet(), emptyList())
         w.requireActive(tenantId, write = true)
-        return w.once(tenantId, context, "delete", command.commandId, command.copy(commandId = "")) {
+        val reads = { RequiredReads(ReadRight(command.typeId, command.objectId)) }
+        val content = command.copy(commandId = "")
+        val changes = RequiredChanges { it.deletes(command.typeId) }
+        return w.once(tenantId, context, "delete", command.commandId, content, changes, reads) {
+            if (!d(CMD_DELETE_READ_UNCHECKED)) w.requireReads(tenantId, Grants(context), it)
             doDelete(tenantId, context, command)
         } as ObjectWriteResult
     }
@@ -498,7 +550,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
             outgoing.forEach { if (!grants.deletesRelation(it.relationTypeId)) denied() }
         }
         if (d(CMD_DELETE_ASKS_TARGET_READ)) {
-            outgoing.forEach { requireReadableRemovalTarget(tenantId, grants, it.targetId) }
+            outgoing.forEach { if (!grants.reads(w.objectsOf(tenantId).getValue(it.targetId))) denied() }
         }
     }
 
@@ -512,27 +564,46 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         }
     }
 
-    /** Eingehende Referenzen: `OBJECT_REFERENCED`, das nur die Kennungen lesbarer Referenzierer nennt (SPEC-126). */
+    /** Regulär enthält `OBJECT_REFERENCED` keine Angaben zu den Referenzierern (SPEC-126). */
     private fun checkReferences(tenantId: TenantId, grants: Grants, stored: StoredObject) {
         val referencing = incoming(tenantId, stored)
         if (referencing.isEmpty() || d(CMD_DELETE_IGNORES_REFERENCES)) return
         if (d(CMD_DELETE_CASCADES_INCOMING)) return
-        val visible = referencing.filter {
-            d(CMD_DELETE_REFERENCED_NAMES_ALL) ||
-                w.objectsOf(tenantId)[it.sourceId]?.let(grants::reads) == true
+        fun readable(relation: RelationInstance) = grants.reads(w.objectsOf(tenantId).getValue(relation.sourceId))
+        val disclosed = when (w.defect) {
+            CMD_DELETE_REFERENCED_NAMES_READABLE -> referencing.filter(::readable)
+            CMD_DELETE_REFERENCED_NAMES_HIDDEN -> referencing.filterNot(::readable)
+            CMD_DELETE_REFERENCED_NAMES_ALL -> referencing
+            else -> throw BlfException(ErrorCode.OBJECT_REFERENCED)
         }
-        throw BlfException(ErrorCode.OBJECT_REFERENCED, "OBJECT_REFERENCED: ${visible.map { it.sourceId }}")
+        throw BlfException(ErrorCode.OBJECT_REFERENCED, "OBJECT_REFERENCED: ${disclosed.map { it.sourceId }}")
     }
 
     @Synchronized
     override fun createRelation(context: SecurityContext, command: RelationCreation): RelationWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
         w.requireIdentifier(command.relationTypeId)
         w.requireActive(tenantId, write = true)
-        return w.once(tenantId, context, "createRelation", command.commandId, command.copy(commandId = "")) {
+        val reads = { RequiredReads(sourceRead(tenantId, command.relationTypeId, command.sourceId)) }
+        val content = command.copy(commandId = "")
+        val added = addedTarget(RelationAddition(command.relationTypeId, command.targetId))
+        val changes = RequiredChanges(additions = listOf(added))
+        return w.once(tenantId, context, "createRelation", command.commandId, content, changes, reads) {
+            if (!d(CMD_CREATE_RELATION_READ_UNCHECKED)) w.requireReads(tenantId, Grants(context), it)
             doCreateRelation(tenantId, context, command)
         } as RelationWriteResult
+    }
+
+    private fun addedTarget(addition: RelationAddition): AddedTarget {
+        val typeId = w.declarations[addition.relationTypeId]?.targetTypeId ?: addition.relationTypeId
+        return AddedTarget(addition.relationTypeId, ReadRight(typeId, addition.targetId))
+    }
+
+    /** Die Quelle, ohne sie der Quelltyp der Deklaration, ohne diese die genannte Kennung (SPEC-383 Nr. 4 b)). */
+    private fun sourceRead(tenantId: TenantId, relationTypeId: String, sourceId: UUID): ReadRight {
+        val stored = w.objectsOf(tenantId)[sourceId]
+        return ReadRight(stored?.typeId ?: w.declarations[relationTypeId]?.sourceTypeId ?: relationTypeId, stored?.id)
     }
 
     private fun doCreateRelation(
@@ -564,29 +635,42 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     @Synchronized
     override fun deleteRelation(context: SecurityContext, command: RelationDeletion): RelationWriteResult {
-        val tenantId = w.admit(context)
+        val tenantId = w.admit(context, changes = true)
         w.requireCommandId(command.commandId)
         w.requireIdentifier(command.relationTypeId)
         w.requireActive(tenantId, write = true)
-        return w.once(tenantId, context, "deleteRelation", command.commandId, command.copy(commandId = "")) {
-            doDeleteRelation(tenantId, context, command)
+        val content = command.copy(commandId = "")
+        val reads = { relationDeletionReads(tenantId, command) }
+        val changes = RequiredChanges { it.deletesRelation(command.relationTypeId) }
+        return w.once(tenantId, context, "deleteRelation", command.commandId, content, changes, reads) {
+            doDeleteRelation(tenantId, context, command, it)
         } as RelationWriteResult
+    }
+
+    private fun relationDeletionReads(tenantId: TenantId, command: RelationDeletion): RequiredReads {
+        val found = w.relationsOf(tenantId)[command.relationId]?.takeIf { it.relationTypeId == command.relationTypeId }
+        val source = found?.let { sourceRead(tenantId, it.relationTypeId, it.sourceId) }
+        return RequiredReads(source, targets = removalReads(command.relationTypeId, found))
     }
 
     private fun doDeleteRelation(
         tenantId: TenantId,
         context: SecurityContext,
         command: RelationDeletion,
+        reads: RequiredReads,
     ): RelationWriteResult {
         val grants = Grants(context)
+        reads.source?.takeUnless { d(CMD_DELETE_RELATION_READ_UNCHECKED) }?.let { w.requireRead(tenantId, grants, it) }
+        requireTargetReads(tenantId, grants, reads, reads.source != null)
+        declaration(command.relationTypeId)
         val relation = w.relationsOf(tenantId)[command.relationId]
             ?.takeIf { it.relationTypeId == command.relationTypeId }
         if (relation == null) {
-            if (command.relationTypeId !in w.declarations) requireRelationDeleteRight(grants, command.relationTypeId)
+            if (d(CMD_DELETE_RELATION_ASKS_RIGHT_FIRST)) requireRelationDeleteRight(grants, command.relationTypeId)
             if (d(CMD_RELATION_MISSING_DENIED)) denied()
-            missingRemoval(grants, declaration(command.relationTypeId).sourceTypeId)
+            throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
         }
-        requireExplicitRemovalRights(tenantId, grants, relation, CMD_DELETE_RELATION_ASKS_RIGHT_FIRST)
+        requireRelationDeleteRight(grants, relation.relationTypeId)
         if (relation.version != command.expectedVersion && !d(CMD_RELATION_DELETE_VERSION_UNCHECKED)) {
             throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
         }

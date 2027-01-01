@@ -1,7 +1,12 @@
 # Skalierungsmessung und Diagnose der Neuberechnung
 
 `make skalierungsmessung` misst die produktiven PostgreSQL-Profile A und B mit einem und zwei Replikaten.
-Es verwendet die gepinnten Images der [Compose-Umgebung](../../referenzanwendung/compose-messung.yaml).
+Jedes Replikat nennt unter `GRUNDEINSTELLUNG` auch `bindungssitzungen` und `bestaetigte_schreibvorgaenge`.
+Die Messung erkennt die Bindung an der geteilten Sitzungssperre. Sie ordnet die erfolgreiche Prüfung
+der Bindungsverbindung der laufenden Ausleihe im selben Faden zu. Eine fehlende oder weitere
+Bindungssitzung und ein festgeschriebenes Zurückschreiben mit Outbox ohne Bestätigung brechen den Lauf ab.
+Das Vorskript der Ersteinrichtung sperrt die Module vor dem DDL.
+Der Lauf verwendet die gepinnten Images der [Compose-Umgebung](../../referenzanwendung/compose-messung.yaml).
 Das Protokoll und die CSV-/TSV-Dateien bleiben bei fachlichem Befund oder technischem Abbruch erhalten.
 
 ## Diagnosemodus
@@ -42,6 +47,17 @@ nach dem Wegwerfmaterial. Der Modus `MESSUNG_DIAGNOSE=einrichtungsfehler` führt
 Schemadefinition zum technischen Abbruch während der Einrichtung.
 Profil B nutzt seine eigenen Compose-Clients. Das Protokoll nennt die tatsächliche Zuteilung. Der Lauf reserviert
 seine Berichtdateien einschließlich des Markenverzeichnisses bis nach dem Export beim Abbau.
+
+## Leistungsziele und Attributfragen
+
+Im Messfenster der Neuberechnung stellt das Framework keine Frage `attribute.read` oder `attribute.write`; diese
+Messung zeigt ihren Aufwand nicht. Den Aufwand misst die Leistungsmessung nach `SPEC-203` Nr. 1 mit
+`PERF_LOAD_PROFILE`. Sie gehört zu dieser Beschreibung, und ihr Bau steht aus
+([slice-513](../../docs/plan/planning/open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md)). Ihr Bericht
+nennt je Operationsart die Zahl der Attributfragen und die Dauer der Entscheidungen der Policy. Verfehlt eine
+Operation ihretwegen den Zielwert, ist
+[ADR-0243](../../docs/plan/adr/0243-attributfragen-an-jede-policy.md) neu zu bewerten.
+· seit slice-820
 
 ## Isolierte Gegenproben
 

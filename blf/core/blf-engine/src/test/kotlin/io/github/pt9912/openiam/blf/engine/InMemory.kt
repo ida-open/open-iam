@@ -56,6 +56,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -388,7 +389,10 @@ class RecordingParticipant(private val state: InMemoryState) : MutationParticipa
     }
 }
 
-/** Erlaubt eine Aktion, wenn `permissions` sie nennt; ein unbekannter Mandant ist `TENANT_UNKNOWN`. */
+/**
+ * Erlaubt eine Aktion, wenn `permissions` sie nennt; ein unbekannter Mandant ist `TENANT_UNKNOWN`. Attribute
+ * unterscheidet sie nicht: `attribute.read` folgt `object.read`, `attribute.write` dem Recht zum Ändern bzw. Anlegen.
+ */
 class PermissionAuthorization(private val state: InMemoryState) : AuthorizationStep {
     val questions = mutableListOf<Question>()
 
@@ -405,9 +409,15 @@ class PermissionAuthorization(private val state: InMemoryState) : AuthorizationS
     override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
         this.questions += questions
         return questions.map {
-            if (it.action !in caller.call.permissions) throw BlfException(ErrorCode.ACCESS_DENIED)
+            if (permission(it) !in caller.call.permissions) throw BlfException(ErrorCode.ACCESS_DENIED)
             PolicyDecision(PolicyDecision.Outcome.ALLOW)
         }
+    }
+
+    private fun permission(question: Question) = when (question.action) {
+        "attribute.read" -> "object.read"
+        "attribute.write" -> if (question.resource.kind == ResourceKind.NEW) "object.create" else "object.update"
+        else -> question.action
     }
 }
 

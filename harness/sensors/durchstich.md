@@ -2,6 +2,21 @@
 
 ## Vertrag
 
+Beide E2E-Targets führen das Vorskript zur Sperrung der Module vor dem DDL der Ersteinrichtung aus.
+
+`ModuleWritePostgresTest` trennt die physische Sitzung vor einem Objektbefehl, vor dem Worker und zwischen
+Lesung und Audit. In beiden Kompositionen weisen die zuvor erhaltenen Empfänger des Katalogs und der
+Neuberechnung auch Aufrufe mit ungültiger Form und Arbeit über alle Mandanten ab.
+In der Modellkomposition lässt ein abgewiesenes zweites `attach` die bestätigte Bindung wirksam.
+Die ursprüngliche Instanz bleibt auch nach einer neuen Bindung gesperrt. Registry-Text und
+Versionsherkunft prüfen die Sperre bei aktiver Bindung, geschützter Transaktion und Werkzeugzugriff.
+Eine gleichnamige Herkunftstabelle im vorangestellten Fremdschema darf den Ausschluss nicht bestimmen.
+`ModuleRegistryPostgresTest` prüft Ausschluss und Registrierung bei zwei Replikaten, auch ohne Verzeichniszeile.
+Der Startversuch läuft bei vorhandenem und bei fehlendem Eintrag. Der Lauf vergleicht bei Daten die ganze
+Verzeichniszeile. Zeilen des zweiten Mandanten, frühere Historie und fehlende Herkunft verhindern das Austragen.
+Nach nachgewiesener Leere trägt das Werkzeug aus. Ohne das Modul wendet eine neue Instanz das Löschprotokoll an.
+`ModelRecalculationPostgresTest` prüft den Modulschutz vor der ersten Rechtesperre des Ablehnungs-Audits.
+
 `ProzessfortsetzungDurchstichTest` führt einen Prozess mit einer aktiven Rollenzuweisung bis zum Entzug.
 Der Lauf prüft eine spätere Änderung bei einem eindeutigen Feld im Klartext und in beiden Pseudonymisierungsarten,
 die Abweisung der Zuweisung an den Inhaber, das Entfernen der Eingabe und den Regelfehler bei Division durch null.
@@ -53,6 +68,37 @@ mit gemeinsamer RAM-Reservierung und CPU-Einzelgrenzen nach
 [ADR-0240](../../docs/plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
 Ohne Nachweis seriell ausführen.
 
+Der [Budget-Runner](../../docs/plan/adr/belege/0241/embedded.py) startet dasselbe Target bei freigegebenem
+Profil und gemeinsam reserviertem RAM mit zwei Testprozessen. Der direkte Aufruf ohne Gruppenfreigabe und
+die Abdeckungsmessung verwenden einen Prozess. Der Lauf vor dem Review und die Abschlussläufe von Slice und Welle
+starten über den Runner ([Aufruf](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)).
+Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+Die Freigabe bindet Rechner, Systemstart, Grenzen, Befehl des Targets, Startskripte, Compose-Dateien, Abgleich der
+Fälle und die Dateien des Quellsatzes `durchstich`, die einen Dienst starten oder die Gruppe einrichten. Die übrigen
+Tests gehören nicht dazu. Sie erlischt bei einem Verstoß gegen Trennung, Grenzen, Speicher oder Abbau. Nach einem
+anderen Fehler mit zwei Gruppen ist der nächste Aufruf am selben Stand eine serielle Kontrolle, und nur ihr Bestehen
+löscht die Freigabe ([Weg](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)). Einen Container,
+der weder den Projektnamen noch die Kennzeichnung des Laufs trägt, sieht der Runner nicht. · seit slice-821
+Der Gradle-Aufruf für das Schema übersetzt auch alle Klassen des Testaufrufs und endet vor dem Start der
+Testprozesse. Beide Aufrufe laufen unter der Speichergrenze des Gradle-Scopes.
+Vor dem Gruppenstart vergleicht das Skript die Buchung mit Prozesskennung, Prozessstart, Systemstart
+und den vom Runner übergebenen Gesamtlimits. Der Freigabepfad gehört zum Arbeitsbaum und ist einmal einlösbar.
+Die Testplattform bestimmt vor der Aufteilung Klassen und Methoden des gesamten Quellsatzes mit denselben
+Tag-Ausschlüssen. Gradle verteilt Klassen auf die Prozesse. Jeder Prozess bindet vor der Testausführung
+seine eigene PostgreSQL-Adresse, sein Compose-Projekt und sein Archiv.
+Beide Gruppen schreiben temporäre Testdaten in ihr eigenes Verzeichnis. Der beim JVM-Start gelesene
+Standardpfad ist im Parallelbetrieb schreibgeschützt. Tests verwenden dafür `@TempDir` oder einen
+expliziten Pfad innerhalb der eigenen Gruppe. Zum Nachweis gehören die Messungen der gestarteten
+Archivprojekte und der Containerkennungen der Schemageneratoren.
+
+Der Abgleich prüft die Methoden gegen diese Auswahl. Er zählt auch jede zur Laufzeit registrierte Instanz
+und vergleicht die bestandenen Fälle je Klasse und Anzeigename einschließlich der Häufigkeit mit den
+JUnit-Berichten. Bei zwei Gruppen muss sich die Ausführung mindestens eines Falls je Gruppe zeitlich
+überschneiden. Fehlende, geteilte oder doppelte Klassen, abweichende Methoden, unvollständige Fälle und
+übersprungene Tests sperren den Erfolg. Der Lauf wechselt nach dem Start bei einem Fehler nicht auf seriell.
+Der Runner schreibt den Erfolg erst nach der Prüfung der kopierten Berichte, der Dienstmessungen und des
+Abbaus. Solange Prozesse, Testdaten oder Docker-Ressourcen verbleiben, bleibt der Platz belegt.
+
 `DependencyAnalysisPostgresTest` prüft `REG-E2E-017` über die Basiskomposition. Er vergleicht aktive und frühere
 Regelstände zweier Mandanten, liest zwei Wege zum selben Attribut und prüft das Ladeaudit nach einer Beschädigung.
 Für `SEC-93` bindet er das Recht `schema.read`, für `E2E-020` den Kontextwechsel an dieser Abfrage. Die JDBC-Probe
@@ -68,8 +114,8 @@ Nach Entfernen der optionalen Position findet die Formsuche das Objekt an dieser
 
 `make e2e-embedded` fährt die Fälle des Quellsatzes `durchstich` der Referenzanwendung ohne die Tags `keycloak` und
 `ganzer-weg` gegen PostgreSQL aus Docker Compose; alle sind E2E nach `SPEC-542` Anm. 10 Nr. 1 c). Der Lauf erzeugt das
-Schema aus den gepinnten Modulressourcen und wendet es auf die Datenbank des Laufs an. Die Fälle verwenden den
-veröffentlichten JDBC-Port. Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung
+Schema aus den gepinnten Modulressourcen und wendet es auf jede Datenbank an. Die Fälle verwenden den
+jeweiligen JDBC-Port. Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung
 zusammen. Die Fälle mit den Tags `keycloak` und `ganzer-weg` fährt `make keycloak-e2e-embedded`.
 
 Das Modulschema des Katalogs liefert die Regelpakettabellen für den Bestandsaufbau und den Registry-Aufbau.
@@ -267,7 +313,9 @@ Fehlerantworten sowie Logs und Telemetrie, auch bei einem Abbruch vor dem Commit
 Logs und Telemetrie sucht er auch das Token ohne sein Präfix. · seit slice-168
 
 `PseudonymPurgeDurchstichTest` fährt die Bereinigung der Suchformen an der Komposition nach einer Wiederherstellung,
-bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. Nach Ablauf der
+bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme.
+Laufende Bindungen sperren die Übernahme. Nach Stilllegung beider Instanzen und erfolgreicher Übernahme
+schließt die neue Instanz denselben quarantänisierten Lauf nach Freigabe ab. Nach Ablauf der
 Lease zählt der Fall je Lauf ein Start- und ein Abschlussereignis. Die Suche nach einem bekannten Wert findet vor
 der Vernichtung beide Objekte. Danach nutzt sie noch vor der Bereinigung nur den verbliebenen Schlüssel und findet
 allein das Objekt mit dessen Form. · seit slice-739
@@ -432,8 +480,8 @@ nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-re
 
 Gradle schreibt JUnit XML unter `referenzanwendung/build/test-results/durchstichTest/`. Vor dem Start legt
 [`e2e-lauf.sh`](../../tools/repo/e2e-lauf.sh) den Laufnachweis `build/e2e/embedded/durchstichTest/lauf.tsv` an (Lauf,
-Target, Komposition, `runId` gleich dem Compose-Projekt, Commit, Hash des Arbeitsbaums, ob der Stand außerhalb von
-`stempel/` ohne Änderungen ist, Gradle-Distribution) und entfernt die Berichte eines früheren Laufs; nach Gradle
+Target, Komposition, `runId` des ersten Compose-Projekts, Commit, Hash des Arbeitsbaums, ob der Stand außerhalb von
+`stempel/` ohne Änderungen ist, Gradle-Distribution) und entfernt die Berichte eines früheren Laufs; nach dem Abbau
 kopiert es die JUnit-Berichte nach `junit/` daneben und hängt den Exit an. Bricht das Skript vor Gradle ab, fehlt die
 Zeile `exit`. Dasselbe tut
 `make keycloak-e2e-embedded` je Lauf unter `build/e2e/embedded/keycloakTest/` und `build/e2e/embedded/ganzerWegTest/`.
@@ -444,7 +492,7 @@ und Fehlerursache.
 ## Sperren
 
 Docker Compose muss den gepinnten PostgreSQL-Dienst starten können. Der Lauf wartet auf dessen
-Bereitschaft und benötigt das erfolgreich erzeugte und eingespielte Schema. Jeder Lauf erhält
+Bereitschaft und benötigt das erfolgreich erzeugte und eingespielte Schema. Jede Gruppe erhält
 einen eigenen Compose-Projektnamen. Beim Ende räumt das Skript dessen Container, Netz und Volumen auf.
 
 ## Bindung
@@ -733,3 +781,46 @@ Warnungen, Rückstand und Restore mit und ohne Angabe. Er belegt die Löschung e
 der Vermerke aus `E2E-029`. Den Löschlauf eines Mandanten deckt er nicht ab. Zu `SEC-70` prüft er das Abschalten,
 den Ausfall im Betrieb, die Datenhaltung als Ablage und das Zurücksetzen ohne Angabe. Der Zugriff vor oder während
 der Initialisierung gehört nicht zu diesem Fall.
+
+## Mandantenkontext, Mandantengrenze und Leserechte am Objektport
+
+Zwei Mandanten der Basiskomposition haben je ein aktives Berechtigungsmodell. `StatementRecording` zeichnet an
+der Verbindungsquelle der Komposition die Anweisungen des aufrufenden Fadens mit ihren Werten auf. Anweisungen aus
+anderen Fäden, etwa der Hintergrundarbeit, enthält der Mitschnitt nicht.
+
+`TenantContextPostgresTest` ruft die Objektports ohne `tenantId`, im Verwaltungskontext, mit unbekanntem und mit
+gesperrtem Mandanten auf und gibt dem Nachrichteneingang ein Ereignis ohne `tenantId`. Ohne Mandanten läuft im
+aufrufenden Faden keine Anweisung. Bei unbekanntem und gesperrtem Mandanten lesen die Aufrufe den Mandantensatz,
+lesende dazu höchstens den Rechtezähler. Nach der Aufhebung nennt der Mitschnitt Modell und Objekttabelle.
+`TenantBoundaryPostgresTest` vergleicht jede Abweisung einer Kennung aus dem anderen Mandanten in Code und Text mit
+der einer nicht vorhandenen, dazu Bestand und Audit des anderen Mandanten, den eindeutigen Wert je Mandant und die
+Audit-Ketten.
+`ObjectReadRightsPostgresTest` fährt die Rollenmatrix aus `SEC-29` (a) bis (e) und sucht den Canary in Antworten,
+Abweisungen, Ereignissen, Audit und Ausgaben. Ausgenommen ist allein der Wert im gelieferten Objekt an einen Principal,
+der ihn lesen darf. Ohne Festlegung sperrt allein ein Verbot das Attribut; ein Modell ohne dieses Verbot zeigt, dass es
+sonst dem Objekt folgt. Ein zweites geschütztes Attribut darf (5) allein an Objekten einer Abteilung lesen. An einem
+Objekt der anderen fehlt ihm dieses Attribut, und eine fehlende Kennung bleibt für ihn `OBJECT_NOT_FOUND`.
+(3) liest nichts und ändert deshalb nichts; (4) ändert allein das Attribut, das er lesen darf. `validate` und
+`evaluate`, mit und ohne Vorschlag, enden für (4) an einem Verbot zum ungeschützten Attribut bei zwei gespeicherten
+Werten gleich (`SEC-79`), für (1) nennen sie den Unterschied.
+· seit slice-798
+
+## Attributfragen, Leserecht vor dem Ändern und Lesestand
+
+`ReadRightsFixture` baut die Basiskomposition in zwei Formen: mit `RecordingPolicy`, einer eigenen Umsetzung des
+Policy-Ports ohne geschütztes Attribut, und mit einem Mandantenmodell derselben Wirkung. Die Rechte eines Aufrufers
+stehen in seinem Sicherheitskontext; derselbe Principal verliert ein Recht durch einen Aufruf ohne diese Angabe.
+
+`AttributeQuestionsPostgresTest` fährt die Läufe (a) bis (e) aus `SEC-130` allein mit der eigenen Umsetzung. Er
+vergleicht je Aufruf die Fragen zu Attribut A und sucht den Canary in Antworten, Ausgaben und Audit.
+`ReadBeforeChangePostgresTest` fährt `SEC-131` mit beiden Formen und vergleicht nach jeder Abweisung alle Tabellen
+außerhalb des Audits. Die Aufzeichnung ohne Leserechtsfrage entsteht, indem der Fall die Frage aus der gespeicherten
+Zeile nimmt. U, der `object.read` für jede Typkennung hat, gibt es allein mit der eigenen Umsetzung.
+Grenze: Die Folge der Fragen am Mandantenmodell zeichnet kein Fall auf; sie prüft `make test` am Kern.
+
+`ReadStandPostgresTest` hält für `SEC-132` einen lesenden Aufruf an, während eine zweite Transaktion Status und Wert
+ändert: die eigene Umsetzung an der letzten Frage, das Modell an der ersten Anweisung, die das geänderte Objekt unter
+dem Rechtezähler liest. Bei der eigenen Umsetzung wird die Änderung während des Halts bestätigt, beim Modell wartet sie
+laut `pg_blocking_pids` am Rechtezähler. Weitere Fälle prüfen `update` gegen eine Änderung des Status, die Wiederholung
+nach dieser Änderung und Aufrufe im Faden einer offenen Transaktion, die keine zweite Verbindung leihen.
+· seit slice-820

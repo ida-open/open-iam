@@ -231,6 +231,22 @@ class TenantModelPolicyTest {
         assertEquals(byForeign, byUnknown)
     }
 
+    /**
+     * `POL-CT-26` gegen `TenantModelPolicy`: Ein Modell, das allein `object.read` erlaubt, verweigert das Lesen eines
+     * nicht genannten Attributs nicht; mit `explicit` ist es `HIDE`.
+     *
+     * @spec SPEC-382 Nr. 8 POL-CT-26
+     * @spec SPEC-382 Nr. 9 d)
+     */
+    @Test
+    fun `POL-CT-26 ein Attribut ohne Festlegung ist nicht verweigert`() {
+        val policy = policy(Catalog(mapOf(TENANT to active)))
+        fun asked(explicit: Boolean) = policy.decide(state().view(),
+            request("attribute.read", objectResource().copy(attributeId = "name", explicit = explicit)))
+        assertEquals(PolicyDecision(Outcome.ALLOW, model = activeStand), asked(explicit = false))
+        assertEquals(PolicyDecision(Outcome.HIDE, model = activeStand), asked(explicit = true))
+    }
+
     private fun scoped(view: PolicyReadView, transaction: Transaction) = object : PolicyReadView by view {
         override val transaction = transaction
     }

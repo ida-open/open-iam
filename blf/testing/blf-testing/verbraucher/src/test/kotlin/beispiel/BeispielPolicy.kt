@@ -43,7 +43,8 @@ internal fun policybeleg(): String {
         }
     }
     // POL-CT-06 braucht die Identitätszuordnung und entscheidende Handlung des Autorisierungsschritts.
-    val fixtures = numbered("POL-CT", 19) - "POL-CT-06" + listOf("POL-CT-24", "POL-CT-25", "ISO-01", "ISO-03")
+    val fixtures = numbered("POL-CT", 19) - "POL-CT-06" +
+        listOf("POL-CT-26", "POL-CT-24", "POL-CT-25", "ISO-01", "ISO-03")
     return beleg("OWN-ADAPTER-04", run(false), run(true), fixtures, "POL-CT-05")
 }
 
@@ -92,18 +93,22 @@ private class BeispielPolicy(
         val matching = state.rules(request.tenantId).filter {
             matchesSubject(it, request) && matchesResource(it, request, view)
         }
+        return PolicyDecision(outcome(matching, request), model = model)
+    }
+
+    /** Ein Attribut ohne Festlegung fehlt im Abruf (`HIDE`); `DENY` verweigerte den ganzen Abruf (SPEC-382 Nr. 9 d)). */
+    private fun outcome(matching: List<Determination>, request: PolicyRequest): Outcome {
         val prohibitions = matching.filter { it.effect == Effect.PROHIBITION }
         val anyOfType = request.resource.kind == ResourceKind.ANY_OF_TYPE
         val hasBlock = prohibitions.any { !anyOfType || it.objectId == null }
         val hasAllowance = matching.any { rule ->
             rule.effect == Effect.ALLOWANCE && (!anyOfType || prohibitions.none { it.objectId == rule.objectId })
         }
-        val outcome = when {
-            hasBlock && request.action == "attribute.read" -> Outcome.HIDE
+        return when {
+            (hasBlock || !hasAllowance) && request.action == "attribute.read" -> Outcome.HIDE
             hasBlock || !hasAllowance -> Outcome.DENY
             else -> Outcome.ALLOW
         }
-        return PolicyDecision(outcome, model = model)
     }
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> =

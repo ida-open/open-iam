@@ -67,6 +67,7 @@ import io.github.pt9912.openiam.blf.api.WaitingProcesses
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.process.ProcessActivation.Decision
+import io.github.pt9912.openiam.blf.model.ExpiredLeaseSlot
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.PackageLoad
@@ -78,6 +79,7 @@ import io.github.pt9912.openiam.blf.model.TenantRun
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
+import io.github.pt9912.openiam.blf.model.WorkFailure
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -281,9 +283,10 @@ class ProcessKernel(
     private val instances = ProcessInstances(records)
     private val backoff = ProvisioningBackoff(random)
     private val deferralSignals = StepDeferralSignals(observability, clock)
-    private val tenantRun = TenantRun(
-        FrameworkLog(observability, clock, ProcessKernel::class.java.name), clock, "blf.work.tenant.failed",
-    )
+    private val frameworkLog = FrameworkLog(observability, clock, ProcessKernel::class.java.name)
+    private val entry = ProcessEntry(this.unitOfWork, frameworkLog)
+    private val tenantRun = TenantRun(frameworkLog, clock, "blf.work.tenant.failed")
+    private val expired = ExpiredLeaseSlot(clock)
     private val claims = ProcessClaimPlanner(::definition, this.evaluation)
     private val booking = ProcessClaimBooking(activation, instances, audit, clock, backoff)
     private val declaredTypes = declarations.eventTypes.filter { it.declared }.map { it.type }.toSet()
@@ -330,11 +333,7 @@ class ProcessKernel(
         ProcessAuthority.Event(PackageLockAuthority.eventRights(counters, tx, tenantId))
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
-        unitOfWork.requireReady()
-        if (work !in setOf(BackgroundWork.PROCESS_STEP, BackgroundWork.PROCESS_WAKE, BackgroundWork.PROCESS_ABORT,
-                BackgroundWork.PROCESS_CLEANUP)) {
-            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
-        }
+        entry.work(work, scope)
         val listing = if (work == BackgroundWork.PROCESS_CLEANUP) null else TenantState.ACTIVE
         return when (scope) {
             is WorkScope.Tenant -> tenantRun.one(work.name, scope.tenantId) { runTenant(work, it) }
@@ -359,9 +358,11 @@ class ProcessKernel(
         BackgroundWork.PROCESS_WAKE -> persistence { dispatcher?.run(tenantId) ?: WorkResult(0, false) }
         BackgroundWork.PROCESS_ABORT -> persistence { abortGroup(tenantId) }
         BackgroundWork.PROCESS_STEP -> {
-            if (execution != null) WorkResult(0, false) else {
-                val picked = claimDue(tenantId)
-                val executed = picked.claimed.count { step(it) !in setOf(StepOutcome.DISCARDED, StepOutcome.RESTING) }
+            if (execution != null) WorkResult(0, false) else expired.during(worker = true) { slot ->
+                val picked = claimDue(tenantId, slot)
+                val executed = picked.claimed.count { taken ->
+                    WorkFailure.counted { step(taken) } !in setOf(StepOutcome.DISCARDED, StepOutcome.RESTING)
+                }
                 WorkResult(picked.progressed + executed, picked.more)
             }
         }
@@ -369,60 +370,33 @@ class ProcessKernel(
     }
 
     /** Übernimmt fällige Instanzen des Mandanten; geliefert werden die übernommenen mit ihrer neuen `leaseVersion`. */
-    fun claim(tenantId: TenantId): List<ProcessInstance> = claimDue(tenantId).claimed
+    fun claim(tenantId: TenantId): List<ProcessInstance> =
+        expired.during(worker = false) { claimDue(tenantId, it).claimed }
 
     /** Die Meldung einer Wiederholung ohne Versuch folgt nach dem Commit (SPEC-455 Nr. 2 b)). */
-    private fun claimDue(tenantId: TenantId): Due = claimGroup(tenantId).also { due ->
-        due.deferred.forEach { deferralSignals.deferred(it.current, it.code.name) }
-    }
+    private fun claimDue(tenantId: TenantId, slot: ExpiredLeaseSlot.Attempt): Due =
+        claimGroup(tenantId, slot).also { due ->
+            due.deferred.forEach { deferralSignals.deferred(it.current, it.code.name) }
+        }
 
-    private fun claimGroup(tenantId: TenantId): Due = auditedClaim({ closed -> readRemainingDue(tenantId, closed) }) {
-        retrying(TransactionScope.Tenant(tenantId)) { tx ->
-            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-            val locks = tenants.active(tx, tenantId)?.locks ?: return@retrying Due(emptyList(), 0, false)
-            val now = clock.now()
-            val page = records.find(tx, tenantId, TABLE, due(now, claimSize))
-            val ordered = page.records.map { instances.decode(tenantId, it) }.sortedBy { it.instanceId.toString() }
-            val decisions = ordered.associateWith { activation.abortFor(tx, it) }
-            val marked = ordered.filter { decisions.getValue(it) is Decision.Marked }.mapTo(mutableSetOf()) { it.instanceId }
-            val candidates = ordered.filter { it.instanceId !in marked }.associate { current ->
-                current.instanceId to claimPlan(tx, current, now, decisions.getValue(current), locks)
-            }
-
-            ordered.filter { it.instanceId in marked || candidates[it.instanceId]?.terminal == true }
-                .forEach { clearCommands(tx, it) }
-            val holds = ordered.map { it.packageId }.distinct().sorted().associateWith { lockPackage(tx, tenantId, it) }
-            val claimed = mutableListOf<ProcessInstance>()
-            val deferred = mutableListOf<ClaimDeferral>()
-            val audits = mutableListOf<AuditEventDraft>()
-            var progressed = 0
-            for (current in ordered) {
-                val hold = holds.getValue(current.packageId)
-                val decision = activation.abortFor(hold.tx, current)
-                if (decision is Decision.Marked) {
-                    if (current.instanceId !in marked) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-                    audits += aborts.finishAbort(AbortProcess.checked(activation, hold, current))
-
-                    progressed++
-                } else {
-                    val candidate = candidates[current.instanceId]
-                    if (candidate == null || decision != decisions.getValue(current)) {
-                        throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-                    }
-                    if (candidate is ClaimDeferral) {
-                        booking.defer(hold, candidate, now)
-                        deferred += candidate
-                    } else if (candidate is ProcessClaimPlan) {
-                        val taken = booking.claim(hold, candidate, now)
-                        if (taken != null) claimed += taken
-                        else if (candidate.waitChanges != null || candidate.invalidCauses) progressed++
-                    }
+    private fun claimGroup(tenantId: TenantId, slot: ExpiredLeaseSlot.Attempt): Due =
+        auditedClaim({ closed -> readRemainingDue(tenantId, closed) }) {
+            retrying(TransactionScope.Tenant(tenantId)) { tx ->
+                slot.release()
+                counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+                val locks = tenants.active(tx, tenantId)?.locks ?: return@retrying Due(emptyList(), 0, false)
+                val now = clock.now()
+                val group = ProcessClaimGroup(activation, tx, now, due(now, claimSize), slot) { candidate ->
+                    verifyBudget(tx, candidate, now, slot)
+                }
+                val more = group.select(tenantId, records, instances) { current, decision ->
+                    claimPlan(tx, current, now, decision, locks)
+                }
+                group.book(tenantId, more, booking, ::clearCommands, ::lockPackage) { hold, current ->
+                    aborts.finishAbort(AbortProcess.checked(activation, hold, current))
                 }
             }
-            booking.append(tx, tenantId, audits, deferred)
-            Due(claimed, progressed + deferred.size, page.next != null, deferred)
         }
-    }
 
     /** Vor einem neuen Versuch ist die Zuordnung geklärt; eine geschuldete Abschlussbuchung bleibt möglich. */
     private fun claimPlan(
@@ -442,10 +416,14 @@ class ProcessKernel(
         }
     }
 
-    override fun advance(execution: ProcessExecutionRef): ProcessAdvance {
-        unitOfWork.requireReady()
+    override fun advance(execution: ProcessExecutionRef): ProcessAdvance =
+        expired.during(worker = false) { advance(execution, it) }
+
+    private fun advance(execution: ProcessExecutionRef, slot: ExpiredLeaseSlot.Attempt): ProcessAdvance {
+        entry.step(execution)
         val attempt = auditedClaim({ AdvanceRead(null, null) }) {
             retrying(TransactionScope.Tenant(execution.tenantId)) { tx ->
+                slot.release()
                 counters.lock(tx, execution.tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val tenant = tenants.find(tx, execution.tenantId, LockMode.SHARED)
                 if (tenant == null || tenant.state == TenantState.DELETED) return@retrying AdvanceRead(null, DONE)
@@ -460,6 +438,9 @@ class ProcessKernel(
                 }
                 if (current.nextRunAt > now) return@retrying AdvanceRead(null, status(current, now))
                 val plan = claimPlan(tx, current, now, decision, tenant.locks)
+                if (!verifyBudget(tx, plan, now, slot)) {
+                    return@retrying AdvanceRead(null, wait(backoff(1)))
+                }
                 if (plan.terminal) clearCommands(tx, current)
                 val hold = lockPackage(tx, current.tenantId, current.packageId)
                 if (activation.abortFor(hold.tx, current) != decision) {
@@ -476,6 +457,21 @@ class ProcessKernel(
                 find(tx, execution)?.let { status(it, clock.now()) } ?: DONE
             }
         }
+    }
+
+    /** Nur ein fremder Platzinhaber verhindert die anstehende Prüfung nach der letzten Lease. */
+    private fun verifyBudget(
+        tx: Transaction, plan: ProcessClaim, now: Instant, slot: ExpiredLeaseSlot.Attempt,
+    ): Boolean {
+        if (plan !is ProcessClaimPlan || !plan.needsVerification(now)) return true
+        if (!slot.reserveCheck(STEP_TIMEOUT)) return false
+        slot.verify({
+            retrying(TransactionScope.Tenant(plan.current.tenantId)) { next ->
+                counters.lock(next, plan.current.tenantId, CounterKey.Rights, CounterMode.SHARED)
+                finishExpiredLease(next, plan.current)
+            }
+        }) { claims.verify(tx, plan) }
+        return true
     }
 
     private fun advanceClaim(
@@ -769,6 +765,7 @@ class ProcessKernel(
             ?.takeIf { it.correlationId == expired.correlationId } ?: return false
         val deadline = current.leaseUntil ?: return false
         if (current.status != RUNNING || current.leaseVersion != expired.leaseVersion ||
+            current.stepAttempts != expired.stepAttempts || current.nextRunAt != expired.nextRunAt ||
             current.currentStep != expired.currentStep || deadline != expired.leaseUntil || clock.now() < deadline
         ) return false
         clearCommands(tx, current)
@@ -871,11 +868,6 @@ private fun <T> persistence(block: () -> T): T = try {
 } catch (failure: TransactionFailed) {
     throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
 }
-
-private data class Due(
-    val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean,
-    val deferred: List<ClaimDeferral> = emptyList(),
-)
 
 private data class AdvanceRead(
     val claimed: ProcessInstance?, val response: ProcessAdvance?, val deferred: ClaimDeferral? = null,

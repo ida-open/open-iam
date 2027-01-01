@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.api.ValidationResult
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 
 /**
@@ -52,7 +53,6 @@ class RuleRuntime(
     private val selection: AttributeSelection,
     private val readUnitOfWork: UnitOfWork = unitOfWork,
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
-    private val modelAttributeChecks: Boolean = true,
     private val restricted: RestrictedRelationSource? = null,
     evaluation: PolicyDataSource? = null,
     forms: QueryForms? = null,
@@ -126,9 +126,9 @@ class RuleRuntime(
         val result = try {
             transactions.execute(request.tenantId, request.correlationId, readUnitOfWork) { tx ->
                 queries.clear()
-                if (modelAttributeChecks) counters.lock(tx, request.tenantId, CounterKey.Rights, CounterMode.SHARED)
+                counters.lock(tx, request.tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val caller = authorization.resolve(tx, context, LockMode.SHARED)
-                val access = RuntimeAccess(tx, caller, authorization, modelAttributeChecks, queries)
+                val access = RuntimeAccess(tx, caller, authorization, queries)
                 val snapshot = catalog.snapshot(request.typeId)
                 val stored = request.objectId?.let { id ->
                     snapshot?.let { objects.find(tx, request.tenantId, request.typeId, id, forUpdate = false) }

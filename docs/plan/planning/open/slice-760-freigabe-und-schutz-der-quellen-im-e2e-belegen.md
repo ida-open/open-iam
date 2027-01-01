@@ -119,8 +119,8 @@ Vor `next` zerlegt der Planner jede Zeile in ihre Teilfälle (§4).
 | S6 | `QUE-E2E-016`: Quelle begünstigt Ändernde und Freigebende | ihre Werte `HELD_BACK`, übrige wirken | E2E, `make e2e-embedded` | allein die Ändernde geprüft |
 | S7 | `QUE-E2E-020`: zurückgehaltene Werte über spätere Läufe und Restore | bleiben zurück, bis ein Unbeteiligter setzt | E2E, `make e2e-embedded` | nächster Lauf übernimmt |
 | S8 | `QUE-E2E-052`: Vorteil nicht bestimmbar | rechterelevante Werte zurückgehalten | E2E, `make e2e-embedded` | unbestimmt gilt als kein Vorteil |
-| S9 | `QUE-E2E-009`: geführtes Attribut ändern; Handlungen ohne Erlaubnis | `ATTRIBUTE_SOURCE_MANAGED` bzw. `ACCESS_DENIED` | E2E, `make e2e-embedded` | gleicher Wert abgewiesen |
-| S10 | `QUE-E2E-022`: Korrelationsmerkmal und seine Eingaben schützen | ohne ausdrückliche Erlaubnis abgewiesen, keine Übernahme fremder Daten | E2E, `make e2e-embedded` | Eingabe eines berechneten Merkmals ungeschützt |
+| S9 | `QUE-E2E-009`: geführtes Attribut ändern, mit und ohne Leserecht am Attribut; Handlungen ohne Erlaubnis | mit Leserecht `ATTRIBUTE_SOURCE_MANAGED`, gleicher Wert zulässig; ohne Leserecht für gleichen und anderen Wert `ACCESS_DENIED` | E2E, `make e2e-embedded` | gleicher Wert abgewiesen; Prüfung geführter Attribute vor dem Leserecht |
+| S10 | `QUE-E2E-022`: Korrelationsmerkmal und seine Eingaben schützen, Principals mit Leserecht an Objekt und Attribut | ohne ausdrückliche Erlaubnis abgewiesen, keine Übernahme fremder Daten | E2E, `make e2e-embedded` | Eingabe eines berechneten Merkmals ungeschützt |
 | S11 | `QUE-E2E-015`: fremde Bindung, Pfad, Adresse und Zugangsdaten | abgewiesen, kein Inhalt außerhalb der Bindung gelesen | E2E, `make e2e-embedded` | symbolische Verknüpfung verfolgt |
 | S12 | `QUE-E2E-017`: zwei Mandanten mit Personendaten | Scanner ohne Treffer, Fremdes wie nicht vorhanden | E2E, `make e2e-embedded` | abgewiesener Datensatz im Log |
 

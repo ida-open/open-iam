@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
+import io.github.pt9912.openiam.blf.testing.memory.MemoryModuleUseStore
 import io.github.pt9912.openiam.blf.api.ArchiveReport
 import io.github.pt9912.openiam.referenzanwendung.komposition.initialize
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -176,7 +178,8 @@ class ProvisioningModuleStartTest {
                 put("open-iam-provisioning", ProvisioningMutationParticipant(store, relations, catalog, checkNotNull(desired), clock, audit))
             }
         }
-        val modules = referenceModuleRegistry(work, types, stores.keys, emptyMap(), participants) { layouts ->
+        val modules = referenceModuleRegistry(
+            ModuleWriteSession(work, MemoryModuleUseStore(database) { _, _ -> true }), types, stores.keys, emptyMap(), participants) { layouts ->
             val directory = MemoryInstallationManifestStore(RecordDeclarations.load(), layouts, provisioned = layouts)
             val broken = MemoryInstallationManifestStore(RecordDeclarations.of(emptyMap()), layouts)
             if (!unreadableDirectory) directory
@@ -191,6 +194,7 @@ class ProvisioningModuleStartTest {
             counters = counters, relations = relations, initialized = { ready }, standCauses = stands)
 
         fun start() {
+            modules.close()
             ready = false
             val probe = ReplaySubjectBinding(work, tenants, objects, counters, participants.values.filterNotNull(), types.snapshots)
             val replay = ArchiveDeletionReplay(deletions, port, modules, tenants, types.snapshots, null)
@@ -297,6 +301,7 @@ class ProvisioningModuleStartTest {
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
         assertEquals("open-iam-provisioning", missing.port)
         assertEquals(tenant, missing.tenantId)
+        full.modules.close()
         assertEquals(Deregistration.DEREGISTERED, full.modules.deregister("open-iam-provisioning"))
         assertEquals(ModuleBinding.Complete, smaller.modules.deletionBinding())
         assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })

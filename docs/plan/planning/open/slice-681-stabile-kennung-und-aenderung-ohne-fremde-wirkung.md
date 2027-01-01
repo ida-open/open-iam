@@ -36,13 +36,13 @@ Lesen als nicht lesbar, nie als fehlend.
 **Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die Typen und `PTC-CT-22` liegen in
-slice-541; beide übrigen Fälle hätten ihn wieder zu groß gemacht. Der Operator hat Schnitte als Planung
+slice-824; beide übrigen Fälle hätten ihn wieder zu groß gemacht. Der Operator hat Schnitte als Planung
 freigegeben, nicht den Bau.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Neue Typen und die Anlage ohne Wirkung auf Vorhandenes (`PTC-CT-22`) —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
 - Was die Bibliothek aus `undeclared` macht: Vorlage —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md); Lesesicht, auch ohne Nachweis —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md); Freigabe und Operationen
@@ -119,8 +119,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
+Das Port-Modul `blf-provisioning-api` mit `TargetConnector` und den Connector-Vertrag legt
+[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade in
+`blf-provisioning` und `blf-provisioning-api`
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird die Tabelle
 gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

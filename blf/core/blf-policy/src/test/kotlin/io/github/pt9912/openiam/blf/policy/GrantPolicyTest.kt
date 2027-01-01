@@ -64,6 +64,40 @@ class GrantPolicyTest {
         assertEquals(PolicyDecision.Outcome.DENY, decide("object.create", "identity"))
     }
 
+    /**
+     * Die Attributfrage folgt dem Recht am Objekt: Lesen `object.read`, Schreiben `object.update`, bei der Anlage
+     * `object.create`. Ohne dieses Recht und mit `explicit` ist es beim Lesen `HIDE`, beim Schreiben `DENY`; eine
+     * Zuteilung zur Attributaktion selbst wirkt nicht.
+     *
+     * @spec SPEC-382 Nr. 9 d)
+     */
+    @Test
+    fun `die Attributfrage folgt dem Recht am Objekt`() {
+        val reading = Grant("reader", "object.read", "identity")
+        val updating = Grant("updater", "object.update", "identity")
+        val creating = Grant("creator", "object.create", "identity")
+        val own = listOf(Grant("own", "attribute.read", "identity"), Grant("own", "attribute.write", "identity"))
+        val rights = GrantPolicy(listOf(reading, updating, creating) + own)
+        fun asked(action: String, kind: ResourceKind, permission: String, explicit: Boolean = false, type: String) =
+            rights.decide(view, request(action, type, permission).copy(
+                resource = Resource(kind, type, attributeId = "email", explicit = explicit),
+            )).outcome
+        val existing = ResourceKind.ALL_OF_TYPE
+        val cases = listOf(
+            Triple("attribute.read", existing, "reader"), Triple("attribute.write", existing, "updater"),
+            Triple("attribute.write", ResourceKind.NEW, "creator"),
+        )
+        for ((action, kind, holder) in cases) {
+            val refused = if (action == "attribute.read") PolicyDecision.Outcome.HIDE else PolicyDecision.Outcome.DENY
+            for (permission in listOf("reader", "updater", "creator", "own")) {
+                val expected = if (permission == holder) PolicyDecision.Outcome.ALLOW else refused
+                assertEquals(expected, asked(action, kind, permission, type = "identity"), "$action $kind $permission")
+            }
+            assertEquals(refused, asked(action, kind, holder, explicit = true, type = "identity"), "$action explicit")
+            assertEquals(refused, asked(action, kind, holder, type = "role"), "$action an fremdem Typ")
+        }
+    }
+
     @Test
     fun `ein Stapel gleicht den Einzelentscheidungen in der Reihenfolge der Anfragen`() {
         val requests = listOf(

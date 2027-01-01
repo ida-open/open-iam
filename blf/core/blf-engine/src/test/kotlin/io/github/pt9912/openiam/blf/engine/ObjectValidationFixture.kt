@@ -51,6 +51,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
 import io.github.pt9912.openiam.blf.api.ValueMatch
+import io.github.pt9912.openiam.blf.model.follows
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.assertThrows
 import java.time.Instant
@@ -250,6 +251,7 @@ internal abstract class ObjectValidationFixture(
         counters = if (rights == null) SharedCounter else exclusive, relations = relations,
         isManagedType = { it == managed },
         relationAccess = { _, _ -> RelationPortAccess(managed = false) }, versionProvenance = memory,
+        tenants = state.activeTenants(),
         standCauses = standCauses, validations = validations, rightsMutation = rights, guards = guards,
         moduleCreations = listOfNotNull(managed?.let { type ->
             ModuleObjectCreation(type, "ModulePort.create", "unit.manage") { creator = it }

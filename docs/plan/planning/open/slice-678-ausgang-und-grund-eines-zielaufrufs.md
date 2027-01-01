@@ -34,7 +34,7 @@ wird nicht freigegeben.
 
 **Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
-[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-541 an.
+[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-824 an.
 Das Verhalten steht hier, weil slice-541 schon zu groß war und die Tabelle der Ausgänge die Klassifikation (slice-673)
 und den unbekannten Ausgang (slice-674) voraussetzt. Der Operator hat Schnitte als Planung freigegeben, nicht den
 Bau.
@@ -47,7 +47,7 @@ Bau.
   verlorener Lease — [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md). Bis dahin gilt
   „Unvollständiger `PTC-CT-17`“ aus §3.
 - Neue Typen — `WriteGuard`, die Ergebnisse und ihre Angaben stehen seit
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) im Signaturstand.
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) im Signaturstand.
 - Schreibsperre, Frist und Fortsetzung nach unbekanntem Ausgang —
   [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md); hier kommt allein hinzu,
   welches Ergebnis als unbekannt gilt.
@@ -116,8 +116,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
+Das Port-Modul `blf-provisioning-api` mit `TargetConnector` und den Connector-Vertrag legt
+[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade in
+`blf-provisioning` und `blf-provisioning-api`
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird die Tabelle
 gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

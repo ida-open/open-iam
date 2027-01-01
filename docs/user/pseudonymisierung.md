@@ -174,6 +174,15 @@ erkennt dieselbe Person nur über Ihre
 [Zuordnung der Principals](autorisierung-einrichten.md#principals-identitäten-zuordnen); ohne Identitätsverwaltung
 unterscheidet es allein Principals.
 
+**Leserecht bei festen Zuteilungen:** Vergeben Sie Rechte über `grants` in der
+[Komposition](komposition.md), folgt das Leserecht auf jedes Attribut dem Leserecht am Objekt. Für die Anforderung
+genügt dann `object.read` zusammen mit `pseudonym.reidentify.request`. Eine eigene Zuteilung von `attribute.read` wirkt
+nicht: Sie öffnet kein Attribut, und ihr Fehlen sperrt keines. Wollen Sie das Lesen eines Attributs und damit seine
+Rückführung sperren, setzen Sie das
+[Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) oder eine
+[eigene Policy](autorisierung-einrichten.md#eine-eigene-policy-einsetzen) ein. Die Freigabe durch einen zweiten
+Principal ist in jedem Fall nötig.
+
 In der Basiskomposition erreichen Sie den Port mit `reidentification`. Die Zeitspanne ist am Konstruktor mit
 `reidentificationGrantTtl` einstellbar. Bei der Freigabe beginnt sie von vorn. Die Frist endet genau an `expiresAt`.
 

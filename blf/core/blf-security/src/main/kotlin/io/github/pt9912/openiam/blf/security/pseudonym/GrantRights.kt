@@ -16,16 +16,22 @@ import io.github.pt9912.openiam.blf.api.ReidentificationGrant
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.model.checked
 
-/** Die Prüfung am gelöschten Objekt fragt allein die uneingeschränkte Berechtigung am Typ ab. */
+/**
+ * Die Prüfung am gelöschten Objekt fragt allein die uneingeschränkte Berechtigung am Typ ab. Ein geliefertes Objekt
+ * eines anderen Mandanten gilt als nicht vorhanden (SPEC-300 Nr. 5).
+ */
 internal class GrantRights(
     private val tx: Transaction,
-    private val subjects: ObjectStore,
+    subjects: ObjectStore,
     private val step: AuthorizationStep,
     private val people: PrincipalIdentity?,
     val caller: Caller,
     val actor: ActorRecord,
 ) {
+    private val subjects = subjects.checked()
+
     var allowed: List<Question> = emptyList()
         private set
 

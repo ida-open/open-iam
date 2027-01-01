@@ -159,8 +159,9 @@ class UnknownCausesRestorePostgresTest {
         }
     }
 
+    /** Die begünstigte Person liest das Prüfobjekt [id] nicht; ihr Aufruf trägt keine Angabe des Änderungsrechts. */
     private fun assertDenied(test: MutationRightsFixture, id: UUID) {
-        val reader = test.contextOf(MutationRightsFixture.OTHER_PRINCIPAL)
+        val reader = test.contextOf(MutationRightsFixture.OTHER_PRINCIPAL).copy(permissions = emptySet())
         assertEquals(ErrorCode.ACCESS_DENIED,
             assertThrows<BlfException> { test.app.queries.get(reader, RESTORE_TYPE, id) }.code)
     }

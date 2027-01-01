@@ -82,7 +82,8 @@ Closure führt die Fallliste und den Träger für die offenen Nachweise.
 
 ## Aufruf an einer Closure
 
-Auf dem Stand, der geprüft wird, ohne Änderungen im Arbeitsbaum: jedes E2E-Target der Liste, danach
+Auf dem Stand, der geprüft wird, ohne Änderungen im Arbeitsbaum: jedes E2E-Target der Liste, `make e2e-embedded`
+über den [Runner](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen), danach
 `make e2e-report`. Ein Commit zwischen den Läufen und dem Bericht ergibt Exit 2; dann laufen die E2E-Targets neu.
 Ebenso endet der Bericht mit Exit 2, wenn `make spec-abdeckung` davor die Matrix der Festlegungen anders schreibt, als
 sie im Commit steht; dann gehört sie vor die Läufe committet.

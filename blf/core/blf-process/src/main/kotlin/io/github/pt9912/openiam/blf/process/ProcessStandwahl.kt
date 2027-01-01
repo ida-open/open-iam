@@ -25,6 +25,8 @@ import io.github.pt9912.openiam.blf.api.UndeterminedAttributeRead
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.StoreAnswers
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 
 /**
@@ -60,6 +62,8 @@ import java.util.UUID
  * ([decide]). Ohne Entzug bleibt es beim Fehler von N. Beide Kandidaten sind vor der ersten Schreibung der Transaktion
  * ausgewertet.
  *
+ * Ein gesperrtes Objekt und eine Version eines anderen Mandanten gelten als fehlend (SPEC-300 Nr. 5); ein gesperrtes
+ * Objekt anderer Kennung oder anderen Typs ist `PERSISTENCE_UNAVAILABLE` (SPEC-441 Nr. 1 a)).
  * Fehlt die Ereignisversion in der Historie, ist das `EVALUATION_ERROR` (g), bisheriger Pfad).
  * [ProvenanceMissing] folgt, wenn die Herkunft der Ereignisversion oder einer relevanten Version fehlt, wenn eine
  * Version zwischen beiden in der Historie fehlt oder ein erforderlicher Feld- oder Wegbeleg fehlt (g)).
@@ -68,12 +72,14 @@ import java.util.UUID
  */
 internal class ProcessStandwahl(
     private val objects: LockedObjects,
-    private val versions: ObjectVersionProvenanceStore,
+    versions: ObjectVersionProvenanceStore,
     private val evaluation: ProcessCandidateCauseEvaluation,
     private val ledger: CommandLedger,
     private val pseudonyms: ProcessPseudonymComparison? = null,
     private val historicalDefinition: (Transaction, TenantId, UUID) -> ProcessDefinition?,
 ) {
+    private val versions = versions.checked()
+
     enum class Grund {
         FOREIGN_CHANGE, ADDED_IDENTITY, RETURN_LIMIT, UNDETERMINED_ATTRIBUTE, REVOKED_IN_DOUBT, REJECTED_FALLBACK,
     }
@@ -419,9 +425,15 @@ internal class ProcessStandwahl(
         return ground.wahl(o, o, if (affected) Grund.ADDED_IDENTITY else Grund.UNDETERMINED_ATTRIBUTE)
     }
 
-    private fun lock(tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, step: Step) =
-        objects.lock(tx, current.tenantId, checkNotNull(definition.trigger.typeId), checkNotNull(current.subjectId))
+    private fun lock(
+        tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, step: Step,
+    ): ObjectInstance {
+        val typeId = checkNotNull(definition.trigger.typeId)
+        val objectId = checkNotNull(current.subjectId)
+        val found = objects.lock(tx, current.tenantId, typeId, objectId)
+        return StoreAnswers.ownObject(current.tenantId, typeId, objectId, found)
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.stepId}: auslösendes Objekt fehlt")
+    }
 
     /** Belegte Versionen vom Ereignis bis zum gesperrten Stand und der gelaufene Weg. */
     private inner class Grundlage(

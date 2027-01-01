@@ -75,7 +75,7 @@ In dieser Reihenfolge:
 ### 3.1 Gepinnte Werkzeuge
 
 Build, Tests und Gates laufen über `make`. Welche Version eines Werkzeugs gilt, steht im Repo: `d-check.mk`,
-`tools/repo/tool-pins.txt`, die Inventare der Umgebungsprüfung und die Build-Konfiguration
+`a-check.mk`, `tools/repo/tool-pins.txt`, die Inventare der Umgebungsprüfung und die Build-Konfiguration
 (`gradle/libs.versions.toml`, `gradle/jvm-targets.properties`, `gradle/wrapper/gradle-wrapper.properties`,
 `gradle/verification-metadata.xml`).
 Einen Rechner richtet `./.viper.sh` ein.
@@ -88,9 +88,10 @@ ihre Zeile in `harness/README.md` §Sensors.
 
 **Begründung:** Toolchain-Reproduzierbarkeit — der Pin legt fest, die Prüfung belegt.
 
-**Durchsetzung:** `make environment-check`, `make environment-check-repo`, `make d-check-verify` und
-`make build-tools-verify` stehen in `make gates`; das letzte prüft die Versionen der Build-Werkzeuge aus
-`tools/repo/tool-pins.txt` und von Gradle.
+**Durchsetzung:** `make environment-check`, `make environment-check-repo`, `make d-check-verify`,
+`make build-tools-verify` und `make a-check-verify` stehen in `make gates`; `make build-tools-verify` prüft die
+Versionen der Build-Werkzeuge aus `tools/repo/tool-pins.txt` und von Gradle, `make a-check-verify` Digest und Version
+von a-check aus `a-check.mk`.
 
 Kommt eine Abhängigkeit neu in eine `verification-metadata.xml` (`make build-checksums` schreibt allein die
 Prüfsumme des geladenen Artefakts), nennt der Slice-Plan je Komponente Version, Repository und ob eine Signatur geprüft

@@ -47,7 +47,7 @@ und führt die Befehle, die sie gibt, nach ihrer Rückkehr gemeinsam mit dem End
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md)): Den
 Ausführungskontext und die Sperre der Driving Ports baut
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 Wie die Activity zur Transaktion steht,
 entscheidet [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md). Mehrere Fäden im Worker, das Abschalten
 mit Frist und die Sperre des Mandanten, die nicht als Versuch zählt, baut
@@ -204,7 +204,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | R7 | die Activity kehrt mit gesetztem Unterbrechungszeichen zurück | die Befehle wirken; der Faden des Workers läuft weiter | Unit | Zeichen bleibt gesetzt |
 | R8 | die Activity endet mit einem `java.lang.Error` | er verlässt den Aufruf unverändert; kein Befehl wirkt; der Platz ist frei, `submit` und der Kontext sind beendet; die Lease läuft ab | Unit | Platz bleibt belegt; Kontext bleibt offen |
 | B1 | zwei Befehle, beide gelingen; der zweite liest, was der erste schrieb | beide wirken im Commit des Schritts, Kennungen mit den Ordnungszahlen 0 und 1 | Unit, E2E | eigene Transaktion je Befehl; gleiche Kennung; Reihenfolge vertauscht |
-| B2 | der zweite Befehl wird abgewiesen, ein dritter folgt | nichts wirkt, genau ein Ereignis der Abweisung, der dritte läuft nicht, gezählter Versuch | Unit, E2E (`E2E-055`) | Abschluss setzt nach der Abweisung fort |
+| B2 | der zweite Befehl wird abgewiesen, ein dritter folgt; in `E2E-055` darf die auslösende Person K und das geänderte Attribut lesen | nichts wirkt, genau ein Ereignis der Abweisung, der dritte läuft nicht, gezählter Versuch | Unit, E2E (`E2E-055`) | Abschluss setzt nach der Abweisung fort |
 | B3 | Activity gibt Befehle und endet mit einer Ausnahme | nichts wirkt, gezählter Versuch | Unit, E2E | Abschluss auch nach Ausnahme |
 | B4 | `OWN_ADVANTAGE_REJECTED`; `POLICY_UNAVAILABLE`; `PSEUDONYMIZATION_UNAVAILABLE` im Abschluss | `FAILED` ohne Wiederholung; ohne Versuch wiederholt, die Activity läuft erneut | Unit | jede Abweisung zählt gleich |
 | B5 | `submit` nach dem Ende von `execute`, auch aus einem gestarteten Thread und nach einer Ausnahme; `submit` aus einem zweiten Thread während des Laufs; Felder nach `submit` geändert; ein Prüfwert in den Feldern, je bei Erfolg, Abweisung und Ausnahme | `ACCESS_DENIED`, keine Wirkung; angenommen; der Stand bei `submit` wirkt; der Prüfwert steht in keinem Logeintrag | Unit, E2E | Zugang bleibt offen; keine Kopie; Felder im Text der Meldung |
@@ -252,7 +252,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | `SPEC-401` Nr. 1 e) (5): Parameter und Werte | D2, D3 |
 | `SPEC-462` Nr. 5 h) | R1, R4, B4 |
 | `SPEC-401` Nr. 1 e), Nr. 3 b), c), e) | B6; B5, B7; B1; B2, B4 |
-| `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), Import [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); `SEC-57` mit laufender Activity S1 |
+| `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), Import [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); `SEC-57` mit laufender Activity S1 |
 | `SPEC-401` Nr. 4 a) (4) | D5 |
 | `SPEC-401` Nr. 4 a) (7) | V4 |
 | `SPEC-401` Nr. 4 a) (5), Entzug im Zweifel, Teil `INVOKE_ACTIVITY` | V6 |
@@ -269,7 +269,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eigene Transaktion je Befehl“ | B1, B2 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Abbruch allein beim Start geprüft“ | A1 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Urheber der Parameter fehlen im Abschluss“ | U1 |
-| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Kontext endet nicht mit der Activity, oder er gilt nicht für gestartete Threads“ | [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) G4, G2; S1 |
+| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Kontext endet nicht mit der Activity, oder er gilt nicht für gestartete Threads“ | [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) G4, G2; S1 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Activities dürfen jeden Faden belegen“ | W4 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Der Start wartet nicht auf die Neuberechnung“ | D5 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Der Platz bleibt nach gescheitertem Start belegt“ | W4 |
@@ -291,7 +291,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+[slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
 [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt
@@ -316,9 +316,15 @@ des Koordinators am 2026-12-25 freigegeben, nach den genannten Vorgängern.
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der Spezifikation.
 
 **Berührung:** Die eigene Gruppe einer Activity und die nach `SPEC-486` Nr. 5 e), die
-[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
-baut, sind dieselbe Grenze. Wer als
-Zweiter baut, nutzt die des Ersten.
+[slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+gebaut hat (`ProcessClaimGroup`), sind dieselbe Grenze. Dieser Slice nutzt sie.
+
+Aus [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) übernimmt er
+`ActivityExecutionContext` in `blf-model`: Die Ausführung ruft `execute` mit `run` darin auf (R8, S1). Der Kontext endet
+mit `execute`, nicht mit der Frist des Schritts. Eine neue Operation oder Umsetzung eines Driving Ports braucht ihren
+Eintrag in `DrivingPorts` und `ActivityPorts` der Referenzanwendung. Ein Lambda an `BackgroundWorkPort`,
+`IamBackgroundWorkPort`, `MessageIntakePort` oder `ProcessStepPort` findet `DrivingPortInventoryTest` nicht; das Review
+liest, ob es an eine gesperrte Klasse weiterreicht.
 
 **Reihenfolge:**
 [slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)

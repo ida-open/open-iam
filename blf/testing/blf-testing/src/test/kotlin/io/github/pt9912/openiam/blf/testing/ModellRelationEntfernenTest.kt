@@ -23,7 +23,7 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Entfernen einer Relation, die an der Quelle nicht vorhanden ist, über `ObjectComponent` mit
  * `DefaultAuthorizationStep` und `TenantModelPolicy` ([ModellWelt]): Die Existenzaussage entscheidet allein die
- * Typfrage `object.read` auf `ALL_OF_TYPE` des Quelltyps; eine Frage `relation.delete` ohne Ziel entsteht nicht. Jeder
+ * Typfrage `object.read` auf `ALL_OF_TYPE` des Quell- und des Zieltyps; eine Frage `relation.delete` ohne Ziel entsteht nicht. Jeder
  * Stand hat einen eigenen Mandanten mit dem Dokument [DOCUMENT_ID], der Einheit [PARENT], einem zweiten Dokument
  * [OTHER] und dessen Relation [FOREIGN] zur Einheit.
  */
@@ -32,9 +32,9 @@ class ModellRelationEntfernenTest {
     private val keys = Freigabe()
 
     /**
-     * `deleteRelation` mit einer `relationId`, die im Mandanten fehlt: Mit Lesen des Typs ohne Bedingung ist es
+     * `deleteRelation` mit einer `relationId`, die im Mandanten fehlt: Mit Lesen beider Typen ohne Bedingung ist es
      * `OBJECT_NOT_FOUND` mit Audit der Abweisung, mit und ohne Erlaubnis von `relation.delete`; mit eingeschränktem
-     * Lesen und ohne Lesen ist es `ACCESS_DENIED`, auch wenn `relation.delete` erlaubt ist. Eine nicht deklarierte
+     * Lesen und ohne Lesen eines der beiden Typen ist es `ACCESS_DENIED`, auch wenn `relation.delete` erlaubt ist. Eine nicht deklarierte
      * `relationTypeId` entscheidet die Typfrage über einen Typ ohne Erlaubnis: `ACCESS_DENIED`.
      *
      * @spec SPEC-440 Nr. 4 e) deleteRelation einer nicht vorhandenen relationId
@@ -44,18 +44,20 @@ class ModellRelationEntfernenTest {
     @Test
     fun `deleteRelation einer unbekannten Relation entscheidet die Typfrage`() {
         val unknown = UUID(7, 1)
-        assertRejected(ErrorCode.OBJECT_NOT_FOUND, listOf(READ, DELETE)) { deleteRelation(it, unknown) }
-        assertRejected(ErrorCode.OBJECT_NOT_FOUND, listOf(READ)) { deleteRelation(it, unknown) }
-        assertRejected(ErrorCode.ACCESS_DENIED, listOf(READ_RESTRICTED, DELETE)) { deleteRelation(it, unknown) }
+        assertRejected(ErrorCode.OBJECT_NOT_FOUND, listOf(READ, READ_UNIT, DELETE)) { deleteRelation(it, unknown) }
+        assertRejected(ErrorCode.OBJECT_NOT_FOUND, listOf(READ, READ_UNIT)) { deleteRelation(it, unknown) }
+        for (rules in listOf(listOf(READ_RESTRICTED, READ_UNIT, DELETE), listOf(READ, DELETE), listOf(READ_UNIT))) {
+            assertRejected(ErrorCode.ACCESS_DENIED, rules) { deleteRelation(it, unknown) }
+        }
         assertRejected(ErrorCode.ACCESS_DENIED, listOf(DELETE)) { deleteRelation(it, unknown) }
-        assertRejected(ErrorCode.ACCESS_DENIED, listOf(READ, DELETE)) {
+        assertRejected(ErrorCode.ACCESS_DENIED, listOf(READ, READ_UNIT, DELETE)) {
             deleteRelation(it, unknown, relationTypeId = "document_nowhere")
         }
     }
 
     /**
      * `update` mit einer `removeRelations`-Kennung, die im Mandanten fehlt oder an einer anderen Quelle hängt, gilt an
-     * dieser Quelle als unbekannt: Mit Lesen des Typs ist es `OBJECT_NOT_FOUND` mit Audit der Abweisung, mit und ohne
+     * dieser Quelle als unbekannt: Mit Lesen beider Typen ist es `OBJECT_NOT_FOUND` mit Audit der Abweisung, mit und ohne
      * Erlaubnis von `relation.delete`; ohne Lesen ist es `ACCESS_DENIED`.
      *
      * @spec SPEC-440 Nr. 2 c) removeRelations mit Kennung, die zur Quelle nicht gehört
@@ -64,8 +66,11 @@ class ModellRelationEntfernenTest {
     @Test
     fun `update mit unbekannter Relation in removeRelations entscheidet die Typfrage`() {
         for (relationId in listOf(UUID(7, 2), FOREIGN)) {
-            assertRejected(ErrorCode.OBJECT_NOT_FOUND, listOf(UPDATE, READ, DELETE)) { removeOnUpdate(it, relationId) }
-            assertRejected(ErrorCode.OBJECT_NOT_FOUND, listOf(UPDATE, READ)) { removeOnUpdate(it, relationId) }
+            assertRejected(ErrorCode.OBJECT_NOT_FOUND, listOf(UPDATE, READ, READ_UNIT, DELETE)) {
+                removeOnUpdate(it, relationId)
+            }
+            assertRejected(ErrorCode.OBJECT_NOT_FOUND, listOf(UPDATE, READ, READ_UNIT)) { removeOnUpdate(it, relationId) }
+            assertRejected(ErrorCode.ACCESS_DENIED, listOf(UPDATE, READ, DELETE)) { removeOnUpdate(it, relationId) }
         }
         assertRejected(ErrorCode.ACCESS_DENIED, listOf(UPDATE, DELETE)) { removeOnUpdate(it, UUID(7, 2)) }
     }

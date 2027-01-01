@@ -39,8 +39,8 @@ nicht freigegeben.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Typ `Persistence` an `FOUND`, `ABSENT` und `InventoryItem` —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); bis hierher gilt dort der
-  Übergangsfall.
+  [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md); bis hierher gilt der
+  Übergangsfall in slice-541.
 - Stilllegung mit wartendem Entzug — [slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) (SR-28); erst dort gibt
   es sie.
 - Bestandsaufnahme zu einem älteren Stand nach `VERIFIED` —

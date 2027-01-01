@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
@@ -174,7 +175,7 @@ internal class ProcessEmitEventTest {
         var readFailure: ErrorCode? = null
         world.beforeEvaluation = { objectId ->
             assertEquals(subject, objectId)
-            world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            world.satz.peer.execute(TransactionScope.Tenant(tenant)) { tx ->
                 if (world.objects.find(tx, tenant, "identity", subject, false) == null) {
                     readFailure = ErrorCode.EVALUATION_ERROR
                     throw BlfException(ErrorCode.EVALUATION_ERROR)
@@ -718,9 +719,10 @@ internal class ProcessEmitEventTest {
                 assertEquals(crashed, kernel.claim(tenant).single().instanceId, "$name $it")
                 world.offset += LEASE
             }
+            world.offset += java.time.Duration.ofSeconds(1)
             start(tenant, "auftrag-2", UUID(7, 2))
 
-            kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
+            assertEquals(WorkResult(1, false), kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)))
 
             val states = world.instances(tenant).associate { (id(it) == crashed) to world.field(it, "status") }
             assertEquals(mapOf(true to "FAILED", false to "COMPLETED"), states, name)

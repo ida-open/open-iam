@@ -309,6 +309,12 @@ spec-abdeckung-selbsttest: | $(filter-out build-tools-verify,$(TOOL_CHECKS))
 else
 spec-abdeckung-selbsttest: | $(TOOL_CHECKS)
 endif
+# Faehrt der Aufruf architecture-check oder architecture-fixtures (stempel-check zieht architecture-fixtures nach),
+# laeuft a-check-verify vor jedem anderen inhaltlichen Check des Aufrufs (SPEC-487 Anm. 4). Andere Aufrufe
+# verlangen es nicht.
+ifneq ($(filter gates record-gates stempel-check architecture-check architecture-fixtures,$(MAKECMDGOALS)),)
+$(filter-out $(TOOL_CHECKS) a-check-verify,$(GATE_CHECKS)): | a-check-verify
+endif
 
 # Stempel je Pruefeinheit (ADR-0070). Dieser Block steht nach den Ordnungskanten darueber und traegt seine eigenen:
 # stempel-check laeuft nach test, dessen Einheitenliste es liest, und nach den Fixture-Saetzen. Die Selbsttests der

@@ -28,10 +28,12 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.TenantRun
+import io.github.pt9912.openiam.blf.model.checked
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
 import java.util.UUID
@@ -53,9 +55,9 @@ class RuleActivationWork(
     private val groupSize: Int = DEFAULT_GROUP_SIZE,
     observability: ObservabilityPort? = null,
 ) : BackgroundWorkPort {
-    private val tenantRun = TenantRun(
-        FrameworkLog(observability, clock, RuleActivationWork::class.java.name), clock, "blf.work.tenant.failed",
-    )
+    private val frameworkLog = FrameworkLog(observability, clock, RuleActivationWork::class.java.name)
+    private val barrier = ActivityBarrier(frameworkLog)
+    private val tenantRun = TenantRun(frameworkLog, clock, "blf.work.tenant.failed")
 
     private val jobs = jobs.checked()
     private val objects = objects.checked()
@@ -66,6 +68,7 @@ class RuleActivationWork(
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        barrier.check(work.name, scope)
         if (work != BackgroundWork.RULE_ACTIVATION) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }

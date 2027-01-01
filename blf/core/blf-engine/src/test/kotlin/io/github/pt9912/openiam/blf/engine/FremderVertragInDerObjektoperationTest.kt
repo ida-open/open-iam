@@ -108,6 +108,7 @@ class FremderVertragInDerObjektoperationTest {
     private fun port(bound: ObjectMutationRights?, recalculation: RecalculationScheduler? = null) = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state),
+        tenants = state.activeTenants(),
         counters = SharedCounter, rightsMutation = bound, recalculation = recalculation, versionProvenance = memory,
         standCauses = InMemoryStandCauses(state),
     )
@@ -117,7 +118,7 @@ class FremderVertragInDerObjektoperationTest {
     private val scheduled = port(null, scheduler)
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
-        identityId = null, permissions = setOf("object.create", "object.update"), authenticatedAt = Instant.EPOCH,
+        identityId = null, permissions = setOf("object.create", "object.read", "object.update"), authenticatedAt = Instant.EPOCH,
         correlationId = UUID.randomUUID().toString(),
     )
     private val created = neutral.create(caller, ObjectCreation("create", "note", mapOf("title" to TypedValue.Text("A"))))
