@@ -149,7 +149,7 @@ Die Abweisung während des Starts belegen die Zellen S2 und K2 aus slice-848.
 
 **Nebeneinander.** Er ändert nur Testcode und läuft neben
 [slice-849](slice-849-test-am-ganzen-als-regel-halten.md),
-[slice-850](../next/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) und jedem Baustein. Er
+[slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) und jedem Baustein. Er
 braucht ADR 0253 nicht.
 
 **Rückführungen:**
