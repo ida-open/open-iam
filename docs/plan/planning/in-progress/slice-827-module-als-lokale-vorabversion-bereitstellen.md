@@ -19,7 +19,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-1015` · `SPEC-060`, `SPEC-062`, `SPEC-064`, `SPEC-107`, `SPEC-108`, `SPEC-201`
 (gelesen, nicht geändert)
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-827`.
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
