@@ -319,6 +319,13 @@ des Koordinators am 2026-12-25 freigegeben, nach den genannten Vorgängern.
 [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 gebaut hat (`ProcessClaimGroup`), sind dieselbe Grenze. Dieser Slice nutzt sie.
 
+Aus [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) übernimmt er
+`ActivityExecutionContext` in `blf-model`: Die Ausführung ruft `execute` mit `run` darin auf (R8, S1). Der Kontext endet
+mit `execute`, nicht mit der Frist des Schritts. Eine neue Operation oder Umsetzung eines Driving Ports braucht ihren
+Eintrag in `DrivingPorts` und `ActivityPorts` der Referenzanwendung. Ein Lambda an `BackgroundWorkPort`,
+`IamBackgroundWorkPort`, `MessageIntakePort` oder `ProcessStepPort` findet `DrivingPortInventoryTest` nicht; das Review
+liest, ob es an eine gesperrte Klasse weiterreicht.
+
 **Reihenfolge:**
 [slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
 geht voraus: Baut dieser Slice einen gehaltenen Körper unter neuem Namen, meldet `make process-proof-check` den alten

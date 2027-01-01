@@ -105,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | neue Klasse in `blf-testing`, Ergänzung in `open-iam-testing` | neu | Einstieg, Liste der Ports als Klassenreferenzen, Lesen der Klassendateien ohne neue Abhängigkeit |
 | `.a-check.yml`, `tools/repo/architecture-fixtures.sh`, Beispiele unter `tools/repo/architecture/`, `harness/sensors/architecture-check.md` | update | `ARCH-NEG-19` |
-| Vollständigkeitsfall in `referenzanwendung/src/test/` | update | Beide Listen zusammen gleichen den Driving Ports, die G6 aus [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) einordnet |
+| Vollständigkeitsfall in `referenzanwendung/src/test/` | update | Beide Listen zusammen gleichen den Driving Ports, die G6 aus [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) einordnet (`DrivingPorts`, gehalten von `DrivingPortInventoryTest`) |
 | `docs/user/komposition.md`, `docs/user/autorisierung-einrichten.md` | update | eigenes Modul für Activities, Aufruf der Prüfung, Grenzen; dazu: „Enthält das Modul Kotlin und Java, legt Gradle beide getrennt ab: Übergeben Sie dann auch das zweite Klassenverzeichnis, oder prüfen Sie das gebaute JAR. Sonst bleibt eine Verletzung dort unbemerkt.“ |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der Regel, Stempel aus den Läufen |
 

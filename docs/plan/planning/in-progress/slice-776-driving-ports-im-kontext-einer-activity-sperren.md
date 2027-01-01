@@ -73,30 +73,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Kontext:** Er gilt für den Thread der Activity und alle, die sie startet, und endet, wenn ihr `execute` endet.
-      G2 bis G4 sind belegt, ihre Mutationen rot.
-- [ ] **Sperre:** Jede ändernde Operation jedes Driving Ports prüft ihn vor jeder Wirkung. G1 und G6 sind belegt, ihre
-      Mutationen rot.
+- [x] **Kontext:** Er gilt für den Thread der Activity und alle, die sie startet, und endet, wenn ihr `execute` endet.
+      G2 bis G4 sind belegt, ihre Mutationen rot. Beleg: `ActivityAllowlistTest`, `ActivityPortsTest`,
+      `ActivityObjectPortTest`; Verifikation M1, M2 und M12.
+- [x] **Sperre:** Jede ändernde Operation jedes Driving Ports prüft ihn vor jeder Wirkung. G1 und G6 sind belegt, ihre
+      Mutationen rot. Beleg: `ActivityPortsTest`, `ActivityDoublesTest`, `DrivingPortInventoryTest`; Verifikation M3 bis
+      M11 und M13 bis M17.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
-      in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
-      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein. Beleg: Tabelle „Gebaute Fälle und gesehene Mutationen“ in §3 und die
+      Verifikation.
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt. Beleg: `24a8f809b`.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
-      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Beleg: Lauf auf `24a8f809b`, Exit 0.
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] `make gates` grün. Beleg: `24a8f809b`, Exit 0; danach ändern sich nur Markdown-Dateien unter `docs/` und `spec/`.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Beleg: Review, Nachschau und
+      Verifikation vom 2027-01-01, in §7 verlinkt.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -393,7 +397,9 @@ dasteht.
 - Ein später gebauter Driving Port lässt die Prüfung aus; G6 findet Ports, Operationen und Umsetzungen über den
   Klassenpfad. Grenze: Eine Umsetzung als Lambda findet G6 nicht. Möglich ist sie an `BackgroundWorkPort`,
   `IamBackgroundWorkPort`, `MessageIntakePort` und `ProcessStepPort`; die heutigen Lambdas der Hauptquellen reichen an
-  gesperrte Klassen weiter, eine neue hält das Review. — **Ausgang:** bei der Closure.
+  gesperrte Klassen weiter, eine neue hält das Review. — **Ausgang:** weiter offen, allein für Lambdas. Eine neue
+  Klasse, ein neuer Port und eine neue Operation ohne Eintrag machen `DrivingPortInventoryTest` rot. Ein Lambda ohne
+  Sperre bleibt grün (Verifikation V-3, M18); es steht als Beleg in `BEO-ALL/pruefumfang-kleiner-als-die-zusage`.
 
 ## 7. Closure-Notiz
 
@@ -409,7 +415,110 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+### Geliefert
+
+Jede ändernde Operation eines Driving Ports weist einen Aufruf aus einer laufenden Activity mit `ACCESS_DENIED` ab,
+unmittelbar nach der Bereitschaft und vor jeder anderen Prüfung oder Wirkung. Das gilt auch für Threads, die die
+Activity startet, und endet mit ihrem `execute`. Die Abweisung steht mit Operation und Geltungsraum im Log, ohne
+Inhalt und ohne Audit-Ereignis. Die Doubles des Testkits verhalten sich ebenso. Die Betreiberübergabe warnt wegen
+`changedBy` ohne Principal jetzt auch, wenn sie vor der Bereitschaft abgewiesen wird.
+Den Aufruf einer Activity baut slice-297.
+
+### Abschlussläufe am 2027-01-01
+
+Beide Targets liefen nacheinander auf `24a8f809b59e3e5ec5e2469bdc3b17c9101d1ad0`. Alle drei Laufnachweise nennen ihn mit
+sauberem Baum und `artifactDigest` `sha256:e9b7cf6e8c95c237f8e4f1d20bf4f127ecb392faf9fc694ca44c966b6001325d`. Rechner
+`legion7i16` mit 20 logischen CPUs und 32.580.616 KiB RAM. Zeiten in MEZ.
+
+| Target | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---:|---:|---:|
+| `make e2e-embedded` | 04:53:48 bis 05:14:15 | 0 | 516 | 0,163 s | 1.226,93 s |
+| `make keycloak-e2e-embedded` | 05:14:15 bis 05:17:11 | 0 | 14 und 1 | 0 s | 176 s |
+
+- **Betriebsart:** Embedded startete über den Runner mit `auto --closure` und lief mit zwei Gruppen. Die Zeile `Profil`
+  nennt als Grund `Freigabe`. Verfügbar waren 16.853.590.016 Bytes RAM, kein Platz war belegt.
+- **`runId`:** `openiam-durchstich-989518-428`, `openiam-keycloak-1656272-31679`, `openiam-keycloak-1697741-8647`.
+- **Limits Embedded:** Gradle samt Testprozessen 3 GiB und 600 % CPU, je Gruppe PostgreSQL mit 1 GiB und 200 % und bis
+  zu vier Archive mit je 256 MiB und 100 %, je Schemagenerator 384 MiB und 100 %, Steuerung 256 MiB und 100 %.
+- **Limits Keycloak:** Scope 6 GiB und 300 %, PostgreSQL 1 GiB und 200 %, Keycloak 1,5 GiB und 200 %. Das Target
+  startete direkt nach Embedded, ohne Runner und ohne Warten.
+- **Verbrauch:** Der Gradle-Scope von Embedded brauchte 885 s CPU-Zeit bei 1,7 s Drosselung und höchstens 1.553 MiB.
+- **Zeitgleich:** Kein anderes E2E-Target; der Runner fand beim Start keinen Lauf im gemeinsamen Budget. Zeitweise
+  liefen daneben Gradle-Läufe der Verifikation und der Nachschau.
+- **Keine Anrechnung** nach [ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md): Einen
+  Vorabtest gab es nicht. Der Slice ändert weder den Start noch die Verdrahtung der Komposition; die Läufe löst der
+  Testquellsatz unter `referenzanwendung/` aus.
+
+`24a8f809b` enthält `main` bis `ec2af1723`. Danach kamen die Berichte, Nachträge in diesem Plan und in der
+Anwenderdokumentation und mit `d4004d679` der Stand `aa4592151` von `main` hinzu. Zwischen `24a8f809b` und `d4004d679`
+ändern sich allein Markdown-Dateien unter `docs/` und `spec/`, mit der Closure allein solche unter `docs/`. Sie fallen
+unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6; die Läufe gelten weiter.
+
+### Weitere Belege
+
+- **Gates und Integration am 2027-01-01**, je Exit 0: `make gates` auf `6d1fa9993` und `24a8f809b`,
+  `make integration-test` auf `caf8ec420` mit fünf Einheiten, danach `make spec-abdeckung`, und `make stempel-check` auf
+  `24a8f809b`. Keine Integrations- oder Generator-Einheit hat einen ungültigen Stempel.
+- **Mutationen:** 119 vor und 63 nach dem Review, alle rot, jede mit genau einem Treffer je Datei. Die Verifikation fuhr
+  18 eigene: 17 rot, M18 grün (Lambda, §6).
+- **Prüfung:** [Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md),
+  [Planreview zum Parallelstart](../../../reviews/2026-12-30-slice-776-plan-review-parallel.md) mit
+  [Nachschau](../../../reviews/2026-12-30-slice-776-plan-review-parallel-r2.md),
+  [Review](../../../reviews/2027-01-01-slice-776-review.md) mit
+  [Nachschau](../../../reviews/2027-01-01-slice-776-review-r2.md) und
+  [Verifikation](../../../reviews/2027-01-01-slice-776-verifikation.md), ohne HIGH und MEDIUM. F-1 bis F-3 und V-1 bis
+  V-3 sind behoben oder nachgetragen, F-4 verlangt nichts.
+- **Offen aus der Nachschau:** F-5, eine KDoc-Zeile mit 128 Zeichen in `AdoptOperatorBindings.kt`. Der Umbruch hätte
+  Gates und E2E-Läufe erneut verlangt.
+  [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) ändert die Datei und nimmt ihn
+  mit.
+- **Plan gegen Diff:** Jede Datei aus `ec2af1723..24a8f809b` steht in §3. `harness/sensors/process-proof-check.md` kam
+  nach der Verifikation in die Tabelle, `ActivityRefusal.kt` gehört zur Zeile der Doubles. `Abschalten.kt` und die
+  Signaturen der Ports sind unverändert, wie geplant. Aus dem Ausschluss in §1 ist nichts gebaut.
+- **Grenze:** Mit laufender Activity ist `SEC-57` nicht belegt, das bringt slice-297; den Import von Driving Ports in
+  Activity-Modulen weist erst slice-781 ab.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Der Kontext und die Sperre am Katalog entstanden vorab in Teil A. Teil B übernahm danach
+  einen festen Stand und musste am Kontext nichts ändern.
+- **Was ging anders als geplant:**
+  - `ReidentificationPort.read` galt im Plan als lesend. Die Operation schreibt den Ablauf einer Freigabe fest und ist
+    deshalb gesperrt.
+  - Die ersten 119 Mutationen prüften die Formprüfungen nicht einzeln. Das Review fand eine, die vor Bereitschaft und
+    Sperre stehen konnte, ohne dass ein Fall rot wurde; G1e kam hinzu.
+  - Zwei Doubles prüften entfernte Relationstypen und entfernte Bindungen nicht auf ihre Form. Sie tun es jetzt wie der
+    Kern.
+- **Neuer Sensor:** `DrivingPortInventoryTest` hält jede Operation und jede als Klasse gebaute Umsetzung der Driving
+  Ports gegen ihre Einordnung, `ActivityPortsTest` die Sperre an jeder davon;
+  liegt in `harness/sensors/test.md §Driving Ports aus einer Activity`.
+- **Gelernt:**
+  - Ob eine Operation liest oder ändert, sagt ihre Wirkung, nicht ihr Name. Vor einer Sperre über alle Ports steht
+    deshalb eine Einordnung je Operation, die ein Fall gegen den Code hält.
+  - Eine Zusage zur Reihenfolge („vor jeder anderen Prüfung“) braucht je Prüfung eine Eingabe, die genau dort scheitert,
+    und eine Mutation, die genau diese Prüfung vorzieht.
+  - Eine Suche über den Klassenpfad findet kein Lambda. Hat ein Port nur eine Methode, gehört diese Grenze in die
+    Beschreibung des Falls und in den Blick des Reviews.
+
+### Register und Folgen
+
+- **Wieder aufgetreten:** `BEO-ALL/tragende-stelle-ohne-fall` (F-1),
+  `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (F-2, V-1), `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (F-5),
+  `BEO-ALL/pruefumfang-kleiner-als-die-zusage` (V-3) und `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`.
+- **Ohne neuen Beleg:** F-3 bestand vor dem Slice und ist behoben. V-2 waren drei Mutationen, die in der Tabelle
+  fehlten.
+- **Folge-Slices:** keine neuen.
+- **Nachfolger:** [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+  hat mit der Übernahme dieses Slice auf `main` alle Vorgänger seines Teils B.
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) wartet noch auf
+  [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und darauf, dass slice-568 und
+  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) den Prozesskern und die Engine
+  freigeben. [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) wartet noch auf
+  slice-297. Die Pläne zu 568, 297 und 781 nennen, was sie von hier übernehmen.
+- **Risiko aus §6:** weiter offen für Lambdas, im Register.
+- **Paarungen:** Die Zielorte tragen `seit slice-776`, die Kennungen haben ihren Beleg im Register, die genannten Slices
+  liegen in `open/` und `in-progress/`. Das Kästchen in §2 setzt die Closure der Welle.
+- **Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
