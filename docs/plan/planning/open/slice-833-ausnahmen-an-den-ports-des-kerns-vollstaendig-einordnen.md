@@ -52,7 +52,8 @@ Pseudonymisierung aus, wartet die Einheit, und ein Entzug wirkt nach dem Ende de
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Einstufung eines SQL-Fehlers an der Lesung —
-  [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) baut sie im Adapter.
+  [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+  baut sie im Adapter.
   `TransactionFailed` erreicht hier jede Stelle wie bisher.
 - `lastCode` am Auftrag — [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
 - Übernahme der Freigeberschlüssel und der Betreiberbindungen, Schleifen der Worker, Start der Komposition —
@@ -259,7 +260,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) liegt in `done/` (erfüllt); er
   ändert `RecalculationRunner.kt`, `ProcessKernel.kt` und die Auswertung der Engine.
-- [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) liegt in `done/`. Erst damit ist
+- [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+  liegt in `done/`. Erst damit ist
   ein Konflikt oder Verbindungsverlust schon an der Lesung als `TransactionFailed` zu erkennen; vorher nähme die Prüfung
   nach dem letzten Versuch ihn als Ausnahme der Einheit und beendete sie.
 - Die Sätze zu `SPEC-486` Nr. 5 f), `SPEC-124`, `SPEC-454` Nr. 3 c), `SPEC-004` b), h) und j), `SPEC-998` Nr. 4
