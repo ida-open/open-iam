@@ -455,8 +455,27 @@ final class Vorschau {
                 ressourcen.getOrDefault(form, List.of()).stream().filter(a -> !fuerAlle.contains(a)).forEach(angaben::add);
             }
         }
+        if (neu != null) {
+            inhalt.aussen.forEach((name, werte) -> {
+                Set<String> jetzt = aussenJetzt(klasse, name);
+                if (!werte.equals(jetzt)) {
+                    angaben.add(new Angabe(Grund.RESSOURCE, name + (jetzt.isEmpty() ? " entfallen" : " geändert"), "-"));
+                }
+            });
+        }
         angaben.addAll(fuerAlle);
         return angaben;
+    }
+
+    /** Der Inhalt einer Datei außerhalb des Arbeitsbaums im neuen Lauf, so wie ihn die Testklasse oder sonst eine las. */
+    private Set<String> aussenJetzt(String klasse, String name) {
+        Aufzeichnung.Inhalt eigener = neu.inhalte.get(klasse);
+        if (eigener != null && eigener.aussen.containsKey(name)) {
+            return eigener.aussen.get(name);
+        }
+        Set<String> alle = new TreeSet<>();
+        neu.inhalte.values().forEach(i -> alle.addAll(i.aussen.getOrDefault(name, Set.of())));
+        return alle;
     }
 
     // --- Ausgabe ----------------------------------------------------------------------------------------------------

@@ -31,6 +31,8 @@ final class Aufzeichnung {
         final Set<String> benutzt = new TreeSet<>();
         final Set<String> ressourcen = new TreeSet<>();
         final Set<String> dateien = new TreeSet<>();
+        /** Art und Pfad einer Datei außerhalb des Arbeitsbaums, dann die Prüfsummen ihres Inhalts. */
+        final Map<String, Set<String>> aussen = new TreeMap<>();
         boolean kindFehlt;
         String ergebnis = "-";
 
@@ -40,6 +42,7 @@ final class Aufzeichnung {
             benutzt.addAll(anderer.benutzt);
             ressourcen.addAll(anderer.ressourcen);
             dateien.addAll(anderer.dateien);
+            anderer.aussen.forEach((n, s) -> aussen.computeIfAbsent(n, x -> new TreeSet<>()).addAll(s));
             kindFehlt |= anderer.kindFehlt;
         }
     }
@@ -206,6 +209,7 @@ final class Aufzeichnung {
                 }
                 case "r" -> inhalt.ressourcen.add(feld[1]);
                 case "d" -> inhalt.dateien.add(feld[1]);
+                case "o" -> inhalt.aussen.computeIfAbsent(feld[1], n -> new TreeSet<>()).add(feld[2]);
                 case "k" -> inhalt.kindFehlt |= !feld[2].equals("vollstaendig");
                 default -> throw new Befund(klasse + ": unbekannte Angabe " + zeile);
             }

@@ -133,8 +133,8 @@ Komposition.
 **Dateien und Namen.** Jede Datei und jedes Verzeichnis hält die Sonde dort fest, wo das JDK sie öffnet oder auflistet:
 `FileInputStream`, `RandomAccessFile`, Kanäle und Verzeichnislisten. Damit zählt auch, was eine fremde Bibliothek oder
 das JDK selbst liest. Ein Pfad im Arbeitsbaum ergibt `DATEI` mit diesem Pfad. Auf dem Klassenpfad ist er eine
-Ressource, auch als Wurzel, Paket oder ganzes Archiv. Ein Pfad außerhalb des Arbeitsbaums zählt mit seinem Inhalt für
-jede Testklasse. Was nicht zählt, steht mit Grund in der Tabelle „Nicht gezählt“. An
+Ressource, auch als Wurzel, Paket oder ganzes Archiv. Ein Pfad außerhalb des Arbeitsbaums zählt mit seinem Inhalt bei
+der Testklasse, die ihn benutzt, als `RESSOURCE`; aus `init` und `einmalig` bei jeder. Was nicht zählt, steht mit Grund in der Tabelle „Nicht gezählt“. An
 `Class.forName` und `ClassLoader.loadClass` hält die Sonde jeden gesuchten Namen samt Ergebnis fest. Ein vergeblich
 gesuchter Name zählt als Eingang; gibt es die Klasse später, ist der Grund `AUFBAU`. Diensteinträge unter
 `META-INF/services/` und `junit-platform.properties` aus Projekten des Klassenpfads zählen gemeinsam, weil JUnit sie für
@@ -197,7 +197,7 @@ aus `init` ihn, endet der Abschluss mit Exit 2 und nennt die Methode.
 | Laufskripte | jeder Aufruf von `docker` und `psql` zur Einrichtung mit Argumenten und Eingabe, ohne Ports und Laufkennungen | alle: Die Einrichtung baut die Datenbank, die jede Testklasse des Targets benutzt |
 | Schema und DDL, auch der gemeinsamen Datenbank | das erzeugte Ergebnis je Tabelle | alle: Welche Tabelle eine Testklasse berührt, ist noch nicht aufgezeichnet. Bestimmbar über Zugriffszähler der Datenbank; der Messbericht beziffert, ob sich das lohnt |
 | Fremde Bibliotheken | Archive, aus denen die JVM oder eine weitere JVM eine Klasse lud; jedes Archiv, das hinzukommt, wegfällt oder andere Klassennamen trägt; jede andere Ressource eines Archivs einzeln | alle: Die Sonde setzt nur in Projektklassen an, und ein Archiv mit anderen Klassennamen kann jede Suche anders beantworten. Ein Archiv ohne geladene Klasse zählt bei gleichen Klassennamen nicht; eine Ressource daraus zählt wie jede andere |
-| Dateien und Programme außerhalb des Arbeitsbaums | Inhalt jeder Datei, die der Testprozess dort liest, und jedes Programms, das er startet | alle: Wer das Ergebnis behält, ist nicht aufgezeichnet |
+| Dateien und Programme außerhalb des Arbeitsbaums | Inhalt jeder Datei, die der Testprozess dort liest, und jedes Programms, das er startet | die Testklasse, die sie benutzt; aus `init` und `einmalig` jede |
 | Dienste | die Compose-Datei mit den Dateien, auf die sie zeigt, und ihren Image-Digests | alle: Jede Testklasse der Einheit benutzt ihre Testumgebung |
 | JDK, Betriebssystem, Architektur | Version | alle: Jede Testklasse läuft darauf |
 
@@ -208,6 +208,13 @@ Dateien stehen in keiner Datei und keiner Ausgabe im Klartext. Die Sonde legt je
 zufälligen Schlüssel ab (HMAC-SHA-256); die Vorschau nennt den Namen und `neu`, `entfallen` oder `geändert`. Der
 Schlüssel liegt als `.schluessel` neben den Aufzeichnungen unter `build/aufzeichnung/`, lesbar allein für den Besitzer,
 und steht in keiner Ausgabe. Zwei Aufzeichnungen mit verschiedenem Schlüssel sind nicht vergleichbar: `UNGUELTIG`.
+
+**Wechselnde Werte.** Was erst der Lauf vergibt, steht in einer Liste je Einheit statt im Code: Name, Regel, Muster,
+Ersatz, Grund. `teil` ersetzt im Wert eines Namens jeden Treffer des Musters, `wert` den ganzen Wert überall, wo er
+vorkommt, `verzeichnis` zusätzlich den Pfad jeder Datei darin, die mit ihrem Inhalt zählt. Ersetzt wird allein, was das
+Muster trifft; ein Muster für leeren oder beliebigen Text beendet den Testprozess vor dem ersten Test. Ohne Liste gilt
+für die Integration allein der Name des Compose-Projekts. Die Zeilen der E2E liefert `slice-845`; `Wechselnd` ist die
+einzige Stelle, die Regeln liest und anwendet.
 
 **Nicht gezählt.** Jede Stelle in Sonde, Ablage, Auswertung und Vorschau, die etwas verwirft, filtert oder nur bei
 beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
@@ -223,9 +230,10 @@ beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
 | Sonde, Eigenschaften | `java.vm.compressedOopsMode`, `sun.management.compiler` | die JVM leitet sie aus Speichergrenze und Version ab; beide zählen | A12 |
 | Sonde, Eigenschaften | was das JDK oder ein Test nach dem Start setzt | folgt aus Code und gezählten Werten; die Zeitzone des Rechners zählt eigens | B2 user.timezone |
 | Sonde, Argumente | `-D…`, der eigene Agent | `-D…` steht als Eigenschaft; der Agent liest nur | B2 eigenschaft |
-| Sonde, Werte | Pfad von JDK, Arbeitsbaum, Benutzerordner, temporärem Ordner, Port und Name des Compose-Projekts im Wert | nennen den Ort des Laufs; die Version des JDK zählt | A12 |
+| Sonde, Werte | Pfad von JDK, Arbeitsbaum, Benutzerordner, temporärem Ordner, Port im Wert, dazu jeder Treffer der Liste wechselnder Werte | nennen den Ort des Laufs; die Version des JDK zählt; je Zeile der Liste steht ihr Grund | A12, B11 |
 | Sonde, Dateien | JDK, `/proc`, `/sys`, `/dev` | Version des JDK zählt; der Rest sind Sichten des Kerns, keine Dateien eines Stands | B8 Keine |
-| Sonde, Dateien | Ordner für temporäre Dateien | entsteht im Lauf | B8 Keine |
+| Sonde, Dateien | Ordner für temporäre Dateien, außer einem Verzeichnis der Liste wechselnder Werte | entsteht im Lauf | B8 Keine, B11 |
+| Sonde, Dateien | Öffnen über `SecureDirectoryStream`, Frage nach Existenz, Größe oder Alter | Grenze, in der Sensor-Beschreibung genannt | keine |
 | Sonde, Dateien | zum Schreiben geöffnet; unter `build/` oder außerhalb auch gelesen, was derselbe Prozess schrieb | Ergebnis des Laufs, nicht Eingang | B8 Keine |
 | Sonde, Dateien | `.cache-gradle/` Ordner der Archive und der Gradle-Distribution | der Pfad nennt Version oder Prüfsumme | B8 Keine |
 | Sonde, Dateien | übriges `.cache-gradle/` ohne Projektcode im Aufruf | Gradle liest es für sich; seine Archive zählen als `BIBLIOTHEK` | A14 |
@@ -324,13 +332,14 @@ Beseitigung.
 | B7 Ausnahmeliste | Ohne oder mit unbekanntem Grund, ohne Ursache, unbekannte Klasse, abgeschlossener oder fehlender Slice, doppelte Zeile: Exit 2 mit Zeile | Je Prüfung weggelassen | Probe |
 | B8 Dateien und Namen | `DATEI` mit Pfad je Weg: Strom, Kanal, `RandomAccessFile`, `Scanner`, XML-Parser des JDK, fremde Bibliothek, Verzeichnisliste, Pfad aus einer Variablen. Datei unter `build/` aus dem Bau: ebenso. Pfad im temporären Verzeichnis, selbst Geschriebenes unter `build/`, Archiv im Cache: kein Grund. Aufgelistete Wurzel der Ressourcen, aufgelistetes Paket der Klassen, selbst geöffnetes Archiv: `RESSOURCE`, sobald sich Namen oder Inhalt ändern. Vergeblich gesuchte Klasse wird angelegt: `AUFBAU`. Geänderter Diensteintrag für JUnit: alle, Datei genannt | Allein Aufrufstellen der Projektklassen erfasst; je Weg nicht erfasst; Archive des Klassenpfads als `DATEI` gezählt | Probe |
 | B10 Werte | Ein Geheimnis als Variable, Eigenschaft, Argument der JVM und Argument von `docker`, auch in einer Kind-JVM: in keiner Datei des Laufs und keiner Ausgabe; gleicher Wert ohne Grund, anderer mit Name. Schlüssel allein für den Besitzer lesbar und in keiner Ausgabe; offener Schlüssel: Der Testprozess startet nicht; anderer Schlüssel: `UNGUELTIG` | Wert im Klartext; einfache Prüfsumme; Rechte oder Kennung des Schlüssels nicht geprüft | Probe |
+| B11 Wechselnde Werte | Zwei Läufe mit anderem Ordner, Projektnamen, Nummer, Geheimnis, Port und anderer Containerkennung am selben Stand, samt Kind-JVM und Aufruf von `docker`: dieselbe `gemeinsam.tsv`. Ohne je eine Zeile der Liste: verschieden. Anderer Datenbankname: allein `JVM`; anderer Inhalt einer Datei im Ordner des Laufs: allein diese Datei. Fehlerhafte Zeile: Der Testprozess startet nicht und nennt sie | Zeile der Liste weg; Ersatz für den ganzen Wert; Werte nicht an die Kind-JVM gegeben; Ordner des Laufs wie ein temporärer behandelt | Probe |
 | B9 Vergleich zweier Stände | Gestellte Stände mit einer geänderten, einer am Stand der Aufzeichnung fehlenden und einer gleichen Methode: genau die erste trifft, die zweite steht mit ihrer Zahl im Bericht | Fehlende Methode übergangen; gleiche Methode gezählt | Probe |
 
 **Satztabelle.**
 
 | Satz | Ausgang |
 |---|---|
-| DoD A, erster Satz | A1 bis A12, A16 bis A24, B8, B10; „was vor den Testprozessen … entsteht“: B1, B2 |
+| DoD A, erster Satz | A1 bis A12, A16 bis A24, B8, B10, B11; „was vor den Testprozessen … entsteht“: B1, B2 |
 | DoD A, zweiter Satz | A14 |
 | DoD A, dritter und vierter Satz | A13 |
 | DoD B, erster und zweiter Satz | B1 bis B4, B6 bis B9 |

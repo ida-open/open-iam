@@ -68,7 +68,7 @@ mapfile -t dateien < <(find "$werkzeugquelle" -name '*.java')
 s=openiam/aufzeichnung/sonde
 mkdir -p "$arbeit/agent/$s" "$arbeit/kern/$s"
 cp "$arbeit/werkzeug/$s/"{Start,Beobachter}.class "$arbeit/agent/$s/"
-cp "$arbeit/werkzeug/$s/"{Sonde,Abschnitt,Faden,Kinddatei}*.class "$arbeit/kern/$s/"
+cp "$arbeit/werkzeug/$s/"{Sonde,Abschnitt,Faden,Kinddatei,Wechselnd}*.class "$arbeit/kern/$s/"
 echo openiam.aufzeichnung.sonde.Beobachter \
 	>"$arbeit/agent/META-INF/services/org.junit.platform.launcher.TestExecutionListener"
 printf 'Premain-Class: openiam.aufzeichnung.sonde.Start\nCan-Retransform-Classes: true\n' >"$arbeit/manifest"
@@ -93,7 +93,7 @@ mkdir "$arbeit/fremd"
 	"$quelle/fremd/kotlin/gestellt/Lader.java" || die "javac scheitert an Leser"
 printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komposition	projekt	Probe" \
 	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
-	"$P.Starter	starten	einmalig	projekt	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	projekt	Probe" >"$arbeit/einmalig.tsv"
+	"$P.Starter	starten	einmalig	projekt	Probe" "$P.Wechsel	starten	einmalig	projekt	Probe" "$P.GelistetB	wert_delegate\$lambda\$0	einmalig	projekt	Probe" >"$arbeit/einmalig.tsv"
 
 # uebersetzen <baum>: <baum>/projekt/src/test/{java,kotlin} nach <baum>/projekt/build/classes/{java,kotlin}/test und
 # src/test/resources nach build/resources/test; legt den Klassenpfad des Baums unter <baum>.pfad ab.
@@ -126,7 +126,7 @@ lauf() {
 	mkdir -p "$ablage"
 	printf '%s' "$pfad" >"$ablage/klassenpfad"
 	printf '%s\n' "kern=$arbeit/kern.jar" "werkzeug=$arbeit/werkzeug:$asm_archive" "ablage=$ablage" "wurzel=$baum" \
-		"einmalig=$arbeit/einmalig.tsv" "klassenpfad=$pfad" >"$konf"
+		"einmalig=$arbeit/einmalig.tsv" "klassenpfad=$pfad" ${WECHSELND:+"wechselnd=$WECHSELND"} >"$konf"
 	rc=0
 	# Alle Ablagen der Probe teilen einen Schluessel, auch die in einem anderen Ordner.
 	[ ! -f "$arbeit/.schluessel" ] || [ -f "${ablage%/*}/.schluessel" ] || cp -p "$arbeit/.schluessel" "${ablage%/*}/"
@@ -638,15 +638,22 @@ kind_trifft() {
 	vorschau "$arbeit/v-ku-$1" "$arbeit/ku-alt" "$basis.stand" "$basis.stand" "$arbeit/ku-$1"
 	ist "A10 $1" "$(cut -f2,3 "$arbeit/v-ku-$1/vorschau.tsv" | sort | uniq -c | sed 's/^ *//')" "2 $2	$3"
 }
+# kind_allein <zelle> <gegenstand>: der zweite Lauf trifft allein die Testklasse, deren weitere JVM die Datei benutzt.
+kind_allein() {
+	kindlauf "ku-$1"
+	vorschau "$arbeit/v-ku-$1" "$arbeit/ku-alt" "$basis.stand" "$basis.stand" "$arbeit/ku-$1"
+	ist "A10 $1" "$(cut -f1-3 "$arbeit/v-ku-$1/vorschau.tsv" | sort)" "$P.KindUmfeldTest	RESSOURCE	$2
+$P.TrennungEinsTest	-	wäre übernommen"
+}
 kind_trifft gleich - "wäre übernommen"
-ist "A10 eigene Dateien" "$(grep -c "agent.jar\|kern.jar\|BIBLIOTHEK	j[a-z]*\.[a-z]*	" "$a/gemeinsam.tsv")" 0
+ist "A10 eigene Dateien" "$(cat "$a/"*.tsv | grep -c "agent.jar\|kern.jar\|BIBLIOTHEK	j[a-z]*\.[a-z]*	")" 0
 PROBE_FREI=x kind_trifft ungelesen - "wäre übernommen"
 PROBE_KIND=zwei kind_trifft Umgebung UMGEBUNG "PROBE_KIND: geändert"
 echo zwei >"$arbeit/aussen/datei"
-kind_trifft Datei UMGEBUNG "Datei $arbeit/aussen/datei: geändert"
+kind_allein Datei "Datei $arbeit/aussen/datei geändert"
 echo eins >"$arbeit/aussen/datei"
 echo '# neu' >>"$arbeit/aussen/docker"
-kind_trifft Programm UMGEBUNG "Programm $arbeit/aussen/docker: geändert"
+kind_allein Programm "Programm $arbeit/aussen/docker geändert"
 cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
 kopie "$basis" "$arbeit/ku-baum"
 echo x >>"$arbeit/ku-baum/.cache-gradle/fremd-1.0.jar"
@@ -770,6 +777,69 @@ EINMALIG="$arbeit/einmalig-fremd.tsv"
 printf '%s\n' "$P.Anderswo	starten	einmalig	anderes	Probe" >"$EINMALIG"
 abschliessen "$basis" "$arbeit/listen-roh"
 unset EINMALIG
+# --- B11: Werte, die erst der Lauf vergibt ------------------------------------------------------------------------------
+werteliste=("probe.lauf	verzeichnis	/.*/tmp\.[A-Za-z]+	<lauf>	Ordner des Laufs" \
+	"probe.projekt	wert	probe-[0-9a-f]{8}	<projekt>	Name des Compose-Projekts" \
+	"*	teil	(?<=-iam-)[0-9a-f]{6}	<nummer>	Nummer im Namen einer Gruppe" \
+	"probe.nummer	teil	[0-9a-f]{6}	<nummer>	dieselbe Nummer" \
+	"PROBE_GEHEIM	teil	[0-9a-f]{32}	<geheimnis>	je Lauf gezogen" \
+	"Datei <lauf>/cid	teil	[0-9a-f]{64}	<container>	Kennung des Containers")
+liste_schreiben() { printf '%s\n' "$@" >"$arbeit/wechselnd.tsv"; }
+# wechsellauf <name> <ordner> <ziffer> <datenbank>: ein Lauf, dessen wechselnde Werte alle aus <ziffer> bestehen.
+wechsellauf() {
+	local z
+	z="$(printf "$3%.0s" {1..64})"
+	mkdir -p "$2"
+	[ -f "$2/datei" ] || echo inhalt >"$2/datei"
+	echo "$z" >"$2/cid"
+	ARGUMENTE=("-Dprobe.lauf=$2" "-Dprobe.projekt=probe-${z:0:8}" "-Dprobe.nummer=${z:0:6}"
+		"-Dprobe.jdbc=jdbc:x://127.0.0.1:${z:0:4}/$4")
+	WECHSELND="$arbeit/wechselnd.tsv" PROBE_GEHEIM="${z:0:32}" lauf "$basis" "$arbeit/$1" WechselndTest TrennungEinsTest
+	ist "B11 Lauf $1" "$rc" 0
+	ARGUMENTE=()
+}
+alles() { cat "$arbeit/$1/jvm-1/"{gemeinsam,einmalig,init,klasse-*}.tsv; }
+verschieden() { diff <(alles "$1") <(alles "$2") | grep '^[<>]' | cut -f1,2 | cut -c3- | sort -u | paste -sd' '; }
+liste_schreiben "${werteliste[@]}"
+# Der zweite Ordner liegt im Ordner fuer temporaere Dateien; dort zaehlt allein, was die Liste nennt.
+lauf_a="$arbeit/laeufe/tmp.Aa" lauf_b="$arbeit/temp/tmp.Bb"
+wechsellauf w-eins "$lauf_a" 1 haupt
+wechsellauf w-zwei "$lauf_b" 2 haupt
+ist "B11 gleich" "$(verschieden w-eins w-zwei)" ""
+g="$arbeit/w-eins/jvm-1/gemeinsam.tsv"
+ist "B11 Datei" "$(alles w-eins | grep -c '^o	Datei <lauf>/\(datei\|cid\)	[0-9a-f]\{64\}$')" 2
+ist "B11 Aufruf" "$(grep -c "docker run --label probe=#[0-9a-f]* --cidfile <lauf>/cid -v <lauf>/innen:/x -p <projekt>-iam-<nummer>-g2$" "$g")" 1
+ist "B11 Klartext" "$(alles w-eins | grep -c "1111\|tmp\.Aa")" 0
+wechsellauf w-drei "$lauf_b" 2 neben
+ist "B11 Datenbank" "$(verschieden w-eins w-drei)" "JVM	Systemeigenschaft probe.jdbc"
+echo anders >"$lauf_b/datei"
+wechsellauf w-vier "$lauf_b" 2 haupt
+ist "B11 Inhalt" "$(verschieden w-eins w-vier)" "o	Datei <lauf>/datei"
+echo inhalt >"$lauf_b/datei"
+# Jede Zeile der Liste ist noetig: Ohne sie unterscheiden sich die beiden Laeufe.
+for i in "${!werteliste[@]}"; do
+	liste_schreiben "${werteliste[@]:0:i}" "${werteliste[@]:i+1}"
+	wechsellauf "w-ohne-$i-eins" "$lauf_a" 1 haupt
+	wechsellauf "w-ohne-$i-zwei" "$lauf_b" 2 haupt
+	[ -n "$(verschieden "w-ohne-$i-eins" "w-ohne-$i-zwei")" ] || fehlt "B11 ohne Zeile $((i + 1))" Unterschied
+done
+# werteliste_falsch <meldung> <zeile>...: Der Testprozess endet vor dem ersten Test.
+werteliste_falsch() {
+	local meldung="$1"
+	shift
+	liste_schreiben "$@"
+	rm -rf "$arbeit/w-falsch"
+	WECHSELND="$arbeit/wechselnd.tsv" lauf "$basis" "$arbeit/w-falsch" TrennungEinsTest
+	ist "B11 $meldung" "$([ "$rc" -ne 0 ] && echo rot) $(grep -cF "wechselnd.tsv:$#: $meldung" "$arbeit/w-falsch.TrennungEinsTest.aus")" "rot 1"
+}
+werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	.+	<a>	x"
+werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	[0-9]*	<a>	x"
+werteliste_falsch "das Muster ist ungültig" "a	teil	[	<a>	x"
+werteliste_falsch "unbekannte Regel 'nichts'" "a	nichts	ab	<a>	x"
+werteliste_falsch "der Ersatz 'a' hat nicht die Form" "a	teil	ab	a	x"
+werteliste_falsch "die Regel wert braucht einen Namen" "*	wert	ab	<a>	x"
+werteliste_falsch "erwartet Name, Regel, Muster, Ersatz und Grund" "a	teil	ab	<a>"
+werteliste_falsch "doppelte Zeile" "a	teil	ab	<a>	x" "a	teil	ab	<b>	x"
 fremd="$arbeit/fremd-neu"
 kopie "$basis" "$fremd"
 mv "$fremd/.cache-gradle/leer-1.0.jar" "$fremd/.cache-gradle/leer-2.0.jar"

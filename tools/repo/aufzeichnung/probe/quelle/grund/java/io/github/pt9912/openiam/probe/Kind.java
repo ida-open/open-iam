@@ -14,8 +14,20 @@ final class Kind {
             hart();
             Runtime.getRuntime().halt(3);
         }
+        if (args[0].equals("gross")) {
+            Gross.rechnen();
+        }
+        if (args[0].equals("ueberlauf")) {
+            String lang = "x".repeat(1 << 20);
+            for (int i = 0; i < 70; i++) {
+                Kind.class.getResource("/" + i + lang);
+            }
+        }
         if (args[0].equals("umfeld")) {
             umfeld();
+        }
+        if (args[0].equals("wechsel")) {
+            System.getenv("PROBE_JDBC");
         }
         regulaer();
     }
@@ -37,9 +49,12 @@ final class Kind {
     static void starten(String art, int erwartet) throws IOException, InterruptedException {
         List<String> aufruf = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
             "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"),
-            "-Dprobe.aussen=" + System.getProperty("probe.aussen"), "-cp", System.getProperty("java.class.path"), "io.github.pt9912.openiam.probe.Kind", art);
+            "-Dprobe.aussen=" + System.getProperty("probe.aussen"), "-cp", System.getProperty("java.class.path"),
+            "io.github.pt9912.openiam.probe.Kind", art);
         ProcessBuilder erbauer = new ProcessBuilder(aufruf).inheritIO();
         erbauer.environment().put("PROBE_ANDERS", "anders");
+        erbauer.environment().put("PROBE_JDBC", "jdbc:x://127.0.0.1:" + ProcessHandle.current().pid() + "/"
+            + System.getProperty("probe.projekt") + "_db");
         int ende = erbauer.start().waitFor();
         if (ende != erwartet || !erbauer.command().equals(aufruf)) {
             throw new IllegalStateException("Exit " + ende + ", Aufruf " + erbauer.command());
