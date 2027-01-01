@@ -231,11 +231,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md). Die gemeinsam
   beanspruchten Policy-, API-, Signatur-, Kompositions- und Persistenzdateien werden vor der jeweiligen Änderung
   konkret übergeben, insbesondere zwischen den Nachweis- und Entscheidungssträngen.
-- **824 → 541:** 824 legt `blf-provisioning-api` mit dem Port `TargetConnector` und den Typen eines Connectors an und
-  baut den Connector-Vertrag mit dem Fake-Connector in `blf-testing`. Er braucht weder `blf-engine` noch 661 oder 574
-  und läuft neben `wave-004-kern`. 541 startet mit 824 in `done/`. 824 läuft nicht gleichzeitig mit
-  [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) und
-  [slice-823](open/slice-823-regel-kennungen-im-befund-von-architecture-check.md), weil alle drei `.a-check.yml` ändern.
+- **824 → 541:** 824 ist abgeschlossen: `blf-provisioning-api` führt den Port `TargetConnector` und die Typen eines
+  Connectors, `blf-testing` den Connector-Vertrag mit dem Fake-Connector. 541 setzt darauf auf.
 - **559 → 573 → 541:** Die erste Festlegung und der anschließende eigenständig geprüfte Spec-Slice liefern die
   vollständigen Norm- und Prüfzellen. 541, 839 und 840 übernehmen mit 559 und 573 in `done/` den Produktbau. Die
   minimale

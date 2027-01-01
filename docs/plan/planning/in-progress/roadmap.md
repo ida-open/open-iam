@@ -21,8 +21,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 In Arbeit sind [slice-842](slice-842-eingang-je-testklasse-aufzeichnen.md) und
 [slice-832](slice-832-gespeicherte-form-am-waechter-des-objektports.md) in wave-004-kern.
-[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und
-[slice-661](slice-661-eigene-datensaetze-externer-module.md) gehören zu
+[slice-661](slice-661-eigene-datensaetze-externer-module.md) gehört zu
 wave-016-fachdomaenenunabhaengiges-blf.
 
 
