@@ -37343,18 +37343,36 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
    - g) **Beleg am Ziel:** `PASS` ist eine Zeile allein, wenn der geprüfte Vorgang lief. Was ein `apply` bewirkt,
      vergleicht der Fall mit dem folgenden `read` und mit dem wirksamen Inhalt des Ziels, den ein Mittel des Aufrufers
      am Connector vorbei liest: Felder des Deskriptors, Mitglieder und Aktivsein, auch wo nichts zu ändern war; nach
-     `DELETE` führt das Ziel das Objekt nicht. Setzt ein Mittel den verlangten Stand nicht, zählt es einen Zielaufruf
-     nicht oder bleibt eine Störung, die es herstellt, erkennbar ohne Wirkung, ist die Zeile `ERROR`. Ruft der Connector
-     das Ziel nicht auf, wo der Fall eine Antwort des Ziels prüft, ist sie `FAIL`. Jedes `apply` folgt auf ein Lesen und
-     nennt außer bei `CREATE`, bei gesetztem `confirmedState` und für `iam` dessen Kennung unter `identityField` als
-     `targetIdentity` (SPEC-678 Nr. 1 „Stabile Kennung“). Prüft `PTC-CT-05` ein `apply`, trägt allein die Antwort oder
-     Abweisung des Aufrufs, der schreibt oder einen Entwurf füllt, die Zugangsdaten; trifft die Störung auch ein Lesen,
-     ist die Zeile `ERROR`. Schließt der Connector andere Schreiber durch eine Sperre des Ziels aus, versucht der Test
-     den Eingriff in `PTC-CT-12` und `PTC-CT-22` nach dem letzten Lesen unter der Sperre. Weist das Ziel ihn wegen der
-     Sperre ab, ist das kein `ERROR`, der Nachweis nennt es, und der Aufruf endet wie ohne Eingriff. In einem eigenen
-     Durchgang wirkt der Eingriff, unmittelbar bevor der Connector die Sperre nimmt; dann gilt das Erwartete des Falls.
-     Gelingt der Eingriff unter der Sperre, gilt es ebenso. Besteht die Sperre bei einer Anlage mit verlorener Antwort
-     bis zu deren Wirkung, genügt die Abweisung; das Ergebnis bleibt `UNKNOWN`. `OMITTED` mit Grund ist außerdem:
+     `DELETE` führt das Ziel das Objekt nicht. Ebenso vergleicht er den Eintrag von `list`. Das Objekt führt dabei
+     mehrere Mitglieder und je Feld, das mehrere Einträge führt, mehrere; die Operation nennt mehrere, soweit sie
+     Mitglieder oder solche Felder schreibt. Kennt die Klasse `DISABLE`, laufen `UPDATE`, `ADD_MEMBER` und
+     `REMOVE_MEMBER` auch am deaktivierten Objekt, und das Objekt des Tests in `PTC-CT-22` ist deaktiviert. Eine Menge
+     über der Höchstzahl prüft der Fall für `UPDATE` und `CREATE`. Setzt ein Mittel den verlangten Stand nicht, zählt
+     es einen Zielaufruf nicht oder bleibt eine Störung, die es herstellt, erkennbar ohne Wirkung, ist die Zeile
+     `ERROR`. Ruft der Connector das Ziel nicht auf, wo der Fall eine Antwort des Ziels prüft, ist sie `FAIL`. Jedes
+     `apply` folgt auf ein Lesen und nennt außer bei `CREATE`, bei gesetztem `confirmedState` und für `iam` dessen
+     Kennung unter `identityField` als `targetIdentity` (SPEC-678 Nr. 1 „Stabile Kennung“). `PTC-CT-05` prüft `read`,
+     `list` und je beschriebener Operation, die am Objekt möglich ist, `apply`. Jede Antwort des Ziels trägt dabei die
+     Zugangsdaten. Im ersten Durchgang weist das Ziel nichts ab. Danach weist es in je eigenem Durchgang den ersten,
+     den zweiten und jeden weiteren Zielaufruf des Connectors einzeln ab, und in je einem weiteren alle ab dieser
+     Nummer, bis ein Durchgang weniger Zielaufrufe hat als die Nummer. Das umfasst jede Art, die der Connector dabei
+     ausführt: Lesen, Sperren, Füllen eines Entwurfs, Prüfen, Übernahme, unmittelbares Schreiben, Verwerfen und
+     Freigeben. Jeder Durchgang beginnt ohne Sitzung, Sperre oder Entwurf eines früheren. Kein Durchgang zeigt die
+     Zugangsdaten, keiner zu `apply` den Wert eines Felds mit `secret`. Nach einer Abweisung ist `read` `UNREADABLE`
+     oder nennt Felder, Mitglieder und Aktivsein wie ohne sie, nie `ABSENT`; `list` nennt `complete` allein mit jedem
+     Objekt und dessen ganzem Inhalt; `apply` ist `APPLIED` allein, wenn das Ziel den verlangten Stand führt. Werden
+     alle Zielaufrufe abgewiesen, ist `read` `UNREADABLE`, die Seite von `list` ebenso und `apply` nie `APPLIED`. Der
+     Nachweis nennt je Zeile die Zahl der lesenden und der schreibenden Zielaufrufe im ersten Durchgang, auch eine
+     Null. Trug eine Antwort im ersten Durchgang oder ein abgewiesener Aufruf die Zugangsdaten nicht, ist die Zeile
+     `ERROR`. Schließt der Connector andere Schreiber durch eine Sperre des Ziels aus, versucht der Test den Eingriff
+     in `PTC-CT-12` und `PTC-CT-22` nach dem letzten Lesen unter der Sperre. Weist das Ziel ihn wegen der Sperre ab,
+     ist das kein `ERROR`, der Nachweis nennt es, und der Aufruf endet wie ohne Eingriff. In einem eigenen Durchgang
+     wirkt der Eingriff, unmittelbar bevor der Connector die Sperre nimmt; dann gilt das Erwartete des Falls. Gelingt
+     der Eingriff unter der Sperre, gilt es ebenso. Der Durchgang vor der Sperre steht in einer eigenen Zeile. Lief
+     der Eingriff dort nicht, weil das Mittel des Aufrufers keine Sperre sah, ist sie `OMITTED` mit diesem Grund; wies
+     das Ziel den Eingriff im anderen Durchgang wegen einer Sperre ab, ist sie `ERROR`. Besteht die Sperre bei einer
+     Anlage mit verlorener Antwort bis zu deren Wirkung, genügt die Abweisung; das Ergebnis bleibt `UNKNOWN`.
+     `OMITTED` mit Grund ist außerdem:
      - eine Zeile zum Seitenwechsel, wenn `list` den Bestand auf einer Seite nennt oder das Lesen vieler Einträge nicht
        mehr Zielaufrufe braucht als das Lesen eines einzelnen;
      - die Zeile zum unvollständigen Bestand, wenn `list` den Bestand auch ohne Störung nicht vollständig nennt und der
@@ -38337,3 +38355,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Connector-Vertrag: Eine Zeile ist allein `PASS`, wenn der Vorgang lief; die Wirkung eines `apply` vergleicht der Fall auch mit dem Inhalt des Ziels am Connector vorbei. `targetIdentity` aus dem letzten Lesen; `EMPTYING_REJECTED` und `IMMUTABLE` belegt ein Versuch; weitere Gründe für `OMITTED` (SPEC-682 Nr. 2 d) und g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Regelpaket, dessen aktiver Stand nicht lädt: Ein späterer Stand desselben Pakets ist aktivierbar, mit Neuberechnung aller seiner berechneten Attribute, Abschluss offener Aktivierungsaufträge und Ereignis zum abgelösten Stand; die Aktivierung eines anderen Pakets wird mit dem Code jenes Stands abgewiesen; Beleg einer `definitionId` in `processAborts` bei nicht lesbaren früheren Ständen, gelesen allein auf ihren Aufbau; neuer Fall `REG-E2E-021` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, SPEC-005 Nr. 4, SPEC-041 f) und i), SPEC-044, SPEC-461 Nr. 2 a), SPEC-463 Nr. 5) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
 | 2027-01-01 | Connector-Vertrag: Zugangsdaten bei `apply` trägt die Antwort des schreibenden oder füllenden Aufrufs, nicht die eines Lesens. Ein Eingriff, den eine Sperre des Connectors abweist, ist kein `ERROR`; ein eigener Durchgang führt ihn unmittelbar vor der Sperre aus. `targetIdentity` fehlt auch bei gesetztem `confirmedState` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2027-01-01 | Connector-Vertrag: `PTC-CT-05` weist jeden Zielaufruf von `read`, `list` und jeder möglichen Operation einzeln und jeden ab ihm ab; jede Antwort trägt dabei die Zugangsdaten. Der Eingriff vor der Sperre steht in eigener Zeile, `OMITTED` ohne Sperre. Mehrere Mitglieder und Einträge je Operation, Vergleich mit `list`, deaktivierte Objekte, Höchstzahl auch bei `CREATE` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
