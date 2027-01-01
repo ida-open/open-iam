@@ -36,8 +36,8 @@ Lease nennt dem Betreiber die Instanz, die er beenden muss.
 **Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit eigenen Läufen je Ziel war er für ein
-Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu.
-Die Typen legt slice-824 an. Der Operator hat Schnitte als Planung freigegeben, nicht den Bau.
+Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu. Die
+Typen legt slice-824 an.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -222,7 +222,7 @@ ZL-12 sind noch ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md) liegt in
 `done/`. Über jede vorgelegte ADR, die `SPEC-119` Nr. 3 oder die Zeitgrenze in `SPEC-678` Nr. 1 ändert, ist entschieden.
-Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau am 2027-01-01 freigegeben (erfüllt).
 
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
 Hauptcode-Datei, die auch dieser Slice ändert.

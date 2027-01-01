@@ -35,11 +35,10 @@ Connector einen unbekannten Ausgang. Bleibt ein Entwurf allein dem eigenen Konto
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit einer zweiten Sitzung am Ziel und neun
 eigenen Läufen war er für ein Review zu groß. Die Nummern der Zellen bleiben. Grundlage ist die geprüfte Klarstellung
 ([Review](../../../reviews/2026-12-24-spec-entwurf-im-ziel-review.md)) mit den weiteren Läufen nach Entzug des Rechts
-([Review](../../../reviews/2026-12-24-recht-nach-dem-fuellen-entzogen-review.md)). Die Folge in der
-Bibliothek (X-33) liegt in slice-734, weil beide zusammen für ein Review zu groß waren.
-Am 2026-12-24 kam mit [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md)
-der liegen gebliebene Rest hinzu ([Review](../../../reviews/2026-12-24-adr-0228-review.md)); das Ende der Sperre liegt
-in slice-741. Der Bau ist nicht freigegeben.
+([Review](../../../reviews/2026-12-24-recht-nach-dem-fuellen-entzogen-review.md)). Die Folge in der Bibliothek (X-33)
+liegt in slice-734, weil beide zusammen für ein Review zu groß waren. Am 2026-12-24 kam mit
+[ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) der liegen gebliebene Rest hinzu
+([Review](../../../reviews/2026-12-24-adr-0228-review.md)); das Ende der Sperre liegt in slice-741.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -219,10 +218,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat X-27 bis X-32 und X-34 bis X-45 gegen die Spezifikation
 gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) liegt in `done/`.
-Über jede vorgelegte ADR, die den Entwurf im Ziel in `SPEC-678` Nr. 1 oder `PTC-CT-17` ändert, ist entschieden;
-[ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) ist am 2026-12-24 angenommen. Kein
-Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses Slice eigens freigegeben.
+**Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) liegt in `done/`. Über
+jede vorgelegte ADR, die den Entwurf im Ziel in `SPEC-678` Nr. 1 oder `PTC-CT-17` ändert, ist entschieden;
+[ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) ist am 2026-12-24 angenommen. Kein Slice in
+`in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau am 2027-01-01 freigegeben (erfüllt).
 
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
 Hauptcode-Datei, die auch dieser Slice ändert.

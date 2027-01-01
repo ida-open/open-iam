@@ -31,9 +31,8 @@ nichts unter einer Sperre und meldet das Ziel als belegt.
 **Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) abgetrennt: Mit (j) und (k) wäre er für ein
-Review zu groß. Grundlage ist [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md)
-mit ihrem [Review](../../../reviews/2026-12-24-adr-0228-review.md). Der Slice ist nur angelegt; den Bau gibt allein der
-Nutzer eigens frei.
+Review zu groß. Grundlage ist [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) mit ihrem
+[Review](../../../reviews/2026-12-24-adr-0228-review.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -183,8 +182,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) liegt in
-`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses Slice eigens
-freigegeben.
+`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau am 2027-01-01 freigegeben
+(erfüllt).
 
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
 Hauptcode-Datei, die auch dieser Slice ändert.

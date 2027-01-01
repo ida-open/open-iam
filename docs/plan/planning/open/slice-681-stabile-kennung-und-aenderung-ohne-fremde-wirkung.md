@@ -35,9 +35,8 @@ Lesen als nicht lesbar, nie als fehlend.
 
 **Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
-[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die Typen und `PTC-CT-22` liegen in
-slice-824; beide übrigen Fälle hätten ihn wieder zu groß gemacht. Der Operator hat Schnitte als Planung
-freigegeben, nicht den Bau.
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die Typen und `PTC-CT-22` liegen in slice-824;
+beide übrigen Fälle hätten ihn wieder zu groß gemacht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -208,9 +207,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat K-1 bis K-25 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`. K-13 in der geänderten Form und K-16 bis K-25 sind noch ungeprüft.
 
-**Start** (`next` → `in-progress`):
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in
-`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau am 2027-01-01
+freigegeben (erfüllt).
 
 Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
 Hauptcode-Datei, die auch dieser Slice ändert.

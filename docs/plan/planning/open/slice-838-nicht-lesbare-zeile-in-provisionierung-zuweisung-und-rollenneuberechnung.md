@@ -262,7 +262,7 @@ jeweilige Arbeit baut:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist noch nicht freigegeben; der Nutzer gibt ihn frei.
+**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 freigegeben.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -270,7 +270,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Erfüllt: Die Rollenneuberechnung trägt slice-507.
 - Erfüllt: Das unabhängige Planreview liegt samt Nachschau vor
   ([Bericht](../../../reviews/2027-01-01-slice-838-plan-review.md)); sein letzter Satz steht in der Spezifikation.
-- `wave-004-kern` liegt in `done/`, außer der Nutzer erlaubt mit der Freigabe einen früheren Beginn.
+- `wave-004-kern` liegt in `done/`.
 - Kein anderer laufender Slice ändert eine der genannten Dateien.
 
 **Bindung nach außen:** Die Festlegung steht in der Spezifikation, bevor

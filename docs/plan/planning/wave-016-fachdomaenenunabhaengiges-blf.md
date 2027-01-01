@@ -71,20 +71,17 @@ einer der Produkt-Slices 536 bis 538, 656 bis 660, 663, 666, 667, 669 bis 672, 6
 720, 721, 723 bis 725, 729, 778, 800 bis 803, 810 und 838 in `in-progress/` wechselt. 681, 673, 675, 674, 678, 733, 741,
 734 und 716 sowie 539 und 540 warten nicht auf diese Closure, weil andere Repositorys sie brauchen und sie nichts aus
 den offenen Lieferungen von W4 voraussetzen. Keiner von ihnen läuft neben einem Slice, der dieselbe Hauptcode-Datei
-ändert; ihre übrigen Startbedingungen und die Baufreigabe je Slice gelten weiter. Auch 717, 718 und 719 warten nicht auf
-diese Closure: Sie setzen nichts aus ihr voraus, und 717 schließt eine Lücke im heutigen Keycloak-Connector. Ihre
-Baufreigabe gibt allein der Nutzer; sie steht aus. Auch
-[slice-824](in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) wartet nicht auf diese Closure:
-Der
-Nutzer hat Schnitt und Bau am 2027-01-01 freigegeben. Dasselbe gilt für
+ändert; ihre übrigen Startbedingungen gelten weiter. Für 681, 673, 675, 674, 678, 733, 741, 734 und 716 hat der Nutzer
+den Bau am 2027-01-01 freigegeben. Auch 717, 718 und 719 warten nicht auf diese Closure: Sie setzen nichts aus ihr
+voraus, und 717 schließt eine Lücke im heutigen Keycloak-Connector. Ihre Baufreigabe gibt allein der Nutzer; sie steht
+aus. Auch [slice-824](in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) wartet nicht auf diese
+Closure: Der Nutzer hat Schnitt und Bau am 2027-01-01 freigegeben. Dasselbe gilt für
 [slice-661](open/slice-661-eigene-datensaetze-externer-module.md) und
 [slice-541](open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), für
 [slice-827](done/slice-827-module-als-lokale-vorabversion-bereitstellen.md) und für
 [slice-828](open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md), die andere
 Repositorys zuerst brauchen; alle vier setzen nichts aus den offenen Lieferungen von W4 voraus. Zusätzlich gelten die
-individuellen
-Starttrigger und
-Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
+individuellen Starttrigger und Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
 [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende Entscheidung
 zum Restore, und für 538, 540 und 541 liegt
 [slice-578](done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (`wave-004-kern`) in `done/`; er
@@ -239,17 +236,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   vollständigen Norm- und Prüfzellen. 541 übernimmt mit 559 und 573 in `done/` den Produktbau. Die minimale
   `RestoreHold`-Bindung für `iam` in 660 wird in 535 zur vollständigen IAM-Bindung ausgebaut.
 - **541 → 681 → 673 → 675 → 674 → 678 → 733 → 741 → 734 → 716 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 →
-  683 → 684 → 685 → 688 → 721 → 778 → 660 → 679 → 656 → 810 → 657 → 720 → 725 → 729 → 686 → 658 → 801 → 802 → 689 →
-  803 → 690 → 692 → 693 → 659 → 697 → 698 → 694 → 687:** Die siebenundvierzig Slices laufen nacheinander; 720, 721,
-  725, 729, 778, 801, 802, 803 und 810 kommen mit eigener Festlegung hinzu, die übrigen sind die Teile des bisherigen
-  541. 541 baut die Bibliothek mit dem Grundablauf und der Anlage nur mit Nachweis, 681 die stabile Kennung und
-  Änderungen ohne fremde Wirkung, 673 Klassifikation und Vollständigkeitsbeleg, 675 Schutzmaßnahme und Form eines
-  entziehenden Bedarfs, 674 Restore-Sperre und unbekannten Ausgang, 678 Ausgang und Grund je Zielaufruf, 733 den Schutz
-  eines Entwurfs im Ziel gegen fremde Übernahme, 741 das Ende einer Sperre am Ziel, 734 den offenen Aufruf nach
-  verlorener Lease, 716 Zeitgrenze und Lease je Zielaufruf, 671 Bestandslauf und Vorlage, 666 Löschfreigabe und
-  Löschumfang, 676 Freigabe neben einer Schutzmaßnahme und Aufgeben eines Entzugs, 677 nicht geführte Objekte, 682 das
-  Aufgeben des Belegs eines ersetzten Objekts, 691 das Ende der Löschfreigabe mit einer Übernahme, 695 Aufträge und Ende
-  einer Übernahme, 667 die Prüfung auf Überschneidung über Mandanten, 663 Zielbindungen aus Teilen mit geprüfter
+  683 → 684 → 685 → 688 → 721 → 778 → 660 → 679 → 656 → 810 → 657 → 720 → 725 → 729 → 686 → 658 → 801 → 802 → 689 → 803
+  → 690 → 692 → 693 → 659 → 697 → 698 → 694 → 687:** Die siebenundvierzig Slices laufen nacheinander; 720, 721, 725,
+  729, 778, 801, 802, 803 und 810 kommen mit eigener Festlegung hinzu, die übrigen sind die Teile des bisherigen 541.
+  541 baut die Bibliothek mit dem Grundablauf und der Anlage nur mit Nachweis, 681 die stabile Kennung und Änderungen
+  ohne fremde Wirkung, 673 Klassifikation und Vollständigkeitsbeleg, 675 Schutzmaßnahme und Form eines entziehenden
+  Bedarfs, 674 Restore-Sperre und unbekannten Ausgang, 678 Ausgang und Grund je Zielaufruf, 733 den Schutz eines
+  Entwurfs im Ziel gegen fremde Übernahme, 741 das Ende einer Sperre am Ziel, 734 den offenen Aufruf nach verlorener
+  Lease, 716 Zeitgrenze und Lease je Zielaufruf, 671 Bestandslauf und Vorlage, 666 Löschfreigabe und Löschumfang, 676
+  Freigabe neben einer Schutzmaßnahme und Aufgeben eines Entzugs, 677 nicht geführte Objekte, 682 das Aufgeben des
+  Belegs eines ersetzten Objekts, 691 das Ende der Löschfreigabe mit einer Übernahme, 695 Aufträge und Ende einer
+  Übernahme, 667 die Prüfung auf Überschneidung über Mandanten, 663 Zielbindungen aus Teilen mit geprüfter
   Konfiguration, 683 das Anfangsgeheimnis bei der Anlage, 684 die Liste nicht nachgewiesener Operationen, 685 das Fehlen
   nach einem Versionswechsel des Connectors, 688 das Warten auf ein belegtes Ziel, 721 das Warten auf ein nicht
   gesichertes, 778 das Warten auf dauerhafte Speicherung; `iam` läuft daneben unverändert, 660 zieht es um, 679 ergänzt
@@ -263,7 +260,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   verlorenen Kennung, 693 den bestätigten Entzug, 697 die Stilllegung einer Zielbindung mit Rest, 698 den belegten
   Bereich danach, 694 den Vergleich von Personen, 687 als letzter die Zielbindung ohne Klassen. Der Vertrag von
   `blf-provisioning-api` ist mit 687 vollständig; davor gibt es kein Release, auch nicht des Umzugs. Jeder Teil braucht
-  für den Bau eine eigene Freigabe des Operators.
+  für den Bau eine eigene Freigabe des Nutzers; für 541, 681, 673, 675, 674, 678, 733, 741, 734 und 716 liegt sie vor.
 - **800 → 801, 661 und 658 → 801:** 800 baut Port und Tabelle der Ablage für die Einträge einer Fachdomäne, 801 den
   Zugang über den Arbeitsbereich. 800 braucht die Bibliothek nicht und kann nach der W4-Closure neben ihr laufen, aber
   nicht neben 719 und
@@ -292,14 +289,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-662](open/slice-662-eigene-typen-fuer-erweiterungen-freigeben.md) voraus.
 - **827:** Der Slice ist abgeschlossen: `make vorabversion` stellt die BLF-Module als lokale Vorabversion für andere
   Repositorys bereit. Spätere Module kommen ohne Änderung daran hinzu.
-- **838:** [slice-838](open/slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md)
-  trägt die Regel für nicht lesbare Zeilen fälliger Einheiten außerhalb des Kerns und liefert
-  ihre Vertragsfälle. Die Festlegung steht in der Spezifikation; 541 wartet darauf nicht mehr. 838 liegt vor
+- **838:** [slice-838](open/slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) trägt
+  die Regel für nicht lesbare Zeilen fälliger Einheiten außerhalb des Kerns und liefert ihre Vertragsfälle. Die
+  Festlegung steht in der Spezifikation; 541 wartet darauf nicht mehr. 838 liegt vor
   [slice-507](open/slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md),
   [slice-508](open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
   [slice-623](open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) (`wave-005-iam`) und vor
-  dem ersten Release in `done/`. Der Bau ist nicht freigegeben und wartet auf die W4-Closure, außer der Nutzer erlaubt
-  einen früheren Beginn. Die Regel bauen 541, 674, 666, 695, 697 und 660 sowie in W005 507, 508, 535, 587 und 623.
+  dem ersten Release in `done/`. Der Bau ist freigegeben und beginnt nach der W4-Closure. Die Regel bauen 541, 674, 666,
+  695, 697 und 660 sowie in W005 507, 508, 535, 587 und 623.
 - **661 → 541, 824 → zweiter Teil von 661:** 661 baut den Arbeitsbereich für eigene Datensätze externer Module, 541 den
   gemeinsamen Commit mit Bedarf und Auftrag. 661 kann neben 824 beginnen; der Arbeitsbereich braucht `PrincipalRef` aus
   824. Der Teil von `E2E-067` zum Anwenden der Ablage liegt bei

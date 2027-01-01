@@ -142,8 +142,8 @@ freigegeben, und er liegt vor `slice-541`. Auch
 [slice-828](../open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) warten nicht
 auf sie und sind für den Bau freigegeben. Nicht auf sie warten außerdem
 [slice-681](../open/slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md), `slice-673`, `slice-675`,
-`slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734` und `slice-716` sowie `slice-539` und `slice-540`; ihre
-Baufreigabe steht in den Plänen. Die Welle wird aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die
+`slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734` und `slice-716` sowie `slice-539` und `slice-540`; die
+neun ersten sind für den Bau freigegeben. Die Welle wird aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die
 übrigen gestrichelten Kanten binden nur einen Teil von `wave-005-iam`, `wave-006-adapter` und
 `wave-014-nachtraege-am-kern`: die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter`
 allein `slice-554`, in `wave-014-nachtraege-am-kern` allein `slice-519`). Die Kante von W5 nach W6 bindet allein die
@@ -653,3 +653,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2027-01-01 | In `wave-016-fachdomaenenunabhaengiges-blf` warten [slice-681](../open/slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md), `slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734`, [slice-716](../open/slice-716-zeitgrenze-und-lease-je-zielaufruf.md), [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) und [slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) nicht mehr auf die Closure von `wave-004-kern`. | Entscheidung des Nutzers: Open NET, Open PAM und Open PEP brauchen sie zuerst, und sie setzen nichts aus den offenen Slices von `wave-004-kern` voraus. |
 | 2027-01-01 | Zwei der vier Plätze gehören der Kette ab `slice-824` in `wave-016-fachdomaenenunabhaengiges-blf`, zwei `wave-004-kern`. | Entscheidung des Nutzers: Beide Wellen kommen zugleich voran. |
 | 2027-01-01 | `wave-008-release` verlangt auch [slice-838](../open/slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) in `done/`. Er liegt zusätzlich vor `slice-507` und `slice-623`; `slice-507` trägt die Rollenneuberechnung und die Neuableitung nach einer Zielfreigabe, `slice-623` die fälligen Übergänge des Lebenszyklus. | Entscheidung des Nutzers: Ein nicht lesbarer Auftrag und eine nicht lesbare Zuweisung halten sonst die Entzüge der übrigen Einheiten auf. Für diese Arbeiten nannte kein Plan einen Träger. |
+| 2027-01-01 | Der Bau von `slice-681`, `slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734`, `slice-716` und `slice-838` ist freigegeben. Die ersten neun warten nicht auf die Closure von `wave-004-kern`, `slice-838` beginnt nach ihr. | Entscheidung des Nutzers: Andere Repositorys brauchen die Provisionierungsbibliothek zuerst. |
