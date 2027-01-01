@@ -21,6 +21,10 @@ public final class Lauf {
         } catch (ClassNotFoundException e) {
             System.out.println("VORAB " + e.getMessage());
         }
+        if (Boolean.getBoolean("probe.umfeld")) {
+            System.getenv().forEach((name, wert) -> {
+            });
+        }
         Launcher launcher = LauncherFactory.create();
         boolean[] rot = new boolean[1];
         launcher.execute(LauncherDiscoveryRequestBuilder.request().selectors(Arrays.stream(klassen)

@@ -125,9 +125,15 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
 - Ein Compose-Wert mit absolutem Pfad oder einem Pfad außerhalb des Arbeitsbaums zählt als Text, nicht mit dem Inhalt
   der Datei.
 - Eine Variable, die kein Code liest und deren Name weder das JDK, die Sprache, Docker, PostgreSQL noch das Repository
-  betrifft, zählt nicht. Liest Projektcode die ganze Umgebung, zählt jede. Ausgenommen sind `PgPassParser` und
-  `PgServiceConfParser` des PostgreSQL-Treibers: Dort zählen allein `PGPASSFILE`, `PGSERVICEFILE` und `PGSYSCONFDIR`.
-  Die Probe hält diese Liste gegen den gepinnten Treiber.
+  betrifft, zählt nicht. Liest Projektcode oder eine Bibliothek die ganze Umgebung, zählt jede. Ausgenommen sind Gradle
+  und JUnit für sich, alles vor dem ersten Test und aus dem PostgreSQL-Treiber `PgPassParser` und
+  `PgServiceConfParser`: Dort zählen allein `PGPASSFILE`, `PGSERVICEFILE` und `PGSYSCONFDIR`. Die Probe hält diese Liste
+  gegen den gepinnten Treiber.
+- Öffnet eine Bibliothek oder eine statische Initialisierung des JDK eine Datei für sich, zählt sie für jede
+  Testklasse, ebenso ein Archiv, das ein eigener Klassenlader außerhalb des Klassenpfads öffnet. Liest eine Bibliothek
+  so eine Datei des Arbeitsbaums, läuft jede Testklasse mit `DATEI`.
+- Liest Code die Umgebung über `ProcessBuilder.environment()`, sieht die Sonde das nicht; die Methode dient sonst dem
+  Setzen von Variablen eines gestarteten Programms.
 - Dateien im Ordner der JVM für temporäre Dateien zählen nicht, außer in einem Verzeichnis aus der Liste wechselnder
   Werte.
 - Die Version des Betriebssystemkerns zählt nicht, Name und Architektur des Betriebssystems zählen.

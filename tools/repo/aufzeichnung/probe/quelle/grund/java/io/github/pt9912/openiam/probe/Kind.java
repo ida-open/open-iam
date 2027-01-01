@@ -29,6 +29,9 @@ final class Kind {
         if (args[0].equals("wechsel")) {
             System.getenv("PROBE_JDBC");
         }
+        if (args[0].equals("pfad")) {
+            Kind.class.getResourceAsStream("/fremd/text").close();
+        }
         regulaer();
     }
 
@@ -49,7 +52,7 @@ final class Kind {
     static void starten(String art, int erwartet) throws IOException, InterruptedException {
         List<String> aufruf = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
             "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"),
-            "-Dprobe.aussen=" + System.getProperty("probe.aussen"), "-cp", System.getProperty("java.class.path"),
+            "-Dprobe.aussen=" + System.getProperty("probe.aussen"), "-cp", System.getProperty("probe.kindpfad", System.getProperty("java.class.path")),
             "io.github.pt9912.openiam.probe.Kind", art);
         ProcessBuilder erbauer = new ProcessBuilder(aufruf).inheritIO();
         erbauer.environment().put("PROBE_ANDERS", "anders");
