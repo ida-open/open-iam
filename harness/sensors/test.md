@@ -989,7 +989,9 @@ neues Lesen nach einem Konflikt und ohne Versionsstand. `TargetConnectorViolatio
 vergleicht je Verletzung die gescheiterten Zeilen und Fälle mit der Sollmenge; jede Prüfung des Vertrags scheitert an
 mindestens einer. `TargetConnectorContractTest` prüft den Nachweis, den Ausgang je Zeile und Fall bei Ausnahmen aus
 Port, Mitteln, Fabrik, Probe und Schließen sowie, dass Bericht und Nachweis weder Feldwerte noch Zugangsdaten oder
-Fehlertexte nennen. · seit slice-824
+Fehlertexte nennen. `TargetConnectorProofTest` prüft, dass eine Zeile ohne gelaufenen Vorgang `OMITTED` oder `ERROR`
+ist: Bestand und Einträge auf einer Seite, Klassen mit je einer oder keiner Operation, Mittel ohne Wirkung, träge
+gebildete Mengen in Antworten; dazu die Kennung in jedem `apply`. · seit slice-824
 
 ## Testbindung der Java-Nutzbarkeit von `open-iam-api`
 

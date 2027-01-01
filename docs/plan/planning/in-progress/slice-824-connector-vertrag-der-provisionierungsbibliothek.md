@@ -191,6 +191,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeTarget.kt` | neu | Ziel im Speicher mit den Störungen der Matrix |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/FakeConnectorWorld.kt` | neu | Aufbau aus Ziel, Connector, Deskriptor und Beispielwerten |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorContractTest.kt` | neu | Happy, Boundary und Negative: Lauf der Fälle gegen den Fake-Connector in den Ausprägungen der Matrix |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorProofTest.kt` | neu | Zeilen ohne gelaufenen Vorgang, Mittel ohne Wirkung, Kennung je `apply`, träge Mengen (`SPEC-682` Nr. 2 g)) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorViolationTest.kt` | neu | je Verletzung die genaue Menge der roten Prüfungen und Fälle, Sollmenge wie in `EngineContractViolationTest` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt` | update | Katalog `target-connector` im Bericht von `make contract-test` |
 | `tools/repo/ports/driven.tsv` | update | Zeile `blf-testing`, `target-connector`, `TargetConnector` (`SPEC-299` Nr. 6) |

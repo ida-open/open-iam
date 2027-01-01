@@ -12,7 +12,8 @@ Für `target-connector` laufen die Fälle des Connector-Vertrags am Fake-Connect
 je Operation samt mehreren Einträgen und der Wirkung leerer Felder und Mitgliedermengen, nicht beschriebene Operationen,
 Bestandsseiten, Zugangsdaten in Antworten, Deskriptor, Kontext des Nachweises, Schreiben allein des genannten Mitglieds,
 Werte, die das Ziel nur ersetzt, Anlage neben einem vorhandenen Objekt und Inhalt außerhalb des Deskriptors
-(`SPEC-682` Nr. 2). Ein Fall ist `ERROR`, wenn eine seiner Zeilen nicht ausführbar war, sonst `FAIL`, wenn eine
+(`SPEC-682` Nr. 2). Die Wirkung eines `apply` vergleichen die Fälle mit dem Lesen des Connectors und mit dem Inhalt am
+Ziel; lief ein Vorgang nicht, ist die Zeile nie `PASS`. Ein Fall ist `ERROR`, wenn eine seiner Zeilen nicht ausführbar war, sonst `FAIL`, wenn eine
 scheitert. `teil` nennt nicht anwendbare und entfallene Zeilen mit ihrem Grund. Zu einer Ausnahme steht allein hier die
 Stelle statt der Meldung; die übrigen Ports nennen weiter Klasse und Meldung. · seit slice-824
 

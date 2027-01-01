@@ -807,6 +807,22 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
     Fall einen `ConnectorSubject` aus Connector und Mitteln am Ziel (`ConnectorTargetAccess`) aufbaut. Er liefert den
     Bericht und den Nachweis (`ConnectorEvidence`) mit einem Ergebnis je Klasse, Operation und Feld. Der Nachweis gilt
     allein für die Version des Connectors, das Zielprodukt, seine Version und die Konfiguration, die er nennt.
+  - **Ihre Mittel am Ziel:** Der Vertrag vergleicht jede Wirkung mit dem Ziel selbst, nicht nur mit dem, was Ihr
+    Connector liest. `snapshot` liefert deshalb den wirksamen Inhalt und liest am Connector vorbei, ohne Entwürfe und
+    vorgemerkte Änderungen; nach dem Löschen liefert es nichts. `put` setzt genau den übergebenen Inhalt, auch doppelte
+    Einträge, Mitglieder, Aktivsein und das Feld außerhalb des Deskriptors; `snapshot` zeigt ihn danach. `calls` zählt
+    lesende und schreibende Zielaufrufe Ihres Connectors und die Antworten und Fehlertexte an ihn, die den Wert aus
+    `credential` enthielten. `CREDENTIAL_IN_ERROR` lehnt auch den Bestand der Klasse ab. Wirkt ein Mittel nicht, ist
+    die Zeile `ERROR`, nicht bestanden. Ob `snapshot`, `opensWhenEmpty` und `log` die Wahrheit sagen, prüfen Sie.
+  - **Ihre Beispielwerte:** `first` und `second` eines Felds sind verschieden. Setzt Ihr Ziel in ein leeres Feld selbst
+    einen Wert ein, nennen Sie ihn in `insertedForAll`, wenn er alles erlaubt, oder in `insertedForNone`, wenn er nichts
+    erlaubt. `inventoryObjects` ist eine Zahl von Objekten, die `list` auf mindestens zwei Seiten nennt; kommt alles auf
+    einer Seite, entfällt die Zeile zum Seitenwechsel mit Grund und belegt nichts. Dasselbe gilt für `acrossPages`. Ein
+    Feld mit `changeable = false` versucht der Vertrag zu leeren und zu ändern, wenn die Klasse `UPDATE` nennt.
+  - **Kennung:** Nennt Ihre Klasse ein `identityField`, erhält jedes `apply` außer `CREATE` die Kennung, die das `read`
+    davor dort zeigte, in `targetIdentity`.
+  - **Entfallene Zeilen:** `OMITTED` heißt, dass die Zeile nichts belegt; der Bericht nennt den Grund. Lesen Sie diese
+    Zeilen, bevor Sie sich auf einen bestandenen Fall berufen.
   - **Nicht anwendbar:** Eine Prüfung nehmen Sie mit `ConnectorNotApplicable` allein dann aus, wenn es ihren Gegenstand
     am Ziel nicht gibt, und nennen den Grund. Dass Ihr Connector oder sein Client sie nicht erfüllen kann, ist keiner.
     Ob der Grund zutrifft, prüfen Sie; das Testkit prüft nur, dass er dasteht.
