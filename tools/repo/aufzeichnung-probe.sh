@@ -225,7 +225,10 @@ hat A6 "$(k "$a" FadenTest)" "$(m Werk 'imFaden()V')"
 hat A6 "$(k "$a" FadenLangTest)" "$(m Werk 'spaet()V')"
 hat A6 "$(k "$a" FadenDanachTest)" "$(m Werk 'spaet()V')"
 ohne A6 "$(k "$a" VorNachTest)" "$(m Werk 'spaet()V')"
-for name in vorAlle nachAlle innen; do hat A7 "$(k "$a" VorNachTest)" "$(m Werk "$name()V")"; done
+for name in vorAlle nachAlle innen; do
+	hat A7 "$(k "$a" VorNachTest)" "$(m Werk "$name()V")"
+	ohne A7 "$a/einmalig.tsv" "$(m Werk "$name()V")"
+done
 ist A7 "$(find "$a" -name "klasse-*Innen*" | wc -l)" 0
 
 # --- Auswertung: Werkzeuge der Zellen ab hier -------------------------------------------------------------------------

@@ -176,6 +176,12 @@ Für jede Testklasse der JVM zählen:
 lesen kann (gemeinsames Verzeichnis, Systemeigenschaft, Datenbank), steht sie mit Grund in `einmalig.tsv`; die Liste
 geht `init` vor. Ein Name statt `einmalig` ist an einer Initialisierung ein Fehler.
 
+Durchgesehen sind die Initialisierungen aller drei Einheiten mit Testprozess, je am übersetzten Rumpf jeder Methode aus
+`init`: Persistenz 996 Methoden in 532 Klassen, Archiv 78 in 45, Keycloak 77 in 38. Keine schreibt ein Feld einer
+anderen Klasse, ändert eine Sammlung einer anderen Klasse, setzt eine Systemeigenschaft, meldet sich bei einem
+Verzeichnis des JDK an, startet einen Faden oder einen Prozess oder spricht mit der Datenbank. Eine Zeile in der Liste
+kommt deshalb nicht hinzu.
+
 Dass die Suche oder `init` eine Klasse lud, zählt für sich nicht. Der Prüfer der JVM lädt auch Klassen aus Rümpfen, die
 nie laufen; ihre Änderung wirkt erst, wenn ein Rumpf läuft, der sie nennt, oder eine Klasse, die von ihnen erbt. Alle
 Klassen eines Stands kommen aus einer Übersetzung, ein Widerspruch zwischen ihnen entsteht nicht. Ein Aufruf von
