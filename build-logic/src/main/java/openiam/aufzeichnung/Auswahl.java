@@ -190,7 +190,7 @@ final class Auswahl {
         }
         return eintrag.eingang().seither(eintraege.zu(eintrag.klasse()).stream()
             .filter(e -> e != eintrag && e.zustand() == Zustand.PASS).map(Eintrag::eingang).toList(),
-            Gegenwart.damals(damals), jetzt);
+            Gegenwart.damals(damals), jetzt, wurzel);
     }
 
     private void uebernehmen(String klasse, Wahl w, Eintrag eintrag) throws IOException {

@@ -69,6 +69,7 @@ baum() {
 	: >"$b/tools/repo/aufzeichnung/ausnahmen.tsv"
 	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' $'PROBE_ADRESSE\tteil\t//[^/?#]+\t<adresse>\tProbe' >"$b/tools/repo/aufzeichnung/wechselnd.tsv"
 	printf 'eins\n' >"$b/liste.txt"
+	: >"$b/projekt/build.gradle.kts"
 	bauen "$1"
 }
 bauen() {
@@ -730,6 +731,72 @@ neu
 lauf a
 [ "$(ls "$ABLAGE/probe.staende" | wc -l)" -eq 1 ] || fehlt "Zweige Stand" "nicht ein Stand je Lauf"
 cp "$probe/quelle/java/$V/EinsTest.java" "$arbeit/a/projekt/src/java/$V/"
+
+# Teilauswahl: StartTest startet eine weitere JVM, die eine Variable liest und den Aufruf der Einrichtung absetzt. Faehrt
+# StartTest nicht mit, fehlt beides in der Aufzeichnung; weder die uebernommenen noch die gefahrene Testklasse verlieren
+# es, und keine gilt deshalb als geaendert.
+q="$arbeit/a/projekt/src/java/$V"
+cat >"$q/StartTest.java" <<'JAVA'
+package io.github.pt9912.openiam.probe;
+
+import org.junit.jupiter.api.Test;
+
+class StartTest {
+    @Test
+    void fall() throws Exception {
+        Process kind = new ProcessBuilder(System.getProperty("java.home") + "/bin/java", "-cp",
+            System.getProperty("java.class.path"), "io.github.pt9912.openiam.probe.Liest",
+            System.getProperty("probe.schalter")).inheritIO().start();
+        if (kind.waitFor() != 0) {
+            throw new IllegalStateException("weitere JVM");
+        }
+    }
+}
+JAVA
+cat >"$q/Liest.java" <<'JAVA'
+package io.github.pt9912.openiam.probe;
+
+final class Liest {
+    private Liest() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        System.getenv("PROBE_KIND");
+        einrichten(args[0]);
+    }
+
+    static void einrichten(String ort) throws Exception {
+        new ProcessBuilder(ort + "/docker", "up").start().waitFor();
+    }
+}
+JAVA
+printf '%s\tmain\teinmalig\tprojekt\tProbe\n%s\teinrichten\teinmalig\tprojekt\tProbe\n' "$P.Liest" "$P.Liest" \
+	>"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+bauen a
+neu
+printf '#!/bin/sh\n' >"$arbeit/schalter/docker"
+chmod +x "$arbeit/schalter/docker"
+UMGEBUNG=(PROBE_KIND=a)
+lauf a
+erwarte "Teilauswahl erster Lauf" 0 "$ALLE StartTest"
+grep -q "^EINRICHTUNG" "$w/aufzeichnung-1/gemeinsam.tsv" "$w"/aufzeichnung-1/*/gemeinsam.tsv 2>/dev/null ||
+	fehlt "Teilauswahl erster Lauf" "kein Aufruf der Einrichtung aufgezeichnet"
+aendern a Hilfe 's/return 1;/return 2;/'
+lauf a
+erwarte "Teilauswahl ohne StartTest" 0 "$IMMER EinsTest"
+lauf a
+erwarte "Teilauswahl unveraendert" 0 "$IMMER"
+aendern a StartTest 's/"weitere JVM"/"andere JVM"/'
+lauf a
+erwarte "Teilauswahl mit StartTest" 0 "$IMMER StartTest"
+UMGEBUNG=(PROBE_KIND=b)
+lauf a
+erwarte "Teilauswahl Variable" 0 "$ALLE StartTest"
+grund "Teilauswahl Variable" EinsTest UMGEBUNG PROBE_KIND
+zuruecksetzen
+rm "$q/StartTest.java" "$q/Liest.java"
+: >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+bauen a
 
 # Freigabelauf: Vergleich zweier gleicher Laeufe und eines umgekehrten. Merker.fuellen laeuft je JVM einmal; WandertTest
 # benutzt den Merker allein ohne den Schalter.

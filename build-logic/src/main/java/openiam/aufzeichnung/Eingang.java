@@ -21,7 +21,8 @@ final class Eingang {
     private static final String LAUF = "Ort erst im Lauf bekannt";
     /** Kennzeichnet, was allein ein früherer bestandener Lauf benutzte. */
     private static final String FRUEHER = "FRUEHER" + TAB;
-    private static final Set<String> SCHWANKEND = Set.of("METHODE", "AUFBAU", "METADATEN", "RESSOURCE", "AUSSEN");
+    private static final Set<String> SCHWANKEND = Set.of("METHODE", "AUFBAU", "METADATEN", "RESSOURCE", "AUSSEN",
+        "VARIABLE", "UMGEBUNG", "BIBLIOTHEK", "ARCHIV", "EINRICHTUNG");
     /** Setzt jede Shell je Aufruf anders; zählt allein, wenn der Testprozess sie beim Namen las. */
     private static final Set<String> SHELL = Set.of("PWD", "OLDPWD", "SHLVL", "_");
 
@@ -82,7 +83,8 @@ final class Eingang {
 
     /**
      * Ergänzt, was frühere bestandene Läufe der Testklasse selbst benutzten und dieser nicht, mit den Werten der
-     * Gegenwart. Arbeit im Hintergrund erreicht nicht in jedem Lauf dieselben Methoden. Übernommenes eines früheren
+     * Gegenwart. Arbeit im Hintergrund erreicht nicht in jedem Lauf dieselben Methoden, und einem Lauf mit Auswahl fehlt,
+     * was die übernommenen Testklassen zum gemeinsamen Eingang beitrugen. Übernommenes eines früheren
      * Eintrags zählt nicht weiter; so endet die Angabe mit dem Eintrag, der sie beobachtet hat.
      */
     Eingang vereinigen(List<Eingang> fruehere, Gegenwart jetzt, Path wurzel) {
@@ -114,7 +116,7 @@ final class Eingang {
      * zählt nicht: Der kann aus einem anderen Zweig stammen. Den früheren Wert einer Datei außerhalb des Arbeitsbaums
      * kennt kein Stand; sie zählt als geändert.
      */
-    List<Ursache> seither(List<Eingang> andere, Gegenwart damals, Gegenwart jetzt) {
+    List<Ursache> seither(List<Eingang> andere, Gegenwart damals, Gegenwart jetzt, Path wurzel) {
         List<Ursache> ursachen = new ArrayList<>();
         Set<String> gesehen = new TreeSet<>();
         for (Eingang anderer : andere) {
@@ -134,7 +136,17 @@ final class Eingang {
                         jetzt.stand.metadaten.getOrDefault(teil[1], "-"), "-");
                     case "RESSOURCE" -> melden(ursachen, Grund.RESSOURCE, teil[1], damals.ressource(teil[1]),
                         jetzt.ressource(teil[1]), jetzt.quelle(teil[1]));
-                    default -> melden(ursachen, Grund.RESSOURCE, teil[1], "unbekannt", "jetzt", "-");
+                    case "AUSSEN" -> melden(ursachen, Grund.RESSOURCE, teil[1], "unbekannt", "jetzt", "-");
+                    case "BIBLIOTHEK" -> melden(ursachen, Grund.BIBLIOTHEK, teil[1], damals.bibliothek(teil[1]),
+                        jetzt.bibliothek(teil[1]), rahmen(jetzt));
+                    // Den früheren Wert kennt kein Stand; er stammt aus dem anderen Eintrag.
+                    case "VARIABLE" -> melden(ursachen, Grund.UMGEBUNG, teil[1], anderer.angaben.get(angabe),
+                        variable(teil[1], jetzt), rahmen(jetzt));
+                    case "ARCHIV" -> melden(ursachen, Grund.BIBLIOTHEK, teil[1], anderer.angaben.get(angabe),
+                        jetzt.geheimnis.archiv(jetzt.ort(teil[1], wurzel)), rahmen(jetzt));
+                    // Die Einrichtung vergleicht die Nachschau; die ganze Umgebung steht je Variable da.
+                    case "EINRICHTUNG", "UMGEBUNG" -> { }
+                    default -> throw new Befund("keine schwankende Angabe " + teil[0]);
                 }
             }
         }
@@ -147,7 +159,13 @@ final class Eingang {
             case "AUFBAU" -> jetzt.aufbau(teil[1]);
             case "METADATEN" -> jetzt.stand.metadaten.getOrDefault(teil[1], "-");
             case "AUSSEN" -> aussen(teil[1], jetzt, wurzel);
-            default -> jetzt.ressource(teil[1]);
+            case "RESSOURCE" -> jetzt.ressource(teil[1]);
+            case "VARIABLE" -> variable(teil[1], jetzt);
+            case "BIBLIOTHEK" -> jetzt.bibliothek(teil[1]);
+            case "ARCHIV" -> jetzt.geheimnis.archiv(jetzt.ort(teil[1], wurzel));
+            case "UMGEBUNG" -> "gelesen";
+            case "EINRICHTUNG" -> "aufgerufen";
+            default -> throw new Befund("keine schwankende Angabe " + teil[0]);
         };
     }
 
@@ -234,8 +252,17 @@ final class Eingang {
     }
 
     private static void variable(Map<String, String> a, String name, Gegenwart jetzt) {
+        a.put("VARIABLE" + TAB + name, variable(name, jetzt));
+    }
+
+    private static String variable(String name, Gegenwart jetzt) {
         Vorgabe.Variable v = jetzt.vorgabe.variablen.get(name);
-        a.put("VARIABLE" + TAB + name, v == null ? "-" : v.wert());
+        return v == null ? "-" : v.wert();
+    }
+
+    /** Ob dieser Lauf oder ein früherer bestandener die Angabe beobachtet hat. */
+    private boolean nennt(String angabe) {
+        return angaben.containsKey(angabe) || angaben.containsKey(FRUEHER + angabe);
     }
 
     // --- Vergleichen ------------------------------------------------------------------------------------------------
@@ -287,10 +314,8 @@ final class Eingang {
                         ursachen.add(new Ursache(Grund.JVM, "Reihenfolge des Klassenpfads", rahmen(jetzt)));
                     }
                 }
-                case "VARIABLE" -> {
-                    Vorgabe.Variable v = jetzt.vorgabe.variablen.get(gegenstand);
-                    melden(ursachen, Grund.UMGEBUNG, gegenstand, wert, v == null ? "-" : v.wert(), rahmen(jetzt));
-                }
+                case "VARIABLE" ->
+                    melden(ursachen, Grund.UMGEBUNG, gegenstand, wert, variable(gegenstand, jetzt), rahmen(jetzt));
                 case "AUSSEN" -> {
                     if (wert.equals(LAUF)) {
                         ursachen.add(new Ursache(Grund.UNGUELTIG, gegenstand + ": " + LAUF, "-"));
@@ -319,9 +344,9 @@ final class Eingang {
             });
         }
         menge("JVM", jetzt.vorgabe.jvm, (name, alt, neu) -> melden(ursachen, Grund.JVM, name, alt, neu, rahmen(jetzt)));
-        boolean ganz = angaben.containsKey("UMGEBUNG" + TAB + "ganz");
+        boolean ganz = nennt("UMGEBUNG" + TAB + "ganz");
         jetzt.vorgabe.variablen.forEach((name, v) -> {
-            if (!angaben.containsKey("VARIABLE" + TAB + name) && (v.muster() || ganz && !SHELL.contains(name))) {
+            if (!nennt("VARIABLE" + TAB + name) && (v.muster() || ganz && !SHELL.contains(name))) {
                 melden(ursachen, Grund.UMGEBUNG, name, "-", v.wert(), rahmen(jetzt));
             }
         });
@@ -330,21 +355,17 @@ final class Eingang {
     }
 
     /**
-     * Fand der Lauf keine Einrichtung vor, oder lief die Testklasse in einem Testprozess ohne sie, sagt der Vergleich
-     * nichts.
+     * Was die Einrichtung dieses Laufs aufruft und die des Eintrags nicht. Ein Aufruf, der fehlt, ist keine Ursache: Ihn
+     * kann eine Testklasse auslösen, die in diesem Lauf nicht fuhr. Ein geänderter Aufruf ist auch ein neuer.
      */
     private void einrichtung(Gegenwart jetzt, List<Ursache> ursachen) {
-        Map<String, String> alte = new TreeMap<>();
-        angaben.keySet().stream().filter(k -> k.startsWith("EINRICHTUNG" + TAB))
-            .forEach(k -> alte.put(k.substring("EINRICHTUNG".length() + 1), "aufgerufen"));
-        if (jetzt.einrichtung == null || jetzt.einrichtung.isEmpty() || alte.isEmpty()) {
+        String art = "EINRICHTUNG" + TAB;
+        if (jetzt.einrichtung == null || angaben.keySet().stream().noneMatch(k -> k.startsWith(art))) {
             return;
         }
-        Map<String, String> neue = new TreeMap<>();
-        jetzt.einrichtung.forEach(k -> neue.put(k, "aufgerufen"));
-        menge("EINRICHTUNG", neue, (name, alt, neu) -> {
+        jetzt.einrichtung.stream().filter(k -> !nennt(art + k)).sorted().forEach(name -> {
             String[] teil = name.split(TAB, -1);
-            melden(ursachen, Grund.EINRICHTUNG, teil[1], alt, neu, teil[0]);
+            melden(ursachen, Grund.EINRICHTUNG, teil[1], "-", "aufgerufen", teil[0]);
         });
     }
 
