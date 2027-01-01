@@ -234,7 +234,7 @@ schon gefangenen Typen liest, übersieht die Art, die der Fang falsch abbildet.
 einen weiteren [Beleg](../observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/evidence/slice-574.md).
 
 **Folge-Slice:** V-1 und V-2, ein SQL-Fehler beim Lesen der Rechteprüfung als `POLICY_UNAVAILABLE`, behebt
-[slice-825](../next/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) (`wave-004-kern`).
+[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) (`wave-004-kern`).
 
 **Läufe:** `make gates` auf `6116ac154` grün, `make stempel-check` Exit 0 ohne genannte Integrations- oder
 Generator-Einheit (Verifikation). Danach ändern sich allein Dateien unter `docs/`; `make gates` läuft nach dem Übergang

@@ -4,4 +4,4 @@ das Review sucht die Stellen selbst im Code. Durchsetzung: Review und Verifikati
 [Review](../../../../../reviews/2027-01-01-slice-574-review.md) §Abgleich an Aufrufstellen.
 
 **Offen:** V-1 und V-2 aus diesem Abgleich behebt
-[slice-825](../../../next/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md).
+[slice-825](../../../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md).
