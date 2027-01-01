@@ -583,6 +583,12 @@ AUDIT_CONFIGURATION_INVALID,
 EVALUATION_BASIS_DORMANT,
 EVALUATION_TIMEOUT,
 VALIDATION_RULE_REJECTED,
+CONNECTOR_RETRYABLE,
+CONNECTOR_PERMANENT_FAILURE,
+CAPABILITY_MISSING,
+FIELD_NOT_MANAGED,
+WRITE_LOCKED,
+OWNERSHIP_MISSING,
 }
 open class BlfException(val code: ErrorCode, message: String = code.name) : RuntimeException(message)
 class ValidationRulesRejected(val rejections: List<RuleRejection>) :
@@ -1573,6 +1579,7 @@ fun findByAttribute(context: SecurityContext, query: AttributeQuery): ObjectPage
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Schema.kt
 package io.github.pt9912.openiam.blf.api
 enum class DataType { TEXT, INTEGER, DECIMAL, BOOLEAN, DATE, DATETIME, UUID, ENUM, LIST }
+enum class ValueType { TEXT, BOOLEAN, INTEGER, UUID, ENUM }
 enum class Pseudonymization { NONE, DETERMINISTIC, TOKENIZED }
 data class RangeDefinition(val min: String, val max: String)
 data class SizeDefinition(val min: Int?, val max: Int?)
@@ -1740,6 +1747,103 @@ data object Installation : WorkScope
 data class WorkResult(val processed: Int, val more: Boolean)
 fun interface BackgroundWorkPort {
 fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/decision/PrincipalRef.kt
+package io.github.pt9912.openiam.blf.api.decision
+data class PrincipalRef(val issuer: String, val principalId: String)
+modul blf-provisioning-api
+datei blf/ports/blf-provisioning-api/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/api/TargetBinding.kt
+package io.github.pt9912.openiam.blf.provisioning.api
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ValueType
+import io.github.pt9912.openiam.blf.api.decision.PrincipalRef
+enum class Operation { CREATE, UPDATE, ADD_MEMBER, REMOVE_MEMBER, DISABLE, ENABLE, DELETE }
+data class ResourceRef( val tenantId: TenantId, val bindingId: String, val resourceClass: String, val externalKey: String, ) {
+override fun toString(): String = "ResourceRef(tenantId=$tenantId, bindingId=$bindingId, resourceClass=$resourceClass)"
+}
+data class TargetBinding( val tenantId: TenantId, val bindingId: String, val domainId: String, val target: TargetRef, val scope: BindingScope, val coordinationRef: String?, val classes: List<ResourceClass>, val state: BindingState, val leftParts: List<ScopePart>, val connectorId: String?, val connectorVersion: String?, val configurationDigest: String?, val unguardedClasses: List<String>, val initialSecretClasses: List<String>, val unprovenOperations: List<ClassOperations>, val proposedBy: PrincipalRef?, val approvedBy: PrincipalRef?, val blockedCode: ErrorCode?, val version: Long, )
+enum class BindingState { PROPOSED, ACTIVE, BLOCKED }
+data class TargetRef(val targetKind: String, val endpoint: String)
+data class BindingScope(val parts: List<ScopePart>, val classes: List<String>)
+data class ScopePart(val kind: String, val name: String?)
+data class ClassOperations(val resourceClass: String, val operations: Set<Operation>)
+data class ResourceClass( val domainId: String, val resourceClass: String, val keyFields: List<String>, val fields: List<FieldDecl>, val operations: List<OperationDecl>, val onLastDemand: LastDemand, val partField: PartField?, val fullyManaged: Boolean, val presenceGrants: Boolean = true, val membersGrant: Boolean = true, )
+enum class LastDemand { RETAIN, DISABLE, REMOVE }
+data class FieldDecl( val name: String, val valueType: ValueType, val merge: MergeRule, val secret: Boolean, val narrowToWide: List<TypedValue>, val grants: Boolean = true, )
+enum class MergeRule { EXCLUSIVE, UNION }
+data class PartField(val field: String, val kind: String, val written: Boolean)
+data class OperationDecl(val op: Operation, val released: Boolean)
+datei blf/ports/blf-provisioning-api/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/api/TargetConnector.kt
+package io.github.pt9912.openiam.blf.provisioning.api
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Duration
+import java.util.UUID
+interface TargetConnector {
+fun descriptor(): ConnectorDescriptor
+fun read(session: TargetSession, resource: ResourceRef): ReadResult
+fun list(session: TargetSession, resourceClass: String, cursor: String?): InventoryPage
+fun apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard): WriteOutcome
+}
+fun interface WriteGuard {
+fun beforeWrite(): WritePermission
+}
+enum class WritePermission { PROCEED, STOP }
+data class TargetSession( val tenantId: TenantId, val binding: TargetBinding, val secrets: List<SecretRef>, val workloadIdentity: String?, val attemptId: UUID, val timeouts: ConnectorTimeouts, )
+data class ConnectorTimeouts(val connect: Duration, val request: Duration)
+enum class UndeclaredContent { NONE, PRESENT, UNDETERMINED }
+enum class Persistence { PERSISTED, TRANSIENT, UNDETERMINED }
+sealed interface ReadResult {
+data class Found( val fields: Map<String, Set<TypedValue>>, val members: Set<String>, val active: Boolean?, val versionTag: String?, val ownershipMarker: Boolean?, val undeclared: UndeclaredContent, val persistence: Persistence, ) : ReadResult {
+override fun toString(): String = "Found(fields=${fields.keys}, members=${members.size}, active=$active)"
+}
+data class Absent(val persistence: Persistence) : ReadResult
+data class Unreadable(val code: ErrorCode, val reasonCode: String?, val retryAfter: Duration?) : ReadResult
+}
+sealed interface InventoryPage {
+data class Page(val items: List<InventoryItem>, val nextCursor: String?, val complete: Boolean) : InventoryPage {
+override fun toString(): String = "Page(items=${items.size}, complete=$complete)"
+}
+data class Unreadable(val code: ErrorCode, val reasonCode: String?) : InventoryPage
+}
+data class InventoryItem( val externalKey: String, val fields: Map<String, Set<TypedValue>>, val members: Set<String>, val active: Boolean?, val versionTag: String?, val ownershipMarker: Boolean?, val undeclared: UndeclaredContent, val persistence: Persistence, ) {
+override fun toString(): String = "InventoryItem(fields=${fields.keys}, members=${members.size}, active=$active)"
+}
+data class WriteOperation( val resource: ResourceRef, val op: Operation, val fields: Map<String, Set<TypedValue>>, val members: Set<String>, val idempotencyKey: String, val expectedVersionTag: String?, val targetIdentity: String?, val confirmedState: ConfirmedState?, ) {
+override fun toString(): String = "WriteOperation(resource=$resource, op=$op, fields=${fields.keys}, " +
+"members=${members.size}, confirmed=${confirmedState != null})"
+}
+data class ContentState( val fields: Map<String, Set<TypedValue>>, val members: Set<String>, val active: Boolean?, ) {
+override fun toString(): String = "ContentState(fields=${fields.keys}, members=${members.size}, active=$active)"
+}
+data class ConfirmedState( val content: ContentState, val identity: String?, val ownershipMarker: Boolean?, val versionTag: String?, ) {
+override fun toString(): String = "ConfirmedState(content=$content, ownershipMarker=$ownershipMarker)"
+}
+sealed interface WriteOutcome {
+data class Applied(val versionTag: String?) : WriteOutcome {
+override fun toString(): String = "Applied"
+}
+data object AlreadyPresent : WriteOutcome
+data class Stopped(val reasonCode: String?, val retryAfter: Duration?) : WriteOutcome
+data class Rejected(val code: ErrorCode, val reasonCode: String?) : WriteOutcome
+data class Retryable(val code: ErrorCode, val reasonCode: String?, val retryAfter: Duration?) : WriteOutcome
+data class Unknown(val code: ErrorCode, val reasonCode: String?, val retryAfter: Duration?) : WriteOutcome
+}
+data class ConnectorDescriptor( val targetKind: String, val connectorId: String, val connectorVersion: String, val classes: List<ConnectorClass>, val retrySafety: RetrySafety, val lateEffectBound: Duration?, val readAfterWrite: ReadAfterWrite, val inventory: InventoryCoverage, val ownershipMarker: Boolean, val concurrency: Concurrency, val reasonCodes: Set<String>, )
+enum class RetrySafety { CONVERGENT_SET, IDEMPOTENCY_KEY, CONDITIONAL_WRITE, NONE }
+enum class ReadAfterWrite { STRONG, BOUNDED, NONE }
+enum class InventoryCoverage { COMPLETE, PARTIAL }
+enum class Concurrency { NONE, VERSION_TAG }
+data class ConnectorClass( val resourceClass: String, val operations: Set<Operation>, val fields: List<ConnectorField>, val membersWhenEmpty: EmptyMeaning?, val partsGuarded: Boolean, val initialSecret: Boolean, val identityField: String?, )
+data class ConnectorField(val name: String, val whenEmpty: EmptyMeaning)
+enum class EmptyMeaning {
+UNRESTRICTED,
+NOT_UNRESTRICTED,
+UNKNOWN,
 }
 modul open-iam-api
 datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/AccessBundles.kt

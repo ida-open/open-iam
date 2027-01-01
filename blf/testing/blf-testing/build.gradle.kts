@@ -6,6 +6,7 @@ plugins {
 dependencies {
     api(project(":blf-api"))
     api(project(":blf-model"))
+    api(project(":blf-provisioning-api"))
     testImplementation(project(":blf-catalog"))
     testImplementation(project(":blf-engine"))
     testImplementation(project(":blf-policy"))

@@ -46,7 +46,7 @@ Generierte Gradle-Quellen unter `.cache-gradle/` liegen außerhalb des Scanberei
 | Technik | Importe von Frameworks, Treibern, Clients und Exportern außerhalb ihres Adapters (`HEX-02`) | `tech` |
 | Name ohne Import (Kotlin) | Ein ausgeschriebener Name, der mit dem `package_base` beginnt oder ein Muster der Technik trifft, zählt wie ein Import (`HEX-02`, `SPEC-076`) | `qualified_names` |
 | Abdeckung | Jede gescannte Quelldatei liegt in einer Schicht (`SPEC-279` Nr. 2) | `coverage` |
-| Port-Namen | Schnittstelle, deren Name mit einem Namen aus `SPEC-279` Nr. 1 beginnt (auch ein Teil eines Ports, `SPEC-441` Nr. 10 a)), außerhalb von `blf-api` und `open-iam-api` (`HEX-05`) | `constructs` |
+| Port-Namen | Schnittstelle, deren Name mit einem Namen aus `SPEC-279` Nr. 1 beginnt (auch ein Teil eines Ports, `SPEC-441` Nr. 10 a)), außerhalb von `blf-api`, `blf-provisioning-api` und `open-iam-api` (`HEX-05`) | `constructs` |
 | Worker-Bindung | In den Paketen `adapter.driving` der Module mit Workern kein Driven Port aus `SPEC-279` Nr. 1, in `blf-process` dazu kein `ProcessStepPort` (`HEX-03`, `SPEC-279` Nr. 2 d)) | `forbidden_constructs` |
 | Zweite Rolle | Paket `adapter.driving`/`.driven` nur in den Modulen aus `SPEC-279` Nr. 2 b); Import oder Name in ein solches Paket nur aus solchen Paketen | `constructs` |
 | JDK-Technik ohne Import | ausgeschriebene Namen aus `java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi` außerhalb ihrer Adapter; hält Java und in Kotlin den Namen in einem Vorlagen-Ausdruck, sonst in Kotlin ein zweiter Befund neben `app-impurity` | `constructs` |
@@ -157,6 +157,9 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 45 | Quelldatei ohne Schicht | `B45OhneSchicht.kt` und `B45OhneSchichtJava.java` unter `ohne-schicht/` | `layer-unassigned` an Zeile 1 |
 | 46 | `ARCH-NEG-12` | `build.gradle.kts` je Typmodul mit Kante zu `blf-persistence-postgresql` (`SEC-26` (a)) | `shape-unlisted` je Build-Datei |
 | 47 | `ARCH-NEG-11`, Aufruf von `keys` | `B47Schluesselbestand.kt` (`blf-engine`): Aufruf mit Punkt, Verweis, impliziter Empfänger, Leerraum vor der Klammer, Umbruch nach dem Punkt; ohne Befund in ihr die Eigenschaft `keys`, `mac` und die Deklarationen mit und ohne Typparameter. `B47Randformen.kt` (`blf-engine`): nach `->`, nach `>`, nach einem Wort, im Rumpf einer Deklaration `keys`, Erweiterungsfunktion, Name in Backticks, Vorlagen-Ausdruck. `B47SchluesselbestandJava.java`: Aufruf, Verweis, Deklaration. Je eine Klasse in `blf-policy`, in der Persistenz, in `open-iam-access`, im Paket `komposition` der Referenzanwendung und im Paket `blf.testing` von `blf-engine`. Gegenprobe `B47ErlaubterBestand.kt` in `blf-security` | `construct-leak` je Fundstelle; die Gegenproben bleiben grün |
+| 48 | `ARCH-NEG-38` | `B48PortZuIam.kt` (`blf-provisioning-api`) mit einem Import aus `io.github.pt9912.openiam.iam`; `build.gradle.kts` von `blf-provisioning-api` mit Kante zu `blf-model`, die Kante zu `blf-api` bleibt grün | `wrong-direction`, `shape-unlisted` |
+| 49 | `ARCH-NEG-39` | `build.gradle.kts` von `blf-engine` mit Kante zu `blf-provisioning-api` | `shape-unlisted` |
+| 50 | `ARCH-NEG-23`, `ARCH-NEG-24` | `B50Worker<Modul>.kt` je Modul mit Workern: Import von `TargetConnector` im Paket `adapter.driving` | je Datei `forbidden-construct` und `wrong-direction` |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 

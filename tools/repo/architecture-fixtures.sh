@@ -26,7 +26,7 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
 # Vollstaendigkeit des Satzes: erwartet.txt fuehrt alle Kennungen von B01 bis beispiele_soll (ADR-0073 Nr. 2).
-beispiele_soll=47
+beispiele_soll=50
 # Meldung je Pruefung von architecture-check.sh, der Wortlaut nach dem Pfad der Konfiguration. Jede Schreibweise nennt
 # vor dem ersten | die Pruefung, die sie abweist; eine andere Meldung ist eine Abweichung.
 declare -A meldung=(

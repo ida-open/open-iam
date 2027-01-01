@@ -252,7 +252,7 @@ Die Verzeichnisse zeigen die Hauptrolle im Hexagon (`SPEC-279` Nr. 2,
 | Verzeichnis | Hauptrolle | Artefakte |
 |---|---|---|
 | `blf/domain/` | Kern: Domain-Modell | `blf-model` |
-| `blf/ports/` | Kern: Port-Modul | `blf-api` |
+| `blf/ports/` | Kern: Port-Module | `blf-api`, `blf-provisioning-api` |
 | `blf/core/` | Kern | `blf-rules`, `-engine`, `-process`, `-catalog`, `-security`, `-policy` |
 | `blf/adapters/driving/` | Driving Adapter | OIDC, Spring Boot, Micronaut |
 | `blf/adapters/driven/` | Driven Adapter | Persistenz, Ablage, Messaging, Temporal, Telemetrie |

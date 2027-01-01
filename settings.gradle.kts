@@ -31,6 +31,7 @@ artifacts(
 artifacts(
     "blf/ports",
     "blf-api",
+    "blf-provisioning-api",
 )
 
 artifacts(

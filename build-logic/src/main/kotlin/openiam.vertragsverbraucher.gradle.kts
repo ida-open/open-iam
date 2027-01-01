@@ -9,7 +9,7 @@ import org.w3c.dom.Element
 
 val probeGroup = "io.github.pt9912.openiam"
 val probeVersion = "0-vertrag"
-val blf = listOf("blf-api", "blf-model", "blf-testing")
+val blf = listOf("blf-api", "blf-model", "blf-provisioning-api", "blf-testing")
 val iam = blf + listOf("open-iam-api", "open-iam-domain", "open-iam-testing")
 val consumers = mapOf("blf-testing" to blf, "open-iam-testing" to iam)
 val repositoryDirectory = layout.buildDirectory.dir("vertragsrepository")

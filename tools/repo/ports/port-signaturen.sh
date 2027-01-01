@@ -16,9 +16,9 @@ werkzeug() { command -v "$1" >/dev/null || die "Werkzeug $1 fehlt"; }
 
 manifest() {
     local mod path
-    for mod in blf-api open-iam-api; do
+    for mod in blf-api blf-provisioning-api open-iam-api; do
         case $mod in
-            blf-api) path=blf/ports/$mod/src/main ;;
+            blf-api | blf-provisioning-api) path=blf/ports/$mod/src/main ;;
             open-iam-api) path=iam/ports/$mod/src/main ;;
         esac
         local files java
