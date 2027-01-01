@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-382` Nr. 7 · `SPEC-004` d) und h) · `SPEC-361` Nr. 2 ·
 `SPEC-440` Nr. 5 l) und Nr. 6 b) · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
 
-**Verantwortlich:** Codex (slice-568)
+**Verantwortlich:** Claude (slice-568)
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:**
