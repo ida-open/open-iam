@@ -118,7 +118,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ModuleWorkspace.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ModuleWorkspace`, `ModuleAuditEvent` (`SPEC-446` Nr. 7); `PrincipalRef` liegt seit [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) in `blf-api` |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ModuleWorkspace.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ModuleWorkspace`, `ModuleAuditEvent` (`SPEC-446` Nr. 7); `PrincipalRef` liegt seit [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) in `blf-api` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update / neu | Umsetzung mit Zustand des Frameworks und des Mandanten, Sperrreihenfolge, Wiederholung, Audit als letztem Schritt; `RestoreRecorder` für `blf_restore` mit `position` und für `blf_installation_restore`; `RestoreInitialization.kt` verlangt ihn mit Restore-Angabe |
 | `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/StoredAuditRecovery.kt` | update | Sie schreibt `AUDIT_RESTORE` in ihrer eigenen Transaktion unter der Sperre des Kettenkopfs. In derselben Transaktion ruft sie `RestoreRecorder` (`SPEC-482` Nr. 6), den die Komposition übergibt; `blf-security` hängt dabei nicht von `blf-engine` ab |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (`Audit.kt`, Vertrag `RestoreRecorder`) | update / neu | `domainRecord` mit `moduleId`, `recordType`, `transition` und `code` am Audit-Ereignis, Aktion `DOMAIN_RECORD_CHANGE` und Ressourcenart `DOMAIN_RECORD` (`SPEC-123`); Vertrag nach `SPEC-482` Nr. 6, kein Port und deshalb in keiner Liste nach `SPEC-279` Nr. 1 |
@@ -219,7 +219,7 @@ Der Nutzer hat den Bau am 2027-01-01 freigegeben, auch vor der Closure von [wave
 Slice setzt nichts aus den offenen Lieferungen der Welle voraus.
 
 **Während des Baus:** `ModuleAuditEvent` nennt `PrincipalRef`. Dieser Typ kommt mit
-[slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md). Vor ihm
+[slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md). Vor ihm
 baubar sind allein W-1, W-2, W-19 bis W-21, W-23 bis W-26 und von W-16 der schreibende Teil (weder Zeile noch Ereignis
 nach dem Abbruch). Die übrigen Zellen brauchen `ModuleWorkspace`, auch W-13 bis W-15, W-17 und W-18, die
 `lastRestoreId` lesen; sie entstehen, sobald 824 auf `main` liegt und übernommen ist.

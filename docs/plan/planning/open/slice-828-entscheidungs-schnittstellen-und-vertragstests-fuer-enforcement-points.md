@@ -184,7 +184,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`):
 
-- [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) (legt `PrincipalRef` in
+- [slice-824](../done/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) (legt `PrincipalRef` in
   diesem Paket an) liegt in `done/`. Auf [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md)
   wartet er nicht
   (Entscheidung des Nutzers vom 2027-01-01).
