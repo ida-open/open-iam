@@ -61,7 +61,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] **Form am Wächter:** Bei Anlage und Änderung über den Objektport trägt das Nachher für jedes pseudonymisierte
       Attribut eine gespeicherte Form nach `SPEC-366` Nr. 1 a), am Kern und im Double (WF-1 bis WF-5), am Kern auch
-      bei Wiederholung, Anlage durch ein führendes Modul und Schreiben mit Beziehungen (WF-12 bis WF-15).
+      bei Wiederholung, Anlage durch ein führendes Modul und Schreiben mit Beziehungen (WF-12 bis WF-15)
+      sowie nach einer gescheiterten Lesung des Wächters (WF-16).
 - [x] **Reihenfolge und Fehler:** Der Vorrang der Abweisungen folgt der ergänzten Spezifikation, und eine Abweisung des
       Wächters hinterlässt weder Form noch Tresoreintrag (WF-6 bis WF-11).
 
@@ -102,7 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ObjectPseudonymForms.kt` | update | Umsetzung ohne `form`; die Bindung bleibt |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ObjectVersionProvenancePostgresTest.kt` | update | der gestellte Formbildner nennt seine Form in `propose` |
 | `blf/core/blf-engine/src/test/` (`GuardedPseudonymTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ObjectComponentTest.kt`) | update | WF-2 bis WF-4 mit gestellter Formbildung; Doubles ohne `form`; der Prüfwert des Befehls folgt der Formbildung |
-| `blf/testing/blf-testing/src/test/` (`ObjectPseudonymGuardTest.kt`) | neu | WF-6 bis WF-15 am Kern mit Formbildung, Tresor und Sperren aus `blf-security` |
+| `blf/testing/blf-testing/src/test/` (`ObjectPseudonymGuardTest.kt`) | neu | WF-6 bis WF-16 am Kern mit Formbildung, Tresor und Sperren aus `blf-security` |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortKernelPseudonyms.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortViolationTest.kt`, `ObjectTokenWriteTest.kt`) | update | Formbildung ohne `form`; beobachtete Wächter am Kern; Verletzungen; Folge der Tresoraufrufe: erst lesen, dann schreiben |
 | `blf/testing/blf-testing/src/main/` (`ObjectPseudonymFixture.kt`, `ObjectPseudonymFailureScenarios.kt`), neu `ObjectPseudonymGuardProbe.kt` | update | WF-1 bis WF-5 und WF-7 a) in den Vertragsfällen `OCP-SC-20` (stabil) und `OCP-SC-21` (rückführbar) |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryObjectCommands.kt`, `MemoryObjectPseudonyms.kt`, `ObjectWorld.kt`, `ObjectPortDefect.kt`), neu `MemoryObjectGuards.kt` | update | Wächter am Double; je Zusage eine Verletzung |
@@ -150,7 +151,7 @@ ausgefallen bei `record`.
 | WF-13 | Anlage durch ein führendes Modul über den gebundenen Eingang | Nachher trägt die gespeicherten Formen | Klartext allein bei diesem Weg | rot | Unit |
 | WF-14 | Anlage und Änderung mit neuer, Änderung mit entfernter Beziehung | dieselbe Änderung nennt die Beziehung und die gespeicherten Formen | Klartext allein beim Schreiben mit Beziehungen | rot | Unit |
 | WF-15 | `DETERMINISTIC` und `TOKENIZED` gesetzt, zwei `MAC`-Schlüssel erfasst | der Wächter erhält allein für den stabilen Wert die gespeicherten Gleichheitsformen | Gleichheitsformen fehlen am Wächter | rot | Unit |
-| WF-16 | eine Lesung des Wächters scheitert nach der Formbildung; a) `UNAVAILABLE`, b) `CONFLICT` im ersten Durchlauf | a) `PERSISTENCE_UNAVAILABLE` ohne Form, Tresoreintrag und Audit; b) Wiederholung mit Formen, ein Tresoreintrag | a) und b) Fehler als Abweisung gemeldet; a) `record` vor den Wächtern | @ALT@ | Unit |
+| WF-16 | eine Lesung des Wächters scheitert nach der Formbildung; a) `UNAVAILABLE`, b) `CONFLICT` im ersten Durchlauf | a) `PERSISTENCE_UNAVAILABLE` ohne Form, Tresoreintrag und Audit; b) Wiederholung mit Formen, ein Tresoreintrag | a) und b) Fehler als Abweisung gemeldet; a) `record` vor den Wächtern | rot | Unit |
 
 **Gemessen** am Code vor dem Bau mit den Fällen dieses Slice (`GuardedPseudonymTest`, `ObjectPseudonymGuardTest`,
 `OCP-SC-20` und `OCP-SC-21` am Kern). Unter ihrer Mutation wird jede Zelle rot, auch die vorher grünen. WF-3 ist bei
@@ -173,7 +174,7 @@ WF-9 belegt der Bestand (`ObjectPseudonymProcessTest`, `ObjectMutationCommandRig
 | `SPEC-440` Nr. 5 l): `record` beim Schreiben | WF-6, WF-10 |
 | `SPEC-235` Nr. 4: fail-closed, kein Klartext-Fallback | WF-6, WF-7 |
 | Prozessbefehl, Löschen, Beziehungen | Bestand, WF-9 |
-| DoD Form am Wächter / Reihenfolge und Fehler | WF-1 bis WF-5, WF-12 bis WF-15 / WF-6 bis WF-11 |
+| DoD Form am Wächter / Reihenfolge und Fehler | WF-1 bis WF-5, WF-12 bis WF-15 / WF-6 bis WF-11, WF-16 |
 
 ## 4. Trigger
 
@@ -252,7 +253,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 **2027-01-01** · Beide Liefer-Punkte sind gebaut. Das [Review](../../../reviews/2027-01-01-slice-832-review.md) ist
 bestanden, mit zwei LOW (F-1, F-2) und zwei INFO (F-3, F-4). F-2 ist behoben, F-1 steht als hingenommene Grenze in §6.
 Die [Verifikation](../../../reviews/2027-01-01-slice-832-verifikation.md) ist bestanden; V-1 und V-3 schließen vier neue
-Fälle, V-2 ist unten nachgetragen. Vor dem Bau las ein
+Fälle, V-2 ist unten nachgetragen, und der Nachtrag im Bericht bestätigt das auf `5425da259`. Die Übernahme von
+slice-825 kam danach; dazu gehört WF-16. Vor dem Bau las ein
 [Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md) den Plan. Das Ergebnis der E2E-Läufe steht aus.
 
 ### Geliefert
@@ -279,8 +281,11 @@ Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/
   liefen auf einer Fassung vor `341c223b0`, die sich davon allein in `ObjectComponentTest.kt` unterscheidet, einer
   Klasse außerhalb ihrer Auswahl. Drei davon bestätigt die Verifikation auf `66e76e95a`. Danach ändert sich am Kern des
   Slice allein ein Kommentar. Die sechs zu WF-12 bis WF-15 und die Messung vor dem Bau dazu liefen auf `f6f8d9b79`.
-- **Gates und Verträge:** `make gates` endet auf `f6f8d9b79` mit 0. Auf `330a53cf9` enden `make contract-test`,
-  `make integration-test`, `make spec-abdeckung` und `make stempel-check` nacheinander mit 0.
+  WF-16 entstand nach der Übernahme von slice-825; Messung vor dem Bau und beide Mutationen liefen auf `b9a65cf41`.
+  Keine Stelle der 14 Mutationen ändert sich durch slice-825.
+- **Gates und Verträge:** Nach der Übernahme von slice-825 endet `make gates` auf `b9a65cf41` mit 0. Auf `b873295ae`
+  enden `make contract-test`, `make integration-test`, `make spec-abdeckung` und `make stempel-check` nacheinander
+  mit 0.
 - **Nach dem Merge von slice-829:** `make process-proof-check` Exit 0 mit der Sollform von `main`.
 
 ### Verlauf und Lerneintrag

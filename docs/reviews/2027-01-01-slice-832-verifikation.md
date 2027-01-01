@@ -145,3 +145,37 @@ Verlangt ist Exit 0 des ganzen Targets, keine Auswahl. Für diesen Diff tragen b
 - **Sperren und Löschen:** `ObjectMutationLockDurchstichTest`, `ObjectDeletionCleanupDurchstichTest`,
   `PseudonymPurgeDurchstichTest`
 - **Keycloak:** `KeycloakDurchstichTest`, `GanzerWegTest`
+
+## Nachschau zu V-1 bis V-3
+
+**Gegenstand:** `5425da259`, allein V-1 bis V-3 · **Datum:** 2027-01-01 · **Modell:** claude-opus-5-6
+
+**Ergebnis:** V-1, V-2 und V-3 sind geschlossen. Kein neuer Befund.
+
+**Selbst gefahren** in einem eigenen Klon auf `5425da259`, JDK 21, mit dem JUnit-Launcher: 86 Fälle aus
+`ObjectPseudonym*Test`, `ObjectPortKernelContractTest` und `ObjectTokenWriteTest`, ohne Änderung grün. Danach fünf
+eigene Mutationen; jede macht genau den zuständigen Fall rot, an der fachlichen Prüfung:
+
+| Mutation | Zelle | Roter Fall |
+|---|---|---|
+| N1 Klartext allein in der Wiederholung und allein für `pin` | WF-12 | „auch bei einer Wiederholung nach Konflikt …“ |
+| N5 Die Wiederholung zeigt dem Wächter die Formen des ersten Durchlaufs | WF-12 | derselbe |
+| N2 Klartext allein beim führenden Modul und allein für `mail` | WF-13 | „bei der Anlage durch ein fuehrendes Modul …“ |
+| N3 Klartext allein bei entfernter Beziehung | WF-14 | „beim Schreiben mit Beziehungen …“ |
+| N4 Der Wächter erhält nur die erste von zwei Gleichheitsformen | WF-15 | „der Waechter erhaelt die Gleichheitsformen …“ |
+
+| Befund | Ausgang | Beleg |
+|---|---|---|
+| V-1 | geschlossen | Wiederholung, führendes Modul und Beziehungen haben je einen Fall mit beiden Verfahren. Der Fall zu Beziehungen prüft Anlage, Entfernen und Hinzufügen und dass dieselbe Änderung die Beziehung nennt |
+| V-2 | geschlossen | §7 nennt den Stand der 14 Mutationen und der sechs neuen. Vom Kern des Slice ändert sich nach `66e76e95a` allein ein Kommentar; das bestätigt der Diff |
+| V-3 | geschlossen | Der Fall vergleicht mit den gespeicherten Formen unter zwei Schlüsseln; rückführbarer und nicht genannter Wert fehlen darin, wie `SPEC-388` Nr. 1 b) es festlegt |
+
+Die KDocs der vier Fälle sagen, was die Fälle prüfen, und nicht mehr. Plan (Zellen, Satztabelle, DoD) und
+`harness/sensors/test.md` stimmen damit überein.
+
+**Grenze:** Die 14 Mutationen liefen auf einer nicht committeten Fassung. Dass sie sich von `341c223b0` allein in
+`ObjectComponentTest.kt` unterscheidet, ist eine Angabe des Implementers; git kann sie nicht zeigen. S1 bis S3 und die
+eigenen Mutationen auf `66e76e95a` tragen die Zusage auch ohne sie.
+
+**Offen für die Closure:** die E2E-Läufe wie im Bericht, das Nachtragen ihrer Ergebnisse in §7 und die Paarungen der
+Welle.
