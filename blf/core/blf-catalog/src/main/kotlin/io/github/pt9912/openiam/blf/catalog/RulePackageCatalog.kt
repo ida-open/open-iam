@@ -1043,25 +1043,17 @@ private class RegularPackageStands(private val records: RecordStore, private val
         val count = records.count(tx, tenantId, RulePackageCatalog.LIFECYCLE, query)
         val keys = mutableSetOf<StandKey>()
         val cursors = mutableSetOf<RecordCursor>()
-        var first: BlfException? = null
+        val failures = mutableListOf<BlfException>()
         do {
             val page = records.find(tx, tenantId, RulePackageCatalog.LIFECYCLE, query)
             for (record in page.records) {
                 val key = metadataKey(tenantId, record) ?: unavailable()
                 if (key.packageId() != stand.packageId || !keys.add(key)) unavailable()
                 if (text(record, "status") !in setOf(PUBLISHED, RETIRED)) continue
-                val witness = try {
-                    readHistorical(tx, tenantId, stand, key)
-                } catch (failure: BlfException) {
-                    if (!doesNotLoad(failure)) throw failure
-                    unreadable(failure)
-                    first = first ?: failure
-                    continue
-                }
-                witness.read.content.processes.map { it.id }.filter { it in remaining }.forEach { id ->
-                    witnesses[id] = witness
-                    remaining.remove(id)
-                }
+                loadedWitness(tx, tenantId, stand, key) {
+                    unreadable(it)
+                    failures += it
+                }?.prove(remaining, witnesses)
                 if (remaining.isEmpty()) return witnesses.toMap()
             }
             if (keys.size.toLong() > count) unavailable()
@@ -1069,8 +1061,26 @@ private class RegularPackageStands(private val records: RecordStore, private val
             query = query.copy(after = page.next)
         } while (query.after != null)
         if (keys.size.toLong() != count) unavailable()
-        first?.let { throw it }
+        if (failures.isNotEmpty()) throw failures.first()
         return witnesses.toMap()
+    }
+
+    /** Trägt sich für jede offene Angabe ein, deren Definition der Stand führt. */
+    private fun HistoricalWitness.prove(
+        remaining: MutableSet<String>, witnesses: MutableMap<String, HistoricalWitness>,
+    ) {
+        read.content.processes.map { it.id }.filter(remaining::remove).forEach { witnesses[it] = this }
+    }
+
+    /** Der Zeuge zu [key]; `null`, wenn er nicht lädt, seine Abweisung geht dann an [unreadable]. */
+    private fun loadedWitness(
+        tx: Transaction, tenantId: TenantId, publishing: RuleStand, key: StandKey, unreadable: (BlfException) -> Unit,
+    ): HistoricalWitness? = try {
+        readHistorical(tx, tenantId, publishing, key)
+    } catch (failure: BlfException) {
+        if (!doesNotLoad(failure)) throw failure
+        unreadable(failure)
+        null
     }
 
     private fun readHistorical(
