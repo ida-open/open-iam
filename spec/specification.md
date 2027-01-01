@@ -33370,6 +33370,7 @@ g), h) und i).
    | `OPENED`, `CONTINUING`, `EXTENDED` | `CONTINUING` | `report(CONTINUING)` |
    | `OPENED`, `CONTINUING`, `EXTENDED` | `EXTENDED` | neue `PERMIT` für denselben Zugriff |
    | `INVALIDATED` mit eröffnetem Zugriff | `EXTENDED` | allein die Neubewertung nach SPEC-653 Nr. 5 mit `PERMIT` und gleichen oder schwächeren Auflagen |
+   | `TERMINATION_REQUESTED`, `EFFECT_UNKNOWN` | `EXTENDED` | `report(RESTRICTION_VERIFIED)` unter den Bedingungen von Nr. 6 f) |
    | `ISSUED`, `OPENED`, `CONTINUING`, `EXTENDED`, dazu `INVALIDATED` ohne eröffneten Zugriff | `EXPIRED` | `validUntil` erreicht |
    | jeder außer den Endzuständen | `INVALIDATED` | SPEC-653 Nr. 2 |
    | — und jeder | `INVALIDATED` | `report(INVENTORY)` nach Nr. 3 c) |
@@ -33399,7 +33400,7 @@ g), h) und i).
    EnforcementReport { accessId, decisionId, bindingDigest, basedOnSequence: Long,
                        kind: OPENED | CONTINUING | OBLIGATION_MET | OBLIGATION_FAILED | POST_EVIDENCE | CLOSED |
                              TERMINATION_CONFIRMED | TERMINATION_VERIFIED | TERMINATION_FAILED | EFFECT_UNKNOWN |
-                             INVENTORY,
+                             RESTRICTION_VERIFIED | INVENTORY,
                        obligationId?, evidenceRef?, observedAt, residualExposure: ResidualExposure? }
    ResidualExposure = NONE | POSSIBLE
    AccessStatus     { pepId, accessId, decisionId, state: AccessState, sequence: Long, validUntil: Instant?,
@@ -33486,6 +33487,14 @@ g), h) und i).
    - e) Gilt `POSSIBLE` ohne Unterbrechung `PROTECTIVE_MEASURE_ESCALATION` (SPEC-670) lang, gerechnet ab dem Eingang des
      Berichts, der die Exposition eröffnet, schreibt das Framework einmal `DECISION_MEASURE_ESCALATED`; der Eintrag
      bleibt. Eine wieder geöffnete Exposition beginnt eine neue Frist.
+   - f) **Wirksame Einschränkung:** `RESTRICTION_VERIFIED` sagt, dass der Enforcement Point den Zugriff nachweislich nur
+     noch mit den Auflagen der Mitteilung `RESTRICT` weiterführt; `evidenceRef` ist dabei Pflicht, ohne sie lässt sich
+     der Bericht nicht bilden. Hat eine Neubewertung mit `PERMIT` und strengeren Auflagen die Maßnahme `RESTRICT`
+     ausgelöst, besteht keine Maßnahme `TERMINATE` und ist weder das alte `validUntil` noch das der neuen Entscheidung
+     erreicht, geht die Maßnahme nach `VERIFIED` und der Zugriff nach `EXTENDED` mit der neuen Entscheidung, ohne
+     Verlängerung über das alte `validUntil`. In jedem anderen Fall, auch nach `DENY` und nach `onFailure`, ändert der
+     angenommene Bericht weder Zustand noch Maßnahme. Bis zum Übergang nennt der Bericht die Entscheidung, unter der der
+     Zugriff läuft.
 
 ### SPEC-653 — Invalidierung, Neubewertung und Maßnahmen
 Technische Ausführung von [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a), b), d), e)
@@ -33582,14 +33591,16 @@ und i) und [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) d)
    - d) `DecisionAdminPort.decideMeasure(context, commandId, measureId, decision: RETRY | DISMISS, expectedVersion)`
      (`decision.measure.decide`, entscheidende Handlung) nimmt eine quarantänierte Maßnahme wieder auf oder verwirft
      sie; `DISMISS` hebt c) nicht auf und ersetzt keinen Wirkungsnachweis.
-   - e) **Wirkungsnachweis je Art:** `TERMINATE` und `RESTRICT` gehen allein durch `report(TERMINATION_VERIFIED)` des
+   - e) **Wirkungsnachweis je Art:** `TERMINATE` und `RESTRICT` gehen durch `report(TERMINATION_VERIFIED)` des
      Enforcement Points zu ihrem Zugriff nach `VERIFIED`, mit `NONE` und mit `POSSIBLE` (SPEC-652 Nr. 6). `DURABLE` geht
      allein durch `MeasureAck.VERIFIED` aus `RevocationHandler.request` oder `status` dorthin; ein Bericht des
      Enforcement Points ändert sie nicht, und ihr Nachweis beendet keinen Zugriff. Beides gilt aus jedem Zustand der
      Maßnahme, auch aus `QUARANTINED` und `DISMISSED`, und hebt c) für sie auf; eine andere, noch nicht verifizierte
-     Maßnahme desselben Paars sperrt weiter. **Grenze:** Eine wirksame Einschränkung allein weist kein Bericht nach. Bei
-     `RESTRICT` steht der Zugriff deshalb nach `TERMINATION_VERIFY_DEADLINE` bis zu seinem Ende in `EFFECT_UNKNOWN`, das
-     Paar bleibt so lange nach c) gesperrt, und die Maßnahme wird nach b) eskaliert, auch wenn die Einschränkung wirkt.
+     Maßnahme desselben Paars sperrt weiter. `RESTRICT` geht auch durch `report(RESTRICTION_VERIFIED)` unter den
+     Bedingungen von SPEC-652 Nr. 6 f) nach `VERIFIED`. **Grenze:** Nach `DENY` oder `onFailure` weist kein Bericht eine
+     Einschränkung allein nach. Dann steht der Zugriff nach `TERMINATION_VERIFY_DEADLINE` bis zu seinem Ende in
+     `EFFECT_UNKNOWN`, das Paar bleibt so lange nach c) gesperrt, und die Maßnahme wird nach b) eskaliert, auch wenn die
+     Einschränkung wirkt.
    - f) **Ende vor der Neubewertung:** Endet ein invalidierter Zugriff verifiziert oder wird seine Beendigung nach Nr. 4
      oder SPEC-652 Nr. 3 c) angefordert, bevor seine Neubewertung abgeschlossen ist, läuft sie dennoch. Verlangt ihr
      Ergebnis `DURABLE`, entsteht diese Maßnahme, und c) gilt für sie; `TERMINATE` und `RESTRICT` entstehen nicht mehr,
@@ -33879,7 +33890,7 @@ er gilt.
    | Kennung | Fall | Orakel |
    |---|---|---|
    | `PEP-CT-01` | Eröffnung ohne erfolgreiches `open`, bei nicht erreichbarem Framework | kein Zugriff eröffnet |
-   | `PEP-CT-02` | Invalidierung mit `sequence`; ältere Mitteilung danach | Zugriff beendet, ältere ohne Wirkung |
+   | `PEP-CT-02` | Invalidierung mit `sequence`; ältere Mitteilung danach; Mitteilung `RESTRICT` mit strengerer Auflage, die der Enforcement Point führt | Zugriff beendet, ältere ohne Wirkung; nach `RESTRICT` `EXTENDED` durch `RESTRICTION_VERIFIED` mit `evidenceRef`, oder Zugriff beendet; nie unverändert fortgesetzt |
    | `PEP-CT-03` | Bericht mit veraltetem `basedOnSequence` | `REFUSED` mit `ENFORCEMENT_REPORT_STALE`, Zustand unverändert |
    | `PEP-CT-04` | Entscheidung für andere Ressource, Aktion, Mandant, Zugriff | Ausnahme `DECISION_BINDING_MISMATCH`, kein Zugriff eröffnet |
    | `PEP-CT-05` | Beendigung bestätigt, nicht verifiziert; verifiziert ohne laufenden Vorgang beim Ziel; verifiziert, während dort ein ausgelöster Vorgang weiterläuft | `EFFECT_UNKNOWN` nach Frist; `TERMINATED_VERIFIED` mit `NONE`; `TERMINATED_VERIFIED` mit `POSSIBLE`, je mit `evidenceRef` |
@@ -33901,7 +33912,8 @@ er gilt.
      Gegenseite: Sie
      setzt `AccessDecisionPort` und `EnforcementPort` um, bildet den Bindungsprüfwert nach SPEC-647 Nr. 4, weist eine
      nicht unterstützte Pflichtauflage nach SPEC-650 Nr. 3 ab und führt die Zustände, die Ordnung und die Antworten
-     nach SPEC-652 Nr. 2, 3, 5 und 6 a) bis c). Registrierung und Ergebnis der Auswertung gibt der Fall vor; sie wertet
+     nach SPEC-652 Nr. 2, 3, 5 und 6 a) bis c)
+     und f). Registrierung und Ergebnis der Auswertung gibt der Fall vor; sie wertet
      kein
      Entscheidungsmodell aus. Der Enforcement Point ruft sie allein über die Ports.
    - b) `DEC-CT-03`, `DEC-CT-05`, aus `DEC-CT-08` die nicht unterstützte Pflichtauflage und `CONDITIONAL` ohne und mit
@@ -38735,4 +38747,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Klargestellt, Reihenfolge eines ändernden Aufrufs: Die vorgesehenen Formen pseudonymisierter Werte entstehen vor den Wächtern, geschrieben werden sie mit der Änderung; lässt sich eine nicht bilden, endet der Aufruf, bevor er einen Wächter ruft (SPEC-440 Nr. 5 i), j) und l), SPEC-236 Nr. 1, SPEC-356 Nr. 7, SPEC-366 Nr. 1 a)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
 | 2027-01-01 | Klargestellt: Ein Fehlercode nach bestandener Prüfung ist eine Abweisung und steht im Audit; ein Ausfall der Datenhaltung und eine ungültige Form der Angaben von `activate` sind keine (SPEC-041 e)) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)) |
 | 2027-01-01 | Nicht lesbare Zeile auch bei Provisionierungsaufträgen und den Arbeiten der IAM-Module, die ein Recht entziehen können: Sie hält keine andere Einheit auf und ist gemeldet (SPEC-486 Nr. 1 d), SPEC-531 Nr. 1 und Nr. 4, `BGW-SC-10`, `iam.work.row.unreadable` SPEC-1017, SPEC-1016, SPEC-455, SPEC-128); ein jüngerer Auftrag derselben Ressource geht nach Ablauf der Lease an ihr vorbei und verwirft sie als überholt (SPEC-119 Nr. 3, SPEC-225 Nr. 3, SPEC-677 Nr. 1 e) und Nr. 3, SPEC-674 Nr. 3, `PRV-CT-229`); Löschen, Tilgen und Stilllegen erreichen auch sie, ein abgeschlossener Auftrag behält dabei seinen Zustand (SPEC-125 e), SPEC-450 Nr. 2 d), SPEC-451 Nr. 1, SPEC-675 Nr. 7 f), SPEC-679 Nr. 4 b), SPEC-998 Nr. 6, SPEC-999 Nr. 2); die Freigabe nach einem Restore hält sie nicht auf, im Zweifel gilt der Vorbehalt der eigenen Person (SPEC-989, SPEC-483 Nr. 9, SPEC-677 Nr. 6 d)); das fällige Ende einer Zuweisung oder eines Zugriffs wirkt trotzdem (SPEC-315 Nr. 5 e)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
-| 2027-01-01 | Verifizierte Beendigung eines externen Zugriffs: `TERMINATION_VERIFIED` belegt mit `evidenceRef` das Ende beim Enforcement Point, `residualExposure` weist beim Ziel verbleibende Vorgänge aus, die eskaliert werden und nicht sperren; Wirkungsnachweis je Art der Maßnahme; jeder eröffnete Zugriff hat ab `validUntil` eine Maßnahme `TERMINATE`; „eröffnet“ umfasst gemeldete laufende Zugriffe, auch nach gemeldetem Ende; `MeasureView.subject` ist ohne geführte Entscheidung leer; Übergänge nach `EXTENDED` und `EFFECT_UNKNOWN` vervollständigt (SPEC-646, SPEC-652, SPEC-653, SPEC-657, SPEC-658, SPEC-659 `PEP-CT-05`, SPEC-664, SPEC-670) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)) |
+| 2027-01-01 | Verifizierte Beendigung eines externen Zugriffs: `TERMINATION_VERIFIED` belegt mit `evidenceRef` das Ende beim Enforcement Point, `residualExposure` weist beim Ziel verbleibende Vorgänge aus, die eskaliert werden und nicht sperren; Wirkungsnachweis je Art der Maßnahme; jeder eröffnete Zugriff hat ab `validUntil` eine Maßnahme `TERMINATE`; „eröffnet“ umfasst gemeldete laufende Zugriffe, auch nach gemeldetem Ende; `MeasureView.subject` ist ohne geführte Entscheidung leer; Übergänge nach `EXTENDED` und `EFFECT_UNKNOWN` vervollständigt; `RESTRICTION_VERIFIED` belegt eine wirksame Einschränkung (`PEP-CT-02` ergänzt) (SPEC-646, SPEC-652, SPEC-653, SPEC-657, SPEC-658, SPEC-659 `PEP-CT-05`, SPEC-664, SPEC-670) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)) |

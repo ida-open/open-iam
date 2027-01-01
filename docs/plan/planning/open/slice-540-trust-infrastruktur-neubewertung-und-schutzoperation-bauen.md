@@ -73,7 +73,7 @@ Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
   Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu
   `PEP-CT-08`, `DEC-CT-12`, mit `EnforcementPointPort` `DEC-CT-14` und die Ergebnisse und Ausnahmen nach `SPEC-652`
   Nr. 5. Maßnahme, Sperre und verbleibende Exposition nach `SPEC-652` Nr. 6 und `SPEC-653` Nr. 5 e) und f) baut dieser
-  Slice (Zellen VE-1 bis VE-7).
+  Slice (Zellen VE-1 bis VE-8).
 - Die generische Entscheidung, Sicherheitsinformationen und Auflagen —
   [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
 - Der Notfallentzug ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h))
@@ -215,6 +215,7 @@ entstehen mit der Satztabelle nach §2.
 | VE-5 Eskalation und Ablauf | `SPEC-652` Nr. 6 e), `SPEC-653` Nr. 4 | Genau nach der Frist einmal `DECISION_MEASURE_ESCALATED`, nach `NONE` und erneutem `POSSIBLE` nach einer neuen Frist ein zweites Mal. An `validUntil` bleibt ein Zugriff in `TERMINATION_REQUESTED` mit seiner Maßnahme `TERMINATE`; keine zweite Anforderung. Je eigener Lauf entsteht an `validUntil` `TERMINATE`, der Zugriff geht nach `TERMINATION_REQUESTED`, das Paar ist gesperrt, und ohne Nachweis wird nach der Frist eskaliert: `INVALIDATED` mit verifizierter `DURABLE`; `INVALIDATED` vor der Neubewertung; `EXPIRED` durch `report`; `EFFECT_UNKNOWN` mit allein `RESTRICT` | Eskalation je Lauf des Workers; Frist läuft über `NONE` hinweg weiter; Fristprüfung fordert erneut an; sie wählt allein `ISSUED` bis `EXTENDED`; `DURABLE` oder `RESTRICT` zählt als Maßnahme `TERMINATE` |
 | VE-6 Übergänge nach `EXTENDED` | `SPEC-652` Nr. 2, `SPEC-653` Nr. 5 | Neubewertung eines eröffneten Zugriffs in `INVALIDATED` mit `PERMIT` und gleichen Auflagen: `EXTENDED`, `validUntil` nicht nach dem alten. `decide` mit `PERMIT` für denselben Zugriff führt aus `INVALIDATED` nicht nach `EXTENDED`, aus `EXTENDED` erneut dorthin mit höherer `sequence` | `decide` belebt den invalidierten Zugriff; Neubewertung verlängert |
 | VE-7 Gemeldeter laufender Zugriff | `SPEC-652` Nr. 2 und Nr. 3 c) | `INVENTORY` zu einem unbekannten und zu einem nicht eröffneten Zugriff in `ISSUED`, `INVALIDATED` und `EXPIRED`, auch mit veralteter `sequence`: `TERMINATE` angefordert, Eintrag in `exposure`, Eskalation nach der Frist. Ist die Entscheidung geführt, ist das Paar bis zum Nachweis gesperrt; sonst ist `MeasureView.subject` leer, und kein Paar ist gesperrt. Zu `CLOSED` und `TERMINATED_VERIFIED`, je eigener Lauf: `observedAt` genau `DECISION_CLOCK_SKEW` nach dem des Endes: Zustand bleibt; eine Millisekunde mehr: `TERMINATION_REQUESTED`, neue Maßnahme neben der verifizierten, Paar gesperrt | Zugriff ohne `open` fehlt in der Exposition; veraltete `sequence` verwirft die Meldung; `INVENTORY` nach gemeldetem Ende ohne Wirkung; verifizierte `TERMINATE` zählt als Maßnahme für den wieder gemeldeten Zugriff; unbekannte Entscheidung bricht die Aufnahme ab |
+| VE-8 Wirksame Einschränkung | `SPEC-652` Nr. 6 f), `SPEC-653` Nr. 5 e) | `RESTRICTION_VERIFIED` nach strengerer `PERMIT`: Maßnahme `VERIFIED`, Zugriff `EXTENDED`, Sperre des Paars endet, keine Eskalation. Nach `DENY`, nach `onFailure` und neben `TERMINATE`: Maßnahme, Zustand und Sperre bleiben | Bericht hebt die Sperre nach `DENY` auf; `RESTRICT` bleibt offen |
 
 ## 4. Trigger
 
@@ -242,8 +243,7 @@ Hauptcode-Datei, die auch dieser Slice ändert.
 
 [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) e) sagt ausdrücklich,
 dass ein Zugriff mit dem nachgewiesenen Ende beim Enforcement Point verifiziert beendet ist und verbleibende Exposition
-beim Ziel neue Freigaben nicht sperrt. Lehnt der Auftraggeber den Satz ab, ändern sich vor dem Start `SPEC-652` Nr. 6
-c), `SPEC-653` Nr. 5 e) und Zelle VE-2.
+beim Ziel neue Freigaben nicht sperrt. Erfüllt mit Lastenheft 0.139.0.
 
 **Vor dem Start festzulegen:** `RevocationHandler` (`SPEC-646` Nr. 4) hat keine Vertragsfälle und steht deshalb noch
 nicht in den Listen nach `SPEC-279` Nr. 1 und `SPEC-299` Nr. 6, obwohl jeder Driven Port dort mit Fällen zu führen ist.

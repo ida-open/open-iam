@@ -80,7 +80,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       scheitern (Zellen P-1 bis P-10,
       [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)).
 - [ ] **Vertrag der beiden Ports der Entscheidung mit Anleitung:** Der Einstieg `access-decision` bietet die Fälle nach
-      `SPEC-659` Nr. 4 b) für jede Umsetzung an (Zellen E-1 bis E-12), und `docs/user/eigenen-adapter-schreiben.md`
+      `SPEC-659` Nr. 4 b) für jede Umsetzung an (Zellen E-1 bis E-13), und `docs/user/eigenen-adapter-schreiben.md`
       nennt Ports, Einstiege, Mittel und die Grenze des Nachweises.
 
 ### Abnahme- und Closure-Pflichten
@@ -134,9 +134,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | T-4 | `JAV-01` | jede Operation aus Java aufrufbar | Operation fehlt im Java-Fall |
 | T-5 | `make architecture-check`, Beispiel | Import von `EnforcementPointNotifier` in einem Driving-Modul ist ein Befund | Eintrag der Liste fehlt |
 | T-6 | Build und Importe | `blf-api` und `blf-testing` nennen weder `blf-decision` noch `blf-policy` in den Hauptquellen und Kanten, die der Vertrag braucht | Import aus `blf.policy` |
-| T-7 | Unit, `SPEC-652` Nr. 6 a) und b) | `TERMINATION_VERIFIED` ohne `evidenceRef`, ohne `residualExposure` und `residualExposure` an jeder anderen Art lassen sich nicht bilden | je Angabe: Prüfung fehlt |
+| T-7 | Unit, `SPEC-652` Nr. 6 a), b) und f) | `RESTRICTION_VERIFIED` ohne `evidenceRef`, `TERMINATION_VERIFIED` ohne `evidenceRef`, ohne `residualExposure` und `residualExposure` an jeder anderen Art lassen sich nicht bilden | je Angabe: Prüfung fehlt |
 | P-1 | `PEP-CT-01` | `open` scheitert oder das Framework antwortet nicht: kein Zugriff | Enforcement Point eröffnet vor der Antwort |
-| P-2 | `PEP-CT-02` | Zugriff nach der Invalidierung beendet; ältere `sequence` ohne Wirkung | Ordnung nicht geprüft |
+| P-2 | `PEP-CT-02` | Zugriff nach der Invalidierung beendet; ältere `sequence` ohne Wirkung; nach `RESTRICT` eingeschränkt mit `RESTRICTION_VERIFIED` oder beendet | Ordnung nicht geprüft; Zugriff nach `RESTRICT` unverändert fortgesetzt |
 | P-3 | `PEP-CT-03`, Mittel (2): Invalidierung ohne zugestellte Mitteilung, dann Bericht | `report` liefert `REFUSED` mit `ENFORCEMENT_REPORT_STALE` und dem Stand `INVALIDATED`; danach ist der Zugriff nicht mehr eröffnet | Ergebnis übergangen, Zugriff läuft weiter |
 | P-4 | `PEP-CT-04`, je Ressource, Aktion, Mandant und Zugriff | Ausnahme `DECISION_BINDING_MISMATCH`, kein Zugriff | eine der vier Angaben nicht verglichen; Ausnahme als Erfolg gelesen |
 | P-5 | `PEP-CT-05` mit gesteuerter Uhr, Mittel (3) | ohne Verifikation nach der Frist `EFFECT_UNKNOWN`, mit ihr `TERMINATED_VERIFIED` | Bestätigung als Verifikation gemeldet |
@@ -157,12 +157,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | E-10 | Unit an der Gegenseite, `SPEC-652` Nr. 2 und Nr. 3 c), früher Nachweis und gemeldeter Zugriff | `TERMINATION_VERIFIED` mit aktueller `sequence` zu einem eröffneten Zugriff in `INVALIDATED` und in `EXPIRED`, vor jeder Maßnahme: `TERMINATED_VERIFIED`. Nicht eröffneter Zugriff: `ACCEPTED`, Zustand bleibt. Veraltete `sequence`: `REFUSED` mit `ENFORCEMENT_REPORT_STALE`, Zustand bleibt. `INVENTORY` zu einem unbekannten und zu einem nicht eröffneten Zugriff in `ISSUED`, `INVALIDATED` und `EXPIRED`, auch mit veralteter `sequence`: `ACCEPTED`, `TERMINATION_REQUESTED`, Mitteilung `TERMINATE`; danach führt `TERMINATION_VERIFIED` mit aktueller `sequence` nach `TERMINATED_VERIFIED`. `INVENTORY` zu `CLOSED` und zu `TERMINATED_VERIFIED`, je eigener Lauf: `observedAt` genau `DECISION_CLOCK_SKEW` nach dem des Endes: Zustand bleibt; eine Millisekunde mehr: `TERMINATION_REQUESTED`, neue Mitteilung `TERMINATE` | Eröffnet ist allein, wessen `open` gelang; `INVENTORY` mit veralteter `sequence` oder nach gemeldetem Ende ohne Wirkung; Vergleich ohne Toleranz; Übergang allein aus `TERMINATION_REQUESTED`; nicht eröffneter Zugriff endet verifiziert; veralteter Bericht beendet |
 | E-11 | Unit an der Gegenseite mit gesteuerter Uhr, `SPEC-652` Nr. 2 und Nr. 5 b) | Genau an `validUntil`, ohne vorherige Fristprüfung, je eigener Lauf: `CONTINUING` und `CLOSED` `REFUSED` mit `DECISION_EXPIRED` und dem Stand `EXPIRED`; `TERMINATION_VERIFIED` führt nach `TERMINATED_VERIFIED`. Eine Millisekunde davor sind `CONTINUING` und `CLOSED` `ACCEPTED`. Ein eröffneter Zugriff in `INVALIDATED`, `TERMINATION_REQUESTED` und `EFFECT_UNKNOWN` bleibt an `validUntil` durch einen Bericht `CONTINUING` in seinem Zustand, `sequence` unverändert | `validUntil` < jetzt statt ≤; `CLOSED` nach Ablauf angenommen; Ablauf setzt `TERMINATION_REQUESTED` nach `EXPIRED` |
 | E-12 | Unit an der Gegenseite, `SPEC-652` Nr. 6 c) und d) | `NONE` und `POSSIBLE` führen nach `TERMINATED_VERIFIED`. Danach `NONE` nach `POSSIBLE` und `POSSIBLE` nach `NONE`: `ACCEPTED`, gespeichert, Zustand und `sequence` unverändert | `POSSIBLE` bleibt in `EFFECT_UNKNOWN`; ein weiterer Bericht erhöht `sequence` |
+| E-13 | Unit an der Gegenseite, `SPEC-652` Nr. 6 f) | `RESTRICTION_VERIFIED` nach `RESTRICT` aus strengerer `PERMIT`: `EXTENDED`, neue `decisionId`, `validUntil` nicht nach dem alten. Nach `RESTRICT` aus `DENY`, neben `TERMINATE` und je genau am alten und am neuen `validUntil`: `ACCEPTED`, kein Übergang. Veraltete `sequence`: `REFUSED` | Übergang auch nach `DENY`; neue `validUntil` übernommen; allein das alte geprüft |
 
 **Weg ohne Umsetzung und seine Grenze:** Die Gegenseite des Testkits antwortet nach den Regeln der Ports; die
 Entscheidung gibt der Fall vor. Der Lauf belegt den Enforcement Point und die Empfindlichkeit der Fälle, nicht
 `blf-decision`. 539 fährt E-1 bis E-5, 540 P-1 bis P-7 mit `blf-decision` an der Stelle der Gegenseite; erst dann ist
 das
-Zusammenspiel belegt. Die Ausgänge aus E-6 bis E-12 prüfen 539 für die Operationen des `AccessDecisionPort` und 540 für
+Zusammenspiel belegt. Die Ausgänge aus E-6 bis E-13 prüfen 539 für die Operationen des `AccessDecisionPort` und 540 für
 die übrigen an `blf-decision` selbst.
 
 **Ohne Vertragsfall** bleiben `requestInventory` beim Enforcement Point und das Ende eines Zugriffs an `validUntil` ohne
