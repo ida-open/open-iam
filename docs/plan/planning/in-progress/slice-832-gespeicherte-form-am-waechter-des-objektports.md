@@ -59,19 +59,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Form am Wächter:** Bei Anlage und Änderung über den Objektport trägt das Nachher für jedes pseudonymisierte
+- [x] **Form am Wächter:** Bei Anlage und Änderung über den Objektport trägt das Nachher für jedes pseudonymisierte
       Attribut eine gespeicherte Form nach `SPEC-366` Nr. 1 a), am Kern und im Double (WF-1 bis WF-5), am Kern auch
       bei Wiederholung, Anlage durch ein führendes Modul und Schreiben mit Beziehungen (WF-12 bis WF-15).
-- [ ] **Reihenfolge und Fehler:** Der Vorrang der Abweisungen folgt der ergänzten Spezifikation, und eine Abweisung des
+- [x] **Reihenfolge und Fehler:** Der Vorrang der Abweisungen folgt der ergänzten Spezifikation, und eine Abweisung des
       Wächters hinterlässt weder Form noch Tresoreintrag (WF-6 bis WF-11).
 
 ### Abnahme- und Closure-Pflichten
 
 - [x] §3 nennt je Zelle den Ausgang am Stand vor dem Bau (rot oder grün), und jede Zelle wird unter ihrer Mutation rot;
       die Satztabelle stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
@@ -79,8 +79,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
       `make e2e-embedded` startet dafür über den Budget-Runner im Modus `auto` mit `--closure`; §7 nennt auch
       Betriebsart und Grund.
-- [ ] `make gates` grün.
-- [ ] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
+- [x] `make gates` grün.
+- [x] Unabhängiges Review und unabhängige Verifikation mit Berichten unter `docs/reviews/`.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung anfiel.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -250,8 +250,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **2027-01-01** · Beide Liefer-Punkte sind gebaut. Das [Review](../../../reviews/2027-01-01-slice-832-review.md) ist
 bestanden, mit zwei LOW (F-1, F-2) und zwei INFO (F-3, F-4). F-2 ist behoben, F-1 steht als hingenommene Grenze in §6.
-Vor dem Bau las ein [Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md) den Plan. Das Ergebnis der
-Verifikation, der Gates auf dem Stand für `main` und der E2E-Läufe steht aus.
+Die [Verifikation](../../../reviews/2027-01-01-slice-832-verifikation.md) ist bestanden; V-1 und V-3 schließen vier neue
+Fälle, V-2 ist unten nachgetragen. Vor dem Bau las ein
+[Planreview](../../../reviews/2027-01-01-slice-832-836-plan-review.md) den Plan. Das Ergebnis der E2E-Läufe steht aus.
 
 ### Geliefert
 
@@ -273,7 +274,12 @@ Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/
 
 ### Weitere Belege
 
-- **Mutationen:** 14 Mutationen in einem eigenen Klon, jede rot; je Zelle steht ihre Mutation in §3.
+- **Mutationen:** jede rot, je in einem eigenen Klon; je Zelle steht ihre Mutation in §3. Die 14 zu WF-1 bis WF-11
+  liefen auf einer Fassung vor `341c223b0`, die sich davon allein in `ObjectComponentTest.kt` unterscheidet, einer
+  Klasse außerhalb ihrer Auswahl. Drei davon bestätigt die Verifikation auf `66e76e95a`. Danach ändert sich am Kern des
+  Slice allein ein Kommentar. Die sechs zu WF-12 bis WF-15 und die Messung vor dem Bau dazu liefen auf `f6f8d9b79`.
+- **Gates und Verträge:** `make gates` endet auf `f6f8d9b79` mit 0. Auf `330a53cf9` enden `make contract-test`,
+  `make integration-test`, `make spec-abdeckung` und `make stempel-check` nacheinander mit 0.
 - **Nach dem Merge von slice-829:** `make process-proof-check` Exit 0 mit der Sollform von `main`.
 
 ### Verlauf und Lerneintrag
@@ -281,6 +287,7 @@ Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/
 - **Was hat funktioniert:** Die Zellen standen mit ihrer Mutation vor dem Code, und der Prozessbefehl gab die Folge vor.
 - **Was ging anders als geplant:**
   - Der Bereich der Vertragsfälle endet bei `OCP-SC-26`. Die Zellen stehen deshalb in zwei vorhandenen Fällen.
+  - Drei Wege zum Wächter hatten keinen Fall mit geschütztem Wert: Wiederholung, führendes Modul und Beziehungen (V-1).
   - `ObjectTokenWriteTest` hielt eine gemeinsame aufsteigende Folge aller Tresoraufrufe. Er hält jetzt Lesen vor
     Schreiben, beides aufsteigend.
 - **Lerneintrag, neuer Sensor:** `ObjectPseudonymGuardTest` hält in `make test`, was eine Abweisung am Objektport
@@ -293,7 +300,8 @@ Ausgelöst nach `SPEC-542` Anm. 10 Nr. 7 durch Dateien unter `referenzanwendung/
 einem Schritt, wie `pseudonymize` nach `SPEC-236` Nr. 1; im Repository rufen sie allein Tests und E2E-Aufbauten.
 
 **Beobachtungs-Register:** neu ist `BEO-ALL/tresoreintraege-in-zwei-durchgaengen-gesperrt` (F-1). Wieder aufgetreten und
-schon verkörpert ist `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-2).
+schon verkörpert sind `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-2) und `BEO-ALL/tragende-stelle-ohne-fall` (V-1,
+V-3).
 
 **Folge-Slices:** keine aus diesem Slice. Auf ihn wartet
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
