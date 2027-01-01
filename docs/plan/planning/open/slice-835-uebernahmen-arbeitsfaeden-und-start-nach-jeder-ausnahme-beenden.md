@@ -195,7 +195,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Kein anderer laufender Slice ändert eine der genannten Hauptdateien.
 
 **Reihenfolge:** Die Folge ist
-[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
+[slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md),
 slice-833, danach dieser Slice und daneben [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md)
 und [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md).
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) folgt auf diesen Slice und

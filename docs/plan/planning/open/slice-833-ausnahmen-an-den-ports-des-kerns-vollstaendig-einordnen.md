@@ -48,7 +48,7 @@ dann `POLICY_UNAVAILABLE`, und ein Auftrag, ein Schritt und ein Ereignis buchen 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Einstufung eines SQL-Fehlers an der Lesung —
-  [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+  [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
   baut sie im Adapter.
   `TransactionFailed` erreicht hier jede Stelle wie bisher.
 - Der Ausgang der Prüfung nach dem letzten Versuch — [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) baut
@@ -195,7 +195,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) liegt in `done/` (erfüllt); er
   ändert `RecalculationRunner.kt`, `ProcessKernel.kt` und die Auswertung der Engine.
-- [slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+- [slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
   liegt in `done/`. Erst damit ist
   ein Konflikt oder Verbindungsverlust schon an der Lesung als `TransactionFailed` zu erkennen; vorher nähmen die
   Stellen der Zuordnung ihn als Ausnahme des Ports.

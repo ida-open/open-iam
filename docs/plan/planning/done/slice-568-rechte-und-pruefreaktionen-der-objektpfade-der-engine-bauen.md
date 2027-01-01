@@ -471,7 +471,7 @@ Form im Nachher am Objektport (MG-1): Folge-Slice. Von den Nachfolgern kann
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) beginnen, sobald
 kein Slice in `in-progress/` den Hauptquelltext von `blf-engine` ändert; das tut noch
 [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
-[slice-825](../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
+[slice-825](../done/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)
 wartet noch auf slice-642
 und die Prüfung durch den Architect.
 
