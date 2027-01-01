@@ -269,6 +269,11 @@ ersetzen "$j/AufbauSchnittstelle.java" 'Schnittstelle {' 'Schnittstelle implemen
 ersetzen "$j/Unter.java" '^}' '    int wert() { return 2; } }'
 ersetzen "$j/Gespiegelt.java" 'a = 1;' 'a = 1; int b;'
 ersetzen "$j/K3.java" '^}' '    int neu; }'
+ersetzen "$j/SucheFeld.java" 'int wert;' 'int wert; static int neu;'
+ersetzen "$j/SucheOber.java" 'int geerbt;' 'int geerbt; static int neu;'
+ersetzen "$j/SucheMerkmal.java" 'Merkmal {' 'Merkmal extends java.io.Serializable {'
+for name in SucheLiteral SucheName SucheFremd SucheAussen SucheUmgebend; do ersetzen "$j/$name.java" 'int a;' 'int a; int b;'; done
+ersetzen "$j/NeueInnereTest.java" '^}' '    @Nested class Neu { @Test void neu() { } } }'
 printf 'package %s;\n\nclass Spaeter {\n}\n' "$P" >"$anders/$j/Spaeter.java"
 echo anders >"$anders/$r/probe/eins.txt"
 echo neu >"$anders/$r/probe/spaeter.txt"
@@ -312,6 +317,35 @@ lauf "$basis" "$arbeit/spiegel" SpiegelNameTest SpiegelLiteralTest
 abschliessen "$basis" "$arbeit/spiegel"
 vorschau "$arbeit/v-spiegel" "$arbeit/spiegel" "$basis.stand" "$anders.stand"
 ist "A9 umgekehrt" "$(betroffen "$arbeit/v-spiegel")" "SpiegelLiteral SpiegelName"
+
+# Eine Klasse, die schon die Suche nach Testklassen lud, zaehlt bei jeder Testklasse, die sie benutzt, auch ohne eine
+# ihrer Methoden auszufuehren: statisches Feld, geerbtes Feld, Schnittstelle, Literal, Name, innere Klasse.
+lauf "$basis" "$arbeit/suche" SucheLaderTest SucheFeldTest SucheErbeTest SucheMerkmalTest SucheLiteralTest SucheNameTest \
+	SucheInnereTest SucheAeussereTest NeueInnereTest TrennungEinsTest
+ist "A9 Suche" "$rc" 0
+for name in Feld Ober Erbe Merkmal Literal 'Aussen$Innen' Umgebend; do
+	hat "A9 Suche" "$arbeit/suche/jvm-1/einmalig.tsv" "c	$V/Suche$name	suche"
+done
+ist "A9 Suche" "$(grep -c "$V/Suche[^	]*()V" "$arbeit/suche/jvm-1/"*.tsv | grep -v ':0$' | grep -vc 'klasse-')" 0
+abschliessen "$basis" "$arbeit/suche"
+v="$arbeit/v-suche"
+vorschau "$v" "$arbeit/suche" "$basis.stand" "$anders.stand"
+for name in Feld Erbe Merkmal Literal Name Innere Aeussere; do ist "A9 Suche $name" "$(gruende "$v" "Suche${name}Test")" AUFBAU; done
+hat "A9 Suche Erbe" "$v/vorschau.tsv" "$P.SucheErbeTest	AUFBAU	$P.SucheOber: mit Feld neu I 8	-"
+ist "A9 neue innere Klasse" "$(gruende "$v" NeueInnereTest)" AUFBAU
+ist "A9 Suche unbenutzt" "$(gruende "$v" TrennungEinsTest)" -
+# Sucht im Lauf eine fremde Bibliothek die Klasse, oder findet die Suche einen Namen nicht, zaehlt es fuer jede.
+lauf "$basis" "$arbeit/suche-fremd" SucheLaderFremdTest SucheFremdTest TrennungEinsTest
+abschliessen "$basis" "$arbeit/suche-fremd"
+vorschau "$arbeit/v-suche-fremd" "$arbeit/suche-fremd" "$basis.stand" "$anders.stand"
+ist "A9 Suche Bibliothek" "$(betroffen "$arbeit/v-suche-fremd")" "SucheFremd SucheLaderFremd TrennungEins"
+ARGUMENTE=("-Dprobe.vorab=$P.Spaeter")
+lauf "$basis" "$arbeit/vorab" TrennungEinsTest
+ARGUMENTE=()
+abschliessen "$basis" "$arbeit/vorab"
+vorschau "$arbeit/v-vorab" "$arbeit/vorab" "$basis.stand" "$anders.stand"
+hat "A9 Suche vergeblich" "$arbeit/v-vorab/vorschau.tsv" "$P.TrennungEinsTest	AUFBAU	$P.Spaeter angelegt	-"
+v="$arbeit/v-anders"
 
 # Leerzeilen und kotlin.Metadata: je ein eigener Stand.
 leer="$arbeit/leer"

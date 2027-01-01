@@ -37,7 +37,8 @@ Tabulator getrennt, Zeilen in fester Ordnung.
 
 Zeilen eines Eingangs: `m` Methode mit Abschnitt, `c` geladene Klasse, `n` gesuchter Name, `r` Ressource, `d` Datei des
 Arbeitsbaums, `k` weitere JVM. Das Feld `suche` kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test
-lud; die Vorschau liest es nicht.
+lud oder fand. Eine so gekennzeichnete Klasse zählt nur bei Testklassen, die sie sind, laden, suchen oder in einem
+ausgeführten Rumpf nennen, samt der Kette der Typen; ein vergeblich gesuchter Name zählt bei jeder.
 
 ## Vorschau
 

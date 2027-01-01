@@ -16,6 +16,11 @@ public final class Lauf {
     }
 
     public static void main(String[] klassen) {
+        try {
+            Class.forName(System.getProperty("probe.vorab", "java.lang.Object"));
+        } catch (ClassNotFoundException e) {
+            System.out.println("VORAB " + e.getMessage());
+        }
         Launcher launcher = LauncherFactory.create();
         boolean[] rot = new boolean[1];
         launcher.execute(LauncherDiscoveryRequestBuilder.request().selectors(Arrays.stream(klassen)

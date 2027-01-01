@@ -12,4 +12,8 @@ public final class Leser {
     public static void lesen(String pfad) throws IOException {
         Files.newBufferedReader(Path.of(pfad)).close();
     }
+
+    public static void felder(String klasse, ClassLoader lader) throws ClassNotFoundException {
+        Class.forName(klasse, false, lader).getDeclaredFields();
+    }
 }

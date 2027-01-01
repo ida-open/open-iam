@@ -144,17 +144,18 @@ die ganze JVM liest.
 
 **Eingang je Testklasse:** Rumpf jeder ausgeführten Methode ohne Zeilennummern; Aufbau jeder Klasse, die in ihrem
 Abschnitt geladen wurde oder die der Rumpf einer von ihr ausgeführten Methode nennt, dazu deren Oberklassen,
-Schnittstellen und die in Feldern, Signaturen und Annotationen genannten Projektklassen, über die ganze Kette dieser
-Typen, bis keine Projektklasse hinzukommt; gelesene und vergeblich gesuchte Ressourcen.
-Diensteinträge der Projekte zählen gemeinsam. Aufbau sind Oberklasse,
-Schnittstellen, Felder, Signaturen, Zugriff und Annotationen; `kotlin.Metadata` zählt nur, wenn die JVM eine Klasse
-der Kotlin-Reflexion geladen hat. Genannt ist eine Klasse auch als Klassenliteral und in `invokedynamic`. Klassen, die
-in `init` oder `einmalig` geladen oder genannt sind, zählen für jede Testklasse der JVM. Ausgenommen sind Klassen, die
-allein die Suche nach Testklassen vor dem ersten Test lädt: JUnit und der Prüfer der JVM laden dabei jede Testklasse
-und Klassen aus ihren Rümpfen. Ihr Aufbau zählt bei jeder Testklasse, die sie ist, lädt, sucht oder in einem
-ausgeführten Rumpf nennt, samt der Kette der Typen. Ein dabei vergeblich gesuchter Name zählt für jede. Ohne diese
-Ausnahme sind A8, B3 und B5 nicht erfüllbar, denn jede neue Testmethode träfe alle Testklassen. Einen Zugriff über den
-Namen hält die Sonde am Aufruf fest. Konstanten und `inline`-Funktionen stehen im Rumpf des Aufrufers.
+Schnittstellen, innere und äußere Klassen und die in Feldern, Signaturen und Annotationen genannten Projektklassen, über
+die ganze Kette dieser Typen, bis keine Projektklasse hinzukommt; gelesene und vergeblich gesuchte Ressourcen.
+Diensteinträge der Projekte zählen gemeinsam. Aufbau sind Oberklasse, Schnittstellen, innere Klassen, Felder,
+Signaturen, Zugriff und Annotationen; `kotlin.Metadata` zählt nur, wenn die JVM eine Klasse der Kotlin-Reflexion geladen
+hat. Genannt ist eine Klasse auch als Klassenliteral und in `invokedynamic`. Klassen, die in `init` oder `einmalig`
+geladen oder genannt sind, zählen für jede Testklasse der JVM. Ausgenommen sind Klassen, die allein die Suche nach
+Testklassen vor dem ersten Test lädt: JUnit und der Prüfer der JVM laden dabei jede Testklasse und Klassen aus ihren
+Rümpfen. Ihr Aufbau zählt bei jeder Testklasse, die sie ist, lädt, sucht oder in einem ausgeführten Rumpf nennt, samt
+der Kette der Typen. Ein dabei vergeblich gesuchter Name zählt für jede, ebenso eine Klasse, die nach der Suche eine
+Bibliothek oder das JDK für sich selbst über den Namen holt. Ohne diese Ausnahme sind A8, B3 und B5 nicht erfüllbar,
+denn jede neue Testmethode träfe alle Testklassen. Einen Zugriff über den Namen hält die Sonde am Aufruf fest.
+Konstanten und `inline`-Funktionen stehen im Rumpf des Aufrufers.
 
 **Gemeinsamer Eingang**, so eng wie bestimmbar:
 
@@ -220,7 +221,7 @@ Beseitigung.
 | A6 Fäden | Ein Faden der Klasse zählt zu ihr. Lebt er über ihr Ende hinaus, zählt sein Code für sie und für jede Klasse, in der er noch läuft | Sonde allein für den Testfaden; Zuordnung allein zur laufenden Klasse | Probe |
 | A7 `@BeforeAll`, `@Nested` | Zählen zur Klasse oberster Ebene | Abschnitt erst mit dem ersten Fall begonnen | Probe |
 | A8 Rumpf | Geänderter Rumpf: andere Prüfsumme allein dieser Methode. Leerzeile: alle gleich. Geänderte Konstante und `inline`-Funktion: andere Prüfsumme beim Aufrufer | Zeilennummern eingerechnet; Konstante allein an ihrer Klasse gezählt | Probe |
-| A9 Aufbau | Neues Feld, andere Oberklasse, Signatur oder Annotation, neuer Überschreiber: anderer Aufbau. Reflexion über einen Namen und Aufzählung der Methoden: Änderung am Ziel trifft die Klasse. Zwei Testklassen einer JVM lesen denselben Typ allein über Reflexion, einmal als Klassenliteral, einmal über den Namen: Ein neues Feld oder eine andere Annotation trifft beide, in beiden Reihenfolgen | Je Angabe weggelassen; Aufbau allein bei der ladenden Testklasse gezählt | Probe |
+| A9 Aufbau | Neues Feld, andere Oberklasse, Signatur oder Annotation, neuer Überschreiber: anderer Aufbau. Reflexion über einen Namen und Aufzählung der Methoden: Änderung am Ziel trifft die Klasse. Zwei Testklassen einer JVM lesen denselben Typ allein über Reflexion, einmal als Klassenliteral, einmal über den Namen: Ein neues Feld oder eine andere Annotation trifft beide, in beiden Reihenfolgen. Eine Klasse, die schon die Suche nach Testklassen lud, benutzt je eine Testklasse, ohne eine ihrer Methoden auszuführen: statisches Feld, geerbtes Feld, Schnittstelle, Klassenliteral, Name, innere Klasse, äußere Klasse, fremde Bibliothek. Ihre Änderung trifft diese Testklasse, eine unbeteiligte allein bei der Bibliothek. Neue `@Nested`-Klasse in einer Testklasse: trifft sie | Je Angabe weggelassen; Aufbau allein bei der ladenden Testklasse gezählt; Klassen aus der Suche bei keiner oder bei jeder gezählt | Probe |
 | A10 Kindprozess | Kleine Kind-JVM im Testlauf der Proben, einmal regulär und einmal hart beendet: ihre Methoden stehen bei der Testklasse. Ohne lesbare Trefferdatei: `KIND-UNVOLLSTAENDIG`. `docker` und `keytool`: kein Grund und kein Agent | Kind-JVM nicht erkannt; Treffer erst am Ende geschrieben; jeder Prozess als Kind-JVM gezählt | Probe |
 | A11 Ablage | Abbruch: keine gültige Aufzeichnung. Datei des Arbeitsbaums im Lauf geändert: ebenso, Datei genannt. Roter Lauf: gültig, rote Klasse `NICHT-BESTANDEN` | Direkt in den Zielpfad geschrieben; Stand nur am Anfang geprüft | Probe |
 | A12 Gleicher Stand | Andere Ports und Pfade: gemeinsamer Eingang und Klassen byte-gleich | Pfad nicht ersetzt | Probe |

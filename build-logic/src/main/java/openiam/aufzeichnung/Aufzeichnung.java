@@ -161,8 +161,17 @@ final class Aufzeichnung {
                     inhalt.ergebnis = feld[1];
                 }
                 case "m" -> inhalt.methoden.computeIfAbsent(feld[1], k -> new TreeSet<>()).add(feld[2]);
-                case "c" -> inhalt.geladen.add(feld[1]);
-                case "n" -> inhalt.namen.add(feld[1]);
+                // Was allein die Suche nach Testklassen fand, zählt nur bei Testklassen, die es benutzen: typen().
+                case "c" -> {
+                    if (feld.length < 3) {
+                        inhalt.geladen.add(feld[1]);
+                    }
+                }
+                case "n" -> {
+                    if (feld.length < 4 || feld[2].equals("fehlt")) {
+                        inhalt.namen.add(feld[1]);
+                    }
+                }
                 case "r" -> inhalt.ressourcen.add(feld[1]);
                 case "d" -> inhalt.dateien.add(feld[1]);
                 case "k" -> inhalt.kindFehlt |= !feld[2].equals("vollstaendig");
@@ -174,7 +183,8 @@ final class Aufzeichnung {
 
     /**
      * Die Projektklassen, deren Aufbau für die Testklasse zählt: geladene, gesuchte, von einem ausgeführten Rumpf
-     * genannte, und über Oberklassen, Schnittstellen, Felder, Signaturen und Annotationen alle weiteren.
+     * genannte, und über Oberklassen, Schnittstellen, innere Klassen, Felder, Signaturen und Annotationen alle
+     * weiteren.
      */
     Set<String> typen(String klasse) {
         Inhalt inhalt = inhalte.get(klasse);

@@ -397,11 +397,7 @@ public final class Sonde {
 
     public static void name(String gesucht) {
         if (bereit && gesucht != null && gesucht.startsWith(PROJEKT)) {
-            String klasse = gesucht.replace('.', '/');
-            if (faedenZaehlen) {
-                SUCHE.remove(klasse);
-            }
-            suchen(klasse, true);
+            suchen(gesucht.replace('.', '/'), true);
         }
     }
 
@@ -419,6 +415,9 @@ public final class Sonde {
         faden.arbeitet = true;
         try {
             for (Abschnitt ziel : zieleDerSuche(faden)) {
+                if (klasse && faedenZaehlen && ziel == EINMALIG) {
+                    SUCHE.remove(gesucht);
+                }
                 eintragen(klasse ? ziel.namen : ziel.ressourcen, klasse ? "n" : "r", gesucht);
             }
         } catch (RuntimeException e) {
@@ -604,7 +603,7 @@ public final class Sonde {
         for (Map.Entry<String, Abschnitt> teil : abschnitt.teile.entrySet()) {
             methoden(zeilen, teil.getValue(), teil.getKey());
         }
-        // Kopplung: Die Auswertung liest die Kennzeichnung nicht; sie beziffert, was die Suche für alle Klassen beiträgt.
+        // Kopplung: Aufzeichnung.inhalt lässt gekennzeichnete Funde der Suche bei den gemeinsamen Eingängen aus.
         abschnitt.geladen.forEach(k -> zeilen.add("c\t" + k + suche(abschnitt, k)));
         abschnitt.namen.forEach(n -> zeilen.add("n\t" + n + "\t" + (GELADEN.contains(n) ? "gefunden" : "fehlt")
             + suche(abschnitt, n)));
