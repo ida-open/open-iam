@@ -242,6 +242,7 @@ vergessen wird.
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md)                                                          | Principal-Quellen im Modellausdruck belegen                                                       | SPEC-460, SPEC-384                                                                                                                                                                                                                             |
 | [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)                                    | Mandanten vor Modell, Regelständen und Abbildungen prüfen                                         | SPEC-300, SPEC-386, SPEC-440                                                                                                                                                                                                                   |
 | [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)                                                 | Attributrechte bei jeder Policy fragen und Leserecht vor dem Ändern verlangen                     | SPEC-382, SPEC-383, SPEC-385, SPEC-440, SPEC-443, [ADR-0243](../adr/0243-attributfragen-an-jede-policy.md), [ADR-0244](../adr/0244-leserecht-vor-dem-aendern.md)                                                                               |
+| [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md)                                                   | Datenbankfehler beim Lesen der Rechteprüfung weitergeben                                          | SPEC-388, SPEC-441, SPEC-382                                                                                                                                                                                                                   |
 | [slice-798](done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)                                                  | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen                                   | SPEC-057, SPEC-085, SPEC-126, SPEC-300                                                                                                                                                                                                         |
 | [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)                                                           | Regelprüfung und Simulation an der Laufzeit anbinden                                              | SPEC-025, SPEC-033, SPEC-456                                                                                                                                                                                                                   |
 | [slice-568](in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)                                          | Rechte und Prüfreaktionen der Objektpfade der Engine bauen                                        | SPEC-440, SPEC-388, SPEC-386, SPEC-366                                                                                                                                                                                                         |
@@ -804,6 +805,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     bis zur Übergabe keine Pfade. Die Nennungen der Prozessbefehle und der Objektkomponente in B
     sind in §4 von 699 und 799 abgegrenzt. Die Vorgänger von 568 B (562, 699, 572, 799, 567, 791, 820 und 776) sind
     abgeschlossen. 569 wartet auf den vollständigen Abschluss von 568.
+    [slice-825](open/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md) folgt auf 568 und 642,
+    nach der Prüfung durch den Architect; neben 569 nur, wenn §3 beider Pläne keine Datei teilt.
     [slice-820](done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md)
     ist abgeschlossen: Der Kern fragt jede Policy je Attribut und verlangt das Leserecht vor dem Ändern. Die Teile B von
     568 und 642 übernehmen diesen Stand.
@@ -870,7 +873,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     dieser auch nach slice-296 und slice-434. Nach 699 darf 642 gemäß §4 in A die interne
     Abfrage der aktiven Abhängigkeiten samt eigenen Unit-Fällen bauen. Die Abgrenzungen für die
     Basiskomposition, den Prozesskern und die neue Engine-Datei stehen in §4 von 799, 776 und 568.
-    642 B folgt nach 572, 799, 567, 791, 776 und 568 auf `main`. Erst nach Abschluss von 642 folgt
+    642 B folgt nach 572, 799, 567, 791 und 776 auf `main` und läuft nach §4 neben 568; vor den E2E-Läufen
+    und der Closure übernimmt 642 den Stand von 568. Erst nach Abschluss von 642 folgt
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →

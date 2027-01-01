@@ -97,7 +97,7 @@ Zielsystem wird darüber beschrieben.
 keinen Driven Port aufrufen: den Zuständen und Übergängen eines Auftrags (`OrderStateMachine`, `SPEC-674` Nr. 2) und der
 Zusammenführung der Bedarfe je Feld (`SPEC-675` Nr. 1 und Nr. 5). Beide sind reine Logik mit Unit-Fällen. Worker,
 Speichern, Audit und Schleife gehören nicht dazu: Sie rufen Driven Ports auf, brauchen die Regel aus
-[slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)
+[slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)
 und den Arbeitsbereich aus [slice-661](../open/slice-661-eigene-datensaetze-externer-module.md).
 Dieser Schnitt hat keinen Plan und keine Freigabe; slice-824 setzt ihn nicht voraus.
 
@@ -449,7 +449,7 @@ Nutzers vom 2027-01-01). Die Freigabe des Nutzers vom 2027-01-01 steht im Drift-
 **Keine Startbedingung:**
 
 - Closure von `wave-004-kern`: Der Slice setzt nichts aus den offenen Lieferungen der Welle voraus.
-- [slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md):
+- [slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md):
   Der Slice ruft `TargetConnector` allein im Testkit auf; der Ausgang je Ausnahme steht in `SPEC-087`, die Zuordnung in
   §3 unter „Ausnahmen an den Aufrufstellen“. Bedingung bleibt slice-574 für slice-541.
 - slice-661: Kein Typ und kein Fall hier braucht den Arbeitsbereich.
