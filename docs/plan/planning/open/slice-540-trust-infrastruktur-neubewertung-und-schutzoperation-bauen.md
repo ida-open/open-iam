@@ -31,7 +31,7 @@ ausgestellte externe Entscheidungen, Schutzoperation),
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g)
 (Audit-Integrität der Register) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) ;
-[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed)
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md)
 
 **Berührte Spec-Stellen:** `SPEC-383` (Aktionen `decision.restore.release`, `decision.protect`, `security.source.*`,
 `decision.pep.*`, `decision.measure.decide`) · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) · `SPEC-362` (Kategorien der
@@ -66,6 +66,12 @@ Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- `EnforcementPort` und `EnforcementPointNotifier` mit ihren Typen, der simulierte Enforcement Point und der Einstieg
+  für
+  `PEP-CT-01` bis `PEP-CT-07` —
+  [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md). Hier laufen diese
+  Fälle mit `blf-decision` an der Stelle der Gegenseite, dazu
+  `PEP-CT-08`, `DEC-CT-12` und mit `EnforcementPointPort` `DEC-CT-14`.
 - Die generische Entscheidung, Sicherheitsinformationen und Auflagen —
   [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
 - Der Notfallentzug ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h))
@@ -102,7 +108,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 Die Festlegungen stehen vor diesem Slice:
-[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed); Register und Datensätze
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md); Register und Datensätze
 `SPEC-649`, `SPEC-652`, `SPEC-657` Nr. 3; Neubewertung `SPEC-653`; Enforcement Points `SPEC-652`; Schutzoperation
 `SPEC-654` mit Aktionen in `SPEC-657` Nr. 1 bzw. `SPEC-383`, `SPEC-348` Nr. 1 und `SPEC-382` Nr. 5 h); Sperre externer
 Freigaben, Epoche und Vermerke `SPEC-655` mit `SPEC-428` Nr. 3 d) und f), ohne die Darstellung des
@@ -111,7 +117,7 @@ Einschränkungsprotokolls; Fälle `SIG-CT`, `PEP-CT` (`SPEC-659`) und `DPOL-E2E`
 
 - [ ] **Register und Neubewertung:** Quellen mit Schutz gegen Selbstfreigabe, Signale mit Replay-Schutz und ohne
       Verlängerung durch Empfang, Entscheidungsregister, Invalidierung und Neubewertung samt Reihenfolgewechsel und
-      Duplikaten; simulierter PEP; Fälle zu den Kriterien von
+      Duplikaten; `EnforcementPointPort`; Fälle zu den Kriterien von
       [LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) und
       [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a) bis e), g) bis
       i).
@@ -214,6 +220,12 @@ in `done/`.
 Der eigenständige Harness-Träger
 [slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`;
 seine belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
+
+[slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) liegt in `done/`.
+
+**Vor dem Start festzulegen:** `RevocationHandler` (`SPEC-646` Nr. 4) hat keine Vertragsfälle und steht deshalb noch
+nicht in den Listen nach `SPEC-279` Nr. 1 und `SPEC-299` Nr. 6, obwohl jeder Driven Port dort mit Fällen zu führen ist.
+Der Architect legt Fälle und `portId` fest.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

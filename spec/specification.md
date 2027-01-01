@@ -15101,7 +15101,10 @@ Outbound Port.
      `UnknownCausesPort`, SPEC-994; `ProcessStepPort`, SPEC-454; `PolicyQueryPort`, SPEC-387; `AuditQueryPort`,
      SPEC-481; `AuditVerifier` und `AuditRetention`, SPEC-482; `ReidentificationPort` und `PseudonymizationRunPort`,
      SPEC-484; `DomainProvisioningPort`, SPEC-675; `ProvisioningOrderDecisionPort`, SPEC-677; `DomainInventoryPort`,
-     SPEC-679; `ProvisioningRestorePort`, SPEC-680; `IamBackgroundWorkPort`, SPEC-531; die Use-Case-Verträge von
+     SPEC-679; `ProvisioningRestorePort`, SPEC-680; `AccessDecisionPort`, SPEC-647; `EnforcementPort` und
+     `EnforcementPointPort`,
+     SPEC-652; `SignalIntakePort` und `SecuritySourcePort`, SPEC-649; `DecisionAdminPort`, SPEC-646;
+     `IamBackgroundWorkPort`, SPEC-531; die Use-Case-Verträge von
      `open-iam-api`, darunter
      `ProvisioningOrderPort`, SPEC-483).
    - **Driven Port:** Schnittstelle, die Kern oder Anwendungsschicht für Technik und Zielsysteme verlangen und selbst
@@ -15110,7 +15113,8 @@ Outbound Port.
      `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider` (SPEC-388), `PseudonymKeyProvider`, `PseudonymVault`,
      `DeletionLogArchive`, `DurableMarkArchive` (SPEC-411), `RestrictionLogArchive` (SPEC-982), `TenantRegistry`,
      `LookupKeyProvider`, `SecretProvider` (SPEC-095 f)), `IdentitySource` (SPEC-358), `Clock` (SPEC-226 Nr. 4),
-     `ProvisioningTarget`, `TargetReferences` (SPEC-501) und `TargetConnector` (SPEC-678); für jeden gelten die
+     `ProvisioningTarget`, `TargetReferences` (SPEC-501), `TargetConnector` (SPEC-678), `SignalSource` und
+     `EnforcementPointNotifier` (SPEC-646 Nr. 4); für jeden gelten die
      Port-Contract-Fixtures (SPEC-078). Zur Persistenz gehören `UnitOfWork`, die Speicher nach SPEC-441
      (`ModuleUseStore`, `CounterStore`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`,
      `CommandStore`, `StandCauseStore`), `DerivationStore` (SPEC-997 Nr. 4) und `RecordStore` (SPEC-446) sowie
@@ -31918,7 +31922,8 @@ Anforderung hinzu.
      Vertragsfälle in seinem Test-Task fährt, gehören nicht zur öffentlichen API des Testkits. Sie liegen als
      Test-Fixtures von `blf-testing` und werden nicht veröffentlicht (SPEC-107). Vertragsfälle und Verletzungsfälle mit
      eingespielten Defekten bleiben im Testquellsatz von `blf-testing` und fahren die Doubles von dort. Unit-Fälle
-     anderer Module binden sie nach SPEC-542 Anm. 10 Nr. 1 a).
+     anderer Module binden sie nach SPEC-542 Anm. 10 Nr. 1 a). Die Gegenseite nach SPEC-659 Nr. 4 ist kein solches
+     Double, sondern ein Mittel der Fälle; sie gehört zur öffentlichen API des Testkits.
    - g) **Module mit Activities:** Das Testkit bietet einen Einstieg, dem die Anwendung ihre registrierten Activities
      übergibt, bei Bedarf mit weiteren Orten desselben Moduls. Er liest jede Klasse am Ort jeder Activity (SPEC-401
      Nr. 3 d)) und meldet je Klasse Ort, Klasse und genannten Driving Port nach SPEC-279 Nr. 1. `blf-testing` kennt die
@@ -31975,6 +31980,8 @@ Anforderung hinzu.
    | `ProvisioningTarget` | `provisioning-target` | `TGT-CT` (SPEC-450) |
    | `TargetReferences` | `target-references` | `REF-CT` (SPEC-501) |
    | `TargetConnector` | `target-connector` | `PTC-CT` (SPEC-682 Nr. 2) |
+   | `SignalSource` | `signal-source` | `SIG-CT` (SPEC-659 Nr. 2) |
+   | `EnforcementPointNotifier` | `enforcement-point-notifier` | `PEP-CT-01` bis `PEP-CT-07` (SPEC-659 Nr. 3 und 4) |
    | `SecretProvider` | `secret` | `SPV-CT` (SPEC-500) |
    | `LookupKeyProvider` | `lookup-key` | `LKP-CT` (SPEC-500) |
    | `CursorKeyProvider` | `cursor-key` | `CKP-CT` (SPEC-500) |
@@ -31993,7 +32000,8 @@ Anforderung hinzu.
    `operator-binding` mit `OBP-SC-nn` (SPEC-357) und `undetermined-value` mit `UVP-SC-nn` (SPEC-403). Für die Ports der
    Provisionierungsbibliothek gelten `domain-provisioning` mit `DPP-SC-nn` (SPEC-675), `domain-inventory` mit
    `DIP-SC-nn` (SPEC-679), `provisioning-order-decision` mit `POD-SC-nn` (SPEC-677) und `provisioning-restore` mit
-   `PRP-SC-nn` (SPEC-680).
+   `PRP-SC-nn` (SPEC-680). Für `AccessDecisionPort` zusammen mit `EnforcementPort` gilt `access-decision` mit den Fällen
+   aus SPEC-659 Nr. 4 b).
 
 ### SPEC-500 — Vertragsfälle weiterer Driven Ports
 Technische Ausführung von [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität); die Verträge der
@@ -33363,6 +33371,23 @@ er gilt.
    | `PEP-CT-06` | Enforcement Point ohne Fähigkeit für Aufzeichnung bzw. Ablauf | `OBLIGATION_UNSUPPORTED`, keine Freigabe |
    | `PEP-CT-07` | Änderung committet, Mitteilung nicht zugestellt; `open` des ausgestellten Zugriffs | `REFUSED` mit `DECISION_INVALIDATED`, kein Zugriff eröffnet |
    | `PEP-CT-08` | `BLOCK_TRUST_ANCHOR`: Fehler nach dem `append` in die Ablage und vor dem Commit; Audit-Schreiben scheitert; Initialisierung danach mit und ohne `RestoreNotice`; Wiederholung mit derselben `operationId` | keine Sperre in der Datenhaltung ohne `PROTECTIVE_OPERATION`; nach der Initialisierung Sperre übernommen mit `PROTECTIVE_OPERATION`, `TRUST_ARCHIVE_RECOVERED`; keine zweite Sperre |
+
+4. **Fälle für den Enforcement Point und für die beiden Ports der Entscheidung** ohne `blf-decision`:
+   - a) `PEP-CT-01` bis `PEP-CT-07` bietet das Testkit als Einstieg nach SPEC-299 Nr. 2 d) für einen eigenen Enforcement
+     Point. Der Aufrufer übergibt ihn mit seiner Umsetzung von `EnforcementPointNotifier` und den Mitteln, einen Zugriff
+     anzufordern und zu lesen, ob er eröffnet ist. Die Seite des Frameworks stellt das Testkit als Gegenseite: Sie
+     setzt `AccessDecisionPort` und `EnforcementPort` um, bildet den Bindungsprüfwert nach SPEC-647 Nr. 4, weist eine
+     nicht unterstützte Pflichtauflage nach SPEC-650 Nr. 3 ab und führt die Zustände, die Ordnung und die Antworten
+     nach SPEC-652 Nr. 2 und 3. Registrierung und Ergebnis der Auswertung gibt der Fall vor; sie wertet kein
+     Entscheidungsmodell aus. Der Enforcement Point ruft sie allein über die Ports.
+   - b) `DEC-CT-03`, `DEC-CT-05`, aus `DEC-CT-08` die nicht unterstützte Pflichtauflage und `CONDITIONAL` ohne und mit
+     `fulfil` und aus `DEC-CT-09` die Abfrage genau am Ablauf bietet das Testkit als Einstieg für jede Umsetzung beider
+     Ports, auch für einen Adapter, der sie über einen Transport erreicht. Den nicht geprüften Teil einer Zeile nennt
+     der Bericht als `teil` (SPEC-299 Nr. 2 c)). Die Gegenseite nach a) besteht diese Fälle.
+   - c) Ein bestandener Lauf gegen die Gegenseite belegt das Verhalten des Enforcement Points und die Empfindlichkeit
+     der
+     Fälle, nicht das von `blf-decision`. Dafür laufen dieselben Fälle mit `blf-decision` an der Stelle der Gegenseite.
+     `PEP-CT-08` und die übrigen `DEC-CT` prüfen allein `blf-decision`.
 
 ### SPEC-660 — Dynamische Policy: E2E-Szenarien, Messung und Gate
 Technische Ausführung von [LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy). Die Szenarien laufen mit
@@ -38149,3 +38174,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Connector-Vertrag der Provisionierungsbibliothek: `ValueType` nennt in `blf-api` die fünf Datentypen, deren Wert ein `TypedValue` ist; neben dem Bericht steht ein Nachweis je Kontext mit einem Ergebnis je Zeile, auch für nicht anwendbare und entfallene Zeilen; eine nicht beschriebene Operation ist `REJECTED` mit `CAPABILITY_MISSING`; `PTC-CT-05` grenzt Felder mit `secret` ab; neuer Fall `PTC-CT-38` zu nicht genannten Feldern und nicht bestimmbarem Aktivsein; Modulzeilen nennen alle Stellen der Ports und Typen; `PRV-CT-225` ohne die Typen, die `ValueType` nicht kennt (SPEC-001, SPEC-107, SPEC-299 Nr. 2 c), SPEC-647, SPEC-674 Nr. 1, SPEC-675 Nr. 1, SPEC-678 Nr. 1, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Connector-Vertrag, nachgeschärft: Bericht und Nachweis der Fälle `PTC-CT-*` nennen zu einer Ausnahme Klassennamen und Stelle statt ihrer Meldung; die Zeile zum Leeren ist `PASS`, wenn das Ziel es abweist oder das Feld nicht änderbar ist; `PTC-CT-38` (b) gilt bei belegtem Leserecht, sonst `PTC-CT-36` (e) (SPEC-087, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
 | 2027-01-01 | Lokale Vorabversion: Umfang, Version, Inhalt, Ablage und Nachweis der Module, die ein Verbraucher in einem anderen Repository vor einem Release baut (SPEC-1015) ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). |
+| 2027-01-01 | Vertragsfälle für Enforcement Points: Einstieg, Gegenseite des Testkits und Grenze des Nachweises (SPEC-659 Nr. 4, SPEC-299 Nr. 2 f)); Entscheidungs-Ports in den Listen der Ports und Kennungen (SPEC-279 Nr. 1, SPEC-299 Nr. 6 und 7) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). |

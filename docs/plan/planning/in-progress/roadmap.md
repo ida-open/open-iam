@@ -181,7 +181,8 @@ Parallele Sessions:
 
 - Ab M2 läuft `wave-006-adapter` neben `wave-003-persistenz` bis `wave-005-iam`.
 - Die vorgezogene Eröffnung von `wave-016-fachdomaenenunabhaengiges-blf` ermöglicht die genehmigte technische
-  Vorabfestlegung. `slice-824`, `slice-661`, `slice-541` und `slice-827` laufen neben `wave-004-kern`. Die übrigen
+  Vorabfestlegung. `slice-824`, `slice-661`, `slice-541`, `slice-827` und `slice-828` laufen neben `wave-004-kern`. Die
+  übrigen
   W16-Produktstränge
   und `wave-005-iam` laufen
   nach `wave-004-kern` nebeneinander; die Slices von `wave-005-iam`, die `open-iam-provisioning` ändern, starten erst
@@ -622,3 +623,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2027-01-01 | [slice-661](../open/slice-661-eigene-datensaetze-externer-module.md) und [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) starten ohne die Closure von `wave-004-kern`, sobald ihre übrigen Startbedingungen erfüllt sind; die folgenden Teile ab `slice-681` warten weiter auf sie. | Entscheidung des Nutzers: Was andere Repositorys zum Weiterarbeiten brauchen, kommt zuerst. Beide setzen nichts aus den offenen Slices der Welle voraus. |
 | 2027-01-01 | [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) baut Teil B neben [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) statt danach. `slice-568` ist vor den E2E-Läufen und der Closure von `slice-642` übernommen. | Beide ändern verschiedene Dateien des Kerns, und der Vertrag für `slice-642` steht ohne neue Bindung in Prozesskern und Kompositionen. |
 | 2027-01-01 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-827](../open/slice-827-module-als-lokale-vorabversion-bereitstellen.md) (Module als lokale Vorabversion bereitstellen). Er startet vor der Closure von `wave-004-kern`; das Release bleibt bei `wave-008-release`. | Entscheidung des Nutzers: Andere Repositorys sollen gegen die BLF-Module bauen können, bevor es ein Release gibt. |
+| 2027-01-01 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-828](../open/slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) (Entscheidungs-Schnittstellen und Vertragstests für Enforcement Points), herausgelöst aus `slice-539` und `slice-540`. Er startet nach `slice-661` und vor der Closure von `wave-004-kern`; 539 und 540 warten weiter auf sie. | Entscheidung des Nutzers: Ein Enforcement Point in einem anderen Repository braucht den Vertrag, nicht die Umsetzung. |
