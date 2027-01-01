@@ -329,6 +329,7 @@ final class Auswahl {
         }
         long zeit = System.currentTimeMillis();
         String stand = eintraege.standAblegen(jetzt.stand.zeilen());
+        boolean alle = ergebnisse.faelle.keySet().containsAll(wahl.keySet());
         for (Map.Entry<String, Map<String, String>> gelaufen : ergebnisse.faelle.entrySet()) {
             String klasse = gelaufen.getKey();
             Aufzeichnung a = zu.get(klasse);
@@ -397,9 +398,14 @@ final class Auswahl {
                         .append(" Methoden erreichte allein ein früherer bestandener Lauf; sie zählen weiter\n");
                 }
             }
+            String summe = eingang.summe();
+            Zustand ende = zustand;
+            // Derselbe Eingang ersetzt den früheren Eintrag; was dessen Lauf zeigte, steht auch in diesem.
+            boolean ganz = alle || gleiche.stream().anyMatch(e -> e.alle() && e.zustand() == ende
+                && e.eingang().summe().equals(summe));
             eintraege.schreiben(new Eintrag(ziel, klasse, zustand, mangel == null ? "-" : mangel, lauf.id(),
                 lauf.commit(), zeit, ergebnisse.dauer.get(klasse), gelaufen.getValue(), beigaben(lauf, klasse), vorlauf,
-                stand, eingang));
+                stand, ganz, eingang));
         }
         eintraege.aufraeumen();
     }

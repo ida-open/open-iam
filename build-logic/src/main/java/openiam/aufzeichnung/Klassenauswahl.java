@@ -21,8 +21,8 @@ import java.util.TreeSet;
  * <li>{@code nachschau}: nach einem Lauf mit Aufzeichnung, mit {@code aufzeichnungen}
  * <li>{@code abschliessen}: nach dem Abbau, mit {@code aufzeichnungen}, {@code ergebnisse}, {@code beigaben},
  * {@code lauf}, {@code commit}, {@code dienst} und {@code abbau}
- * <li>{@code reihenfolge}: hält drei {@code aufzeichnungen} gegeneinander ({@link Reihenfolge}); Exit 1 bei einer
- * ungeklärten Abweichung
+ * <li>{@code reihenfolge}: hält drei {@code aufzeichnungen} gegeneinander ({@link Reihenfolge}), auf Wunsch mit
+ * {@code allein}, je Testklasse {@code <Testklasse>=<Aufzeichnung>}; Exit 1 bei einer ungeklärten Abweichung
  * <li>{@code freigeben}: schreibt die Freigabe aus {@code belege}, mit {@code commit}
  * </ul>
  *
@@ -32,7 +32,7 @@ import java.util.TreeSet;
 public final class Klassenauswahl {
     private static final Set<String> NAMEN = Set.of("ziel", "wurzel", "arbeit", "eintraege", "regelsatz", "compose",
         "schemata", "modus", "freigabe", "aufzeichnungen", "ergebnisse", "beigaben", "lauf", "commit", "dienst", "abbau",
-        "belege");
+        "belege", "allein");
 
     private final Map<String, String> angaben = new TreeMap<>();
 
@@ -68,7 +68,15 @@ public final class Klassenauswahl {
             for (Path ort : pfade("aufzeichnungen")) {
                 laeufe.add(Aufzeichnung.lesen(ort));
             }
-            return Reihenfolge.vergleichen(laeufe, bericht);
+            Map<String, Aufzeichnung> allein = new TreeMap<>();
+            for (String teil : angaben.containsKey("allein") ? angabe("allein").split(File.pathSeparator) : new String[0]) {
+                int gleich = teil.indexOf('=');
+                if (gleich < 1) {
+                    throw new Befund("allein nennt je Testklasse <Testklasse>=<Aufzeichnung>");
+                }
+                allein.put(teil.substring(0, gleich), Aufzeichnung.lesen(Path.of(teil.substring(gleich + 1)).toAbsolutePath()));
+            }
+            return Reihenfolge.vergleichen(laeufe, allein, bericht);
         }
         Regelsatz regeln = Regelsatz.lesen(pfad("regelsatz"));
         Map<String, String> teile = Gegenwart.teile(regeln.einmalig());

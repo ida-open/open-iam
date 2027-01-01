@@ -91,6 +91,9 @@ nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenf
   sie sich, wird die Testklasse übernommen, auch wenn ihr nächster Lauf sie erreicht hätte. Der volle Lauf findet das.
 - Besteht eine Testklasse nach der Änderung einer Methode, die allein ein früherer Lauf erreichte, gilt der neue Stand
   der Methode als bestätigt, auch wenn dieser Lauf sie nicht erreichte.
+- Hat eine Testklasse eine Datei, die kein Stand nennt, mit anderem Inhalt gelesen, als nach dem Lauf da liegt, belegt
+  ihr `PASS` den neuen Inhalt nicht; sie fährt im nächsten Lauf mit `UNGUELTIG`. Schreibt sie nach dem Lesen selbst
+  dorthin oder ersetzt eine Regel Werte im Inhalt, fährt sie deshalb immer.
 - Liegt eine gelesene Datei in einem Verzeichnis, dessen Name je Lauf wechselt, ist ihr Ort vor dem Lauf nicht bekannt;
   die Testklasse fährt dann immer.
 - Nennt der Regelsatz `grenze-zeit` als `keine`, hält die Freigabe keine Zeit gegen die vollen Läufe; der Anteil der

@@ -25,6 +25,7 @@ import javax.crypto.spec.SecretKeySpec;
  */
 final class Geheimnis {
     private static final int LAENGE = 32;
+    private static final String PROJEKT = "io/github/pt9912/openiam/";
     private final Mac pruefung;
 
     private Geheimnis(Mac pruefung) {
@@ -75,12 +76,17 @@ final class Geheimnis {
         return HexFormat.of().formatHex(pruefung.doFinal(wert));
     }
 
+    /** Sortiert und in einer Zeile, wie die Sonde Namen und Einträge zusammenfasst. */
+    private String liste(Stream<String> angaben) {
+        return summe(Text.einzeilig(String.join("\n", angaben.sorted().toList())));
+    }
+
     /** Der Inhalt einer Datei, die Namen eines Verzeichnisses, oder {@code -}, wenn beides nicht lesbar ist. */
     String inhalt(Path pfad) {
         try {
             if (Files.isDirectory(pfad)) {
                 try (Stream<Path> namen = Files.list(pfad)) {
-                    return summe(String.join("\n", namen.map(p -> p.getFileName().toString()).sorted().toList()));
+                    return liste(namen.map(p -> p.getFileName().toString()));
                 }
             }
             return Files.isRegularFile(pfad) ? summe(Files.readAllBytes(pfad)) : "-";
@@ -91,14 +97,21 @@ final class Geheimnis {
 
     /** Die Einträge eines Archivs ohne Zeiten und Reihenfolge, oder jede Datei eines Verzeichnisses mit Klassen. */
     String archiv(Path ort) {
+        return archiv(ort, false);
+    }
+
+    /** {@code ohneKlassen} lässt die Klassen der Projekte weg; sie zählen je Methode. */
+    String archiv(Path ort, boolean ohneKlassen) {
         if (Files.isRegularFile(ort)) {
             try (ZipFile archiv = new ZipFile(ort.toFile())) {
                 List<String> eintraege = new ArrayList<>();
                 for (ZipEntry eintrag : Collections.list(archiv.entries())) {
+                    if (ohneKlassen && eintrag.getName().startsWith(PROJEKT) && eintrag.getName().endsWith(".class")) {
+                        continue;
+                    }
                     eintraege.add(eintrag.getName() + "\t" + summe(archiv.getInputStream(eintrag).readAllBytes()));
                 }
-                Collections.sort(eintraege);
-                return summe(String.join("\n", eintraege));
+                return liste(eintraege.stream());
             } catch (IOException e) {
                 return inhalt(ort);
             }

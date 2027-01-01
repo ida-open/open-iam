@@ -28,7 +28,10 @@ import java.util.zip.GZIPOutputStream;
  * anderen. Wer sie öffnet, hält bis zum Schließen die Sperre des Ziels.
  */
 final class Eintraege implements AutoCloseable {
-    /** Je Testklasse und Zustand; der älteste fällt weg. */
+    /**
+     * Je Testklasse und Zustand; der älteste fällt weg. Daneben bleibt der jüngste eines Laufs mit allen Testklassen:
+     * Allein er zeigt, was eine Testklasse nur nach ihren Vorgängerinnen ausführt.
+     */
     static final int JE_KLASSE = 8;
 
     private final String ziel;
@@ -190,8 +193,11 @@ final class Eintraege implements AutoCloseable {
         alle.add(0, eintrag);
         jeKlasse.put(eintrag.klasse(), alle);
         List<Eintrag> gleiche = alle.stream().filter(e -> e.zustand() == eintrag.zustand()).toList();
+        Eintrag ganzer = gleiche.stream().filter(Eintrag::alle).findFirst().orElse(null);
         for (Eintrag alter : gleiche.subList(Math.min(JE_KLASSE, gleiche.size()), gleiche.size())) {
-            loeschen(alter);
+            if (alter != ganzer) {
+                loeschen(alter);
+            }
         }
     }
 

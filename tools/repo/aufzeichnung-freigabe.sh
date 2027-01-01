@@ -5,7 +5,8 @@
 # Arbeitet am Commit HEAD in einem Klon unter <ablage>/<commit>/klon; <ablage> liegt ausserhalb des Arbeitsbaums. Braucht
 # einen sauberen Arbeitsbaum, Docker und den Bericht von make contract-test. Schritte:
 #   1. Drei Laeufe mit eigener leerer Ablage der Eintraege, zwei in alphabetischer, einer in umgekehrter Folge der
-#      Testklassen, und ihr Vergleich (Klassenauswahl reihenfolge).
+#      Testklassen, und ihr Vergleich (Klassenauswahl reihenfolge). Nennt er Testklassen, die ohne Vorgaengerin zu
+#      fahren sind, je einer ein weiterer Lauf mit ihr an erster Stelle, und ein zweiter Vergleich.
 #   2. Ein voller Lauf ohne Aufzeichnung, ein erster Lauf mit Auswahl und einer am selben Stand. Der letzte nennt den
 #      Anteil der nicht bestimmbaren Gruende.
 #   3. Je Zeile von tools/repo/aufzeichnung/fehler-<projekt>.tsv ein voller Lauf und einer mit Auswahl.
@@ -34,8 +35,6 @@ case "$ziel/" in "$root"/*) die "die Ablage $ziel liegt im Arbeitsbaum" ;; esac
 fehlerliste="$root/tools/repo/aufzeichnung/fehler-$projekt.tsv"
 [ -f "$fehlerliste" ] || die "$fehlerliste fehlt"
 [ -z "$(git -C "$root" status --porcelain)" ] || die "der Arbeitsbaum ist geaendert"
-fake="$root/build/reports/contract-test/contract-test.json"
-[ -s "$fake" ] || die "$fake fehlt — make contract-test"
 commit="$(git -C "$root" rev-parse HEAD)"
 jdk="$(sed -n 's/^default=//p' "$root/gradle/jvm-targets.properties")"
 eigenes="$(sed -n "s/^$projekt=//p" "$root/gradle/jvm-targets.properties")"
@@ -49,6 +48,8 @@ mkdir -p "$belege" "$arbeit/laeufe"
 aufsetzen() {
 	[ ! -d "$klon" ] || return 0
 	rm -rf "$klon.neu"
+	cp "$root/build/reports/contract-test/contract-test.json" "$arbeit/" ||
+		die "der Bericht der Vertragsfaelle fehlt — make contract-test"
 	git clone -q --no-local "$root" "$klon.neu"
 	git -C "$klon.neu" checkout -q --detach "$commit"
 	printf '/.cache-gradle\n/.harness/state/tools\n' >>"$klon.neu/.git/info/exclude"
@@ -62,7 +63,7 @@ zuruecksetzen() {
 	git -C "$klon" checkout -q -f "$commit" -- .
 	git -C "$klon" clean -fdq
 	mkdir -p "$klon/build/reports/contract-test"
-	cp "$fake" "$klon/build/reports/contract-test/"
+	cp "$arbeit/contract-test.json" "$klon/build/reports/contract-test/"
 }
 
 # lauf <name> <modus> <eintraege|->: ein Lauf der Einheit im Klon. Ausgabe, ROT (rote Testklassen, mit Komma) und MS.
@@ -89,11 +90,12 @@ lauf() {
 }
 gruen() { [ -z "$ROT" ] || die "$1 ist ohne eingebauten Fehler rot: $ROT"; }
 
-# folge <Vorwaerts|Rueckwaerts>: legt im Klon eine Folge der Testklassen fest.
+# folge <Vorwaerts|Rueckwaerts|Zuerst> [<Testklasse>]: legt im Klon eine Folge der Testklassen fest; Zuerst stellt die
+# genannte an die erste Stelle, eine innere mit ihrer aeusseren.
 folge() {
 	local ordner="$klon/$verz/src/integration"
 	mkdir -p "$ordner/kotlin/io/github/pt9912/openiam/folge" "$ordner/resources"
-	cat >"$ordner/kotlin/io/github/pt9912/openiam/folge/Folge.kt" <<'KT'
+	sed "s/@KLASSE@/${2%%\$*}/" >"$ordner/kotlin/io/github/pt9912/openiam/folge/Folge.kt" <<'KT'
 package io.github.pt9912.openiam.folge
 
 import org.junit.jupiter.api.ClassOrderer
@@ -108,30 +110,52 @@ class Rueckwaerts : ClassOrderer {
     override fun orderClasses(context: ClassOrdererContext) =
         context.classDescriptors.sortWith(compareByDescending { it.testClass.name })
 }
+
+class Zuerst : ClassOrderer {
+    override fun orderClasses(context: ClassOrdererContext) =
+        context.classDescriptors.sortWith(compareBy({ it.testClass.name != "@KLASSE@" }, { it.testClass.name }))
+}
 KT
 	echo "junit.jupiter.testclass.order.default=io.github.pt9912.openiam.folge.$1" >"$ordner/resources/junit-platform.properties"
 }
 
 aufsetzen
 
+# aufnehmen <name> <folge> [<Testklasse>]: ein voller Lauf in dieser Folge; seine Aufzeichnung liegt unter <name>.
+aufnehmen() {
+	[ ! -f "$arbeit/$1/fertig" ] || return 0
+	rm -rf "${arbeit:?}/$1" "$arbeit/eintraege-folge"
+	zuruecksetzen
+	folge "$2" "${3:-}"
+	lauf "$1" freigabelauf "$arbeit/eintraege-folge"
+	gruen "$1"
+	cp -R "$klon/build/aufzeichnung/auswahl/$kennung-1" "$arbeit/$1"
+	touch "$arbeit/$1/fertig"
+}
+
+# vergleichen [<Angabe>]: schreibt reihenfolge.txt; Exit wie Klassenauswahl reihenfolge.
+vergleichen() {
+	"$java" -cp "$(sed -n 's/^klassenpfad\t//p' "$arbeit/reihenfolge-1/werkzeug")" openiam.aufzeichnung.Klassenauswahl \
+		reihenfolge "aufzeichnungen=$arbeit/reihenfolge-1:$arbeit/reihenfolge-2:$arbeit/reihenfolge-3" "$@" \
+		>"$arbeit/reihenfolge.txt"
+}
+
 if [ ! -f "$belege/reihenfolge" ]; then
-	aufzeichnungen=()
-	for nummer in 1 2 3; do
-		ort="$arbeit/reihenfolge-$nummer"
-		aufzeichnungen+=("$ort")
-		[ ! -f "$ort/fertig" ] || continue
-		rm -rf "$ort" "$arbeit/eintraege-folge"
-		zuruecksetzen
-		if [ "$nummer" -eq 3 ]; then folge Rueckwaerts; else folge Vorwaerts; fi
-		lauf "reihenfolge-$nummer" freigabelauf "$arbeit/eintraege-folge"
-		gruen "reihenfolge-$nummer"
-		cp -R "$klon/build/aufzeichnung/auswahl/$kennung-1" "$ort"
-		touch "$ort/fertig"
+	aufnehmen reihenfolge-1 Vorwaerts
+	aufnehmen reihenfolge-2 Vorwaerts
+	aufnehmen reihenfolge-3 Rueckwaerts
+	java="$(sed -n 's/^java\t//p' "$arbeit/reihenfolge-1/werkzeug")/bin/java"
+	rc=0 allein=
+	vergleichen || rc=$?
+	mapfile -t zuerst < <(sed -n 's/^  ohne Vorgaengerin zu fahren: //p' "$arbeit/reihenfolge.txt")
+	for klasse in "${zuerst[@]}"; do
+		aufnehmen "allein-$klasse" Zuerst "$klasse"
+		allein="$allein${allein:+:}$klasse=$arbeit/allein-$klasse"
 	done
-	java="$(sed -n 's/^java\t//p' "${aufzeichnungen[0]}/werkzeug")/bin/java"
-	rc=0
-	"$java" -cp "$(sed -n 's/^klassenpfad\t//p' "${aufzeichnungen[0]}/werkzeug")" openiam.aufzeichnung.Klassenauswahl \
-		reihenfolge "aufzeichnungen=$(IFS=: && echo "${aufzeichnungen[*]}")" >"$arbeit/reihenfolge.txt" || rc=$?
+	if [ -n "$allein" ]; then
+		rc=0
+		vergleichen "allein=$allein" || rc=$?
+	fi
 	cat "$arbeit/reihenfolge.txt"
 	case "$rc" in
 	0) printf 'reihenfolge\tgleich\n' >"$belege/reihenfolge" ;;

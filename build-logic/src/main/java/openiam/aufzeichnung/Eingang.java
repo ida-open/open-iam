@@ -19,6 +19,7 @@ import openiam.aufzeichnung.Anlass.Ursache;
 final class Eingang {
     private static final String TAB = "\t";
     private static final String LAUF = "Ort erst im Lauf bekannt";
+    private static final String ANDERS = "gelesener Inhalt nicht mehr da";
     /** Kennzeichnet, was allein ein früherer bestandener Lauf benutzte. */
     private static final String FRUEHER = "FRUEHER" + TAB;
     private static final Set<String> SCHWANKEND = Set.of("METHODE", "AUFBAU", "METADATEN", "RESSOURCE", "AUSSEN",
@@ -64,7 +65,13 @@ final class Eingang {
             a.put("RESSOURCE" + TAB + andere, jetzt.ressource(andere));
         }
         inhalt.dateien.forEach(d -> a.put("DATEI" + TAB + d, "gelesen"));
-        inhalt.aussen.keySet().forEach(n -> a.put("AUSSEN" + TAB + n, aussen(n, jetzt, wurzel)));
+        // Die Prüfsummen der Aufzeichnung tragen den Schlüssel neben ihrer Ablage.
+        Geheimnis sonde = inhalt.aussen.isEmpty() ? null : Geheimnis.lesen(aufzeichnung.ort.toAbsolutePath().getParent());
+        inhalt.aussen.forEach((n, gelesen) -> {
+            String wert = aussen(n, jetzt, wurzel);
+            // Hat die Testklasse einen anderen Inhalt gelesen, als nach dem Lauf da ist, belegt ihr PASS ihn nicht.
+            a.put("AUSSEN" + TAB + n, wert.equals(LAUF) || gelesen.equals(Set.of(aussen(n, sonde, jetzt, wurzel))) ? wert : ANDERS);
+        });
         if (inhalt.kindFehlt) {
             a.put("KIND" + TAB + "weitere JVM", "fehlt");
         }
@@ -73,12 +80,25 @@ final class Eingang {
     }
 
     /**
-     * Der Inhalt einer Datei außerhalb des Arbeitsbaums; {@code genannt} ist Art und Pfad. Steht im Pfad ein Ersatz für
-     * einen Wert des Laufs, ist der Ort vor dem Lauf nicht bekannt.
+     * Der Inhalt einer Datei, die kein Stand nennt; {@code genannt} ist Art und Pfad. Die Art bestimmt wie in der Sonde,
+     * was vom Inhalt zählt. Steht im Pfad ein Ersatz für einen Wert des Laufs, ist der Ort vor dem Lauf nicht bekannt.
      */
     private static String aussen(String genannt, Gegenwart jetzt, Path wurzel) {
-        Path ort = jetzt.ort(genannt.substring(genannt.indexOf(' ') + 1), wurzel);
-        return ort.toString().contains("<") ? LAUF : jetzt.geheimnis.inhalt(ort);
+        return aussen(genannt, jetzt.geheimnis, jetzt, wurzel);
+    }
+
+    private static String aussen(String genannt, Geheimnis schluessel, Gegenwart jetzt, Path wurzel) {
+        String art = genannt.substring(0, genannt.indexOf(' '));
+        Path ort = jetzt.ort(genannt.substring(art.length() + 1), wurzel);
+        if (ort.toString().contains("<")) {
+            return LAUF;
+        }
+        return switch (art) {
+            case "Datei", "Programm" -> schluessel.inhalt(ort);
+            case "Archiv" -> schluessel.archiv(ort);
+            case "Klassenpfad" -> schluessel.archiv(ort, true);
+            default -> throw new Befund("unbekannte Art einer gelesenen Datei: " + art);
+        };
     }
 
     /**
@@ -317,8 +337,8 @@ final class Eingang {
                 case "VARIABLE" ->
                     melden(ursachen, Grund.UMGEBUNG, gegenstand, wert, variable(gegenstand, jetzt), rahmen(jetzt));
                 case "AUSSEN" -> {
-                    if (wert.equals(LAUF)) {
-                        ursachen.add(new Ursache(Grund.UNGUELTIG, gegenstand + ": " + LAUF, "-"));
+                    if (wert.equals(LAUF) || wert.equals(ANDERS)) {
+                        ursachen.add(new Ursache(Grund.UNGUELTIG, gegenstand + ": " + wert, "-"));
                     } else {
                         melden(ursachen, Grund.RESSOURCE, gegenstand, wert, aussen(gegenstand, jetzt, wurzel), "-");
                     }

@@ -407,7 +407,8 @@ printf 'build/\n/.cache-gradle\n/.harness/state/\n' >"$j/.gitignore"
 cat >"$arbeit/fakejava/bin/java" <<FJ
 #!/usr/bin/env bash
 case " \$* " in
-*" reihenfolge "*) echo Vergleich; exit "\${PROBE_FOLGE:-0}" ;;
+*" allein=x.B="*) echo Vergleich mit x.B ;;
+*" reihenfolge "*) echo Vergleich; [ -z "\${PROBE_ALLEIN:-}" ] || echo "  ohne Vorgaengerin zu fahren: x.B"; exit "\${PROBE_FOLGE:-0}" ;;
 *) exec "$java_home/bin/java" "\$@" ;;
 esac
 FJ
@@ -418,6 +419,12 @@ baum="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 if [ "$1" = ddl-schreiben ]; then echo "ddl $2 $3" >>"$PROBE_PROTOKOLL" && exit 0; fi
 lage="$(cat "$baum/$4/lage.txt")"
 echo "lauf $OPENIAM_KLASSENAUSWAHL_MODUS $lage $(ls "$baum/$4/src/integration/resources" 2>/dev/null || true)" >>"$PROBE_PROTOKOLL"
+if grep -q 'Zuerst$' "$baum/$4/src/integration/resources/junit-platform.properties" 2>/dev/null; then
+	sed -n 's/.*testClass.name != "\(.*\)" .*/zuerst \1/p' \
+		"$baum/$4/src/integration/kotlin/io/github/pt9912/openiam/folge/Folge.kt" >>"$PROBE_PROTOKOLL"
+fi
+# Der Bericht im Arbeitsbaum darf waehrend des Freigabelaufs wegfallen.
+rm -f "$PROBE_BERICHT"
 rot=0 wort=PASS
 case "$lage $OPENIAM_KLASSENAUSWAHL_MODUS" in "boese "* | "still aus") rot=1 wort=FAIL ;; esac
 if [ "$OPENIAM_KLASSENAUSWAHL_MODUS" = aus ]; then
@@ -461,7 +468,8 @@ freigabelauf() {
 erneut() {
 	rc=0 aus="$arbeit/freigabelauf.aus"
 	: >"$protokoll"
-	env "XDG_STATE_HOME=$arbeit/heim" "PROBE_PROTOKOLL=$protokoll" "PROBE_FAKEJAVA=$arbeit/fakejava" \
+	echo x >"$j/build/reports/contract-test/contract-test.json"
+	env "PROBE_BERICHT=$j/build/reports/contract-test/contract-test.json" "XDG_STATE_HOME=$arbeit/heim" "PROBE_PROTOKOLL=$protokoll" "PROBE_FAKEJAVA=$arbeit/fakejava" \
 		"PROBE_WERKZEUG=$arbeit/werkzeug:$asm" "$@" bash "$j/tools/repo/aufzeichnung-freigabe.sh" einheit >"$aus" 2>&1 || rc=$?
 }
 mkdir -p "$arbeit/heim/open-iam/freigabe/einheit/aenderungen"
@@ -481,6 +489,10 @@ sagt "Freigabelauf still" "f-methode: x.A ist mit"
 freigabelauf "Freigabelauf ungeeignet" 1 harmlos
 sagt "Freigabelauf ungeeignet" "f-methode macht im vollen Lauf keine Klasse rot"
 freigabelauf "Freigabelauf Folge" 1 boese PROBE_FOLGE=1
+freigabelauf "Freigabelauf ohne Vorgaengerin" 0 boese PROBE_FOLGE=1 PROBE_ALLEIN=1
+[ "$(grep -c '^lauf freigabelauf gut junit-platform.properties' "$protokoll")" -eq 4 ] ||
+	fehlt "Freigabelauf ohne Vorgaengerin" "nicht vier Laeufe mit Folge: $(tr '\n' ' ' <"$protokoll")"
+grep -qx "zuerst x.B" "$protokoll" || fehlt "Freigabelauf ohne Vorgaengerin" "x.B fuhr nicht zuerst"
 echo x >"$j/neu.txt"
 erneut
 [ "$rc" -eq 2 ] || fehlt "Freigabelauf geaendert" "Exit $rc statt 2"
@@ -577,6 +589,66 @@ lauf a
 lauf a
 erwarte "Aussen Ort" 0 "$IMMER ZweiTest"
 grund "Aussen Ort" ZweiTest UNGUELTIG "Ort erst im Lauf bekannt"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+# Schreibt die Testklasse nach dem Lesen, liegt nach dem Lauf ein anderer Inhalt da, als ihr PASS belegt.
+pfad='java.nio.file.Path.of(System.getProperty("probe.baum")).resolveSibling('
+aendern a ZweiTest "s|Schalter.pruefen|java.nio.file.Files.readString(${pfad}\"extern.txt\")); \
+java.nio.file.Files.writeString(${pfad}\"extern.txt\"), \"drei\", java.nio.file.StandardOpenOption.APPEND); Schalter.pruefen|"
+erster "Aussen anders" a
+lauf a
+erwarte "Aussen anders" 0 "$IMMER ZweiTest"
+grund "Aussen anders" ZweiTest UNGUELTIG "extern.txt: gelesener Inhalt nicht mehr da"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+# Verzeichnis: Es zaehlen die Namen darin.
+mkdir "$arbeit/ordner"
+echo eins >"$arbeit/ordner/a"
+echo eins >"$arbeit/ordner/b"
+aendern a ZweiTest "s|Schalter.pruefen|try (var n = java.nio.file.Files.list(${pfad}\"ordner\"))) { n.count(); } Schalter.pruefen|"
+erster "Aussen Verzeichnis" a
+echo zwei >"$arbeit/ordner/a"
+lauf a
+erwarte "Aussen Verzeichnis gleich" 0 "$IMMER"
+echo eins >"$arbeit/ordner/c"
+lauf a
+erwarte "Aussen Verzeichnis" 0 "$IMMER ZweiTest"
+grund "Aussen Verzeichnis" ZweiTest RESSOURCE "ordner"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+# Archiv eines eigenen Klassenladers: Der Inhalt zaehlt fuer jede Testklasse, die Zeit eines Eintrags nicht.
+packen() {
+	echo "$1" >"$arbeit/wert.txt"
+	touch -d "$2" "$arbeit/wert.txt"
+	"$java_home/bin/jar" --create --no-manifest --file "$arbeit/selbst.jar" -C "$arbeit" wert.txt
+}
+packen eins 2020-01-01
+aendern a ZweiTest "s|Schalter.pruefen|try (var l = new java.net.URLClassLoader(new java.net.URL[] {${pfad}\"selbst.jar\").toUri().toURL()}, null)) { l.getResource(\"wert.txt\"); } Schalter.pruefen|"
+erster "Aussen Archiv" a
+packen eins 2021-01-01
+lauf a
+erwarte "Aussen Archiv gleich" 0 "$IMMER"
+packen zwei 2021-01-01
+lauf a
+erwarte "Aussen Archiv" 0 "$ALLE"
+grund "Aussen Archiv" EinsTest RESSOURCE "selbst.jar"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+# Klassenpfad einer weiteren JVM: wie ein Archiv, ohne die Klassen der Projekte. Beide
+# Testklassen warten auf ihre JVM, deshalb ist auch der Eingang von KindTest bestimmbar.
+aendern a KindTest "s/start()/start().waitFor()/"
+aendern a ZweiTest "s|Schalter.pruefen|new ProcessBuilder(System.getProperty(\"java.home\") + \"/bin/java\", \"-Djava.io.tmpdir=$arbeit/temp\", \"-cp\", \
+System.getProperty(\"java.class.path\") + \":\" + ${pfad}\"selbst.jar\"), \"$P.Kind\").start().waitFor(); Schalter.pruefen|"
+erster "Aussen Klassenpfad" a
+packen zwei 2022-01-01
+lauf a
+erwarte "Aussen Klassenpfad gleich" 0 DateiTest
+mkdir -p "$arbeit/$V"
+echo x >"$arbeit/$V/Nur.class"
+"$java_home/bin/jar" --update --no-manifest --file "$arbeit/selbst.jar" -C "$arbeit" "$V/Nur.class"
+lauf a
+erwarte "Aussen Klassenpfad Projekt" 0 DateiTest
+packen drei 2022-01-01
+lauf a
+erwarte "Aussen Klassenpfad" 0 "$ALLE"
+grund "Aussen Klassenpfad" EinsTest RESSOURCE "Klassenpfad"
+cp "$probe/quelle/java/$V/KindTest.java" "$arbeit/a/projekt/src/java/$V/"
 cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
 bauen a
 zuruecksetzen
@@ -969,8 +1041,60 @@ reihenfolge "B4 schwankt" 0 "$eins" "$schwankt" "$rueck"
 sagt "B4 schwankt" "schwankt   $P.WandertTest $P.Merker.wert"
 reihenfolge "B4 allein umgekehrt" 1 "$eins" "$zwei" "$schwankt"
 reihenfolge "B4 zwei Laeufe" 2 "$eins" "$zwei"
+# NachTest fuehrt Hilfe.ungenutzt allein aus, wenn VorTest davor lief: VorTest hinterlaesst Daten des Laufs.
+sed -e 's/class EinsTest/class VorTest/' -e 's/Schalter.pruefen("EinsTest");/new java.io.File(System.getProperty("probe.schalter"), "daten").createNewFile();/' \
+	"$probe/quelle/java/$V/EinsTest.java" >"$q/VorTest.java"
+sed -e 's/class EinsTest/class NachTest/' -e 's/Schalter.pruefen("EinsTest");/if (new java.io.File(System.getProperty("probe.schalter"), "daten").exists()) { Hilfe.ungenutzt(); }/' \
+	"$probe/quelle/java/$V/EinsTest.java" >"$q/NachTest.java"
+bauen a
+UMGEKEHRT=1
+aufnehmen eins
+aufnehmen zwei
+UMGEKEHRT=0
+aufnehmen rueck
+reihenfolge "B4 nach anderen ohne Lauf" 1 "$eins" "$zwei" "$rueck"
+sagt "B4 nach anderen ohne Lauf" "ungeklaert $P.NachTest $P.Hilfe.ungenutzt()I"
+sagt "B4 nach anderen ohne Lauf" "ohne Vorgaengerin zu fahren: $P.NachTest"
+allein() {
+	rc=0 aus="$arbeit/reihenfolge.aus"
+	"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Klassenauswahl reihenfolge \
+		"aufzeichnungen=$eins:$zwei:$rueck" "allein=$P.NachTest=$3" >"$aus" 2>&1 || rc=$?
+	[ "$rc" -eq "$2" ] || fehlt "$1" "Exit $rc statt $2: $(tail -n 3 "$aus" | tr '\n' ' ')"
+}
+allein "B4 nach anderen" 0 "$rueck"
+sagt "B4 nach anderen" "nach anderen $P.NachTest $P.Hilfe.ungenutzt()I"
+allein "B4 nach anderen auch allein" 1 "$eins"
+sagt "B4 nach anderen auch allein" "ungeklaert $P.NachTest $P.Hilfe.ungenutzt()I"
+
+# Was allein der Lauf mit allen Testklassen zeigt, bleibt im Eingang, auch nach mehr Laeufen mit Auswahl, als Eintraege
+# je Testklasse bleiben.
+rm "$q/ZuletztTest.java" "$q/WandertTest.java"
+bauen a
+UMGEKEHRT=1
+neu
+lauf a
+erwarte "Nach anderen alle" 0 "$ALLE NachTest VorTest"
+for wert in 31 32 33 34 35 36 37 38 39; do
+	sed -i "s/class NachTest {/class NachTest { int f$wert = $wert;/" "$q/NachTest.java"
+	bauen a
+	lauf a
+	erwarte "Nach anderen Lauf $wert" 0 "$IMMER NachTest"
+done
+sagt "Nach anderen Lauf 39" "NachTest: 1 Methoden erreichte allein ein früherer bestandener Lauf"
+[ "$(find "$ABLAGE/probe/$P.NachTest" -name 'pass-*.gz' | wc -l)" -eq 9 ] ||
+	fehlt "Nach anderen" "nicht acht Eintraege und der des Laufs mit allen"
+vorher="$(cat "$q/Hilfe.java")"
+sed -i '/ungenutzt()/,/}/s/return \([0-9]*\);/return 1\1;/' "$q/Hilfe.java"
+bauen a
+lauf a
+erwarte "Nach anderen geaendert" 0 "$IMMER NachTest"
+grund "Nach anderen geaendert" NachTest METHODE "Hilfe.ungenutzt()I"
+printf '%s\n' "$vorher" >"$q/Hilfe.java"
+UMGEKEHRT=0
+neu
+rm "$q/VorTest.java" "$q/NachTest.java"
 : >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
-rm "$q/Merker.java" "$q/ZuletztTest.java" "$q/WandertTest.java"
+rm "$q/Merker.java"
 bauen a
 
 # VORGAENGER: VorTest hinterlaesst Daten, an denen ZuletztTest scheitert; ZweiTest laeuft danach. Die Daten leben je Lauf.
@@ -1197,6 +1321,15 @@ lauf a
 erwarte B3 1 "$ALLE"
 sagt B3 "WIDERSPRUCH $P.EinsTest: FAIL"
 [ -z "$(ls "$ABLAGE/probe")" ] || fehlt B3 "Eintraege des Ziels stehen noch"
+# Ein uebersprungener Fall macht den Lauf nicht rot; der Widerspruch zu einem Eintrag mit PASS schon.
+rm "$arbeit/schalter/EinsTest"
+MODUS=freigabelauf
+lauf a
+erwarte "B3 neu" 0 "$ALLE"
+MODUS=voll IM_LAUF='sed -i -E "s#<testcase ([^>]*[^/>])/?>(</testcase>)?#<testcase \1><skipped/></testcase>#; s#skipped=\"0\"#skipped=\"1\"#" "$w/ergebnisse/"*EinsTest*'
+lauf a
+erwarte "B3 uebersprungen" 1 "$ALLE"
+sagt "B3 uebersprungen" "WIDERSPRUCH $P.EinsTest: SKIP"
 zuruecksetzen
 
 # A9, A10 und die Liste der Werte: das Gate.

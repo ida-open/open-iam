@@ -152,6 +152,19 @@ geändert hat.
 Arbeit nicht. Der Freigabelauf fährt deshalb zweimal dieselbe und einmal die umgekehrte Reihenfolge. Eine Methode, die
 mit der Reihenfolge die Testklasse wechselt, verhindert die Freigabe, bis sie in der Liste einmaliger Arbeit steht.
 
+**Nachgezogen im Kern: Dateien, die kein Stand nennt.** Die Sonde nennt ihre Art: Bei `Datei` und `Programm` zählt der
+Inhalt, bei einem Verzeichnis zählen die Namen, bei `Archiv` die Einträge ohne Zeiten, bei `Klassenpfad` einer weiteren
+JVM ebenso ohne die Klassen der Projekte. Der Kern hält den gelesenen Inhalt gegen den nach dem Lauf; weicht er ab,
+fährt die Testklasse im nächsten Lauf mit `UNGUELTIG`. Erwartung je Zelle (Probe, Abschnitt „Datei ausserhalb“):
+
+| Zelle | Gleich: keine weitere Klasse fährt | Geändert |
+|---|---|---|
+| Datei | gleicher Inhalt | die lesende, `RESSOURCE` |
+| Datei, nach dem Lesen geschrieben | – | die lesende, `UNGUELTIG` |
+| Verzeichnis | anderer Inhalt einer Datei darin | neuer Name: die lesende, `RESSOURCE` |
+| Archiv eines eigenen Klassenladers | andere Zeit eines Eintrags | anderer Inhalt: jede, `RESSOURCE` |
+| Klassenpfad einer weiteren JVM | andere Zeit, neue Klasse der Projekte | anderer Inhalt: jede, `RESSOURCE` |
+
 **Nachgezogen im Kern: gemeinsamer Eingang bei Teilauswahl.** Variablen, Archive und Aufrufe der Einrichtung zählen für
 jede Testklasse, auch wenn eine weitere JVM sie benutzt. Fährt die Testklasse nicht mit, die diese JVM startet, fehlt
 ihr Anteil in der Aufzeichnung. Übernommene behalten ihren Eintrag; ein neuer führt die Angaben früherer bestandener
