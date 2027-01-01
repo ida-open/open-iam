@@ -264,8 +264,49 @@ und §7 hält den Lerneintrag fest.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure. Sie nennt je Eingang der beiden Bausteine den Fall zu V1 und je umgestellter Klasse die Zahl der
-Fälle vorher und nachher, dazu beide Zahlen zu M1:
+**Mutationen der Unit-Zellen.** Jede lief für sich in einer Wegwerfkopie gegen die Kompositionsklassen und wurde rot.
+
+| Zelle | Mutation | Roter Fall | Meldung |
+|---|---|---|---|
+| S1 | Datenhaltung vor den Prüfungen | `BasiskompositionTest`, `ArchivstartTest`, `GleichheitsformenStartTest` | Verbindung geöffnet statt `InitializationFailed` |
+| S2 | Bindungsverlust nicht abgefragt | `KompositionsStartTest`, ausgefallene Bestätigung | keine Ausnahme statt `NOT_INITIALIZED` |
+| S2 | Prozesskern erhält fest `READY` | derselbe Fall | `PERSISTENCE_UNAVAILABLE` statt `NOT_INITIALIZED` |
+| S3 | Startfehler ohne Blick auf die Bindung | `KompositionsStartTest`, ausgefallene Bestätigung im Start | `PERSISTENCE_UNAVAILABLE` statt `PORT_UNAVAILABLE` |
+| S4 | Vorrat vor dem Modulverzeichnis | `KompositionsStartTest`, Folge des Endes | `[1, 2]` statt `[2, 1]` |
+| S6 | kein Teilnehmer übergeben | `GeschuetzteBerechnungTest`, Regel und Befehlsfeld | `$.processes: Aktivierungsteilnehmer fehlt` |
+| K1 | Klassenlader über `Basiskomposition` | `KatalogAusschnittTest`, geladene Klassen | `[…Basiskomposition]` statt `[]` |
+| K1 | Feld vom Typ `IdentityPort` im Regelkatalog | `KatalogAusschnittTest`, Klassendateien | `[…/iam/api/]` statt `[]` |
+| K2 | Bereitschaft fest auf wahr | `KatalogAusschnittTest`, Lebenslauf | `PERSISTENCE_UNAVAILABLE` statt `NOT_INITIALIZED` |
+
+**Fall je Eingang zu V1.** Die Mutation setzt die Vorgabe statt des übergebenen Werts ein; jeder genannte Fall wurde
+rot.
+
+| Baustein | Eingang | Fall in der vollen Anwendung |
+|---|---|---|
+| Datenhaltung | Verbindungen, `PersistenceSettings`, `lease` | `KompositionsStartTest`, Zahl der geöffneten und geliehenen Verbindungen |
+| Datenhaltung | Kennung der Installation, Uhr | `BausteinUebergabenTest`, Ereignis der Schlüsselübernahme |
+| Regelkatalog | Speicher von `blf-catalog` | `BausteinUebergabenTest`, Ereignis der Schlüsselübernahme |
+| Regelkatalog | `AuthorizationStep` | `BausteinUebergabenTest`, Berechtigungen |
+| Regelkatalog | `TypeRegistry` | `BausteinUebergabenTest`, Schemaabfrage |
+| Regelkatalog | Typstände | `BausteinUebergabenTest`, Regelpaket auf `org_unit` |
+| Regelkatalog | Altschlüssel | `BausteinUebergabenTest`, unversionierter Beleg |
+| Regelkatalog | Form der Korrelation | `BausteinUebergabenTest`, Katalog und Schemaabfrage |
+| Regelkatalog | größte Tiefe | `BausteinUebergabenTest`, Ausdruckstiefe |
+| Regelkatalog | Modellübersetzer, `ActivationParticipant` | `GeschuetzteBerechnungTest` |
+
+Der Auftragsspeicher hat keinen Wert, der von der Vorgabe abweicht: Er trägt keinen Zustand und keine Angabe.
+
+**Gehaltene Körper.** Die 13 Körper unter `Basiskomposition$catalog$` stehen mit gleichen Prüfwerten unter
+`Basiskomposition$processActivation$` (4) und `Regelkatalog$catalog$` (9). Hinzu kommen die Konstruktoren beider
+Bausteine. Geändert sind der Konstruktor der Basiskomposition und `processBrokerHandler$1.beforeTrace`, weil
+der Zählerspeicher dort den Typ des Ports trägt. Der Lauf meldet
+je einen Befund, wenn der Lesestand der Rechte aus einem zweiten `PostgresUnitOfWork` kommt (S5, Konstruktor von
+`Datenhaltung`) und wenn die Basiskomposition keinen Teilnehmer übergibt (S6, ihr Konstruktor).
+
+**Fälle je umgestellter Klasse.** Vorher und nachher gleich: `TenantAllowlistPostgresTest` 7,
+`TenantAllowlistInstallationPostgresTest` 5, `SchemaRestartDurchstichTest` 2, mit unveränderter Zahl der Prüfungen.
+
+Offen bis zur Closure sind die Läufe und Mutationen mit Testumgebung und die Zahlen zu M1:
 
 | Testklasse | geladene Hauptklassen vorher | nachher |
 |---|---|---|
