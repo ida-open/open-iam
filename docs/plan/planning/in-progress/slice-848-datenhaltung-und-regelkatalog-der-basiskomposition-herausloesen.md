@@ -173,7 +173,7 @@ enthält ein Merkmal aus `MARKS` (`"docker"` mit Anführungszeichen, `openiam.em
 | V2 Start am Altschema | `GanzerWegTest`, eigener Fall: volle Anwendung mit inkompatiblem Typstand auf einer Datenbank mit Altschema | Start gelingt, physischer Katalog unverändert | `Basiskomposition` weist beim Start einen Typstand ab, der vom Schema der Datenbank abweicht | E2E |
 | K1 Nichts Weiteres geladen | schmaler Start, Übernahme einer leeren Liste am `AllowlistPort`, Ende und `referenceModuleInventory` in einem Klassenlader, der `Basiskomposition` und die Pakete `blf.process`, `blf.archive`, `iam.identity`, `iam.access`, `iam.provisioning` abweist; dazu: die Klassendateien von `Datenhaltung`, `Regelkatalog` und ihren inneren Klassen nennen keinen dieser Namen | kein abgewiesener Name | Klassenlader des Modulverzeichnisses wieder über `Basiskomposition`; ein Feld vom Typ `IdentityPort` in `Regelkatalog` | Unit |
 | K2 Schmaler Lebenslauf | Übernahme einer leeren Liste am `AllowlistPort` und Schemaabfrage vor der Freigabe, danach, nach dem Ende | `NOT_INITIALIZED`, Ergebnis, `NOT_INITIALIZED`; Vorrat zu | Bereitschaft fest auf wahr; Schemaabfrage ohne Blick auf die Bereitschaft | Unit |
-| K3 Schlüsselliste | 7 und 5 vorhandene Fälle | unverändert | nach gescheiterter Übernahme nicht sperren; Altschlüssel nicht übergeben | E2E |
+| K3 Schlüsselliste | 7 und 5 vorhandene Fälle | unverändert | nach gescheiterter Übernahme nicht sperren; Altschlüssel nicht übergeben; Übernahme der Installation ohne Ereignis | E2E |
 | K4 Schemaabfrage | 2 vorhandene Fälle | unverändert | Snapshot aus dem alten Typstand liefern | E2E |
 | M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung |
 
@@ -280,6 +280,26 @@ und §7 hält den Lerneintrag fest.
 | K1 | Feld vom Typ `IdentityPort` im Regelkatalog | `KatalogAusschnittTest`, Klassendateien | `[…/iam/api/]` statt `[]` |
 | K2 | Bereitschaft fest auf wahr | `KatalogAusschnittTest`, Lebenslauf | `PERSISTENCE_UNAVAILABLE` statt `NOT_INITIALIZED` |
 | K2 | Schemaabfrage ohne Blick auf die Bereitschaft | `KatalogAusschnittTest`, Lebenslauf und geladene Klassen | `PERSISTENCE_UNAVAILABLE` statt `NOT_INITIALIZED` |
+
+**Mutationen der E2E-Zellen.** Sie liefen in Wegwerfkopien von `4e28b65f5`.
+
+| Zelle | Mutation | Rote Fälle | Meldung |
+|---|---|---|---|
+| S6 | kein Teilnehmer übergeben | `ProzessAktivierungDurchstichTest`, alle 8 | `$.processes: Aktivierungsteilnehmer fehlt` |
+| V2 | Start weist abweichenden Typstand ab | `GanzerWegTest`, Start am Altschema | `Typstand weicht vom Schema ab` |
+| K3 | Altschlüssel nicht übergeben | `TenantAllowlistPostgresTest`, gemischter Altbeleg | `Schlüssel oder Signatur unbestätigt` |
+| K3 | nach gescheiterter Übernahme nicht gesperrt | `TenantAllowlistPostgresTest`, Auditfehler und ungültiger Auditwert | keine Ausnahme beim Aktivieren |
+| K3 | Übernahme der Installation ohne Ereignis | `TenantAllowlistInstallationPostgresTest`, alle 5 | leere Kette; keine Ausnahme beim gescheiterten Erfassen |
+| K4 | Registry und Snapshot aus dem ersten Typstand der JVM | `SchemaRestartDurchstichTest`, beide | gleicher Digest statt eines anderen |
+
+Die beiden geplanten Mutationen zu K3 treffen allein die Liste eines Mandanten; `TenantAllowlistInstallationPostgresTest`
+blieb unter ihnen grün. Die dritte kam deshalb hinzu. Ein erster Lauf zu K3 und K4 zählt nicht: Die Mutation zu K4
+tauschte allein die Registry, und jeder Fall scheiterte schon beim Bau des Katalogs mit `PORT_NOT_CONFIGURED`.
+
+Die Einzelläufe zu M1, K3, K4 und S6 meldeten Exit 1, auch bei grünen Fällen. Im Klon ist die Prüfung des
+Fallbestands abgeschaltet, weil sie jede Auswahl einzelner Klassen abweist; `tools/repo/durchstich.sh` endet danach mit
+„Prüfung des Fallbestands fehlt“. Maßgeblich sind hier die JUnit-Berichte. Ohne Mutation sind sie auf beiden Ständen
+grün, mit 7, 5 und 2 Fällen.
 
 **Fall je Eingang zu V1.** Die Mutation setzt die Vorgabe statt des übergebenen Werts ein; jeder genannte Fall wurde
 rot.
