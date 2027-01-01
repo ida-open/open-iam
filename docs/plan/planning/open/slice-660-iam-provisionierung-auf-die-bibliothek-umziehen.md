@@ -50,12 +50,12 @@ Ziel am Keycloak-Connector) ·
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 1 und Nr. 3 ·
 `SPEC-676` Nr. 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f), Nr. 9 c) · `SPEC-166` · `SPEC-680` Nr. 4 · `SPEC-119`
-Nr. 3 · `SPEC-678` Nr. 1 (Zeitgrenze), `SPEC-135`, `SPEC-013`, `SPEC-162` bis `SPEC-164`, `SPEC-210`, `SPEC-428` Nr. 3
-a) · `SPEC-082`, `SPEC-202` Nr. 6, `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-386` Nr. 6, `SPEC-428` Nr.
-1, `SPEC-453` Nr. 1, `SPEC-137` Nr. 11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` · `ARC-005`, `ARC-043` · gelesen für
-`RestoreHold`: `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682` (darin `PRV-CT-225`, Form am Adapter,
-und `PRV-CT-227`, Fachdomäne `iam`) · `SPEC-139` (`BINDING_VIOLATION`), `SPEC-267` Nr. 11 c), `SPEC-450` Nr. 10
-(`TGT-CT-07`)
+Nr. 3, auch „Nicht lesbarer Auftrag“ · `SPEC-678` Nr. 1 (Zeitgrenze), `SPEC-135`, `SPEC-013`, `SPEC-162` bis `SPEC-164`,
+`SPEC-210`, `SPEC-428` Nr. 3 a) · `SPEC-082`, `SPEC-202` Nr. 6, `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l),
+`SPEC-386` Nr. 6, `SPEC-428` Nr. 1, `SPEC-453` Nr. 1, `SPEC-137` Nr. 11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` ·
+`ARC-005`, `ARC-043` · gelesen für `RestoreHold`: `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682` (darin
+`PRV-CT-225`, Form am Adapter, `PRV-CT-227`, Fachdomäne `iam`, und `PRV-CT-229`) · `SPEC-139` (`BINDING_VIOLATION`),
+`SPEC-267` Nr. 11 c), `SPEC-450` Nr. 10 (`TGT-CT-07`)
 
 **Verantwortlich:** —
 
@@ -70,7 +70,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -162,8 +162,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Kein Vertrags-, Integrations- oder E2E-Fall der Provisionierung entfällt; umziehende Fälle stehen in
       „Fall → Ziel“ (`make umzugsbilanz`), darunter der Fall „ohne Rest der Lease …“ mit ZL-6 als Ziel.
-      `make port-signaturen-check` zeigt `open-iam-api` unverändert. G-1 bis G-3 aus slice-541 bleiben grün, G-2 mit
-      der Ausnahme für `iam`.
+      `make port-signaturen-check` zeigt `open-iam-api` unverändert. G-1 bis G-3 aus slice-541 und 839 bleiben grün, G-2
+      mit der Ausnahme für `iam`.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird, dazu `permitting`
       der Fachdomäne `iam` leer.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -227,8 +227,8 @@ gegen den Bestand gelesen.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 Träger I ist der IAM-Anschluss in `make test`, B die Bibliothek mit Beispiel-Fachdomäne, V eine Prüfung am Quelltext
-oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
-slice-673, slice-675 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
+oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), slice-839,
+slice-840, slice-673, slice-675 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
 
 Der Adapter gibt einen Wert als Menge mit einem Eintrag weiter und ein Entfernen als leere Menge; die Commands der
 Ziele bleiben unverändert. Beleg sind die bestehenden Fälle
@@ -396,6 +396,19 @@ ist leer.
 | Z-26 | `SPEC-677` Nr. 2 e) (Sicherheitsmeldung), `SPEC-676` Nr. 3 Absatz 1 | I, `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-60`, `PRV-CT-62` | Autorisierte Schutzmaßnahme, gesperrt durch mehrdeutig, fremd, außerhalb-der-Verwaltung oder fehlenden Beleg, auch bei schon bestehender Situationssperre: `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik neben unverändertem Situationsbefund und Auftragscode; ohne Auftrag allein die Meldung | Meldung nur beim ersten Befund; Meldung ersetzt den Auftragscode; einer der drei Wege fehlt |
 | Z-30 | `SPEC-677` Nr. 2 Satz 1, e) letzter Satz und f), Nr. 4 (gemischter Auftrag bei `NONE`) | I, `PROV-E2E-019` und Fall im IAM-Vertragslauf | Gemischter Auftrag, `state` ist `NONE`. (1) Alles zulässig: Beide Teile werden gesendet, nie `HELD`, `VERIFIED` nach dem Lesen des ganzen Solls. (2) Der erlaubenden Operation fehlt die Fähigkeit: Der Entzug wird gesendet und verifiziert, die erlaubende nicht; `QUARANTINED` mit `CAPABILITY_MISSING`. Für `iam` gelten in beiden Fällen Reihenfolge und Ausgang nach `SPEC-137` Nr. 11 a) bis c). | Prüfungen werten den ganzen Auftrag und halten den Entzug auf; der Auftrag geht bei `NONE` nach `HELD`; `kind` folgt nicht aus `split` |
 
+**Nicht lesbarer Auftrag** (`PRV-CT-229`, `BGW-SC-10`), Aufbau, Erwartung und rote Mutation in
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md)
+§3. Für `PROVISIONING_ORDER` der Fachdomäne `iam` laufen hier:
+
+| Zellen | Inhalt | Träger |
+|---|---|---|
+| NP-1 bis NP-4 | übrige Aufträge laufen, Meldung mit `iam.work.row.unreadable`, Heilung, Ausfall der Datenhaltung | I, `make test` |
+| NP-5 | `claim`, `byResource` und `held` am `OrderStore` von `iam` | I, Double und PostgreSQL |
+| NP-7, NP-9 | jüngerer Auftrag desselben Kontos; nicht lesbarer Löschauftrag und Reaktivierung | I, `PRV-CT-229` (4) und (6) |
+| NP-10, Teil Löschen | Löschen des Quellobjekts leert offene und abgeschlossene Aufträge | I, `PRV-CT-229` (7), PostgreSQL |
+| NP-13, Teilfall `SPEC-483` Nr. 9 c) | Anzeige des nicht lesbaren Auftrags; Freigabe und `retainedHold`: [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) | I |
+| NP-14, NP-15 | nicht lesbare Anlage und Sicherheitssperre; Kennung einer späten Anlage | I, `PRV-CT-229` (12) und (13) |
+
 **Dateiträger dieser Fallzellen**
 
 | Komponente / Dateipfad | Norm- und Prüfform |
@@ -415,7 +428,7 @@ ist leer.
 | Früherer Bereich | keiner · nach Entfernen · Ersatz · Wechsel, je belegt ohne Ende; das Ende trägt slice-679 |
 | Bestehende Bindung in der Liste | genannt · unter neuer Kennung · Kennungen vertauscht · in `removedBindingIds` · nicht genannt |
 | Aufträge beim Umzug | keiner · `PENDING` · `RETRYABLE` · `IN_PROGRESS` ohne gesendeten Aufruf mit abgelaufener · mit laufender Lease · Ausgang unbekannt, je offen · in Quarantäne · verworfen · `QUARANTINED` |
-| Zeitgrenze und Lease | wie in slice-541, slice-674 und slice-716, je am Weg von `iam`; Ziel mit Vorgaben · mit eigenen Zeitgrenzen · ohne Einstellungen; TLS-Einstellung zweier Ziele derselben Gegenstelle gleich · verschieden |
+| Zeitgrenze und Lease | wie in slice-839, slice-674 und slice-716, je am Weg von `iam`; Ziel mit Vorgaben · mit eigenen Zeitgrenzen · ohne Einstellungen; TLS-Einstellung zweier Ziele derselben Gegenstelle gleich · verschieden |
 | `lateEffectBound` | gesetzt · fehlt · nachgetragen · verkleinert · entfernt; Ziel in der Liste · entfernt |
 | Vorgang am Vollständigkeitsbeleg | die zehn Zeilen der Tabelle in `SPEC-676` Nr. 1 g) für `iam` |
 | Initialisierung | erste mit der Bibliothek · zweite; mit Restore-Angabe · ohne |
@@ -471,8 +484,8 @@ in seine Matrix.
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein bestehender Vertrags- oder E2E-Fall der Provisionierung
   bleibt nur mit einer Änderung der Bibliothek grün, die den Vertrag aus
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) ändert; dann trägt ein eigener
-  Slice diese Änderung.
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), slice-839 oder slice-840 ändert;
+  dann trägt ein eigener Slice diese Änderung.
 - `in-progress` → `open` (blockiert): Die Migration der API nach
   [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt
   eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach

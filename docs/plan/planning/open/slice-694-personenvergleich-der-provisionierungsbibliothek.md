@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Verlangt die Bibliothek zwei Personen, genügt es bei eingebundener Identitätsverwaltung nicht, dass jemand
 sein zweites Anmeldekonto benutzt. Ohne sie vergleicht die Bibliothek wie bisher die Anmeldekonten.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md) angelegt. Er liegt nach slice-698, weil erst
 dann alle sechs Stellen bestehen, die zwei Personen verlangen: Vorlage mit neuer Fassung (slice-541, 663) und
@@ -93,8 +93,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 

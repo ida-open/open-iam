@@ -9,7 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md).
+**Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant). Der Slice liegt vor dem
+ersten Release in `done/`; `wave-004-kern` schließt ohne ihn, und er wartet nicht auf deren Closure.
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-QA-01](../../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ·
@@ -151,7 +152,7 @@ liegen in `done/`. Kein Slice in
 [Planreview](../../../reviews/2026-12-25-slice-781-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt; `SEC-57` ist erst damit ganz
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor das erste Release erscheint; `SEC-57` ist erst damit ganz
 belegt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

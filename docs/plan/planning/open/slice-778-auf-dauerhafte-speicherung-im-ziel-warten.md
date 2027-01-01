@@ -68,7 +68,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aus slice-688 und slice-721 bleiben grün, ebenso alle früheren Teile. Den Übergangsfall
-      „Dauerhafte Speicherung bis slice-778“ aus slice-541 ersetzt DS-1; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+      „Dauerhafte Speicherung bis slice-778“ aus slice-839 ersetzt DS-1; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

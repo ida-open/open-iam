@@ -186,7 +186,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Aufbau liefern
       [slice-820](../done/slice-820-attributfragen-an-jede-policy-und-leserecht-vor-dem-aendern.md) und
       für `SEC-133` und `SEC-134`
-      [slice-822](../open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md).
+      [slice-822](../open/slice-822-pruefung-am-lesbaren-bestand-und-vorhanden-allein-unter-dem-genannten-typ.md),
+      die erweiterten Schritte von `SEC-134`
+      [slice-826](slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md).
 - [ ] **`SEC-24`** (`SPEC-057`): (a) bis (d) und (f) laufen auch in der weiteren Komposition, (d) dazu über die
       Schnittstelle nach `SPEC-252` mit der Zelle RF-1 aus §3; der `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
@@ -324,6 +326,8 @@ liegt in `done/`. Bei der Zerlegung geht diese Bedingung allein an den Teil mit 
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`UndeterminedValuePort`)
 liegen in `done/`, ebenso [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md)
 (`wave-017-natives-image`),
+[slice-826](slice-826-leserecht-des-moduls-an-ausgeschlossenen-relationsarten.md)
+(`SEC-134`),
 [slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md),
 [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
 [slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) und

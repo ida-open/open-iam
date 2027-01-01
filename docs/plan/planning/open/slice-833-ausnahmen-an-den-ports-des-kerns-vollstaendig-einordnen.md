@@ -204,8 +204,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Kein anderer laufender Slice ändert eine der genannten Hauptdateien.
 
 **Bindung nach außen:** Die Folge ist 825, dieser Slice,
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md),
-[slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md), dann
+[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), danach
+[slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) und
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). 774 und 837 ändern
 ebenfalls `RecalculationRunner.kt`. Nach diesem Slice folgt auch
 [slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md); er setzt ihn fachlich nicht

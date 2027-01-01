@@ -25,7 +25,9 @@ freigegebene automatische IAM-Erstübernahme) ·
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
 Änderung ist ein eigener Schritt des Architects. Zur automatischen Erstübernahme außerdem gelesen: `SPEC-365` Nr. 2,
 `SPEC-677` Nr. 2 e) (2) und (3), `PRV-CT-59` in `SPEC-682`. Zum Objektbezug abgewiesener Änderungen:
-`SPEC-408` Nr. 9 d), `SPEC-366` Nr. 3 c), `SEC-61`.
+`SPEC-408` Nr. 9 d), `SPEC-366` Nr. 3 c), `SEC-61`. Zur Rollenneuberechnung: `SPEC-308` Nr. 5 b), `SPEC-486`
+Nr. 1 d), `SPEC-531` Nr. 1 und Nr. 4 (`BGW-SC-10`), `SPEC-1017`. Zur Neuableitung nach einer Zielfreigabe: `SPEC-408`
+Nr. 7 d).
 
 **Verantwortlich:** —
 
@@ -46,6 +48,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Änderung mit Freigabe durch eine zweite Person, über `RoleCatalog` und `TargetConfiguration`.
 Der E2E-Fall zur Rollenfreigabe prüft mit dem produktiven Schreiber von `RoleChanged.v1` den
 Prozessbeginn an `roleId` im selben Commit (`SPEC-465` Nr. 4, slice-738).
+Nach einer Rollenänderung bestimmt die Hintergrundarbeit `ROLE_RECALCULATION` den Sollzustand der betroffenen
+Identitäten neu. `TARGET_DERIVATION` leitet die Paare nach einer
+Zielfreigabe neu ab.
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -86,6 +91,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Vertragsfälle des Testkits laufen gegen sie.
       Die freigegebene automatische Erstübernahme wirkt im Schreibpfad auf der Bibliothek; die Zellen aus §3,
       darunter `PRV-CT-59` und der Teil aus Z-21, sind belegt.
+      `ROLE_RECALCULATION` (`SPEC-531`, `SPEC-308` Nr. 5 b)) bestimmt nach einer Rollenänderung den Sollzustand jeder
+      betroffenen Identität, in Gruppen und nach einem Abbruch fortgesetzt; NP-1 bis NP-4 laufen gegen sie und
+      gegen `TARGET_DERIVATION` (`SPEC-408` Nr. 7 d)).
 - [ ] Vorlegen, Freigeben, Zurückweisen und Zurückziehen halten Vier-Augen, Sperre der vorlegenden Person und Audit;
       `SEC-61` ist mit F-1 bis F-5 aus §3 belegt.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
@@ -176,18 +184,33 @@ das Abgleichsmerkmal; sie prüft den Code am Auftrag und den `reasonCode` im Aud
 | A-19, automatisch | Ausnehmung des Funds allein mit Suchwert der Kennung, je aus dem Fachbestand und aus einem wiederangewandten `SET`; `matchKey` liefert `UNAVAILABLE`; dazu Änderung und Anlage an anderen Konten | am ausgenommenen Konto kein schreibender Aufruf, kein zweites Konto, `SCOPE_VIOLATION`; die anderen regulär `VERIFIED` | fehlender `MATCH`-Suchwert als `ungeklärt` gewertet bzw. Ausnehmung ohne ihn übergangen |
 | Gegenfall | fremde Ausnehmung vergleichbar, ohne Treffer | Konto übernommen, `VERIFIED` | jede geltende Ausnehmung sperrt |
 
+**Nicht lesbare Zeile der Rollenneuberechnung und der Neuableitung** (`BGW-SC-10`), Herkunft
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md). Die Zellen laufen in
+`make test` je Arbeit, gegen `ROLE_RECALCULATION` in `open-iam-access` und `TARGET_DERIVATION` in
+`open-iam-provisioning`:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| NP-1 | drei fällige Aufträge bzw. Paare, der erste nicht lesbar, ein übriger entzieht | `WorkResult(2, false)`, der Entzug wirkt genau einmal, die Zeile ist unverändert | Lesefehler beendet die Gruppe; Zeile zählt in `more` |
+| NP-2 | NP-1 dreimal in 300 s, einmal danach | `iam.work.row.unreadable` steigt je Aufruf um 1; zwei Warnungen mit `table` und `record_id`, ohne Inhalt und Ausnahmetext | still übergangen; Warnung je Aufruf |
+| NP-3 | NP-1, danach Zeile lesbar | nach gespeichertem Stand bearbeitet, genau einmal | Übergehen ändert Zustand, Versuche oder Lease |
+| NP-4 | `TransactionFailed` beim Lesen | Mandant gescheitert, Zähler unverändert | Ausfall gilt als nicht lesbare Zeile |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): slice-315 liegt in `done/`, und der Planner hat bewertet, ob Rollenpflege,
-Zielkonfiguration und Erstübernahme im Schreibpfad ein Lauf sind. Bei einem Schnitt trägt der Teil mit der
-Zielkonfiguration die gespeicherten Abbildungsversionen und die Zellen aus §3.
+Zielkonfiguration, Erstübernahme im Schreibpfad und die beiden Hintergrundarbeiten ein Lauf sind. Bei einem Schnitt
+trägt der Teil mit der Zielkonfiguration die gespeicherten Abbildungsversionen und die Zellen aus §3.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegt in `done/`: Die Erstübernahme
 schreibt über die Bibliothek.
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md) liegt in `done/`, und
+der Architect hat Datenformat und Tabelle des Auftrags der Rollenneuberechnung in der Spezifikation festgelegt
+(`SPEC-308` Nr. 5 b) und `SPEC-316` nennen sie nicht).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

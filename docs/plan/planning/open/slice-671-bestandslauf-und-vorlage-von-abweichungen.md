@@ -40,7 +40,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 deren Antwort: zurückführen, allein einschränken oder nur melden. Ihren eigenen Befund schreibt die Fachdomäne in
 derselben Transaktion.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md)). Beide Gegenstände
 liegen zusammen, weil Bestandsaufnahme und Auftrag dieselbe Vorlage rufen. Der Operator hat den Schnitt als Planung
@@ -49,7 +49,8 @@ freigegeben, nicht den Bau.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Stand je Inhalt, Operationen und Verifikation eines Auftrags —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); bis zu diesem Slice wird eine
+  [slice-839](slice-839-auftraege-der-provisionierungsbibliothek-ausfuehren.md) und
+  [slice-840](slice-840-reihenfolge-abweichung-und-entscheidung-der-bibliothek.md); bis zu diesem Slice wird eine
   Abweichung dort im Audit gemeldet und nicht zurückgeführt.
 - `inSync`, `drift` und die übrigen Lesesichten —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
@@ -90,9 +91,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734 und 716 bleiben grün, auch G-1 bis G-4
-      und die Zelle „Ohne Vorlage“. V-22 ersetzt den Übergangsfall „Nicht deklarierter Inhalt bis slice-671“; „Fall →
-      Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734 und 716 bleiben grün, auch G-1
+      bis G-4 und die Zelle „Ohne Vorlage“. V-22 ersetzt die Übergangsfälle „Nicht deklarierter Inhalt bis slice-671“
+      aus slice-541 und „Gemeldeter nicht deklarierter Inhalt bis slice-671“ aus slice-839; „Fall → Ziel“ nennt beide
+      (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -122,8 +124,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
@@ -154,7 +156,7 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-7 Angaben der Vorlage | B, `PRV-CT-100` | `missingMembers` `{b}`, `additionalMembers` `{x}`; Feld mit `UNION`: `LESS`, `MORE`, `BOTH`; Feld mit `EXCLUSIVE` ohne Rangfolge und Feld mit `secret`: `UNKNOWN`. Audit, Log und Metrik nennen weder Namen von Mitgliedern noch Feldwerte | Fehlend und zusätzlich vertauscht; Richtung statt `UNKNOWN` geraten; Name im Audit |
 | V-8 Feld ohne Rangfolge | B, `PRV-CT-100` | Bei `RESTRICT` kein Aufruf | Leeres Feld geschrieben |
 | V-9 Häufigkeit der Vorlage | B, `PRV-CT-100` | Neues Soll mit d, b fehlt; der erweiternde Auftrag erhält `REPORT_ONLY` und scheitert vorübergehend: Der nächste Versuch fügt d hinzu, und `decide` läuft in dieser `desiredVersion` genau einmal zu b. Danach zwei Bestandsaufnahmen bei unverändertem Soll: je eine weitere Vorlage zu b | Jeder Versuch des Auftrags legt dieselbe Abweichung erneut vor; die Bestandsaufnahme überspringt eine in dieser `desiredVersion` schon beantwortete |
-| V-10 Vorlage scheitert | B, `PRV-CT-100` | `decide` wirft, ohne zu schreiben: wie `REPORT_ONLY`; der laufende Auftrag wird `VERIFIED`, die Vorlage steht mit `DRIFT_DETECTED` im Audit (`SPEC-679` Nr. 2). Ohne Umsetzung: slice-541, hier nach einer Bestandsaufnahme | Auftrag bricht ab; gilt als `RESTORE`; Audit-Ereignis fehlt |
+| V-10 Vorlage scheitert | B, `PRV-CT-100` | `decide` wirft, ohne zu schreiben: wie `REPORT_ONLY`; der laufende Auftrag wird `VERIFIED`, die Vorlage steht mit `DRIFT_DETECTED` im Audit (`SPEC-679` Nr. 2). Ohne Umsetzung: slice-840, hier nach einer Bestandsaufnahme | Auftrag bricht ab; gilt als `RESTORE`; Audit-Ereignis fehlt |
 | V-11 `RESTORE` unter einer Schutzmaßnahme | B, `PRV-CT-19` und `PRV-CT-48`, zu Z-06, Z-28 und Z-29 | Je eigener Lauf mit `RESTORE`: abweichendes neutrales Feld, abwesende Ressource bei `ABSENT`, deaktivierte bei `DISABLED`: kein Schreibaufruf, kein `CREATE`, kein `ENABLE` | Der Weg über `DriftHandler` prüft die Sperre nicht |
 | V-12 Sperren | B, `PRV-CT-102` | Erweiterungssperre und `RESTORE`: x entfernt, b erst nach ihrem Ende. Nach einem Restore mit Angabe kein Aufruf für ein bestätigtes, fehlendes a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort | Erweiternder Auftrag unter der Erweiterungssperre; Rückführung läuft unter der Restore-Sperre |
 | V-13 Abgebrochener Bestandslauf | B, `PRV-CT-114` | Nach Abbruch der Bearbeitung endet der Lauf mit genau einem Bericht | Lauf wird nicht wieder aufgenommen und bleibt `RUNNING`; jeder Versuch schreibt einen Bericht |

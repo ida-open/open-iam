@@ -28,12 +28,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 und nichts aus seinem Entwurf wird wirksam. Stellt eine Einstellung des Ziels das nicht sicher, schreibt der Connector
 nichts unter einer Sperre und meldet das Ziel als belegt.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) abgetrennt: Mit (j) und (k) wäre er für ein
-Review zu groß. Grundlage ist [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md)
-mit ihrem [Review](../../../reviews/2026-12-24-adr-0228-review.md). Der Slice ist nur angelegt; den Bau gibt allein der
-Nutzer eigens frei.
+Review zu groß. Grundlage ist [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) mit ihrem
+[Review](../../../reviews/2026-12-24-adr-0228-review.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -74,7 +73,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678 und 733 bleiben grün, auch G-1 bis G-4 und der
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678 und 733 bleiben grün, auch G-1 bis G-4 und der
       Übergangsfall „Rest der Lease und Startprüfung bis slice-716“.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -104,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 Den Connector-Vertrag und den Fake-Connector legt
 [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839; vor `next/` wird
 die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
@@ -183,8 +182,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) liegt in
-`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses Slice eigens
-freigegeben.
+`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau am 2027-01-01 freigegeben
+(erfüllt).
+
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
 
 **Bindung nach außen:** in `done/`, bevor [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md)
 beginnt; kein Release der Bibliothek vor slice-687.

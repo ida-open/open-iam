@@ -19,7 +19,8 @@ Boundary, Negative · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situat
 Nr. 3 d) · `SPEC-677` Nr. 1 d), Nr. 2 f), Nr. 3 und Nr. 4 · `SPEC-678` Nr. 1 (Zeitgrenze, letzter Absatz) und Nr. 2 ·
 `SPEC-119` Nr. 3 (Lease) · `SPEC-680` Nr. 1 bis Nr. 3 · `SPEC-682` (`PRV-CT-06`, `PRV-CT-08` bis `PRV-CT-10`,
 `PRV-CT-17`, `PRV-CT-25`, `PRV-CT-35`, `PRV-CT-36`, `PRV-CT-52` bis `PRV-CT-57`, `PRV-CT-101`, `PRV-CT-130` bis
-`PRV-CT-132`, `PRV-CT-161` ohne das Löschen, Teilfall aus `PRV-CT-209`, `PTC-CT-03`, `PTC-CT-15`)
+`PRV-CT-132`, `PRV-CT-161` ohne das Löschen, Teilfall aus `PRV-CT-209`, `PRV-CT-229` (4) Teilfall
+`HELD` und (5), `PTC-CT-03`, `PTC-CT-15`)
 
 **Verantwortlich:** —
 
@@ -35,11 +36,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
-er für einen Lauf und ein Review zu groß war
-([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
-Planung freigegeben, nicht den Bau.
+**Herkunft:** einer von vierzig Teilen des bisherigen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
+für einen Lauf und ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md),
+F-6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -57,8 +57,8 @@ Planung freigegeben, nicht den Bau.
   [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) (O-19) an PostgreSQL; hier entsteht der
   Aufruf in der Transaktion, und die Anwenderdokumentation verlangt die Sperre.
 - Rückführung einer Abweichung unter der Restore-Sperre —
-  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-12). Bis dahin gilt die Zelle „Ohne
-  Vorlage“ aus slice-541.
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-12). Bis dahin gilt die Zelle „Ohne Vorlage“
+  aus slice-840.
 - `InitializationHoldCheck`, Teilfall aus `PRV-CT-10`, und die Sperre der Bindung nach `SPEC-677` Nr. 6 —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - Warten einer Bindung nach dem Restore wegen ihrer Konfiguration (`SPEC-675` Nr. 3 b)) —
@@ -66,9 +66,9 @@ Planung freigegeben, nicht den Bau.
   abgewiesen (Übergangsfall „Umfang und Konfiguration“ aus slice-541).
 - Welches Ergebnis eines Zielaufrufs als unbekannt gilt, Zähler und Grund (`SPEC-677` Nr. 9) —
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md). Bis dahin gilt „Ausgang eines Zielaufrufs“ aus
-  slice-541. `UNKNOWN` ohne `PROCEED` nach einem stehen gebliebenen Entwurf (X-33) liegt in slice-734: Sperre und Frist
+  slice-839. `UNKNOWN` ohne `PROCEED` nach einem stehen gebliebenen Entwurf (X-33) liegt in slice-734: Sperre und Frist
   von hier gelten dann ab diesem Ergebnis, und ohne belegte Grenze bleibt die Ressource gesperrt.
-- Verlängern der Lease und Übernahme nach ihrem Ablauf (ZL-1 bis ZL-3, ZL-8) — geliefert mit slice-541; hier kommt
+- Verlängern der Lease und Übernahme nach ihrem Ablauf (ZL-1 bis ZL-3, ZL-8) — geliefert mit slice-839; hier kommt
   allein die Folge für den offenen Aufruf hinzu. Zu kurzer Rest der Lease und Zeitgrenze am Connector —
   [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md).
 - Wechsel des Zugangs — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); Ablösung —
@@ -95,10 +95,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle
-      „Unbekannter Ausgang bis slice-674“ und „Restore bis slice-674“ ersetzen die Zellen unten, „Maßnahme unter der
-      Schreibsperre bis slice-674“ aus slice-675 ersetzt Z-03; der Ausgang des Auftrags in ZL-2 folgt danach ZL-4;
-      „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle
+      „Unbekannter Ausgang bis slice-674“ aus slice-839, „Nach unbekanntem Ausgang bis slice-674“ (WE-8) aus slice-840
+      und „Restore bis slice-674“ aus slice-541 ersetzen die Zellen unten, „Maßnahme unter der Schreibsperre bis
+      slice-674“ aus slice-675 ersetzt Z-03; der Ausgang des Auftrags in ZL-2 folgt danach ZL-4; „Fall → Ziel“ nennt sie
+      (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -123,8 +124,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
@@ -133,7 +134,7 @@ und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | update | Prüfung f), offene Aufrufe, Entzug und Wiederholung nach `SPEC-677` Nr. 3 |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/RestoreLock.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ProvisioningRestoreLock`, `ProvisioningRestorePort`, Teilnahme an `applyRestore` |
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Restore-Sperre, offene Aufrufe mit Frist und Aufrufkontext |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans, Teilfälle aus `PRV-CT-05`, `PRV-CT-19`, `PRV-CT-26`, `PRV-CT-99` und `PRV-CT-114` nach den Zellen unten; Teilfälle aus `PRV-CT-161` und `PRV-CT-209` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans, Teilfälle aus `PRV-CT-05`, `PRV-CT-19`, `PRV-CT-26`, `PRV-CT-99` und `PRV-CT-114` nach den Zellen unten; Teilfälle aus `PRV-CT-161`, `PRV-CT-209` und `PRV-CT-229` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-52` bis `PRV-CT-57`, Teilfälle aus `PRV-CT-42`, `PRV-CT-48` und `PRV-CT-58` |
 | Läufe beider Vertragsdateien, Beispiel-Fachdomäne und eine Test-Fachdomäne mit `RestoreHold` | update | Lauf gegen die Bibliothek; Fake-Connector mit steuerbarer Spätwirkung |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-03` und `PTC-CT-15` |
@@ -157,6 +158,7 @@ Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-
 | `HELD` nach Ende des Grundes | B, `PRV-CT-114` | Der Auftrag läuft nach dem Ende des Grundes | Arbeit übernimmt `HELD` nicht |
 | Zähler bei `HELD` | B, Zusatz nach `SPEC-677` Nr. 6 | Mit `attempts` und `readRetries` größer null gespeicherter Auftrag: `HELD` und das Ende des Grundes lassen beide unverändert | `HELD` setzt `readRetries` zurück |
 | Älterer Auftrag in `HELD` | B, `PRV-CT-05`, zu Z-15 | Der jüngere Entzug läuft ohne Vorstellen der Uhr | Auftrag in `HELD` hält den Entzug auf |
+| NP-5, NP-7: nicht lesbarer Auftrag | B, `PRV-CT-229` (4) Teilfall `HELD`, (5) | `held` nennt ihn ohne `order`, und er zählt in `limit`. Der jüngere Entzug läuft, der alte ist mit dessen Beginn `DISCARDED`. Mit offenem Aufruf des alten läuft der Entzug nach `SPEC-677` Nr. 3 e), eine Erweiterung wartet, `endedAt` ist der Beginn des jüngeren | `held` scheitert an der Zeile; alter hält den Entzug auf; `endedAt` bleibt leer |
 
 | Stelle | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|
@@ -220,7 +222,7 @@ ist 10 Minuten, die Uhr gestellt.
 
 | Stelle | Aussage | Zelle oder Ausnahme mit Grund |
 |---|---|---|
-| Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-541 (ZL-2, „Laufender Aufruf“), bleibt grün |
+| Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-839 (ZL-2) und slice-840 („Laufender Aufruf“), bleibt grün |
 | Satz 2 | Übernahme durch einen anderen Worker; der gesendete Aufruf folgt `SPEC-677` Nr. 3 | ZL-4, Z-14, „Worker endet ohne Ergebnis“ |
 | übrige Sätze | Senden nach dem Ende der Frist oder nach einem Stillstand; Auftrag bleibt `VERIFIED` | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek; slice-716 nennt sie dem Betreiber |
 
@@ -245,9 +247,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat die Zellen gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md)
-liegt in `done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 2 f), Nr. 3 oder `SPEC-680` ändert, ist entschieden. Kein
-Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+**Start** (`next` → `in-progress`): [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md) liegt in
+`done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 2 f), Nr. 3 oder `SPEC-680` ändert, ist entschieden. Kein Slice in
+`in-progress/` nennt in §3 `blf-provisioning`. Der Nutzer hat den Bau am 2027-01-01 freigegeben (erfüllt).
+
+Die Closure von [wave-004-kern](../wave-004-kern.md) ist keine Bedingung. Kein Slice in `in-progress/` ändert eine
+Hauptcode-Datei, die auch dieser Slice ändert.
 
 **Bindung nach außen:** in `done/`, bevor [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md)
 beginnt; kein Release der Bibliothek vor slice-687.

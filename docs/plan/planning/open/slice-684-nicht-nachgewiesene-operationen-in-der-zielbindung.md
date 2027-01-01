@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Wer eine Zielbindung freigibt, sieht je Klasse, welche gewollten Operationen an diesem Ziel mangels Nachweis
 nicht laufen. Alles andere läuft; Genanntes beginnt erst nach neuer Freigabe, ein Entzug, sobald er nachgewiesen ist.
 
-**Herkunft:** einer von achtunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) angelegt. Er setzt die neue Fassung und
 den Nachweis je Konfiguration aus slice-663 voraus, der dafür keinen Raum hat. Der Operator hat Schnitte als Planung
@@ -77,10 +77,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682, 691, 695,
-      667, 663, 683 bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Ihre Connectoren führen
-      `PTC-CT-36` je Klasse als bestanden (`SPEC-682`, Einleitung). Den Übergangsfall „Nicht nachgewiesene Operationen
-      bis slice-684“ aus slice-541 ersetzen NN-1, NN-7 und NN-9; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682,
+      691, 695, 667, 663, 683 bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Ihre Connectoren
+      führen `PTC-CT-36` je Klasse als bestanden (`SPEC-682`, Einleitung). Die Übergangsfälle „Nicht nachgewiesene
+      Operationen bis slice-684“ aus slice-839 und „Listen des Aufrufers“, Lauf `unprovenOperations`, aus slice-541
+      ersetzen NN-1, NN-7 und NN-9; „Fall → Ziel“ nennt beide (`make umzugsbilanz`). Aus „Übrige Nachweise bis zu ihrem
+      Slice“ (slice-839) entfällt der Rest zu `PTC-CT-28` und `PTC-CT-36`.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -106,8 +108,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
-Die Pfade in `blf-provisioning` legt
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
+Die Pfade in `blf-provisioning` legen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-839 an, die in
 `blf-provisioning-api` legen [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
@@ -149,11 +151,11 @@ geltende Fassung, Audit und Journal des Fake-Connectors sind das Orakel, bis sli
 | NN-15 Gemischter Auftrag ohne nachgewiesenen Entzug | B, Zusatz nach `SPEC-677` Nr. 2 e) | `REMOVE_MEMBER` und `ADD_MEMBER` genannt, allein `ADD_MEMBER` inzwischen nachgewiesen: kein Aufruf, `QUARANTINED` mit `CAPABILITY_MISSING` | Erweiterung läuft, obwohl die Liste sie nennt |
 | NN-16 Zeitgrenze einer Operation | B, `PRV-CT-167`, eigener Lauf | Allein `PTC-CT-28` fehlt, für `UPDATE`: Die Liste nennt `UPDATE`; ein Auftrag damit endet ohne Aufruf `QUARANTINED` mit `CAPABILITY_MISSING`, die übrigen Operationen laufen | Fehlender Fall `PTC-CT-28` wirkt nicht |
 | NN-17 Zeitgrenze von `read` | B, `PRV-CT-167`, eigener Lauf | Allein `PTC-CT-28` fehlt, für `read`: Die Liste nennt jede Operation mit `released`; keine sendet, auch kein Entzug | `read` zählt nicht; Entzug ausgenommen |
-| NN-18 Nicht anwendbar | B, `PRV-CT-167`, eigener Lauf | `PTC-CT-28` für `UPDATE` ist `notApplicable`: mit Grund nicht genannt, `UPDATE` läuft; ohne Grund genannt | `notApplicable` ohne Grund zählt als bestanden; mit Grund als fehlend |
+| NN-18 Nicht anwendbar | B, `PRV-CT-167`, eigener Lauf | `PTC-CT-28` für `UPDATE` ist `notApplicable`, die Angabe der Komposition aus diesem `ConnectorEvidence` gebildet: mit Grund nicht genannt, `UPDATE` läuft; ohne Grund genannt | `notApplicable` ohne Grund zählt als bestanden; mit Grund als fehlend |
 | NN-19 Nachweis zu `undeclared` fehlt | B, `PRV-CT-211`, Ohne Nachweis | Allein `PTC-CT-31` fehlt, Klasse mit `fullyManaged`: Die Liste nennt nichts, die Freigabe gelingt, jede Operation läuft | Fehlender `PTC-CT-31` zählt wie der Fall einer Operation |
 | NN-20 Leserecht ohne Nachweis | B, `PRV-CT-220`, Ohne Nachweis, eigener Lauf | `PTC-CT-36` fehlt allein für k1; der Connector meldet dort `FOUND` und `ABSENT`. Die Vorlage nennt jede Operation von k1 mit `released`. Kein Auftrag von k1 sendet etwas, auch kein Entzug, und keiner ist `VERIFIED`, auch wenn das Gelesene dem Sollzustand entspricht. Aufträge von k2 werden `VERIFIED` | Fehlender Nachweis bleibt ohne Folge; Entzug ausgenommen; Auftrag ohne Unterschied wird `VERIFIED`; k2 ist ebenso gesperrt |
 | NN-21 Lesen ohne Nachweis | B, `PRV-CT-220`, Ohne Nachweis; Code als Zusatz nach `SPEC-678` Nr. 1 | Wie NN-20: Der Bestandslauf der Bindung ist `INCOMPLETE`; jedes Ergebnis zu k1 zählt als `UNREADABLE` mit `CAPABILITY_MISSING`, auch das eines Vorab-Abgleichs | Seite von k1 zählt als gelesen und der Lauf endet `COMPLETE`; allein die Seite, nicht `read`, gilt als nicht lesbar |
-| NN-22 Leserecht nicht anwendbar | B, Zusatz nach `SPEC-678` Nr. 1 | Je eigener Lauf eine Zeile von `PTC-CT-36` mit Grund `notApplicable`, ohne Grund und nicht bestanden: mit Grund laufen Lesen und Schreiben von k1, sonst wie NN-20 | `notApplicable` mit Grund zählt als fehlend; ohne Grund oder nicht bestandene Zeile zählt als bestanden |
+| NN-22 Leserecht nicht anwendbar | B, Zusatz nach `SPEC-678` Nr. 1 | Je eigener Lauf, die Angabe der Komposition je aus dem `ConnectorEvidence` gebildet, eine Zeile von `PTC-CT-36` mit Grund `notApplicable`, ohne Grund und nicht bestanden: mit Grund laufen Lesen und Schreiben von k1, sonst wie NN-20 | `notApplicable` mit Grund zählt als fehlend; ohne Grund oder nicht bestandene Zeile zählt als bestanden |
 
 **Satz zur Zeitgrenze** (`SPEC-678` Nr. 1, „Nachweis der Zeitgrenze“; `SEC-539`): Ohne bestandenen Fall für die
 Operation gilt sie als nicht nachgewiesen (NN-16), ohne den für `read` jede (NN-17); `notApplicable` zählt allein mit

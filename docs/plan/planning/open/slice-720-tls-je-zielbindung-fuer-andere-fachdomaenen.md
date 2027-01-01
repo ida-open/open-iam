@@ -79,9 +79,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aller vorigen Teile der Bibliothek und aus slice-717 und slice-718 bleiben grün, auch
-      G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Der Fake-Connector führt dafür `PTC-CT-29` als bestanden
-      (`SPEC-682`, Einleitung).
+- [ ] Bestand: Die Fälle aller vorigen Teile der Bibliothek und aus slice-717 und slice-718 bleiben grün, auch G-1 bis
+      G-3 und G-4 mit der Ausnahme aus slice-667. Der Fake-Connector führt dafür `PTC-CT-29` als bestanden (`SPEC-682`,
+      Einleitung). Aus „Übrige Nachweise bis zu ihrem Slice“ (slice-839) entfällt der Teil zu `PTC-CT-29`; von NW-4
+      (slice-839) ersetzt TB-11 den Ausgang `QUARANTINED`, und WE-7 (slice-840) gilt danach allein für einen Nachweis,
+      dem nicht dieser Fall fehlt.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -122,6 +124,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/betrieb-transportabsicherung.md` | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Zeilen der geänderten Läufe; Matrix neu erzeugt |
 
+Der Slice löst NW-4 (slice-839) ab: Der Auftrag einer freigegebenen Bindung ohne Nachweis steht in `RETRYABLE` statt
+`QUARANTINED` (`PRV-CT-212`).
+
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne in `make test`, C der Connector-Vertrag am
 Beispiel-Connector in `make contract-test`. Der Wortlaut der Fälle steht in `SPEC-682`.
 
@@ -135,7 +140,7 @@ Beispiel-Connector in `make contract-test`. Der Wortlaut der Fälle steht in `SP
 | TB-7 Client-Zertifikat | C, `PTC-CT-29`, gegenseitige Authentisierung | RSA 2048 abgewiesen, 3072 aufgebaut | Länge nicht geprüft |
 | TB-8 Port | B, `PRV-CT-205`, Start; `ARCH-NEG-38` in `make architecture-check` | Ohne `TransportSecurityFactory`: `PORT_NOT_CONFIGURED`; keine Kante von `blf-provisioning` zu `blf-security` | Ausfall erst in der Session; Kante zugelassen |
 | TB-9 Prüfwert der Anker | B, `PRV-CT-205`, Lesesicht; fester Wert, doppelter Anker und fehlende Umsetzung als Zusatz nach `SPEC-675` Nr. 5 f) | `peerTrust.tls` ist für (a) ein anderer Wert als für (b), und (b) ein anderer als (c). Ein Neustart mit anderen Ankern am Eintrag ändert allein (a), mit anderen Ankern an der Einbindung allein (b) und (c), mit derselben Liste in anderer Reihenfolge oder mit einem doppelten Anker nichts. An einem Beispiel gleicht der Wert dem vorab nach der Festlegung berechneten. Ohne jede Angabe und ohne eingebundene Umsetzung leer | Anker der Einbindung statt des Eintrags; Anker der Einbindung fehlen im Prüfwert; Plattform-Trust-Store als Wert gemeldet; Reihenfolge oder Wiederholung geht ein; `tenantId` oder `domainId` fehlt |
-| TB-10 Freigabe ohne Nachweis | B, `PRV-CT-212`, Freigabe; `PTC-CT-29` mit Grund `notApplicable` als Zusatz nach `SPEC-678` Nr. 1 | Je eigener Lauf ohne `PTC-CT-29`, mit einer nicht bestandenen Zeile und mit `notApplicable` ohne Grund: `CAPABILITY_MISSING`, die geltende Fassung läuft mit ihrem Wert weiter. Mit Grund `notApplicable`: Die Freigabe gelingt | Fehlender Fall wirkt nicht; nicht bestandene Zeile oder `notApplicable` ohne Grund zählt; `notApplicable` mit Grund zählt nicht; abgewiesene Freigabe sperrt oder ersetzt die geltende Fassung |
+| TB-10 Freigabe ohne Nachweis | B, `PRV-CT-212`, Freigabe; `PTC-CT-29` mit Grund `notApplicable` als Zusatz nach `SPEC-678` Nr. 1 | Je eigener Lauf, die Angabe der Komposition je aus dem `ConnectorEvidence` gebildet, ohne `PTC-CT-29`, mit einer nicht bestandenen Zeile und mit `notApplicable` ohne Grund: `CAPABILITY_MISSING`, die geltende Fassung läuft mit ihrem Wert weiter. Mit Grund `notApplicable`: Die Freigabe gelingt | Fehlender Fall wirkt nicht; nicht bestandene Zeile oder `notApplicable` ohne Grund zählt; `notApplicable` mit Grund zählt nicht; abgewiesene Freigabe sperrt oder ersetzt die geltende Fassung |
 | TB-11 Nachweis entfällt | B, `PRV-CT-212`, Entfallener Nachweis | Freigegebene Bindung, die Läufe ohne Nachweis aus TB-10, je ein Entzug, eine Erweiterung, eine Schutzmaßnahme und ein ungeklärter Aufruf: Fake-Connector und `SecretProvider` zeichnen nichts auf, auch kein `read`. Jeder Auftrag steht in `RETRYABLE` mit `CAPABILITY_MISSING`, `attempts` gleich, nie `QUARANTINED`, je einmal gemeldet, die Schutzmaßnahme als `PROTECTIVE_MEASURE_BLOCKED`. Kein Bestandslauf; `findings` und `bindingFindings` nennen den Code | Abgleich liest vorher; Entzug oder Schutzmaßnahme läuft trotzdem; ungeklärter Aufruf wird durch Lesen geklärt; Auftrag geht nach `QUARANTINED`; Versuch zählt; Meldung je Runde; Bestandslauf beginnt; Befund fehlt, je in `findings` und im Bericht |
 | TB-12 Nachweis liegt wieder vor | B, `PRV-CT-212`, Entfallener Nachweis und Instanzen | Nach einer Initialisierung mit Nachweis wird der Entzug ohne Entscheidung und ohne neue Freigabe `VERIFIED`. Hat allein eine von zwei Instanzen den Nachweis, führt sie aus | Fehlender Nachweis sperrt die Bindung oder verlangt eine Freigabe; Instanz ohne Nachweis hält auch die andere an |
 | TB-13 Nachweis je Konfiguration | B, `PRV-CT-212`, Je Konfiguration | Zwei Bindungen einer Umsetzung mit verschiedenen `configurationDigest`, allein eine mit bestandenem Fall: Allein sie wird gelesen und beschrieben | Nachweis allein nach `connectorVersion` geprüft |
