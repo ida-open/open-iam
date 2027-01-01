@@ -118,7 +118,7 @@ Relation ohne Ende weiterhin.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork.kt` mit `JdbcTransaction`, `PostgresPolicyBudget.kt`, `PostgresPolicyDataSource.kt`; die lesenden Operationen der Speicher für Objekte, Beziehungen, Datensätze, Zähler und Neuberechnung) | update | Einstufung an der Lesung; die Frist der Policy behält ihre Ausgänge |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork.kt` mit `JdbcTransaction`, `PostgresPolicyBudget.kt`, `ModuleOriginProof.kt`; die lesenden Operationen der Speicher für Objekte, Beziehungen, Datensätze, Zähler und Neuberechnung) | update | Einstufung an der Lesung; die Frist der Policy behält ihre Ausgänge |
 | `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`), `blf/core/blf-engine/src/main/` (`RuleGraphCalculationPreview.kt`), `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | read | Fangstellen |
 | `blf/core/blf-engine/src/main/` (`RelationExpressionReads.kt`) | update | `TransactionFailed` des Speichers verlässt `resolve` sofort (`SPEC-461` Nr. 6) |
 | `blf/core/blf-engine/src/main/` (`ModuleRegistry.kt`), `blf/testing/blf-testing/src/test/` (`ArchiveDeletionReplayTest`) | update | RF-10: `requireReplayBinding` in der Transaktion des Eintrags gibt `TransactionFailed` weiter |
@@ -225,10 +225,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Bindung nach außen:** Auf diesen Slice folgt
 [slice-833](../open/slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md), danach
-[slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) und
-[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dann
-[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). Die vollständige
-Folge führt die [Roadmap](roadmap.md).
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md),
+[slice-837](../open/slice-837-pruefung-nach-dem-letzten-versuch.md) und
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) in dieser
+Reihenfolge. [slice-835](../open/slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) folgt
+auf slice-833. Maßgeblich ist die [Roadmap](roadmap.md).
 
 **Rückführungen:**
 
@@ -254,9 +255,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Einstufung an der Lesung verdeckt `PostgresPolicyBudget` den SQL-Zustand; Fehler, die `POLICY_UNAVAILABLE`
-  bleiben, brächen dann die Transaktion ab. RF-5 prüft es. — **Ausgang:** bei der Closure.
+  bleiben, brächen dann die Transaktion ab. RF-5 prüft es. — **Ausgang:** entfallen; der Adapter lässt diese Fehler
+  in der Frist roh, und `nach POLICY_UNAVAILABLE liest die Transaktion dieselbe Stelle` liest danach
+  weiter.
 - Ein Ausfall der Datenhaltung am Wächter zählt jetzt Versuche und kann einen Auftrag nach `QUARANTINED` bringen, wie
-  jeder andere Ausfall der Datenhaltung (`SPEC-004` h)). — **Ausgang:** bei der Closure.
+  jeder andere Ausfall der Datenhaltung (`SPEC-004` h)). — **Ausgang:** eingetreten, wie
+  `SPEC-004` h) es festlegt; RF-8 hält den gezählten Versuch und den Backoff.
 
 ## 7. Closure-Notiz
 
@@ -272,7 +276,50 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+**Vorbereitet am 2027-01-01.** Es fehlen die Verifikation und die vollen Läufe auf dem Stand mit `main`; die Kästchen
+in §2 setzt die Closure nach bestätigter DoD.
+
+Das [Review](../../../reviews/2027-01-01-slice-825-review.md) nennt ein MEDIUM, zwei LOW und ein INFO; MEDIUM und LOW
+sind behoben, die [Nachschau](../../../reviews/2027-01-01-slice-825-review-r2.md) ist ohne Befund.
+
+### Geliefert
+
+- Der PostgreSQL-Adapter stuft einen Fehler der Datenhaltung an der Lesung als `TransactionFailed` ein. Wächter,
+  Vorschau und Autorisierungsschritt geben ihn unverändert weiter (V-1, V-2).
+- Der Objektbefehl wiederholt bei Konflikt und endet sonst mit `PERSISTENCE_UNAVAILABLE`. Neuberechnung und
+  Prozessschritt wiederholen ebenso und buchen danach einen Versuch.
+- In der Frist der Policy bleiben der Ablauf und jeder Fehler, der Verbindung und Transaktion nicht betrifft,
+  `POLICY_UNAVAILABLE`; die Transaktion läuft weiter.
+- Ein Fehler der Datenhaltung an einem Pfad, den die Auswertung nicht liest, beendet die Auflösung (`SPEC-461` Nr. 6).
+
+### Belege
+
+- **Volle Läufe:** stehen aus. `main` brachte mit slice-827 geänderte Build-Logik und Stempel in den Zweig; die früheren
+  Läufe gelten für den Stand davor.
+- **Mutationen:** 38 auf `0cf775e67` und vier zu RF-10 auf `f44d03da0`, alle rot.
+- **E2E:** nicht nötig; der Diff gegen `main` enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Die Zuordnung je Aufrufstelle stand vor dem Code; die Fangstellen von Wächter, Vorschau und
+  Entscheidung blieben unverändert.
+- **Was ging anders als geplant:** Zwei Stellen außerhalb der Rechteprüfung lesen über dieselben Speicher und sahen nun
+  eine andere Ausnahme. `ModuleOriginProof` fand der erste Lauf von `make integration-test`,
+  `ModuleRegistry.requireReplayBinding` erst das Review (F-1).
+- **Lerneintrag, neuer Sensor:** `PostgresReadFailureTest`, `GuardReadFailureTest`, `UnreadPathFailureTest` und
+  `RightsReadFailureTest` halten in `make test` den Ausgang eines Lesefehlers vom Adapter bis zum Anwendungsfall;
+  liegt in: `harness/sensors/test.md` `§Vertrag` · seit slice-825
+- **Gelernt:** Wird eine Ausnahme früher zu einer `RuntimeException`, ändert sich jeder Fang von `RuntimeException`
+  innerhalb der Transaktion. Die Suche danach umfasst alle Aufrufer der umgestellten Lesungen, nicht nur den Weg, um den
+  es geht.
+
+**Beobachtungs-Register:** wieder aufgetreten, je mit Beleg: `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`
+(F-1) und `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-2). Beide sind verkörpert.
+
+**Offen, ohne Träger:** Scheitert das Modulverzeichnis beim Wiederanwenden an der Datenhaltung, passen `SPEC-125` g) (8)
+und `SPEC-441` Nr. 2 e) beide. An der Sperrtabelle endet es mit `PERSISTENCE_UNAVAILABLE`, an den Einträgen mit
+`PORT_NOT_CONFIGURED`, dort auch bei einem Konflikt und ohne Wiederholung. Das war vor diesem Slice so; den Code legt
+der Architect fest.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

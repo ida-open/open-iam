@@ -3,5 +3,5 @@ Plan- und Code-Review · seit slice-574. Der Plan ordnet je Aufrufstelle und Art
 das Review sucht die Stellen selbst im Code. Durchsetzung: Review und Verifikation. Beleg der Anwendung:
 [Review](../../../../../reviews/2027-01-01-slice-574-review.md) §Abgleich an Aufrufstellen.
 
-**Offen:** V-1 und V-2 aus diesem Abgleich behebt
+V-1 und V-2 aus diesem Abgleich baut
 [slice-825](../../../in-progress/slice-825-datenbankfehler-beim-lesen-der-rechtepruefung-weitergeben.md).
