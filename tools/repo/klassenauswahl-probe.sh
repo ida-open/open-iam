@@ -814,7 +814,7 @@ erwarte "Zweige unveraendert" 0 "$IMMER"
 aendern a Hilfe 's/return 11;/return 21;/'
 lauf a
 erwarte "Zweige dritter" 0 "$IMMER EinsTest"
-grund "Zweige dritter" EinsTest METHODE "Hilfe.ungenutzt geändert"
+grund "Zweige dritter" EinsTest METHODE "Hilfe.ungenutzt()I geändert"
 lauf a
 erwarte "Zweige danach" 0 "$IMMER"
 find "$ABLAGE/probe.staende" -name '*.gz' -exec sh -c 'echo x >"$1"' _ {} \;

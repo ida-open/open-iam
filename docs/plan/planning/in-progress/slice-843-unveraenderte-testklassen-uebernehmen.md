@@ -154,7 +154,7 @@ mit der Reihenfolge die Testklasse wechselt, verhindert die Freigabe, bis sie in
 
 **Nachgezogen im Kern: gemeinsamer Eingang bei Teilauswahl.** Variablen, Archive und Aufrufe der Einrichtung zählen für
 jede Testklasse, auch wenn eine weitere JVM sie benutzt. Fährt die Testklasse nicht mit, die diese JVM startet, fehlt
-ihr Anteil in der Aufzeichnung. Übernommene behalten ihren Eintrag; ein neuer Eintrag führt die Angaben früherer bestandener
+ihr Anteil in der Aufzeichnung. Übernommene behalten ihren Eintrag; ein neuer führt die Angaben früherer bestandener
 Läufe fort. Ein fehlender Aufruf der Einrichtung ist deshalb keine Ursache, ein neuer oder geänderter ist eine.
 
 **Nachgezogen im Kern: Zeitgrenze je Regelsatz.** `grenze-zeit` ist eine Zahl oder `keine`. Für die Integration bleibt
