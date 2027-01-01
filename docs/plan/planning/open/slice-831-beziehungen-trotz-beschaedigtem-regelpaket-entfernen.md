@@ -56,7 +56,7 @@ ein bestehendes bleibt länger, als es darf.
 - Das Ersetzen des beschädigten Stands —
   [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md).
 - Das Warten eines Schritts bei der Frage nach berechneten Eingängen —
-  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) hat es gebaut.
+  [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) hat es gebaut.
 - Die Entzüge selbst — Fristende, Widerruf, Rezertifizierung und Austritt bauen die Slices in §4.
 
 ## 2. Definition of Done

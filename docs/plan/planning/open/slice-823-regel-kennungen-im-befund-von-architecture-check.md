@@ -232,7 +232,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-776](../done/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
 [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (erfüllt) und
-[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt) liegen in
+[slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt) liegen in
 `done/`,
 [ADR-0245](../../adr/0245-regel-kennungen-aus-a-check.md) steht auf `main` auf `Accepted`, und kein Slice in
 `in-progress/` ändert nach seinem §3 `.a-check.yml`, `tools/repo/architecture-check.sh`,

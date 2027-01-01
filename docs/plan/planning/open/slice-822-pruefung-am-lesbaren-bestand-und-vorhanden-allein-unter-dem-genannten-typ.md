@@ -334,7 +334,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Erfüllt am 2027-01-01: Der Nutzer hat die ADR (Kopf) und die Texte der Spezifikation angenommen; zuvor hat ein Review
   beide gemeinsam gelesen.
 - [slice-568](../done/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`
-  (erfüllt), ebenso [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt).
+  (erfüllt), ebenso [slice-642](../done/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) (erfüllt).
 - Kein Slice in `in-progress/` nennt in §3 eine Datei, die dieser Slice ändert.
 
 **Reihenfolge:** Dieser Slice geht vor
