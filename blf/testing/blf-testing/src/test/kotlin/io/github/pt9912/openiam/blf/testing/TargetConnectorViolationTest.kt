@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.testing.ConnectorCheck.*
 import io.github.pt9912.openiam.blf.testing.ConnectorDefect.*
+import io.github.pt9912.openiam.blf.provisioning.api.Operation
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
@@ -23,6 +24,8 @@ class TargetConnectorViolationTest {
     private val credentials = setOf(CREDENTIAL_READ, CREDENTIAL_LIST, CREDENTIAL_APPLY, CREDENTIAL_ERROR)
     private val creation = setOf(CREATE_AFTER_READ, CREATE_BETWEEN, CREATE_LATE)
 
+    private val listed = setOf(INVENTORY_PAGES, ACTIVE_ABSENT, SECRET_FIELD, UNLISTED_FIELD, STATE_NOT_SHOWN)
+
     private val violations: Map<ConnectorDefect, Set<ConnectorCheck>> = mapOf(
         CREATE_WITHOUT_EFFECT to creation + OPERATION,
         UPDATE_WITHOUT_EFFECT to withoutUpdate,
@@ -33,11 +36,26 @@ class TargetConnectorViolationTest {
         ENABLE_WITHOUT_EFFECT to setOf(OPERATION),
         DELETE_WITHOUT_EFFECT to setOf(OPERATION),
         CLEARS_UNNAMED_FIELD to emptying + setOf(OPERATION, FIELD_ENTRIES, DUPLICATE_ENTRY),
+        UPDATE_CLEARS_MEMBERS to setOf(OPERATION),
+        CLEARS_FIELD_WITH_OTHER_OPERATION to setOf(OPERATION),
+        CREATE_DROPS_FIELD to setOf(OPERATION),
+        CREATE_DROPS_MEMBERS to setOf(OPERATION),
+        EFFECT_AS_RETRYABLE to emptying + setOf(
+            OPERATION, FIELD_ENTRIES, DUPLICATE_ENTRY, SECRET_FIELD, LAST_MEMBER, MEMBERS_WHEN_EMPTY, ADD_ONE_MEMBER,
+            REMOVE_ONE_MEMBER, CHANGE_BETWEEN, KEPT_SEPARATE, KEPT_REPLACED,
+        ),
+        ABSENT_AS_UNREADABLE to creation + OPERATION,
+        HIDES_MEMBER_IN_READ to setOf(OPERATION, ADD_ONE_MEMBER, REMOVE_ONE_MEMBER),
         READS_BEFORE_REJECTING to setOf(UNDESCRIBED),
         SENDS_UNDESCRIBED to setOf(UNDESCRIBED),
         OTHER_CODE_FOR_UNDESCRIBED to setOf(UNDESCRIBED),
         ACTIVE_CONSTANT to setOf(OPERATION),
         ACTIVE_WITHOUT_DISABLE to setOf(ACTIVE_ABSENT),
+        ACTIVE_WITHOUT_DISABLE_IN_LIST to setOf(ACTIVE_ABSENT),
+        NEVER_COMPLETE to setOf(INVENTORY_PAGES),
+        LISTS_TWICE to listed,
+        ENDLESS_LIST to listed + setOf(ConnectorCheck.INVENTORY_INCOMPLETE, CREDENTIAL_LIST),
+        LIST_UNREADABLE to listed,
         COMPLETE_ON_EVERY_PAGE to setOf(INVENTORY_PAGES),
         COMPLETE_DESPITE_GAP to setOf(ConnectorCheck.INVENTORY_INCOMPLETE),
         UNREADABLE_AS_EMPTY_PAGE to setOf(ConnectorCheck.INVENTORY_UNREADABLE),
@@ -51,11 +69,21 @@ class TargetConnectorViolationTest {
         SECRET_WITHHELD to emptying + setOf(
             OPERATION, FIELD_READ, FIELD_ENTRIES, DUPLICATE_ENTRY, ENTRY_LIMIT, SECRET_FIELD, UNLISTED_FIELD,
         ),
+        SECRET_WITHHELD_IN_LIST to setOf(SECRET_FIELD, UNLISTED_FIELD),
         EMPTY_IDENTITY to setOf(IDENTITY, CONTEXT),
         SHORT_VERSION to setOf(VERSION),
         OTHER_TARGET_KIND to setOf(TARGET_KIND),
         IDENTITY_PER_CALL to setOf(IDENTITY),
+        VERSION_PER_CALL to setOf(VERSION),
         VERSION_PER_INSTANCE to setOf(CONTEXT),
+        WRITES_FIRST_ENTRY to setOf(FIELD_ENTRIES),
+        KEEPS_REMOVED_ENTRY to setOf(OPERATION, FIELD_ENTRIES, DUPLICATE_ENTRY, KEPT_REPLACED),
+        HIDES_DUPLICATED_ENTRY to setOf(DUPLICATE_ENTRY),
+        LEAVES_SECOND_OCCURRENCE_UNSEEN to setOf(DUPLICATE_ENTRY),
+        SENDS_BEFORE_REJECTING_LIMIT to setOf(ENTRY_LIMIT),
+        DROPS_SECOND_PAGE to setOf(ENTRY_PAGE, DUPLICATE_ENTRY),
+        OTHER_CODE_FOR_REFUSAL to setOf(MEMBERS_WHEN_EMPTY),
+        LAST_MEMBER_REMOVED_DESPITE_REJECTION to setOf(MEMBERS_WHEN_EMPTY),
         LEAVES_SECOND_OCCURRENCE to setOf(DUPLICATE_ENTRY),
         IGNORES_EMPTY_SET to emptying + kept,
         TRUNCATES_ABOVE_LIMIT to setOf(ENTRY_LIMIT),
@@ -75,11 +103,40 @@ class TargetConnectorViolationTest {
         DROPS_IDENTITY_FIELD to setOf(UNLISTED_FIELD),
         KEPT_VALUE_APPLIED to kept + setOf(KEPT_REPLACED, FIELD_WHEN_EMPTY),
         KEPT_VALUE_BLOCKS_OTHERS to setOf(KEPT_TOGETHER),
+        KEPT_VALUE_CLEARED_DESPITE_REJECTION to kept + setOf(KEPT_REPLACED, FIELD_WHEN_EMPTY),
         UNKNOWN_STATE_AS_FOUND to setOf(STATE_NOT_SHOWN),
         UNKNOWN_STATE_AS_ACTIVE to setOf(STATE_NOT_SHOWN),
         UNKNOWN_STATE_SPOILS_PAGE to setOf(STATE_NOT_SHOWN),
         UNKNOWN_STATE_OMITS_OBJECT to setOf(STATE_NOT_SHOWN),
     )
+
+    private val switching = setOf(Operation.DISABLE, Operation.ENABLE)
+    private val update = setOf(Operation.UPDATE)
+
+    /** Je Verletzung mit roter Zeile `OPERATION` die Operationen, an denen sie rot ist. */
+    private val operations: Map<ConnectorDefect, Set<Operation>> = mapOf(
+        CREATE_WITHOUT_EFFECT to setOf(Operation.CREATE),
+        UPDATE_WITHOUT_EFFECT to update,
+        ADD_WITHOUT_EFFECT to setOf(Operation.ADD_MEMBER),
+        REMOVE_WITHOUT_EFFECT to setOf(Operation.REMOVE_MEMBER),
+        DISABLE_WITHOUT_EFFECT to setOf(Operation.DISABLE),
+        ENABLE_WITHOUT_EFFECT to setOf(Operation.ENABLE),
+        DELETE_WITHOUT_EFFECT to setOf(Operation.DELETE),
+        CLEARS_UNNAMED_FIELD to update,
+        UPDATE_CLEARS_MEMBERS to update,
+        CLEARS_FIELD_WITH_OTHER_OPERATION to ConnectorCase.MEMBER_OPERATIONS + switching,
+        CREATE_DROPS_FIELD to setOf(Operation.CREATE),
+        CREATE_DROPS_MEMBERS to setOf(Operation.CREATE),
+        EFFECT_AS_RETRYABLE to Operation.entries.toSet(),
+        ABSENT_AS_UNREADABLE to setOf(Operation.CREATE, Operation.DELETE),
+        HIDES_MEMBER_IN_READ to setOf(Operation.ADD_MEMBER),
+        ACTIVE_CONSTANT to setOf(Operation.DISABLE),
+        SECRET_WITHHELD to setOf(Operation.CREATE, Operation.UPDATE) + switching,
+        KEEPS_REMOVED_ENTRY to update,
+    )
+
+    /** Verletzungen, die erst ein Ziel zeigt, das das Entfernen des letzten Mitglieds abweist. */
+    private val refusing = setOf(OTHER_CODE_FOR_REFUSAL, LAST_MEMBER_REMOVED_DESPITE_REJECTION)
 
     /**
      * @spec SPEC-682 Nr. 2
@@ -99,13 +156,16 @@ class TargetConnectorViolationTest {
     fun `eine eingespielte Verletzung färbt genau die Prüfungen rot, die ihre Zusage prüfen`(): List<DynamicTest> =
         violations.map { (defect, failing) ->
             dynamicTest(defect.name) {
-                val run = FakeConnectorWorld(defect).run()
+                val run = FakeConnectorWorld(defect, lastMemberRemovable = defect !in refusing).run()
                 val bad = checkNotNull(run.evidence).rows.filter {
                     it.result == RowResult.FAIL || it.result == RowResult.ERROR
                 }
                 val rows = bad.associate { (it.fixtureId to it.row) to it.result }
                 assertEquals(failing.associate { (it.fixtureId to it.label) to RowResult.FAIL }, rows, "$bad")
-                val cases = run.report.cases.filter { it.verdict != Verdict.PASS }.associate { it.fixtureId to it.verdict }
+                val broken = bad.filter { it.row == OPERATION.label }.mapNotNull { it.operation }.toSet()
+                assertEquals(operations[defect].orEmpty(), broken)
+                val cases = run.report.cases.filter { it.verdict != Verdict.PASS }
+                    .associate { it.fixtureId to it.verdict }
                 assertEquals(failing.associate { it.fixtureId to Verdict.FAIL }, cases)
             }
         }

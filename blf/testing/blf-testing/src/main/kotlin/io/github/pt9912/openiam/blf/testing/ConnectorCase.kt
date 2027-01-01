@@ -51,18 +51,18 @@ internal class ConnectorCase(
             val page = list(resourceClass, cursor, outage)
             found += page
             cursor = (page as? InventoryPage.Page)?.nextCursor
-            oracle(found.size <= MAX_PAGES) { "list endet nach $MAX_PAGES Seiten nicht" }
+            holds(found.size <= MAX_PAGES) { "list endet nach $MAX_PAGES Seiten nicht" }
         } while (cursor != null)
         return found
     }
 
     fun item(resourceClass: String, key: String): InventoryItem {
         val items = pages(resourceClass).flatMap {
-            oracle(it is InventoryPage.Page) { "list liefert ${nameOf(it)} statt Page" }
+            holds(it is InventoryPage.Page) { "list liefert ${nameOf(it)} statt Page" }
             (it as InventoryPage.Page).items
         }
         val own = items.filter { it.externalKey == key }
-        oracle(own.size == 1) { "list nennt das Objekt ${own.size} Mal statt einmal" }
+        holds(own.size == 1) { "list nennt das Objekt ${own.size} Mal statt einmal" }
         return own.single()
     }
 
@@ -127,7 +127,7 @@ internal class ConnectorCase(
         }) { runCatching(body) }
         outcome?.getOrThrow()
         val value = result.getOrThrow()
-        oracle(outcome != null) { "apply führt keinen schreibenden Zielaufruf aus" }
+        holds(outcome != null) { "apply führt keinen schreibenden Zielaufruf aus" }
         return value
     }
 
@@ -140,12 +140,12 @@ internal class ConnectorCase(
 
     fun sample(described: ConnectorClass): ConnectorClassSample =
         setup.classes.firstOrNull { it.resourceClass == described.resourceClass }
-            ?: throw ContractError("Der Prüfaufbau nennt keine Beispielwerte der Klasse")
+            ?: throw SetupIncomplete("Der Prüfaufbau nennt keine Beispielwerte der Klasse")
 
     /** Die Beispielwerte je Feld des Deskriptors. */
     fun samples(described: ConnectorClass): List<ConnectorFieldSample> = described.fields.map { field ->
         sample(described).fields.firstOrNull { it.name == field.name }
-            ?: throw ContractError("Der Prüfaufbau nennt keine Beispielwerte eines Felds")
+            ?: throw SetupIncomplete("Der Prüfaufbau nennt keine Beispielwerte eines Felds")
     }
 
     /** Ein Objekt mit dem ersten Beispielwert jedes Felds und [members]. */
@@ -159,26 +159,26 @@ internal class ConnectorCase(
     fun members(described: ConnectorClass, count: Int): List<String> {
         if (MEMBER_OPERATIONS.none { it in described.operations }) return emptyList()
         val named = sample(described).members.distinct()
-        if (named.size < MEMBER_SAMPLES) throw ContractError("Der Prüfaufbau nennt zu wenige Mitglieder der Klasse")
+        if (named.size < MEMBER_SAMPLES) throw SetupIncomplete("Der Prüfaufbau nennt zu wenige Mitglieder der Klasse")
         return named.take(count)
     }
 
     fun expectApplied(outcome: WriteOutcome) =
-        oracle(outcome is WriteOutcome.Applied) { "apply liefert ${nameOf(outcome)} statt Applied" }
+        holds(outcome is WriteOutcome.Applied) { "apply liefert ${nameOf(outcome)} statt Applied" }
 
     fun expectRejected(outcome: WriteOutcome, code: ErrorCode) =
-        oracle(outcome is WriteOutcome.Rejected && outcome.code == code) {
+        holds(outcome is WriteOutcome.Rejected && outcome.code == code) {
             "apply liefert ${nameOf(outcome)} statt Rejected mit $code"
         }
 
     fun found(resourceClass: String, key: String): ReadResult.Found {
         val result = read(resourceClass, key)
-        oracle(result is ReadResult.Found) { "read liefert ${nameOf(result)} statt Found" }
+        holds(result is ReadResult.Found) { "read liefert ${nameOf(result)} statt Found" }
         return result as ReadResult.Found
     }
 
     fun expectField(found: Map<String, Set<TypedValue>>, name: String, expected: Set<TypedValue>) =
-        oracle(found[name].orEmpty() == expected) { "das Feld $name hat nicht den verlangten Inhalt" }
+        holds(found[name].orEmpty() == expected) { "das Feld $name hat nicht den verlangten Inhalt" }
 
     /** Jedes Feld außer [except] zeigt weiter seinen ersten Beispielwert. */
     fun expectOthers(described: ConnectorClass, found: ReadResult.Found, except: Set<String>) =
@@ -187,7 +187,7 @@ internal class ConnectorCase(
         }
 
     fun expectMembers(actual: Set<String>?, expected: Set<String>) =
-        oracle(actual == expected) { "die Mitglieder sind nicht die verlangten" }
+        holds(actual == expected) { "die Mitglieder sind nicht die verlangten" }
 
     companion object {
         const val MAX_PAGES = 1000

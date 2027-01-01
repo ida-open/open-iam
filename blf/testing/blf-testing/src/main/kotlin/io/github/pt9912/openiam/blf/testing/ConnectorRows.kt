@@ -9,6 +9,20 @@ import io.github.pt9912.openiam.blf.provisioning.api.Operation
 internal class ConnectorCallFailed(where: String, val unobservable: Boolean, cause: Throwable) :
     RuntimeException("$where: ${placeOf(cause)}", cause)
 
+/** Eine Prüfung ist verletzt. Die Meldung bildet allein das Testkit, sie steht im Nachweis. */
+internal class CheckFailed(message: String) : RuntimeException(message)
+
+/** Der Prüfaufbau des Aufrufers nennt eine nötige Angabe nicht; die Meldung bildet allein das Testkit. */
+internal class SetupIncomplete(message: String) : RuntimeException(message)
+
+/**
+ * Prüft die Zusage einer Zeile. Ihr Typ ist allein hier erzeugt: Eine [ContractViolation] oder ein [ContractError]
+ * stammt in diesem Vertrag aus Connector oder Mittel, und der Nachweis nennt ihre Stelle.
+ */
+internal fun holds(condition: Boolean, message: () -> String) {
+    if (!condition) throw CheckFailed(message())
+}
+
 /** Je Ausnahme und Ursache der einfache Klassenname mit dem obersten Eintrag ihres Stack-Trace. */
 internal fun placeOf(failure: Throwable): String =
     generateSequence(failure) { it.cause?.takeIf { cause -> cause !== it } }.take(MAX_CAUSES)
@@ -81,11 +95,11 @@ internal class ConnectorRows(private val notApplicable: List<ConnectorNotApplica
 
     private fun attempt(body: () -> RowOutcome): RowOutcome = try {
         body()
-    } catch (failure: ContractViolation) {
+    } catch (failure: CheckFailed) {
         RowOutcome(RowResult.FAIL, failure.message)
     } catch (failure: ConnectorCallFailed) {
         RowOutcome(if (failure.unobservable) RowResult.ERROR else RowResult.FAIL, failure.message)
-    } catch (failure: ContractError) {
+    } catch (failure: SetupIncomplete) {
         RowOutcome(RowResult.ERROR, failure.message)
     } catch (failure: Throwable) {
         RowOutcome(RowResult.ERROR, "Prüfaufbau: ${placeOf(failure)}")

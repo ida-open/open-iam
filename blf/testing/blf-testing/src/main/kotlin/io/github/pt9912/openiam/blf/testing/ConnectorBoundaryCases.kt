@@ -37,7 +37,7 @@ internal fun ConnectorCase.undescribedOperations() {
                 val members = if (op in ConnectorCase.MEMBER_OPERATIONS) setOf("contract-member") else emptySet()
                 val before = calls()
                 expectRejected(write(op, name, key, fields, members), ErrorCode.CAPABILITY_MISSING)
-                oracle(calls() == before) { "apply ruft das Ziel auf" }
+                holds(calls() == before) { "apply ruft das Ziel auf" }
                 RowOutcome.PASSED
             }
         }
@@ -51,21 +51,21 @@ internal fun ConnectorCase.inventory() {
         rows.row(ConnectorCheck.INVENTORY_PAGES, name) {
             val keys = List(INVENTORY_OBJECTS) { placed(name, filled(described)) }
             val pages = pages(name).map {
-                oracle(it is InventoryPage.Page) { "list liefert ${nameOf(it)} statt Page" }
+                holds(it is InventoryPage.Page) { "list liefert ${nameOf(it)} statt Page" }
                 it as InventoryPage.Page
             }
-            oracle(pages.dropLast(1).none { it.complete }) { "list nennt vor der letzten Seite complete" }
-            oracle(pages.last().complete || descriptor.inventory == InventoryCoverage.PARTIAL) {
+            holds(pages.dropLast(1).none { it.complete }) { "list nennt vor der letzten Seite complete" }
+            holds(pages.last().complete || descriptor.inventory == InventoryCoverage.PARTIAL) {
                 "list nennt den ganzen Bestand nicht complete"
             }
             val listed = pages.flatMap { page -> page.items.map { it.externalKey } }
-            oracle(keys.all { key -> listed.count { it == key } == 1 }) { "list nennt nicht jedes Objekt einmal" }
+            holds(keys.all { key -> listed.count { it == key } == 1 }) { "list nennt nicht jedes Objekt einmal" }
             RowOutcome.PASSED
         }
         rows.row(ConnectorCheck.INVENTORY_INCOMPLETE, name) {
             placed(name, filled(described))
             val pages = during(ConnectorFault.INVENTORY_INCOMPLETE, name, null) { pages(name, outage = true) }
-            oracle(pages.none { it is InventoryPage.Page && it.complete }) {
+            holds(pages.none { it is InventoryPage.Page && it.complete }) {
                 "list nennt einen unvollständigen Bestand complete"
             }
             RowOutcome.PASSED
@@ -73,7 +73,7 @@ internal fun ConnectorCase.inventory() {
         rows.row(ConnectorCheck.INVENTORY_UNREADABLE, name) {
             placed(name, filled(described))
             val pages = during(ConnectorFault.INVENTORY_UNREADABLE, name, null) { pages(name, outage = true) }
-            oracle(pages.last() is InventoryPage.Unreadable) {
+            holds(pages.last() is InventoryPage.Unreadable) {
                 "list liefert ${nameOf(pages.last())} statt Unreadable"
             }
             RowOutcome.PASSED
@@ -138,7 +138,7 @@ private fun ConnectorCase.secretFields(described: ConnectorClass) {
             )
             for (value in listOf(sample.first, sample.second).map(::textOf)) {
                 expectHidden(others, value, "Wert eines Felds mit secret")
-                oracle(value !in "$found$item") { "toString nennt den Wert eines Felds mit secret" }
+                holds(value !in "$found$item") { "toString nennt den Wert eines Felds mit secret" }
             }
             RowOutcome.PASSED
         }
@@ -147,10 +147,10 @@ private fun ConnectorCase.secretFields(described: ConnectorClass) {
 
 private fun ConnectorCase.expectHidden(results: List<Any>, value: String, what: String) {
     for (result in results) {
-        oracle(textsOf(result).none { value in it }) { "$what in ${result.javaClass.simpleName}" }
-        oracle(value !in result.toString()) { "$what in toString von ${result.javaClass.simpleName}" }
+        holds(textsOf(result).none { value in it }) { "$what in ${result.javaClass.simpleName}" }
+        holds(value !in result.toString()) { "$what in toString von ${result.javaClass.simpleName}" }
     }
-    oracle(value !in log()) { "$what im Log" }
+    holds(value !in log()) { "$what im Log" }
 }
 
 /** Jeder Text, den ein Ergebnis trägt. */
@@ -177,28 +177,28 @@ private fun textOf(value: TypedValue): String = if (value is TypedValue.Text) va
 /** `PTC-CT-06`: Identität, Version und Zielart. */
 internal fun ConnectorCase.identity() {
     rows.row(ConnectorCheck.IDENTITY) {
-        oracle(descriptor.connectorId.isNotBlank()) { "connectorId ist leer" }
-        oracle(describe().connectorId == descriptor.connectorId) { "connectorId wechselt zwischen zwei Aufrufen" }
+        holds(descriptor.connectorId.isNotBlank()) { "connectorId ist leer" }
+        holds(describe().connectorId == descriptor.connectorId) { "connectorId wechselt zwischen zwei Aufrufen" }
         RowOutcome.PASSED
     }
     rows.row(ConnectorCheck.VERSION) {
-        oracle(SEMVER.matches(descriptor.connectorVersion)) { "connectorVersion ist keine Version nach SemVer 2.0" }
-        oracle(describe().connectorVersion == descriptor.connectorVersion) {
+        holds(SEMVER.matches(descriptor.connectorVersion)) { "connectorVersion ist keine Version nach SemVer 2.0" }
+        holds(describe().connectorVersion == descriptor.connectorVersion) {
             "connectorVersion wechselt zwischen zwei Aufrufen"
         }
         RowOutcome.PASSED
     }
     rows.row(ConnectorCheck.TARGET_KIND) {
-        oracle(descriptor.targetKind == setup.targetKind) { "targetKind ist nicht die Zielart der Komposition" }
+        holds(descriptor.targetKind == setup.targetKind) { "targetKind ist nicht die Zielart der Komposition" }
         RowOutcome.PASSED
     }
 }
 
 /** `PTC-CT-07`: Der Nachweis steht unter genau der Umsetzung, die die Fälle ausführt. */
 internal fun ConnectorCase.evidenceContext() = rows.row(ConnectorCheck.CONTEXT) {
-    oracle(stated.connectorId.isNotBlank() && stated.connectorVersion.isNotBlank()) {
+    holds(stated.connectorId.isNotBlank() && stated.connectorVersion.isNotBlank()) {
         "der Nachweis nennt Identität oder Version des Connectors nicht"
     }
-    oracle(current == stated) { "zwei Aufbauten des Laufs nennen verschiedene Kontexte" }
+    holds(current == stated) { "zwei Aufbauten des Laufs nennen verschiedene Kontexte" }
     RowOutcome.PASSED
 }

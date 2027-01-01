@@ -44,7 +44,9 @@ internal class FakeConnectorWorld(
     private var instances = 0
 
     private fun field(name: String) = ConnectorField(
-        name, meanings[name] ?: if (name == FakeTarget.ALL) EmptyMeaning.UNRESTRICTED else EmptyMeaning.NOT_UNRESTRICTED,
+        name,
+        meanings[name]
+            ?: if (name == FakeTarget.ALL) EmptyMeaning.UNRESTRICTED else EmptyMeaning.NOT_UNRESTRICTED,
     )
 
     private val rule = ConnectorClass(

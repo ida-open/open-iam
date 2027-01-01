@@ -16,8 +16,8 @@ internal class FakeInventory(val objects: List<Pair<String, FakeAnswer>>, val ne
 
 /**
  * Ein Ziel im Speicher mit Versionsstand je Objekt, bedingtem Schreiben und Anlage allein unter freiem Schlüssel. Es
- * führt Einträge doppelt, setzt in ein leeres [ALL] „any“ und in ein leeres [NOTHING] „none“ ein und liefert Bestand und
- * Einträge seitenweise. Ohne [lastMemberRemovable] weist es das Entfernen des letzten Mitglieds ab.
+ * führt Einträge doppelt, setzt in ein leeres [ALL] „any“ und in ein leeres [NOTHING] „none“ ein und liefert Bestand
+ * und Einträge seitenweise. Ohne [lastMemberRemovable] weist es das Entfernen des letzten Mitglieds ab.
  */
 internal class FakeTarget(private val credential: String, private val lastMemberRemovable: Boolean = true) {
     private class Stored(var content: ConnectorTargetObject, var version: Int)

@@ -21,8 +21,8 @@ internal fun ConnectorCase.operations() {
             if (Operation.DISABLE in described.operations) RowOutcome.omitted("Klasse mit DISABLE")
             else {
                 val key = placed(described.resourceClass, filled(described))
-                oracle(found(described.resourceClass, key).active == null) { "read nennt active ohne DISABLE" }
-                oracle(item(described.resourceClass, key).active == null) { "list nennt active ohne DISABLE" }
+                holds(found(described.resourceClass, key).active == null) { "read nennt active ohne DISABLE" }
+                holds(item(described.resourceClass, key).active == null) { "list nennt active ohne DISABLE" }
                 RowOutcome.PASSED
             }
         }
@@ -41,7 +41,7 @@ private fun ConnectorCase.created(described: ConnectorClass): RowOutcome {
     val name = described.resourceClass
     val key = newKey(name)
     val content = filled(described, members(described, 1).toSet())
-    oracle(read(name, key) is ReadResult.Absent) { "read nennt ein Objekt, das es nicht gibt" }
+    holds(read(name, key) is ReadResult.Absent) { "read nennt ein Objekt, das es nicht gibt" }
     expectApplied(change(Operation.CREATE, name, key, content.fields.mapValues { it.value.toSet() }, content.members))
     val found = found(name, key)
     expectOthers(described, found, emptySet())
@@ -83,7 +83,7 @@ private fun ConnectorCase.switched(described: ConnectorClass, op: Operation): Ro
     expectApplied(change(op, name, key))
     val found = found(name, key)
     val expected = enabling.takeIf { Operation.DISABLE in described.operations }
-    oracle(found.active == expected) { "active ist nach $op nicht $expected" }
+    holds(found.active == expected) { "active ist nach $op nicht $expected" }
     expectOthers(described, found, emptySet())
     return RowOutcome.PASSED
 }
@@ -93,7 +93,7 @@ private fun ConnectorCase.deleted(described: ConnectorClass): RowOutcome {
     val key = placed(name, filled(described))
     expectApplied(change(Operation.DELETE, name, key))
     val after = read(name, key)
-    oracle(after is ReadResult.Absent) { "read liefert nach DELETE ${nameOf(after)} statt Absent" }
+    holds(after is ReadResult.Absent) { "read liefert nach DELETE ${nameOf(after)} statt Absent" }
     return RowOutcome.PASSED
 }
 
@@ -195,7 +195,7 @@ private class FieldCheck(
         expect(key, setOf(field.first, field.second))
         case.expectApplied(update(key, setOf(field.second)))
         expect(key, setOf(field.second))
-        oracle(field.first !in case.target(name, key)?.fields?.get(field.name).orEmpty()) {
+        holds(field.first !in case.target(name, key)?.fields?.get(field.name).orEmpty()) {
             "ein Vorkommen des entfernten Eintrags steht noch am Ziel"
         }
         return RowOutcome.PASSED
@@ -206,7 +206,7 @@ private class FieldCheck(
         val key = placed(field.first)
         val before = case.calls().writing
         case.expectRejected(update(key, field.aboveLimit), ErrorCode.CONNECTOR_PERMANENT_FAILURE)
-        oracle(case.calls().writing == before) { "apply schreibt trotz Menge über der Höchstzahl" }
+        holds(case.calls().writing == before) { "apply schreibt trotz Menge über der Höchstzahl" }
         expect(key, setOf(field.first))
         return RowOutcome.PASSED
     }
@@ -216,7 +216,7 @@ private class FieldCheck(
         val key = placed(*field.acrossPages.toTypedArray())
         expectRead(key, field.acrossPages)
         val result = case.during(ConnectorFault.ENTRY_PAGE_LOST, name, key) { case.read(name, key, outage = true) }
-        oracle(result is ReadResult.Unreadable && result.code == ErrorCode.CONNECTOR_RETRYABLE) {
+        holds(result is ReadResult.Unreadable && result.code == ErrorCode.CONNECTOR_RETRYABLE) {
             "read liefert ${nameOf(result)} statt Unreadable mit CONNECTOR_RETRYABLE"
         }
         return RowOutcome.PASSED

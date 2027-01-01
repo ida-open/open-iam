@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.provisioning.api.ConnectorDescriptor
 import io.github.pt9912.openiam.blf.provisioning.api.EmptyMeaning
 import io.github.pt9912.openiam.blf.provisioning.api.InventoryPage
@@ -183,7 +184,8 @@ class TargetConnectorContractTest {
         val regular = checkNotNull(FakeConnectorWorld().run().evidence).rows
         val run = FakeConnectorWorld(ConnectorDefect.DISABLE_WITHOUT_EFFECT).run()
         val rows = checkNotNull(run.evidence).rows
-        fun List<EvidenceRow>.subjects() = map { listOf(it.fixtureId, it.row, it.resourceClass, it.operation, it.field) }
+        fun List<EvidenceRow>.subjects() =
+            map { listOf(it.fixtureId, it.row, it.resourceClass, it.operation, it.field) }
         assertEquals(regular.subjects(), rows.subjects())
         val bad = rows.single { it.result != RowResult.PASS && it !in regular }
         assertEquals(
@@ -487,7 +489,8 @@ class TargetConnectorContractTest {
         assertEquals(Verdict.FAIL, case.verdict)
         val reason = "${ConnectorCheck.ADD_ONE_MEMBER.label} (rule, ADD_MEMBER): Operation ADD_MEMBER nicht beschrieben"
         assertTrue(reason in case.partial.orEmpty(), case.partial)
-        assertEquals(RowResult.OMITTED, run.rows(ConnectorCheck.ADD_ONE_MEMBER, FakeConnectorWorld.RULE).single().result)
+        val memberless = run.rows(ConnectorCheck.ADD_ONE_MEMBER, FakeConnectorWorld.RULE).single()
+        assertEquals(RowResult.OMITTED, memberless.result)
         assertTrue("\"teil\":\"${ConnectorCheck.ADD_ONE_MEMBER.label} (rule" in run.report.toJson())
     }
 
@@ -623,6 +626,30 @@ class TargetConnectorContractTest {
                 },
             )
         }
+
+    /**
+     * Auch eine Ausnahme, die erst beim Auswerten einer Antwort entsteht, steht ohne Text im Nachweis und Bericht.
+     *
+     * @spec SPEC-682 Nr. 2 f)
+     */
+    @TestFactory
+    fun `eine Ausnahme beim Auswerten nennt ihre Stelle`(): List<DynamicTest> = carriers.map { (name, failure) ->
+        dynamicTest(name) {
+            val late = object : Map<String, List<TypedValue>> by emptyMap() {
+                override fun get(key: String): List<TypedValue>? = throw failure()
+            }
+            val world = FakeConnectorWorld()
+            val run = world.run {
+                world.subject(access = { real ->
+                    object : ConnectorTargetAccess by real {
+                        override fun snapshot(resourceClass: String, externalKey: String) =
+                            real.snapshot(resourceClass, externalKey)?.copy(fields = late)
+                    }
+                })
+            }
+            expectPlace(run, "Prüfaufbau", name)
+        }
+    }
 
     /**
      * Gegenprobe: Ein anderer Port nennt im Bericht weiter Klasse und Meldung der Ausnahme.

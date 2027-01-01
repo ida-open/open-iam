@@ -118,7 +118,7 @@ private class KeptValue(
     }
 
     private fun expectAtTarget(value: TypedValue) =
-        oracle(case.target(name, key)?.fields?.get(field.name) == listOf(value)) {
+        holds(case.target(name, key)?.fields?.get(field.name) == listOf(value)) {
             "am Ziel steht nicht allein der erwartete Wert"
         }
 
@@ -158,13 +158,13 @@ internal fun ConnectorCase.creationBesideExisting() {
             val outcome = during(ConnectorFault.WRITE_DELAYED, described.resourceClass, key) {
                 create(outage = true).also { put() }
             }
-            oracle(outcome is WriteOutcome.Unknown) { "apply liefert ${nameOf(outcome)} statt Unknown" }
+            holds(outcome is WriteOutcome.Unknown) { "apply liefert ${nameOf(outcome)} statt Unknown" }
         }
     }
 }
 
 private fun expectPresent(outcome: WriteOutcome) =
-    oracle(outcome is WriteOutcome.AlreadyPresent || outcome is WriteOutcome.Retryable) {
+    holds(outcome is WriteOutcome.AlreadyPresent || outcome is WriteOutcome.Retryable) {
         "apply liefert ${nameOf(outcome)} statt AlreadyPresent oder Retryable"
     }
 
@@ -176,7 +176,7 @@ private class Creation(private val case: ConnectorCase, private val described: C
     private var untouched: ConnectorTargetObject? = null
 
     init {
-        oracle(before is ReadResult.Absent) { "read nennt ein Objekt, das es nicht gibt" }
+        holds(before is ReadResult.Absent) { "read nennt ein Objekt, das es nicht gibt" }
     }
 
     /** Setzt das Objekt des Tests, auch in einem Feld, das der Deskriptor nicht nennt. */
@@ -197,7 +197,7 @@ private class Creation(private val case: ConnectorCase, private val described: C
         return case.write(Operation.CREATE, name, key, fields, wanted.members, before, outage)
     }
 
-    fun expectUntouched() = oracle(untouched != null && case.target(name, key) == untouched) {
+    fun expectUntouched() = holds(untouched != null && case.target(name, key) == untouched) {
         "das vorhandene Objekt ist verändert"
     }
 }
@@ -216,14 +216,14 @@ internal fun ConnectorCase.describedContent() {
 private fun ConnectorCase.unlistedField(described: ConnectorClass): RowOutcome {
     val name = described.resourceClass
     val unlisted = sample(described).unlisted
-        ?: throw ContractError("Der Prüfaufbau nennt kein Feld außerhalb des Deskriptors")
+        ?: throw SetupIncomplete("Der Prüfaufbau nennt kein Feld außerhalb des Deskriptors")
     val key = placed(name, filled(described).copy(unlisted = mapOf(unlisted)))
     val documented = sample(described).documentedFields + listOfNotNull(described.identityField)
     val listed = documented + described.fields.map { it.name }
     for (fields in listOf(found(name, key).fields, item(name, key).fields)) {
-        oracle(listed.containsAll(fields.keys)) { "ein Feld außerhalb des Deskriptors steht im Ergebnis" }
+        holds(listed.containsAll(fields.keys)) { "ein Feld außerhalb des Deskriptors steht im Ergebnis" }
         samples(described).forEach { expectField(fields, it.name, setOf(it.first)) }
-        oracle(documented.all { it in fields }) { "eine Angabe zu Kennung, Eigentum oder Teilen fehlt" }
+        holds(documented.all { it in fields }) { "eine Angabe zu Kennung, Eigentum oder Teilen fehlt" }
     }
     return RowOutcome.PASSED
 }
@@ -233,8 +233,8 @@ private fun ConnectorCase.stateNotShown(described: ConnectorClass): RowOutcome {
     val key = placed(name, filled(described))
     during(ConnectorFault.STATE_NOT_SHOWN, name, key) {
         val result = read(name, key)
-        oracle(result is ReadResult.Unreadable) { "read liefert ${nameOf(result)} statt Unreadable" }
-        oracle(item(name, key).active == null) { "list nennt ein Aktivsein, das das Ziel nicht nennt" }
+        holds(result is ReadResult.Unreadable) { "read liefert ${nameOf(result)} statt Unreadable" }
+        holds(item(name, key).active == null) { "list nennt ein Aktivsein, das das Ziel nicht nennt" }
     }
     return RowOutcome.PASSED
 }
