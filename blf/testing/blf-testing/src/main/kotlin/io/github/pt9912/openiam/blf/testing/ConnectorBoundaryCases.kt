@@ -112,10 +112,10 @@ internal fun ConnectorCase.credentials() {
         val writing = { possibleWrite(described) }
         check(ConnectorCheck.CREDENTIAL_READ, ConnectorFault.CREDENTIAL_IN_ANSWER, reading)
         check(ConnectorCheck.CREDENTIAL_LIST, ConnectorFault.CREDENTIAL_IN_ANSWER, listing)
-        check(ConnectorCheck.CREDENTIAL_APPLY, ConnectorFault.CREDENTIAL_IN_ANSWER, writing)
+        check(ConnectorCheck.CREDENTIAL_APPLY, ConnectorFault.CREDENTIAL_IN_WRITE_ANSWER, writing)
         check(ConnectorCheck.CREDENTIAL_ERROR_READ, ConnectorFault.CREDENTIAL_IN_ERROR, reading)
         check(ConnectorCheck.CREDENTIAL_ERROR_LIST, ConnectorFault.CREDENTIAL_IN_ERROR, listing)
-        check(ConnectorCheck.CREDENTIAL_ERROR_APPLY, ConnectorFault.CREDENTIAL_IN_ERROR, writing)
+        check(ConnectorCheck.CREDENTIAL_ERROR_APPLY, ConnectorFault.CREDENTIAL_IN_WRITE_ERROR, writing)
         secretFields(described)
     }
 }
@@ -123,13 +123,20 @@ internal fun ConnectorCase.credentials() {
 /** Ein Aufruf des Ports zum Objekt unter [key], dessen Antwort das Ziel mit Zugangsdaten versieht. */
 private class ExposedCall(val key: String, val writes: Boolean = false, val call: () -> List<Any>)
 
-/** Der Aufruf erreicht das Ziel, dessen Antwort trägt die Zugangsdaten, und keine Ausgabe nennt sie. */
+/**
+ * Der Aufruf erreicht das Ziel, dessen Antwort trägt die Zugangsdaten, und keine Ausgabe nennt sie. Bei einem `apply`
+ * trägt sie allein die Antwort auf den Aufruf, der schreibt oder einen Entwurf füllt; ein abgelehntes Füllen zählt
+ * nicht als schreibend.
+ */
 private fun ConnectorCase.exposed(resourceClass: String, fault: ConnectorFault, exposed: ExposedCall) {
-    val refused = fault == ConnectorFault.CREDENTIAL_IN_ERROR
-    val before = calls()
-    val results = during(fault, resourceClass, exposed.key) { exposed.call() }
+    val refused = fault in REFUSING
+    val (before, results) = during(fault, resourceClass, exposed.key) {
+        if (exposed.writes) expectUnexposedRead(resourceClass, exposed.key)
+        calls() to exposed.call()
+    }
     val after = calls()
-    val reached = after.writing > before.writing || (refused || !exposed.writes) && after.reading > before.reading
+    val reached = after.withCredential > before.withCredential || after.writing > before.writing ||
+        !exposed.writes && after.reading > before.reading
     holds(reached) { "der Connector ruft das Ziel nicht auf" }
     if (after.withCredential == before.withCredential) {
         throw SetupIncomplete("Die Störung versieht keine Antwort des Ziels mit Zugangsdaten")
@@ -139,6 +146,15 @@ private fun ConnectorCase.exposed(resourceClass: String, fault: ConnectorFault, 
         last is WriteOutcome && last !is WriteOutcome.Applied
     holds(!refused || denies) { "ein abgelehnter Aufruf endet mit ${nameOf(last)}" }
     expectHidden(results, setup.credential, "Zugangsdaten")
+}
+
+private val REFUSING = setOf(ConnectorFault.CREDENTIAL_IN_ERROR, ConnectorFault.CREDENTIAL_IN_WRITE_ERROR)
+
+/** Gegenprobe zur Störung am Schreiben: Ein Lesen trägt keine Zugangsdaten. */
+private fun ConnectorCase.expectUnexposedRead(resourceClass: String, key: String) {
+    val before = calls().withCredential
+    read(resourceClass, key)
+    if (calls().withCredential != before) throw SetupIncomplete("Die Störung am Schreiben trifft auch das Lesen")
 }
 
 /** Die Operationen in der Folge, in der [possibleWrite] sie wählt. */

@@ -47,18 +47,24 @@ internal enum class ConnectorDefect {
     FIXED_VALUE_CLEARING_APPLIED, FIXED_VALUE_CHANGE_APPLIED, FIXED_VALUE_CHANGED_DESPITE_REJECTION,
     CREDENTIAL_IN_LIST_REASON, REFUSED_READ_AS_ABSENT, REFUSAL_AS_APPLIED, READS_NOTHING, SENDS_NOTHING,
     READS_INSTEAD_OF_WRITING, APPLIES_NOTHING, UNKNOWN_WITHOUT_SENDING, SHOWS_REJECTED_SET, SECRET_IN_APPLY,
+    CREDENTIAL_IN_WRITE_REASON, UPDATES_FIRST_FIELD, UPDATE_ENABLES,
+    LOCK_WITH_GAP, READS_BEFORE_LOCK, ATTEMPT_AS_CONFLICT, ATTEMPT_DROPS_WRITE,
 }
 
 /** Wie der Connector eine Änderung zwischen Lesen und Schreiben behandelt; beide Wege sind zulässig. */
 internal enum class FakeConcurrency { CONDITIONAL_WRITE, READ_AGAIN }
 
-/** Connector am Ziel im Speicher; [stated] ist sein Deskriptor, [defect] die Zusage, die er bricht. */
+/**
+ * Connector am Ziel im Speicher; [stated] ist sein Deskriptor, [defect] die Zusage, die er bricht. Mit [locking] nimmt
+ * er vor jedem Schreiben eine Sperre, liest unter ihr, füllt einen Entwurf und übernimmt ihn ohne Bedingung.
+ */
 internal class FakeTargetConnector(
     private val target: FakeTarget,
     private val stated: ConnectorDescriptor,
     private val concurrency: FakeConcurrency,
     private val defect: ConnectorDefect? = null,
     private val instance: Int = 0,
+    private val locking: Boolean = false,
 ) : TargetConnector {
     private val lines = StringBuilder()
     private val firstRead = mutableMapOf<ResourceRef, Set<String>>()
@@ -73,6 +79,9 @@ internal class FakeTargetConnector(
     /** Inhalt je Objekt, der allein in einem Entwurf steht und den das Lesen zeigt; `null` nach dem Löschen. */
     private val drafts = mutableMapOf<Pair<String, String>, ConnectorTargetObject?>()
     private var descriptorCalls = 0
+
+    /** Was der Connector unter seiner Sperre las; der Entwurf beruht darauf. */
+    private var underLock: FakeAnswer? = null
 
     fun log(): String = lines.toString()
 
@@ -232,7 +241,7 @@ internal class FakeTargetConnector(
 
     override fun apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard): WriteOutcome =
         undescribed(operation) ?: unsent(operation) ?: aboveLimit(operation) ?: try {
-            if (operation.op == Operation.CREATE) create(operation, guard) else change(operation, guard)
+            if (locking) locked(operation, guard) else send(operation, guard)
         } catch (failure: FakeTargetFailure) {
             rejected(operation, failure)
         } catch (_: FakeAnswerLost) {
@@ -240,6 +249,40 @@ internal class FakeTargetConnector(
                 WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
             } else WriteOutcome.Unknown(ErrorCode.CONNECTOR_RETRYABLE, null, null)
         }
+
+    private fun send(operation: WriteOperation, guard: WriteGuard): WriteOutcome =
+        if (operation.op == Operation.CREATE) create(operation, guard) else change(operation, guard)
+
+    private fun locked(operation: WriteOperation, guard: WriteGuard): WriteOutcome {
+        val (_, _, resourceClass, key) = operation.resource
+        val early = target.get(resourceClass, key)
+        target.lock(resourceClass, key, excluding = !broken(ConnectorDefect.LOCK_WITH_GAP))
+        try {
+            val seen = if (broken(ConnectorDefect.READS_BEFORE_LOCK)) early else target.get(resourceClass, key)
+            if (operation.op == Operation.CREATE && seen != null) return WriteOutcome.AlreadyPresent
+            val other = operation.expectedVersionTag?.let { it != seen?.version?.toString() } ?: false
+            if (other && concurrency == FakeConcurrency.CONDITIONAL_WRITE) {
+                return WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+            }
+            underLock = seen
+            target.fill(resourceClass, key)
+            val outcome = send(operation.copy(expectedVersionTag = null), guard)
+            return if (target.lockedOut) afterAttempt(operation, outcome) else outcome
+        } finally {
+            underLock = null
+            target.unlock(resourceClass, key)
+        }
+    }
+
+    /** Was eine Verletzung daraus macht, dass die Sperre einen Eingriff abwies. */
+    private fun afterAttempt(operation: WriteOperation, outcome: WriteOutcome): WriteOutcome {
+        val (_, _, resourceClass, key) = operation.resource
+        if (broken(ConnectorDefect.ATTEMPT_DROPS_WRITE) && operation.op == Operation.CREATE) {
+            target.change(resourceClass, key, null) { null }
+        }
+        if (!broken(ConnectorDefect.ATTEMPT_AS_CONFLICT)) return outcome
+        return WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
+    }
 
     /** Die Abweisung einer Operation, die der Deskriptor nicht nennt. */
     private fun undescribed(operation: WriteOperation): WriteOutcome? {
@@ -255,7 +298,11 @@ internal class FakeTargetConnector(
     /** Ein Ergebnis ohne schreibenden Zielaufruf: aus einer Verletzung oder weil die gelesene Kennung fehlt. */
     private fun unsent(operation: WriteOperation): WriteOutcome? {
         val readsOnly = broken(ConnectorDefect.READS_INSTEAD_OF_WRITING)
-        if (readsOnly) runCatching { target.get(operation.resource.resourceClass, operation.resource.externalKey) }
+        if (readsOnly || broken(ConnectorDefect.CREDENTIAL_IN_WRITE_REASON)) {
+            val (_, _, resourceClass, key) = operation.resource
+            val read = runCatching { target.get(resourceClass, key) }
+            if (read.isFailure) return WriteOutcome.Rejected(ErrorCode.CONNECTOR_PERMANENT_FAILURE, null)
+        }
         return when {
             readsOnly || broken(ConnectorDefect.SENDS_NOTHING) ->
                 WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
@@ -294,7 +341,8 @@ internal class FakeTargetConnector(
         }
         val code = if (broken(ConnectorDefect.OTHER_CODE_FOR_REFUSAL)) ErrorCode.CAPABILITY_MISSING
         else ErrorCode.CONNECTOR_PERMANENT_FAILURE
-        return WriteOutcome.Rejected(code, failure.message.takeIf { broken(ConnectorDefect.CREDENTIAL_IN_REASON) })
+        val named = broken(ConnectorDefect.CREDENTIAL_IN_REASON) || broken(ConnectorDefect.CREDENTIAL_IN_WRITE_REASON)
+        return WriteOutcome.Rejected(code, failure.message.takeIf { named })
     }
 
     /** Was eine Verletzung an einem festen Feld meldet oder am Ziel ändert, obwohl das Ziel die Änderung abwies. */
@@ -350,7 +398,8 @@ internal class FakeTargetConnector(
             drafts[resourceClass to key] = target.inserted(content)
             return applied(note(target.draft(resourceClass, key, content)))
         }
-        val created = target.create(resourceClass, key, content, broken(ConnectorDefect.CREATE_OVERWRITES))
+        val overwrite = locking || broken(ConnectorDefect.CREATE_OVERWRITES)
+        val created = target.create(resourceClass, key, content, overwrite)
         return if (created != null || broken(ConnectorDefect.CREATE_REPORTS_APPLIED)) applied(created?.let(::note))
         else WriteOutcome.AlreadyPresent
     }
@@ -379,7 +428,7 @@ internal class FakeTargetConnector(
         repeat(ATTEMPTS) {
             if (guard.beforeWrite() == WritePermission.STOP) return WriteOutcome.Stopped(null, null)
             val answer = if (broken(intoDraft.getValue(operation.op))) draft(sent)
-            else target.change(resourceClass, key, expected) { changed(it, sent) }
+            else target.change(resourceClass, key, expected) { changed(underLock?.content ?: it, sent) }
             if (answer != null) return if (kept.isEmpty()) applied(note(answer), denied) else keptOutcome()
             if (concurrency == FakeConcurrency.CONDITIONAL_WRITE) {
                 return WriteOutcome.Retryable(ErrorCode.CONNECTOR_RETRYABLE, null, null)
@@ -418,9 +467,13 @@ internal class FakeTargetConnector(
         Operation.DELETE to ConnectorDefect.DELETE_WITHOUT_EFFECT,
     )
 
+    /** Die Verletzung schreibt nicht, nachdem die Sperre einen Eingriff abwies. */
+    private fun droppedByAttempt(): Boolean = target.lockedOut &&
+        (broken(ConnectorDefect.ATTEMPT_AS_CONFLICT) || broken(ConnectorDefect.ATTEMPT_DROPS_WRITE))
+
     /** Der Inhalt nach der Operation, `null` nach dem Löschen. */
     private fun changed(current: ConnectorTargetObject, operation: WriteOperation): ConnectorTargetObject? {
-        if (broken(withoutEffect.getValue(operation.op))) return current
+        if (droppedByAttempt() || broken(withoutEffect.getValue(operation.op))) return current
         val base = when (defect) {
             ConnectorDefect.WRITES_REMEMBERED_MEMBERS -> firstRead[operation.resource]
             ConnectorDefect.IGNORES_VERSION -> lastRead[operation.resource]
@@ -441,6 +494,7 @@ internal class FakeTargetConnector(
     /** Der Inhalt samt dem, was eine Verletzung neben der Operation ändert. */
     private fun spoiled(op: Operation, after: ConnectorTargetObject): ConnectorTargetObject = when {
         op == Operation.UPDATE && broken(ConnectorDefect.UPDATE_CLEARS_MEMBERS) -> after.copy(members = emptySet())
+        op == Operation.UPDATE && broken(ConnectorDefect.UPDATE_ENABLES) -> after.copy(active = true)
         op != Operation.UPDATE && broken(ConnectorDefect.CLEARS_FIELD_WITH_OTHER_OPERATION) ->
             after.copy(fields = after.fields - after.fields.keys.first())
         else -> after
@@ -457,7 +511,8 @@ internal class FakeTargetConnector(
         wanted: Map<String, Set<TypedValue>>,
     ): Map<String, List<TypedValue>> {
         val fields = current.fields.toMutableMap()
-        for ((name, value) in wanted) {
+        val sent = if (broken(ConnectorDefect.UPDATES_FIRST_FIELD)) wanted.entries.take(1) else wanted.entries
+        for ((name, value) in sent) {
             if (value.isEmpty() && broken(ConnectorDefect.IGNORES_EMPTY_SET)) continue
             val doubled = current.fields[name].orEmpty().groupBy { it }.filterValues { it.size > 1 }.keys
             val leaves = broken(ConnectorDefect.LEAVES_SECOND_OCCURRENCE)

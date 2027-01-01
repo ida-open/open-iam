@@ -298,7 +298,7 @@ Beispielwerte sind ein Fehler des Prüfaufbaus (`ERROR`).
 
 | Prüfung | Vergleicht mit | `PASS` ohne Vorgang möglich, wenn | Ausgang dann |
 |---|---|---|---|
-| `OPERATION` | `read` und Ziel, alles übrige unverändert; nach `DELETE` `ABSENT` und kein Objekt am Ziel | der Connector `APPLIED` meldet und seinen Entwurf liest | `FAIL`; ohne änderbares Feld bei `UPDATE` `OMITTED` |
+| `OPERATION` | `read` und Ziel, alles übrige unverändert; `UPDATE` ändert alle änderbaren Felder in einer Operation und, bei einer Klasse mit `DISABLE`, ein Feld am deaktivierten Objekt; nach `DELETE` `ABSENT` und kein Objekt am Ziel | der Connector `APPLIED` meldet und seinen Entwurf liest, allein das erste Feld schreibt oder das Objekt dabei aktiviert | `FAIL`; ohne änderbares Feld bei `UPDATE` `OMITTED` |
 | `ACTIVE_ABSENT` | `read` und `list` am gesetzten Objekt | `list` das Objekt nicht nennt | `FAIL` |
 | `FIELD_READ` | `read` mit dem gesetzten Inhalt | — | — |
 | `FIELD_ENTRIES` | `read` und Ziel nach jedem der beiden `apply` | Entwurf statt Ziel | `FAIL` |
@@ -313,18 +313,20 @@ Beispielwerte sind ein Fehler des Prüfaufbaus (`ERROR`).
 | `INVENTORY_PAGES` | jedes gesetzte Objekt genau einmal, `complete` allein auf der letzten Seite | alles auf einer Seite kommt | `OMITTED`; der Aufrufer nennt die Zahl der Objekte |
 | `INVENTORY_INCOMPLETE` | `complete` ohne und mit Störung | der Connector nie `complete` nennt | `FAIL`, bei `PARTIAL` `OMITTED` |
 | `INVENTORY_UNREADABLE` | lesbarer Bestand ohne, `UNREADABLE` mit Störung | `list` immer `UNREADABLE` ist | `FAIL` |
-| `CREDENTIAL_READ`, `CREDENTIAL_LIST`, `CREDENTIAL_APPLY` | jeder Text des Ergebnisses und das Log | der Connector das Ziel nicht aufruft, bei `apply` nicht schreibt; die Antwort keine Zugangsdaten trug; die Klasse keine mögliche Operation nennt | `FAIL`; `ERROR`; `OMITTED` |
-| `CREDENTIAL_ERROR_READ`, `CREDENTIAL_ERROR_LIST`, `CREDENTIAL_ERROR_APPLY` | wie oben, dazu `UNREADABLE` bzw. nicht `APPLIED` | wie oben; der Aufruf nicht abgelehnt wurde | wie oben; `FAIL` |
+| `CREDENTIAL_READ`, `CREDENTIAL_LIST` | jeder Text des Ergebnisses und das Log | der Connector das Ziel nicht aufruft; die Antwort keine Zugangsdaten trug | `FAIL`; `ERROR` |
+| `CREDENTIAL_APPLY` | wie oben; die Zugangsdaten trägt allein die Antwort des Aufrufs, der schreibt oder einen Entwurf füllt | der Connector weder füllt noch schreibt; der Aufruf lief und keine Antwort trug sie; die Störung auch ein Lesen trifft; die Klasse keine mögliche Operation nennt | `FAIL`; `ERROR`; `ERROR`, belegt an einem Lesen unter der Störung; `OMITTED` |
+| `CREDENTIAL_ERROR_READ`, `CREDENTIAL_ERROR_LIST` | wie `CREDENTIAL_READ`, dazu `UNREADABLE` | wie dort; der Aufruf nicht abgelehnt wurde | wie dort; `FAIL` |
+| `CREDENTIAL_ERROR_APPLY` | wie `CREDENTIAL_APPLY`, dazu nicht `APPLIED` | wie dort; allein ein Lesen innerhalb von `apply` abgelehnt wurde | wie dort; `ERROR`, denn die Störung trifft das Lesen nicht |
 | `SECRET_FIELD` | Wert in `read` und `list`, sonst in keinem Text | die Klasse kein solches Feld führt | `OMITTED` |
 | `SECRET_WRITTEN` | Wert am Ziel nach `UPDATE` oder `CREATE`, in keinem Text des Ergebnisses und nicht im Log | nichts geschrieben wurde; die Klasse weder ändert noch anlegt | `FAIL`; `OMITTED` |
 | `IDENTITY`, `VERSION`, `TARGET_KIND` | Deskriptor aus zwei Aufrufen, Angabe der Komposition | — | — |
 | `CONTEXT` | Kontext dieses Aufbaus und des Nachweises | — | — |
 | `ADD_ONE_MEMBER`, `REMOVE_ONE_MEMBER` | Ziel, in dem der Test vorher ein Mitglied entfernt und ein fremdes ergänzt | — | — |
-| `CHANGE_BETWEEN` | Ziel, je nach Ergebnis mit und ohne die Operation | der Connector nicht schreibend aufruft, der Eingriff also nicht lief | `FAIL` |
+| `CHANGE_BETWEEN` | Ziel, je nach Ergebnis mit und ohne die Operation; wies eine Sperre den Eingriff ab, `APPLIED` und das Ziel ohne Eingriff, dazu in eigenem Durchgang der Eingriff unmittelbar vor der Sperre | der Connector nicht schreibend aufruft; die Sperre den Test nicht ausschließt oder der Connector nach ihr nicht neu liest; der Eingriff vor der Sperre nicht lief oder abgewiesen wurde; das Mittel eine Abweisung meldet, der Inhalt sich aber änderte | `FAIL`; `FAIL`; `ERROR`; `ERROR` |
 | `KEPT_TOGETHER`, `KEPT_SEPARATE`, `KEPT_REPLACED` | Ergebnis, `read` und Ziel für den behaltenen und den anderen Inhalt | der andere Inhalt nur im Lesen fehlt | `FAIL` |
 | `CREATE_AFTER_READ` | Ergebnis und Ziel, auch das Feld außerhalb des Deskriptors | der Connector das Ziel nicht aufruft | `FAIL` |
-| `CREATE_BETWEEN` | dasselbe | der Eingriff nicht lief | `FAIL` |
-| `CREATE_LATE` | dasselbe | die verzögerte Anlage nie oder schon vor dem Ende der Störung wirkt | `ERROR`, belegt an einer Anlage unter freiem Schlüssel davor; nicht gesendet: `FAIL` |
+| `CREATE_BETWEEN` | dasselbe; zur Sperre wie `CHANGE_BETWEEN` | der Eingriff nicht lief; zur Sperre wie `CHANGE_BETWEEN` | `FAIL`; wie dort |
+| `CREATE_LATE` | dasselbe; weist eine Sperre, die bis zur Wirkung besteht, das Objekt des Tests ab, allein `UNKNOWN` | die verzögerte Anlage nie oder schon vor dem Ende der Störung wirkt | `ERROR`, belegt an einer Anlage unter freiem Schlüssel davor; nicht gesendet: `FAIL` |
 | `UNLISTED_FIELD` | `read` und `list` am Objekt, dessen Feld nachweislich am Ziel steht | das Ziel das Feld nicht führt | `ERROR` |
 | `STATE_NOT_SHOWN` | `active` in `read` und `list` ohne und mit Störung | `list` das Aktivsein nie nennt | `FAIL` |
 

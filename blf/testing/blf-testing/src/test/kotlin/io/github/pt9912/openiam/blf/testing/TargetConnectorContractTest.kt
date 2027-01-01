@@ -364,6 +364,12 @@ class TargetConnectorContractTest {
         override fun beforeNextWrite(action: () -> Unit) =
             call("beforeNextWrite") { closing("beforeNextWrite", real.beforeNextWrite(action)) }
 
+        override fun beforeNextLock(action: () -> Unit) =
+            call("beforeNextLock") { closing("beforeNextLock", real.beforeNextLock(action)) }
+
+        override fun intervene(resourceClass: String, externalKey: String, content: ConnectorTargetObject) =
+            call("intervene") { real.intervene(resourceClass, externalKey, content) }
+
         override fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?) =
             call("impose") { closing("impose", real.impose(fault, resourceClass, externalKey)) }
 
@@ -374,8 +380,8 @@ class TargetConnectorContractTest {
     }
 
     private val means = listOf(
-        "session", "newKey", "put", "snapshot", "calls", "beforeNextWrite", "beforeNextWrite, Ende", "impose",
-        "impose, Ende", "opensWhenEmpty", "log",
+        "session", "newKey", "put", "snapshot", "calls", "beforeNextWrite", "beforeNextWrite, Ende",
+        "beforeNextLock", "beforeNextLock, Ende", "intervene", "impose", "impose, Ende", "opensWhenEmpty", "log",
     )
 
     private fun withBroken(means: String, failure: () -> Throwable): ConnectorContractRun {
@@ -411,9 +417,13 @@ class TargetConnectorContractTest {
                             }
                         }
 
-                        override fun put(resourceClass: String, externalKey: String, content: ConnectorTargetObject) {
+                        override fun intervene(
+                            resourceClass: String,
+                            externalKey: String,
+                            content: ConnectorTargetObject,
+                        ): ConnectorIntervention {
                             check(!armed) { "synthetisch" }
-                            real.put(resourceClass, externalKey, content)
+                            return real.intervene(resourceClass, externalKey, content)
                         }
                     }
                 },

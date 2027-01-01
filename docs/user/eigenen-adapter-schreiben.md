@@ -812,15 +812,32 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
     vorgemerkte Änderungen; nach dem Löschen liefert es nichts. `put` setzt genau den übergebenen Inhalt, auch doppelte
     Einträge, Mitglieder, Aktivsein und das Feld außerhalb des Deskriptors; `snapshot` zeigt ihn danach. `calls` zählt
     lesende und schreibende Zielaufrufe Ihres Connectors und die Antworten und Fehlertexte an ihn, die den Wert aus
-    `credential` enthielten. `CREDENTIAL_IN_ERROR` lehnt auch den Bestand der Klasse ab. Wirkt ein Mittel nicht, ist
-    die Zeile `ERROR`, nicht bestanden. Ob `snapshot`, `opensWhenEmpty` und `log` die Wahrheit sagen, prüfen Sie.
+    `credential` enthielten. Wirkt ein Mittel nicht, ist die Zeile `ERROR`, nicht bestanden. Ob `snapshot`,
+    `opensWhenEmpty` und `log` die Wahrheit sagen, prüfen Sie. Kennt Ihr Ziel kein Aktivsein, nennt `snapshot`
+    `active = true`.
+  - **Schreiben und Entwurf:** `calls` zählt als schreibend nur den Aufruf, der den wirksamen Zustand ändern kann, bei
+    einem Entwurf die Übernahme, auch eine abgewiesene oder unbeantwortete. Jeder andere Aufruf zählt als lesend, auch
+    Sperren, Füllen, Prüfen, Verwerfen und Freigeben. Das gilt allein für die Zählung; den Ausgang eines stehen
+    gebliebenen Entwurfs regelt [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek)
+    Nr. 1. `WRITE_DELAYED` verzögert die Übernahme.
+  - **Sperre:** `beforeNextWrite` löst nach dem letzten Lesen Ihres Connectors aus, auch wenn er dann eine Sperre hält.
+    `intervene` ändert das Objekt so, wie es ein anderer Schreiber täte, und meldet `LOCKED_OUT`, wenn das Ziel das
+    allein wegen der Sperre abweist. Das ist kein Fehler; der Nachweis nennt es. Jede andere Abweisung ist eine
+    Ausnahme. Nimmt Ihr Connector eine Sperre, überschreiben Sie auch `beforeNextLock`: Es löst aus, unmittelbar bevor
+    er sie nimmt.
+  - **Störungen mit Zugangsdaten:** `CREDENTIAL_IN_ANSWER` und `CREDENTIAL_IN_ERROR` treffen jeden Aufruf zum Objekt
+    und zum Bestand seiner Klasse. `CREDENTIAL_IN_WRITE_ANSWER` und `CREDENTIAL_IN_WRITE_ERROR` treffen allein den
+    Aufruf, der schreibt oder einen Entwurf füllt; jedes Lesen gelingt dabei ohne Zugangsdaten, auch das innerhalb von
+    `apply`.
   - **Ihre Beispielwerte:** `first` und `second` eines Felds sind verschieden. Setzt Ihr Ziel in ein leeres Feld selbst
     einen Wert ein, nennen Sie ihn in `insertedForAll`, wenn er alles erlaubt, oder in `insertedForNone`, wenn er nichts
     erlaubt. `inventoryObjects` ist eine Zahl von Objekten, die `list` auf mindestens zwei Seiten nennt; kommt alles auf
-    einer Seite, entfällt die Zeile zum Seitenwechsel mit Grund und belegt nichts. Dasselbe gilt für `acrossPages`. Ein
-    Feld mit `changeable = false` versucht der Vertrag zu leeren und zu ändern, wenn die Klasse `UPDATE` nennt.
+    einer Seite, entfällt die Zeile zum Seitenwechsel mit Grund und belegt nichts. Dasselbe gilt für `acrossPages`.
+    Liefert Ihr Ziel große Seiten, verkleinern Sie für den Lauf die Seitengröße Ihres Connectors, statt
+    `inventoryObjects` zu erhöhen. Ein Feld mit `changeable = false` versucht der Vertrag zu leeren und zu ändern, wenn
+    die Klasse `UPDATE` nennt.
   - **Kennung:** Nennt Ihre Klasse ein `identityField`, erhält jedes `apply` außer `CREATE` die Kennung, die das `read`
-    davor dort zeigte, in `targetIdentity`.
+    davor dort zeigte, in `targetIdentity`. Mit gesetztem `confirmedState` bleibt `targetIdentity` leer.
   - **Entfallene Zeilen:** `OMITTED` heißt, dass die Zeile nichts belegt; der Bericht nennt den Grund. Lesen Sie diese
     Zeilen, bevor Sie sich auf einen bestandenen Fall berufen.
   - **Nicht anwendbar:** Eine Prüfung nehmen Sie mit `ConnectorNotApplicable` allein dann aus, wenn es ihren Gegenstand

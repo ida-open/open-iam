@@ -139,8 +139,15 @@ class TargetConnectorViolationTest {
         UNKNOWN_WITHOUT_SENDING to creation + OPERATION,
         SHOWS_REJECTED_SET to setOf(ENTRY_LIMIT),
         SECRET_IN_APPLY to setOf(SECRET_WRITTEN),
+        CREDENTIAL_IN_WRITE_REASON to setOf(CREDENTIAL_ERROR_APPLY),
+        UPDATES_FIRST_FIELD to setOf(OPERATION),
+        UPDATE_ENABLES to setOf(OPERATION),
+        LOCK_WITH_GAP to setOf(CHANGE_BETWEEN, CREATE_BETWEEN, CREATE_LATE),
+        READS_BEFORE_LOCK to setOf(CHANGE_BETWEEN, CREATE_BETWEEN),
+        ATTEMPT_AS_CONFLICT to setOf(CHANGE_BETWEEN, CREATE_BETWEEN),
+        ATTEMPT_DROPS_WRITE to setOf(CHANGE_BETWEEN, CREATE_BETWEEN),
         READS_INSTEAD_OF_WRITING to
-            updating + membership + withoutMembers + setOf(CREDENTIAL_APPLY, CREATE_BETWEEN, CREATE_LATE),
+            updating + membership + withoutMembers + applying + setOf(CREATE_BETWEEN, CREATE_LATE),
     )
 
     private val switching = setOf(Operation.DISABLE, Operation.ENABLE)
@@ -177,13 +184,18 @@ class TargetConnectorViolationTest {
         EFFECT_AS_RETRYABLE to Operation.entries.toSet(),
         ABSENT_AS_UNREADABLE to setOf(Operation.CREATE, Operation.DELETE),
         HIDES_MEMBER_IN_READ to setOf(Operation.ADD_MEMBER),
-        ACTIVE_CONSTANT to setOf(Operation.DISABLE),
+        ACTIVE_CONSTANT to setOf(Operation.DISABLE, Operation.UPDATE),
         SECRET_WITHHELD to setOf(Operation.CREATE, Operation.UPDATE) + switching,
         KEEPS_REMOVED_ENTRY to update,
+        UPDATES_FIRST_FIELD to update,
+        UPDATE_ENABLES to update,
     )
 
     /** Verletzungen, die erst ein Ziel zeigt, das das Entfernen des letzten Mitglieds abweist. */
     private val refusing = setOf(OTHER_CODE_FOR_REFUSAL, LAST_MEMBER_REMOVED_DESPITE_REJECTION)
+
+    /** Verletzungen eines Connectors, der vor dem Schreiben eine Sperre nimmt. */
+    private val locking = setOf(LOCK_WITH_GAP, READS_BEFORE_LOCK, ATTEMPT_AS_CONFLICT, ATTEMPT_DROPS_WRITE)
 
     /**
      * @spec SPEC-682 Nr. 2
@@ -203,7 +215,10 @@ class TargetConnectorViolationTest {
     fun `eine eingespielte Verletzung färbt genau die Prüfungen rot, die ihre Zusage prüfen`(): List<DynamicTest> =
         violations.map { (defect, failing) ->
             dynamicTest(defect.name) {
-                val run = FakeConnectorWorld(defect, lastMemberRemovable = defect !in refusing).run()
+                val world = FakeConnectorWorld(
+                    defect, lastMemberRemovable = defect !in refusing, locking = defect in locking,
+                )
+                val run = world.run()
                 val bad = checkNotNull(run.evidence).rows.filter {
                     it.result == RowResult.FAIL || it.result == RowResult.ERROR
                 }

@@ -117,12 +117,27 @@ internal class ConnectorCase(
     /** Setzt das Objekt und stellt am Ziel fest, dass es [content] führt, auch jeden doppelten Eintrag. */
     fun place(resourceClass: String, key: String, content: ConnectorTargetObject) {
         meansCall("put") { subject.target.put(resourceClass, key, content) }
+        verifyPlaced("put", resourceClass, key, content)
+    }
+
+    /** Ein Eingriff des Tests, während der Connector arbeitet; am Ziel steht danach [content] oder der alte Inhalt. */
+    fun intervene(resourceClass: String, key: String, content: ConnectorTargetObject): ConnectorIntervention {
+        val before = target(resourceClass, key)
+        val result = meansCall("intervene") { subject.target.intervene(resourceClass, key, content) }
+        if (result == ConnectorIntervention.EFFECTIVE) verifyPlaced("intervene", resourceClass, key, content)
+        else if (target(resourceClass, key) != before) {
+            throw SetupIncomplete("Das Mittel intervene meldet eine Abweisung, der Inhalt ist aber ein anderer")
+        }
+        return result
+    }
+
+    private fun verifyPlaced(means: String, resourceClass: String, key: String, content: ConnectorTargetObject) {
         val stored = target(resourceClass, key)
         fun counted(entries: List<TypedValue>?) = entries.orEmpty().groupingBy { it }.eachCount()
         val same = stored != null && stored.members == content.members && stored.active == content.active &&
             content.fields.all { (name, entries) -> counted(stored.fields[name]) == counted(entries) } &&
             stored.unlisted.entries.containsAll(content.unlisted.entries)
-        if (!same) throw SetupIncomplete("Das Mittel put setzt nicht den verlangten Inhalt")
+        if (!same) throw SetupIncomplete("Das Mittel $means setzt nicht den verlangten Inhalt")
     }
 
     fun target(resourceClass: String, key: String): ConnectorTargetObject? =
@@ -140,17 +155,54 @@ internal class ConnectorCase(
 
     /**
      * Führt [body] mit einem Eingriff zwischen Lesen und Schreiben aus. Eine Ausnahme des Eingriffs geht jeder des
-     * Connectors vor; tritt er nicht ein, hat der Connector nicht geschrieben.
+     * Connectors vor. Tritt er vor dem Schreiben nicht ein, hat der Connector nicht geschrieben; tritt er vor der
+     * Sperre nicht ein, nahm er keine, und das Ergebnis des Eingriffs ist leer.
      */
-    fun <T> withChangeBefore(action: () -> Unit, body: () -> T): T {
-        var outcome: Result<Unit>? = null
-        val result = scoped("beforeNextWrite", {
-            subject.target.beforeNextWrite { outcome = runCatching(action) }
+    private fun <T> withIntervention(
+        at: InterventionPoint,
+        action: () -> ConnectorIntervention,
+        body: () -> T,
+    ): Pair<T, ConnectorIntervention?> {
+        var outcome: Result<ConnectorIntervention>? = null
+        val noted = { outcome = runCatching(action) }
+        val result = scoped(at.means, {
+            when (at) {
+                InterventionPoint.WRITE -> subject.target.beforeNextWrite(noted)
+                InterventionPoint.LOCK -> subject.target.beforeNextLock(noted)
+            }
         }) { runCatching(body) }
-        outcome?.getOrThrow()
+        val intervention = outcome?.getOrThrow()
         val value = result.getOrThrow()
-        holds(outcome != null) { "apply führt keinen schreibenden Zielaufruf aus" }
-        return value
+        holds(intervention != null || at == InterventionPoint.LOCK) {
+            "apply führt keinen schreibenden Zielaufruf aus"
+        }
+        return value to intervention
+    }
+
+    /**
+     * Prüft ein `apply` mit einem Eingriff nach dem letzten Lesen und in eigenem Durchgang unmittelbar vor der Sperre,
+     * soweit der Connector eine nimmt (SPEC-682 Nr. 2 g)). Jeder Durchgang beginnt mit
+     * [prepare]; [verify] prüft Ergebnis und Ziel, gleich ob der Eingriff wirkte oder die Sperre ihn abwies.
+     */
+    fun <S> intervened(
+        prepare: () -> S,
+        attempt: (S) -> ConnectorIntervention,
+        apply: (S) -> WriteOutcome,
+        verify: (S, WriteOutcome, ConnectorIntervention) -> Unit,
+    ): RowOutcome {
+        fun pass(at: InterventionPoint): ConnectorIntervention? {
+            val state = prepare()
+            val (outcome, intervention) = withIntervention(at, { attempt(state) }) { apply(state) }
+            if (intervention != null) verify(state, outcome, intervention)
+            return intervention
+        }
+        val lockedOut = pass(InterventionPoint.WRITE) == ConnectorIntervention.LOCKED_OUT
+        when (pass(InterventionPoint.LOCK)) {
+            ConnectorIntervention.LOCKED_OUT -> throw SetupIncomplete("Der Eingriff vor der Sperre ist abgewiesen")
+            null -> if (lockedOut) throw SetupIncomplete("Das Mittel beforeNextLock löst vor der Sperre nicht aus")
+            ConnectorIntervention.EFFECTIVE -> Unit
+        }
+        return if (lockedOut) RowOutcome(RowResult.PASS, LOCKED_OUT) else RowOutcome.PASSED
     }
 
     private fun <T> scoped(means: String, open: () -> AutoCloseable, body: () -> T): T {
@@ -233,7 +285,12 @@ internal class ConnectorCase(
     fun expectMembers(actual: Set<String>?, expected: Set<String>) =
         holds(actual == expected) { "die Mitglieder sind nicht die verlangten" }
 
+    /** Wann ein Eingriff des Tests in ein `apply` auslöst, mit dem Mittel, das ihn vormerkt. */
+    private enum class InterventionPoint(val means: String) { WRITE("beforeNextWrite"), LOCK("beforeNextLock") }
+
     companion object {
+        /** Was der Nachweis zu einem Eingriff nennt, den das Ziel abwies. */
+        const val LOCKED_OUT = "Eingriff unter der Sperre des Connectors wegen der Sperre abgewiesen"
         const val MAX_PAGES = 1000
         const val MEMBER_SAMPLES = 4
         val MEMBER_OPERATIONS = setOf(Operation.ADD_MEMBER, Operation.REMOVE_MEMBER)

@@ -152,6 +152,33 @@ class TargetConnectorProofTest {
         else -> present.active == (operation.op == Operation.DISABLE)
     }
 
+    /**
+     * Ein Connector, der eine Sperre nimmt, unter ihr liest, einen Entwurf füllt und ihn übernimmt, besteht: Sperren
+     * und Füllen zählen lesend, und verzögert wird allein die Übernahme. Weist die Sperre den Eingriff des Tests ab,
+     * nennt es die Zeile. Ein abgelehntes Füllen trägt die Zugangsdaten ohne schreibenden Zielaufruf.
+     *
+     * @spec SPEC-682 Nr. 2 g) Eingriff unter einer Sperre
+     * @spec PTC-CT-05 Zugangsdaten zum Füllen eines Entwurfs
+     * @spec PTC-CT-12 Eingriff unter einer Sperre
+     * @spec PTC-CT-22 Eingriff unter einer Sperre
+     */
+    @TestFactory
+    fun `ein Connector mit Sperre und Entwurf besteht`(): List<DynamicTest> = FakeConcurrency.entries.map { way ->
+        dynamicTest(way.name) {
+            val run = FakeConnectorWorld(concurrency = way, locking = true).run()
+            run.report.assertPassed()
+            val passed = appliedChecks + ConnectorCheck.ENTRY_LIMIT + besideOthers + ConnectorCheck.CREATE_LATE
+            assertTrue(run.labels(RowResult.PASS).containsAll(passed.map { it.label }))
+            val rejected = checkNotNull(run.evidence).rows
+                .filter { "wegen der Sperre abgewiesen" in it.detail.orEmpty() }
+            val expected = (besideOthers + ConnectorCheck.CREATE_LATE).map { it.label }.toSet()
+            assertEquals(expected, rejected.map { it.row }.toSet())
+            assertTrue(rejected.all { it.result == RowResult.PASS }, "$rejected")
+            val telling = FakeConnectorWorld(ConnectorDefect.CREDENTIAL_IN_WRITE_REASON, way, locking = true).run()
+            assertEquals(setOf(ConnectorCheck.CREDENTIAL_ERROR_APPLY.label), telling.labels(RowResult.FAIL))
+        }
+    }
+
     /** @spec SPEC-682 Nr. 2 g) Klasse ohne mögliche Operation */
     @Test
     fun `ohne mögliche Operation entfallen die Zeilen zu apply`() {
@@ -211,6 +238,7 @@ class TargetConnectorProofTest {
         val name: String,
         val message: String,
         val checks: Set<ConnectorCheck>,
+        val locking: Boolean = false,
         val access: (ConnectorTargetAccess) -> ConnectorTargetAccess,
     )
 
@@ -229,24 +257,39 @@ class TargetConnectorProofTest {
         }
     }
 
+    private fun intervening(result: ConnectorIntervention, effective: Boolean) = { real: ConnectorTargetAccess ->
+        object : Changed(real) {
+            override fun intervene(resourceClass: String, externalKey: String, content: ConnectorTargetObject) =
+                result.also { if (effective) real.put(resourceClass, externalKey, content) }
+        }
+    }
+
+    private fun announcing(scope: (ConnectorTargetAccess, () -> Unit) -> AutoCloseable) =
+        { real: ConnectorTargetAccess ->
+            object : Changed(real) {
+                override fun beforeNextLock(action: () -> Unit) = scope(real, action)
+            }
+        }
+
+    private val besideOthers = setOf(ConnectorCheck.CHANGE_BETWEEN, ConnectorCheck.CREATE_BETWEEN)
     private val put = "Das Mittel put setzt nicht den verlangten Inhalt"
     private val delayed = "Die Störung führt den Aufruf nicht erst mit ihrem Ende aus"
 
     private val flaws = listOf(
-        Flaw("put verliert das doppelte Vorkommen", put, setOf(ConnectorCheck.DUPLICATE_ENTRY), putting { content ->
-            content.copy(fields = content.fields.mapValues { it.value.distinct() })
-        }),
+        Flaw(
+            "put verliert das doppelte Vorkommen", put, setOf(ConnectorCheck.DUPLICATE_ENTRY),
+            access = putting { content ->
+                content.copy(fields = content.fields.mapValues { it.value.distinct() })
+            },
+        ),
         Flaw(
             "put verliert das Feld außerhalb des Deskriptors", put,
-            setOf(
-                ConnectorCheck.UNLISTED_FIELD, ConnectorCheck.CREATE_AFTER_READ, ConnectorCheck.CREATE_BETWEEN,
-                ConnectorCheck.CREATE_LATE,
-            ),
-            putting { it.copy(unlisted = emptyMap()) },
+            setOf(ConnectorCheck.UNLISTED_FIELD, ConnectorCheck.CREATE_AFTER_READ),
+            access = putting { it.copy(unlisted = emptyMap()) },
         ),
         Flaw(
             "put setzt jedes Objekt aktiv", put,
-            setOf(ConnectorCheck.OPERATION), putting { it.copy(active = true) },
+            setOf(ConnectorCheck.OPERATION), access = putting { it.copy(active = true) },
         ),
         Flaw(
             "put verliert Mitglieder", put,
@@ -254,17 +297,16 @@ class TargetConnectorProofTest {
                 ConnectorCheck.OPERATION, ConnectorCheck.LAST_MEMBER, ConnectorCheck.MEMBERS_WHEN_EMPTY,
                 ConnectorCheck.CREDENTIAL_APPLY, ConnectorCheck.CREDENTIAL_ERROR_APPLY, ConnectorCheck.ADD_ONE_MEMBER,
                 ConnectorCheck.REMOVE_ONE_MEMBER, ConnectorCheck.CHANGE_BETWEEN, ConnectorCheck.CREATE_AFTER_READ,
-                ConnectorCheck.CREATE_BETWEEN, ConnectorCheck.CREATE_LATE,
             ),
-            putting { it.copy(members = emptySet()) },
+            access = putting { it.copy(members = emptySet()) },
         ),
         Flaw(
             "calls zählt nicht lesend", "calls zählt einen lesenden Zielaufruf nicht",
-            setOf(ConnectorCheck.UNDESCRIBED), counting { it.copy(reading = it.writing) },
+            setOf(ConnectorCheck.UNDESCRIBED), access = counting { it.copy(reading = it.writing) },
         ),
         Flaw(
             "calls zählt nicht schreibend", "calls zählt einen schreibenden Zielaufruf nicht",
-            setOf(ConnectorCheck.ENTRY_LIMIT), counting { it.copy(writing = 0) },
+            setOf(ConnectorCheck.ENTRY_LIMIT), access = counting { it.copy(writing = 0) },
         ),
         Flaw(
             "keine Antwort trägt Zugangsdaten", "Die Störung versieht keine Antwort des Ziels mit Zugangsdaten",
@@ -273,8 +315,41 @@ class TargetConnectorProofTest {
                 ConnectorCheck.CREDENTIAL_ERROR_READ, ConnectorCheck.CREDENTIAL_ERROR_LIST,
                 ConnectorCheck.CREDENTIAL_ERROR_APPLY,
             ),
-            counting { it.copy(withCredential = 0) },
+            access = counting { it.copy(withCredential = 0) },
         ),
+        Flaw(
+            "intervene wirkt nicht", "Das Mittel intervene setzt nicht den verlangten Inhalt",
+            besideOthers + ConnectorCheck.CREATE_LATE,
+            access = intervening(ConnectorIntervention.EFFECTIVE, effective = false),
+        ),
+        Flaw(
+            "intervene meldet eine Abweisung trotz Wirkung", "meldet eine Abweisung, der Inhalt ist aber ein anderer",
+            besideOthers + ConnectorCheck.CREATE_LATE,
+            access = intervening(ConnectorIntervention.LOCKED_OUT, effective = true),
+        ),
+        Flaw(
+            "beforeNextLock löst nicht aus", "Das Mittel beforeNextLock löst vor der Sperre nicht aus", besideOthers,
+            locking = true, announcing { _, _ -> AutoCloseable {} },
+        ),
+        Flaw(
+            "beforeNextLock löst erst unter der Sperre aus", "Der Eingriff vor der Sperre ist abgewiesen", besideOthers,
+            locking = true, announcing { real, action -> real.beforeNextWrite(action) },
+        ),
+        Flaw(
+            "die Störung am Schreiben trifft auch das Lesen", "Die Störung am Schreiben trifft auch das Lesen",
+            appliedChecks.toSet(),
+        ) { real ->
+            object : Changed(real) {
+                override fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?) = real.impose(
+                    when (fault) {
+                        ConnectorFault.CREDENTIAL_IN_WRITE_ANSWER -> ConnectorFault.CREDENTIAL_IN_ANSWER
+                        ConnectorFault.CREDENTIAL_IN_WRITE_ERROR -> ConnectorFault.CREDENTIAL_IN_ERROR
+                        else -> fault
+                    },
+                    resourceClass, externalKey,
+                )
+            }
+        },
         Flaw("die verzögerte Anlage wirkt nie", delayed, setOf(ConnectorCheck.CREATE_LATE)) { real ->
             var hidden: String? = null
             object : Changed(real) {
@@ -312,7 +387,7 @@ class TargetConnectorProofTest {
     @TestFactory
     fun `ein Mittel ohne Wirkung ist ERROR`(): List<DynamicTest> = flaws.map { flaw ->
         dynamicTest(flaw.name) {
-            val world = FakeConnectorWorld()
+            val world = FakeConnectorWorld(locking = flaw.locking)
             val run = world.run { world.subject(access = flaw.access) }
             val rows = checkNotNull(run.evidence).rows.filter { it.result == RowResult.ERROR }
             assertEquals(flaw.checks.map { it.label }.toSet(), rows.map { it.row }.toSet(), "$rows")

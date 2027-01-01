@@ -31,6 +31,15 @@ internal class FakeTarget(
     private val faults = mutableListOf<Triple<ConnectorFault, String, String?>>()
     private val delayed = mutableListOf<() -> Unit>()
     private var beforeWrite: (() -> Unit)? = null
+    private var beforeLock: (() -> Unit)? = null
+    private val locks = mutableSetOf<Pair<String, String>>()
+
+    /** Objekte mit einem Schreiben, das noch wirken kann; ihre Sperre besteht bis dahin. */
+    private val late = mutableSetOf<Pair<String, String>>()
+
+    /** Ob die letzte Sperre einen Eingriff abwies. */
+    var lockedOut = false
+        private set
     private var keys = 0
 
     var calls = ConnectorTargetCalls(0, 0, 0)
@@ -58,6 +67,38 @@ internal class FakeTarget(
         return AutoCloseable { beforeWrite = null }
     }
 
+    fun beforeNextLock(action: () -> Unit): AutoCloseable {
+        beforeLock = action
+        return AutoCloseable { beforeLock = null }
+    }
+
+    /** Setzt das Objekt als anderer Schreiber, soweit keine Sperre ihn ausschließt. */
+    fun intervene(resourceClass: String, key: String, content: ConnectorTargetObject): ConnectorIntervention {
+        if (resourceClass to key in locks) return ConnectorIntervention.LOCKED_OUT.also { lockedOut = true }
+        put(resourceClass, key, content)
+        return ConnectorIntervention.EFFECTIVE
+    }
+
+    /** Nimmt eine Sperre am Objekt; ohne [excluding] schließt sie andere Schreiber nicht aus. */
+    fun lock(resourceClass: String, key: String, excluding: Boolean) {
+        beforeLock?.also { beforeLock = null }?.invoke()
+        calls = calls.copy(reading = calls.reading + 1)
+        lockedOut = false
+        if (excluding) locks += resourceClass to key
+    }
+
+    fun unlock(resourceClass: String, key: String) {
+        calls = calls.copy(reading = calls.reading + 1)
+        if (resourceClass to key !in late) locks -= resourceClass to key
+    }
+
+    /** Füllt den Entwurf einer Operation, der erst mit [change] oder [create] wirkt. */
+    fun fill(resourceClass: String, key: String): String? {
+        calls = calls.copy(reading = calls.reading + 1)
+        refuse(ConnectorFault.CREDENTIAL_IN_WRITE_ERROR, resourceClass, key)
+        return note(ConnectorFault.CREDENTIAL_IN_WRITE_ANSWER, resourceClass, key)
+    }
+
     fun impose(fault: ConnectorFault, resourceClass: String, key: String?): AutoCloseable {
         val entry = Triple(fault, resourceClass, key)
         faults += entry
@@ -73,15 +114,24 @@ internal class FakeTarget(
     private fun answer(resourceClass: String, key: String, stored: Stored) = FakeAnswer(
         stored.content, stored.version,
         stored.content.active.takeUnless { faulty(ConnectorFault.STATE_NOT_SHOWN, resourceClass, key) },
-        credential.takeIf { faulty(ConnectorFault.CREDENTIAL_IN_ANSWER, resourceClass, key) }?.also { carried() },
+        note(ConnectorFault.CREDENTIAL_IN_ANSWER, resourceClass, key),
     )
+
+    /** Die Antwort auf einen Aufruf, der schreibt. */
+    private fun written(resourceClass: String, key: String, stored: Stored) = FakeAnswer(
+        stored.content, stored.version, stored.content.active,
+        note(ConnectorFault.CREDENTIAL_IN_WRITE_ANSWER, resourceClass, key),
+    )
+
+    private fun note(fault: ConnectorFault, resourceClass: String, key: String) =
+        credential.takeIf { faulty(fault, resourceClass, key) }?.also { carried() }
 
     private fun carried() {
         calls = calls.copy(withCredential = calls.withCredential + 1)
     }
 
-    private fun refuse(resourceClass: String, key: String?) {
-        if (!faulty(ConnectorFault.CREDENTIAL_IN_ERROR, resourceClass, key)) return
+    private fun refuse(fault: ConnectorFault, resourceClass: String, key: String?) {
+        if (!faulty(fault, resourceClass, key)) return
         carried()
         throw FakeTargetFailure("token=$credential")
     }
@@ -89,7 +139,7 @@ internal class FakeTarget(
     /** Liest das Objekt; zu den Einträgen seiner Felder gehört je Seite ein eigener Aufruf. */
     fun get(resourceClass: String, key: String): FakeAnswer? {
         calls = calls.copy(reading = calls.reading + 1)
-        refuse(resourceClass, key)
+        refuse(ConnectorFault.CREDENTIAL_IN_ERROR, resourceClass, key)
         return objects[resourceClass to key]?.let { answer(resourceClass, key, it) }
     }
 
@@ -107,7 +157,7 @@ internal class FakeTarget(
         if (faulty(ConnectorFault.INVENTORY_UNREADABLE, resourceClass, null)) {
             throw FakeTargetFailure("synthetischer Ausfall des Bestands")
         }
-        refuse(resourceClass, null)
+        refuse(ConnectorFault.CREDENTIAL_IN_ERROR, resourceClass, null)
         val all = objects.filterKeys { it.first == resourceClass }.toList()
         val shown = all.drop(from).take(page).map { (key, stored) ->
             key.second to answer(resourceClass, key.second, stored)
@@ -122,11 +172,16 @@ internal class FakeTarget(
         val effect = {
             val free = resourceClass to key !in objects
             if (overwrite || free) put(resourceClass, key, content)
-            if (free) answer(resourceClass, key, objects.getValue(resourceClass to key)) else null
+            if (free) written(resourceClass, key, objects.getValue(resourceClass to key)) else null
         }
         begin(resourceClass, key)
         return if (faulty(ConnectorFault.WRITE_DELAYED, resourceClass, key)) {
-            delayed += { effect() }
+            late += resourceClass to key
+            delayed += {
+                effect()
+                late -= resourceClass to key
+                locks -= resourceClass to key
+            }
             throw FakeAnswerLost()
         } else effect()
     }
@@ -150,19 +205,19 @@ internal class FakeTarget(
             throw FakeTargetFailure("das Feld ist fest")
         }
         if (content == null) objects -= resourceClass to key else put(resourceClass, key, content)
-        return answer(resourceClass, key, objects[resourceClass to key] ?: stored)
+        return written(resourceClass, key, objects[resourceClass to key] ?: stored)
     }
 
     /** Nimmt eine Änderung in einen Entwurf, der am Objekt nicht wirkt; die Antwort zeigt [content]. */
     fun draft(resourceClass: String, key: String, content: ConnectorTargetObject): FakeAnswer {
         begin(resourceClass, key)
-        return answer(resourceClass, key, Stored(content, 1))
+        return written(resourceClass, key, Stored(content, 1))
     }
 
     private fun begin(resourceClass: String, key: String) {
         beforeWrite?.also { beforeWrite = null }?.invoke()
         calls = calls.copy(writing = calls.writing + 1)
-        refuse(resourceClass, key)
+        refuse(ConnectorFault.CREDENTIAL_IN_WRITE_ERROR, resourceClass, key)
     }
 
     companion object {

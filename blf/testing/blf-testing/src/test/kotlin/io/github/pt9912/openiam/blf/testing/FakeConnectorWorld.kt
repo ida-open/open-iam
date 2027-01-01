@@ -46,6 +46,7 @@ internal class FakeConnectorWorld(
         setOf(Operation.CREATE, Operation.UPDATE, Operation.DISABLE, Operation.ENABLE, Operation.DELETE),
     private val groupOperations: Set<Operation> =
         setOf(Operation.CREATE, Operation.UPDATE, Operation.ADD_MEMBER, Operation.REMOVE_MEMBER),
+    private val locking: Boolean = false,
 ) {
     private var instances = 0
 
@@ -123,7 +124,7 @@ internal class FakeConnectorWorld(
         change: (TargetConnector) -> TargetConnector = { it },
     ): ConnectorSubject {
         val target = FakeTarget(CREDENTIAL, lastMemberRemovable, page)
-        val connector = FakeTargetConnector(target, descriptor, concurrency, defect, instances++)
+        val connector = FakeTargetConnector(target, descriptor, concurrency, defect, instances++, locking)
         return ConnectorSubject(change(connector), access(Access(target, connector)), environment, onClose)
     }
 
@@ -148,6 +149,11 @@ internal class FakeConnectorWorld(
         override fun calls() = target.calls
 
         override fun beforeNextWrite(action: () -> Unit) = target.beforeNextWrite(action)
+
+        override fun beforeNextLock(action: () -> Unit) = target.beforeNextLock(action)
+
+        override fun intervene(resourceClass: String, externalKey: String, content: ConnectorTargetObject) =
+            target.intervene(resourceClass, externalKey, content)
 
         override fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?) =
             target.impose(fault, resourceClass, externalKey)

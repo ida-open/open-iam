@@ -32,9 +32,29 @@ interface ConnectorTargetAccess {
 
     /**
      * Führt [action] einmal aus, nachdem der Connector zuletzt gelesen hat und bevor sein nächster schreibender
-     * Zielaufruf wirkt. Das Schließen hebt eine nicht ausgelöste Vormerkung auf.
+     * Zielaufruf wirkt, auch wenn er dann eine Sperre hält. Das Schließen hebt eine nicht ausgelöste Vormerkung auf.
      */
     fun beforeNextWrite(action: () -> Unit): AutoCloseable
+
+    /**
+     * Führt [action] einmal aus, unmittelbar bevor der Connector die nächste Sperre nimmt, die andere Schreiber
+     * ausschließt. Nimmt er keine, läuft [action] nicht. Das Schließen hebt eine nicht ausgelöste Vormerkung auf.
+     */
+    fun beforeNextLock(action: () -> Unit): AutoCloseable = AutoCloseable {}
+
+    /**
+     * Setzt das Objekt wie [put] auf dem Weg eines anderen Schreibers, während der Connector arbeitet. Weist das Ziel
+     * das allein wegen einer Sperre des Connectors ab, ist das Ergebnis [ConnectorIntervention.LOCKED_OUT]; jede andere
+     * Abweisung ist eine Ausnahme.
+     */
+    fun intervene(
+        resourceClass: String,
+        externalKey: String,
+        content: ConnectorTargetObject,
+    ): ConnectorIntervention {
+        put(resourceClass, externalKey, content)
+        return ConnectorIntervention.EFFECTIVE
+    }
 
     /** Stellt [fault] für das Objekt her, ohne [externalKey] für den Bestand der Klasse; das Schließen hebt es auf. */
     fun impose(fault: ConnectorFault, resourceClass: String, externalKey: String?): AutoCloseable
@@ -49,9 +69,21 @@ interface ConnectorTargetAccess {
     fun log(): String
 }
 
+/** Ergebnis eines Eingriffs am Ziel, während der Connector arbeitet. */
+enum class ConnectorIntervention {
+    /** Der Inhalt steht am Ziel. */
+    EFFECTIVE,
+
+    /** Das Ziel wies den Eingriff wegen einer Sperre des Connectors ab; der Inhalt ist unverändert. */
+    LOCKED_OUT,
+}
+
 /**
- * Gezählte Zielaufrufe des Connectors, lesend und schreibend. [withCredential] zählt die Antworten und Fehlertexte des
- * Ziels an den Connector, die [ConnectorContractSetup.credential] enthielten.
+ * Gezählte Zielaufrufe des Connectors. [writing] zählt nur den Aufruf, der den wirksamen Zustand ändern kann, bei einem
+ * Entwurf die Übernahme, auch eine abgewiesene oder unbeantwortete. [reading] zählt jeden anderen Aufruf, auch Sperren,
+ * Füllen, Prüfen, Verwerfen und Freigeben. Das gilt allein für die Zählung; den Ausgang eines stehen gebliebenen
+ * Entwurfs regelt SPEC-678 Nr. 1. [withCredential] zählt die Antworten und Fehlertexte des Ziels an den Connector, die
+ * [ConnectorContractSetup.credential] enthielten.
  */
 data class ConnectorTargetCalls(val reading: Int, val writing: Int, val withCredential: Int)
 
@@ -67,7 +99,8 @@ enum class ConnectorFault {
     ENTRY_PAGE_LOST,
 
     /**
-     * Das Ziel beantwortet den schreibenden Aufruf zum Objekt nicht und führt ihn erst mit dem Ende der Störung aus.
+     * Das Ziel beantwortet den schreibenden Aufruf zum Objekt nicht und führt ihn erst mit dem Ende der Störung aus,
+     * bei einem Entwurf die Übernahme.
      */
     WRITE_DELAYED,
 
@@ -80,13 +113,25 @@ enum class ConnectorFault {
      */
     CREDENTIAL_IN_ERROR,
 
+    /**
+     * Die Antwort auf jeden Aufruf, der das Objekt schreibt oder einen Entwurf dazu füllt, enthält
+     * [ConnectorContractSetup.credential]; jedes Lesen gelingt ohne sie.
+     */
+    CREDENTIAL_IN_WRITE_ANSWER,
+
+    /**
+     * Das Ziel lehnt jeden Aufruf ab, der das Objekt schreibt oder einen Entwurf dazu füllt; sein Fehlertext enthält
+     * [ConnectorContractSetup.credential]. Jedes Lesen gelingt ohne sie.
+     */
+    CREDENTIAL_IN_WRITE_ERROR,
+
     /** Das Ziel nennt nicht, ob das Objekt aktiv ist; das Konto darf es lesen. */
     STATE_NOT_SHOWN,
 }
 
 /**
  * Ein Objekt am Ziel. [fields] führt die Einträge, wie das Ziel sie führt, auch doppelte; [unlisted] die Felder, die
- * der Deskriptor nicht nennt.
+ * der Deskriptor nicht nennt. Kennt das Ziel kein Aktivsein, ist [active] wahr.
  */
 data class ConnectorTargetObject(
     val fields: Map<String, List<TypedValue>>,

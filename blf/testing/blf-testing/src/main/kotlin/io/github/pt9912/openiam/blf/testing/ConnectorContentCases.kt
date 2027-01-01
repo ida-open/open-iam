@@ -49,14 +49,21 @@ private fun ConnectorCase.created(described: ConnectorClass): RowOutcome {
 }
 
 private fun ConnectorCase.updated(described: ConnectorClass): RowOutcome {
-    val name = described.resourceClass
-    val field = samples(described).firstOrNull { it.changeable }
-        ?: return RowOutcome.omitted("kein im Ziel änderbares Feld")
-    val content = filled(described, members(described, 1).toSet())
-    val key = placed(name, content)
-    expectApplied(change(Operation.UPDATE, name, key, mapOf(field.name to setOf(field.second))))
-    expectState(described, key, content.copy(fields = content.fields + (field.name to listOf(field.second))))
+    val changeable = samples(described).filter { it.changeable }
+    if (changeable.isEmpty()) return RowOutcome.omitted("kein im Ziel änderbares Feld")
+    update(described, changeable, active = true)
+    if (Operation.DISABLE in described.operations) update(described, changeable.take(1), active = false)
     return RowOutcome.PASSED
+}
+
+/** Ein `UPDATE` auf den zweiten Beispielwert von [fields]; alles andere bleibt, auch [active]. */
+private fun ConnectorCase.update(described: ConnectorClass, fields: List<ConnectorFieldSample>, active: Boolean) {
+    val name = described.resourceClass
+    val content = filled(described, members(described, 1).toSet(), active)
+    val key = placed(name, content)
+    expectApplied(change(Operation.UPDATE, name, key, fields.associate { it.name to setOf(it.second) }))
+    val changed = fields.associate { it.name to listOf(it.second) }
+    expectState(described, key, content.copy(fields = content.fields + changed))
 }
 
 private fun ConnectorCase.memberChanged(described: ConnectorClass, op: Operation): RowOutcome {

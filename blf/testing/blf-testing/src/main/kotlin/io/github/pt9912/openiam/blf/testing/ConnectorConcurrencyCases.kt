@@ -56,15 +56,18 @@ private fun ConnectorCase.changeBetween(described: ConnectorClass, op: Operation
     val (former, kept, named) = members(described, ConnectorCase.MEMBER_SAMPLES)
     val adding = op == Operation.ADD_MEMBER
     val known = if (adding) setOf(former, kept) else setOf(former, kept, named)
-    val key = placed(name, filled(described, known))
     val changed = known - former
-    val before = read(name, key)
-    val outcome = withChangeBefore({ place(name, key, filled(described, changed)) }) {
-        write(op, name, key, before, members = setOf(named))
+    return intervened(
+        prepare = { placed(name, filled(described, known)).let { it to read(name, it) } },
+        attempt = { (key) -> intervene(name, key, filled(described, changed)) },
+        apply = { (key, before) -> write(op, name, key, before, members = setOf(named)) },
+    ) { (key), outcome, intervention ->
+        val lockedOut = intervention == ConnectorIntervention.LOCKED_OUT
+        if (lockedOut) expectApplied(outcome)
+        val present = if (lockedOut) known else changed
+        val written = if (adding) present + named else present - named
+        expectStored(described, key, filled(described, if (outcome is WriteOutcome.Applied) written else present))
     }
-    val written = if (adding) changed + named else changed - named
-    expectStored(described, key, filled(described, if (outcome is WriteOutcome.Applied) written else changed))
-    return RowOutcome.PASSED
 }
 
 /** `PTC-CT-19`: je Feld, dessen Wert das Ziel nicht ohne Nachfolger entfernt. */
@@ -140,24 +143,32 @@ private class KeptValue(
 /** `PTC-CT-22`: Unter dem Schlüssel der Anlage steht ein Objekt des Tests mit anderem Inhalt. */
 internal fun ConnectorCase.creationBesideExisting() {
     for (described in descriptor.classes) {
-        fun check(check: ConnectorCheck, body: Creation.() -> Unit) =
+        fun check(check: ConnectorCheck, body: () -> RowOutcome) =
             rows.row(check, described.resourceClass, Operation.CREATE) {
-                if (Operation.CREATE !in described.operations) notDescribed(Operation.CREATE)
+                if (Operation.CREATE !in described.operations) notDescribed(Operation.CREATE) else body()
+            }
+        fun creation() = Creation(this, described)
+        check(ConnectorCheck.CREATE_AFTER_READ) {
+            val creation = creation()
+            creation.put()
+            val before = calls()
+            expectPresent(creation.create())
+            holds(calls() != before) { "der Connector ruft das Ziel nicht auf" }
+            creation.expectUntouched()
+            RowOutcome.PASSED
+        }
+        check(ConnectorCheck.CREATE_BETWEEN) {
+            intervened(::creation, Creation::intervene, Creation::create) { creation, outcome, intervention ->
+                if (intervention == ConnectorIntervention.LOCKED_OUT) creation.expectCreated(outcome)
                 else {
-                    Creation(this, described).apply(body).expectUntouched()
-                    RowOutcome.PASSED
+                    expectPresent(outcome)
+                    creation.expectUntouched()
                 }
             }
-        check(ConnectorCheck.CREATE_AFTER_READ) {
-            put()
-            val before = calls()
-            expectPresent(create())
-            holds(calls() != before) { "der Connector ruft das Ziel nicht auf" }
         }
-        check(ConnectorCheck.CREATE_BETWEEN) { expectPresent(withChangeBefore(::put) { create() }) }
         check(ConnectorCheck.CREATE_LATE) {
-            Creation(this@creationBesideExisting, described).expectDelayed()
-            createLate(::put)
+            creation().expectDelayed()
+            creation().besideLate()
         }
     }
 }
@@ -178,22 +189,43 @@ private class Creation(private val case: ConnectorCase, private val described: C
         holds(before is ReadResult.Absent) { "read nennt ein Objekt, das es nicht gibt" }
     }
 
-    /** Setzt das Objekt des Tests, auch in einem Feld, das der Deskriptor nicht nennt. */
+    /** Das Objekt des Tests, auch mit einem Feld, das der Deskriptor nicht nennt. */
+    private fun own() = ConnectorTargetObject(
+        case.samples(described).associate { it.name to listOf(it.second) },
+        case.members(described, 2).drop(1).toSet(), true, case.sample(described).unlisted?.let(::mapOf).orEmpty(),
+    )
+
     fun put() {
-        val samples = case.samples(described)
-        val unlisted = case.sample(described).unlisted?.let(::mapOf).orEmpty()
-        val content = ConnectorTargetObject(
-            samples.associate { it.name to listOf(it.second) }, case.members(described, 2).drop(1).toSet(), true,
-            unlisted,
-        )
-        case.place(name, key, content)
+        case.place(name, key, own())
         untouched = case.target(name, key)
     }
 
-    fun create(outage: Boolean = false): WriteOutcome {
-        val wanted = case.filled(described, case.members(described, 1).toSet())
+    /** Setzt das Objekt des Tests, während der Connector arbeitet. Wies die Sperre es ab, bleibt [untouched] leer. */
+    fun intervene(): ConnectorIntervention = case.intervene(name, key, own()).also {
+        if (it == ConnectorIntervention.EFFECTIVE) untouched = case.target(name, key)
+    }
+
+    private val wanted = case.filled(described, case.members(described, 1).toSet())
+
+    fun create(): WriteOutcome = create(outage = false)
+
+    private fun create(outage: Boolean): WriteOutcome {
         val fields = wanted.fields.mapValues { it.value.toSet() }
         return case.write(Operation.CREATE, name, key, before, fields, wanted.members, outage)
+    }
+
+    /** Die Anlage endet wie ohne Eingriff. */
+    fun expectCreated(outcome: WriteOutcome) {
+        case.expectApplied(outcome)
+        case.expectStored(described, key, wanted.copy(active = case.target(name, key)?.active ?: true))
+    }
+
+    /** Das Objekt des Tests neben einer Anlage, die noch wirken kann; besteht ihre Sperre bis dahin, genügt das. */
+    fun besideLate(): RowOutcome {
+        createLate { intervene() }
+        if (untouched == null) return RowOutcome(RowResult.PASS, ConnectorCase.LOCKED_OUT)
+        expectUntouched()
+        return RowOutcome.PASSED
     }
 
     /** Eine Anlage, deren Antwort verloren geht und die erst mit dem Ende der Störung wirkt, davor läuft [then]. */
