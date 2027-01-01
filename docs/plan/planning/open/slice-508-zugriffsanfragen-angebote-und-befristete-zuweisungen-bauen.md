@@ -165,6 +165,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) (Zugriffsschranke) liegen in `done/`.
 [slice-831](slice-831-beziehungen-trotz-beschaedigtem-regelpaket-entfernen.md) liegt in `done/`:
 Der Entzug gelingt auch, wenn ein aktives Regelpaket nicht lädt.
+[slice-838](slice-838-nicht-lesbare-zeile-in-provisionierung-zuweisung-und-rollenneuberechnung.md)
+liegt in `done/`; seine Vertragsfälle gelten für die fälligen Zuweisungen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

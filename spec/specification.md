@@ -643,7 +643,8 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   `DISCARDED`.
 - b) Übergänge: `PENDING → IN_PROGRESS` (ein Worker übernimmt den fälligen Auftrag mit einer Lease, `leaseVersion` und
   `attempts` steigen; `attempts` wird per Compare-and-Set auf die `leaseVersion` vor Beginn der Verarbeitung
-  persistiert, sodass auch ein Absturz oder ein Lease-Ablauf einen Versuch zählt),
+  persistiert, sodass auch ein Absturz oder ein Lease-Ablauf einen Versuch zählt, außer nach j), „Prüfung des letzten
+  Versuchs ohne Ergebnis“),
 - c) `IN_PROGRESS → COMPLETED`,
 - d) `IN_PROGRESS → PENDING` (Fehler: `nextRunAt` folgt dem Backoff; oder die Lease ist nach einem Worker-Absturz
   abgelaufen, und der Auftrag wird erneut zugestellt; ein Auftrag, der den Worker jedes Mal abstürzen lässt, erreicht so
@@ -661,8 +662,8 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   vereinigten Urhebern, auch den offenen (SPEC-386 Nr. 8 b) und e), Nr. 9 a)). `POLICY_UNAVAILABLE` und
   `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7). Jeder solche Durchlauf zählt in
   `blf.recalculation.deferred` (SPEC-1000) und erzeugt einen Logeintrag mit `job_id` und `code`, ohne Werte (SPEC-128).
-  Ebenso zählt die Prüfung des letzten Versuchs nach abgelaufener Lease, wenn sie den Auftrag ohne Versuch nach
-  `PENDING` setzt; lässt sie ihn unverändert (j)), ist sie kein Durchlauf und zählt nicht. Die Wartezeit nach einem
+  Ebenso zählt die Prüfung des letzten Versuchs nach abgelaufener Lease, wenn sie den Auftrag nach j) ohne Versuch nach
+  `PENDING` setzt. Die Wartezeit nach einem
   solchen Durchlauf ist das Backoff nach SPEC-166 für die so vielte Übernahme des Auftrags, wie `leaseVersion` nennt;
   sie wächst damit bis zur Höchstwartezeit, obwohl `attempts` gleich bleibt. Nach einem gezählten Versuch folgt sie
   `attempts`.
@@ -694,13 +695,18 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   Vermerk- und Auditwirkungen in einem Commit; scheitert er, entfällt alles. Bei `POLICY_UNAVAILABLE` gilt der
   Wiederholungsweg ohne Wirkung nach SPEC-386 Nr. 9 a) (3). Das Verwerfen folgt l), das Beenden eines Vermerks durch
   Bestätigen SPEC-403 Nr. 4.
+  - **Prüfung des letzten Versuchs ohne Ergebnis:** Hat `attempts` eines Auftrags `MAX_RECALC_ATTEMPTS` erreicht, ist
+    seine Lease abgelaufen und endet die Prüfung dieses Versuchs mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`,
+    zählt die abgelaufene Übernahme nicht als Versuch. Dieselbe Transaktion setzt den Auftrag nach `PENDING`, `attempts`
+    auf den Wert vor ihr und `nextRunAt` nach h) und entfernt die Lease. Das gilt auch, wenn das Berechtigungsmodell
+    nicht lädt, gleich ob wegen einer Abweisung oder einer Ausnahme (`POLICY_UNAVAILABLE`); verlangt SPEC-041 i) ein
+    Ereignis, schreibt sie es mit. Werte, Vermerke und offene Tilgungen ändert sie nicht. Der Auftrag zählt in der
+    Gruppe, und die Übernahme liest hinter ihm weiter. Seine nächste Übernahme rechnet erneut.
   - **Gelesen und unverändert (Lesart der Spezifikation, vom Operator am 2026-12-17 bestätigt):** Einen fälligen
     Auftrag, den die Übernahme liest, aber weder übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter ihm
     weiter, bis die Gruppe voll ist, sie nach SPEC-486 Nr. 5 e) vor einem Auftrag endet oder kein weiterer fälliger
-    Auftrag folgt. Unverändert bleibt etwa ein Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS` erreicht hat und dessen
-    Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`
-    endet. Verlangt SPEC-041 i) dabei ein Ereignis, weil das Berechtigungsmodell nicht lädt, schreibt die Transaktion es
-    und setzt den Auftrag ohne Versuch nach `PENDING`.
+    Auftrag folgt. Unverändert bleibt etwa ein Auftrag mit abgelaufener Lease, solange der Platz nach SPEC-486 Nr. 5 e)
+    belegt ist, und einer, dessen Zeile nicht lesbar ist (SPEC-486 Nr. 1 d)).
     Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein solche Aufträge fällig, meldet
     der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das Lastenheft regelt die Reihenfolge der
     Übernahme nicht; [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) sagt im Happy
@@ -843,9 +849,11 @@ Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-pr
      lebt nie wieder auf. Die Sequenzzuordnung zur gebundenen Paketkennung, Version und Digest liest `blf-process` über
      `CatalogView.activatedSequence` (SPEC-440 Nr. 6). Der festgelegte Abbruch setzt keinen ladbaren Paketinhalt voraus.
      Fehlt bei vorhandener Abbruchfestlegung die Sequenzzuordnung, bleibt die Abbruchentscheidung für die Instanz
-     ungeklärt. Der Gruppenworker lässt die Festlegung offen, solange eine laufende Instanz mit ungeklärter Zuordnung
+     ungeklärt, ebenso, solange die Zeile einer Instanz in `RUNNING` nicht lesbar ist (SPEC-486 Nr. 1 d)). Der
+     Gruppenworker lässt die Festlegung offen, solange eine laufende Instanz mit ungeklärter Zuordnung
      betroffen sein kann; er bearbeitet die übrigen eindeutig betroffenen Instanzen nach SPEC-486 Nr. 1. Eine ungeklärte
-     Zuordnung erlaubt keine fachliche Schrittwirkung, auch keine Fortsetzung auf Ereignis oder Timer. Das reguläre
+     Zuordnung erlaubt keine fachliche Schrittwirkung, auch keine Fortsetzung auf Ereignis oder Timer; ein Ereignis holt
+     die Instanz danach nach (SPEC-462 Nr. 6 a) und c)). Das reguläre
      Laden nach Nr. 3 und SPEC-041 bleibt für die Fehlerfeststellung und deren Audit zuständig. Ist der Inhalt ladbar,
      aber die Sequenzzuordnung weiter ungeklärt, scheitert die Ausführung mit `RULE_SNAPSHOT_UNAVAILABLE`; ein
      Lade-Audit nach SPEC-041 i) entsteht erst durch eine dort bestimmte tatsächliche Ladeabweisung. Die Folgen des
@@ -1211,15 +1219,19 @@ auch `UNIQUENESS_VIOLATED` (SPEC-441 Nr. 4 c)), `deleteRelation` auch `OBJECT_VE
      danach das Entfernen der Objekte und Relationen, die die Wirkungen nennen (Nr. 6 i)),
    - h) Schema am Klartext, Kardinalität und beim Löschen eingehende Referenzen (SPEC-125 c)), nach dem Entfernen
      nach g),
-   - i) `MutationGuard` (SPEC-366 Nr. 1 a), SPEC-424 Nr. 2), bei einem Befehl eines Prozesses mit den Urhebern der
-     Stände, die die Wächter nennen,
+   - i) die vorgesehene Form jedes pseudonymisierten Werts, den der Aufruf setzt, samt Gleichheitsformen mit `propose`
+     (SPEC-236 Nr. 1), ohne zu schreiben, danach `MutationGuard` (SPEC-366 Nr. 1 a), SPEC-424 Nr. 2), bei einem Befehl
+     eines Prozesses mit den Urhebern der Stände, die die Wächter nennen. Lässt sich eine Form nicht bilden, endet der
+     Aufruf nach SPEC-235 Nr. 4, bevor er einen Wächter ruft, auch wenn einer die Änderung abwiese: Kein Wächter erhält
+     den Klartext oder einen Platzhalter,
    - j) bei einem neuen Aufruf der MAC für den Befehlsinhalt nach SPEC-443 Nr. 3, soweit erforderlich, sowie
-     Pseudonymisierung, Eindeutigkeit und synchrone Regeln (SPEC-235 Nr. 4),
+     Eindeutigkeit und synchrone Regeln mit den Formen aus i) (SPEC-235 Nr. 4),
    - k) berechnete Werte und Prüfungen auf eigene Vorteile, für die Rechte über `RightsChangeGuard.check`
      mit dem Handle aus d) und der inzwischen bestimmten Änderung (SPEC-388 Nr. 1 a) bis d),
      SPEC-386 Nr. 4 f), SPEC-404), beim Löschen nach g) mit der Änderung nach Nr. 6 i),
-   - l) Schreiben von Objekt, Relationen, Aufträgen und offenen Urhebern, der Ereignisse über `EventWriter` samt
-     Anlage der Instanzen (Nr. 6 h)), `MutationParticipant.applied` mit der geschriebenen Änderung, den Urhebern und
+   - l) `record` der Formen aus i) (SPEC-236 Nr. 1), Schreiben von Objekt, Relationen, Aufträgen und offenen Urhebern,
+     der Ereignisse über `EventWriter` samt Anlage der Instanzen (Nr. 6 h)),
+     `MutationParticipant.applied` mit der geschriebenen Änderung, den Urhebern und
      der Korrelation der Schreibtransaktion; was die Wirkungen
      nach g) nennen, ist dann schon entfernt und gehört zu dieser Änderung (Nr. 6 i) (3)),
    - m) Aufzeichnung der `commandId`,
@@ -1506,7 +1518,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      verschiedener Kennung (SPEC-388 Nr. 1). Eine Zeile eines anderen Mandanten fällt nicht darunter; der Anwendungsfall
      verwirft sie nach SPEC-300 Nr. 5. Einer vertragswidrigen Antwort folgt der Anwendungsfall nicht, rollt zurück und
      endet mit `PERSISTENCE_UNAVAILABLE`, bei einer Entscheidung oder Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`
-     (SPEC-382 Nr. 1 b)). Das Log nennt weder Werte noch fremde Kennungen.
+     (SPEC-382 Nr. 1 b)). Das Log nennt weder Werte noch fremde Kennungen. Eine nicht lesbare Zeile, die `due` oder
+     `unfinished` nach Nr. 6 als solche nennt, ist nicht vertragswidrig.
    - b) **Relation ohne Ende:** Folgt der Anwendungsfall einer Relation des Mandanten, vorwärts oder rückwärts, liest er
      das Objekt am anderen Ende und liefert der Speicher dazu keine Zeile oder nur eine, die er nach SPEC-300 Nr. 5
      verwirft, lässt er weder die Relation aus noch den Pfad dort enden: Sonst liefe ein Verbot, eine Validierung oder
@@ -2066,10 +2079,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      findByCause(tx, tenantId, objectId, ruleVersion, causeId, causeVersion, forUpdate): RecalculationJob?
      insert(tx, tenantId, job)
      update(tx, tenantId, job, expectedLeaseVersion): Boolean
-     due(tx, tenantId, now, limit): List<RecalculationJob>
+     due(tx, tenantId, now, limit): List<StoredJob>
      countPending(tx, tenantId): Map<ruleVersion, Long>                    // Metrik SPEC-015
      countQuarantined(tx, tenantId): Map<ruleVersion, Long>                // Metrik SPEC-490
-     unfinished(tx, tenantId, objectIds[]): List<RecalculationJob>
+     unfinished(tx, tenantId, objectIds[]): List<StoredJob>
      insertActivation(tx, tenantId, activation)
      openActivations(tx, tenantId): List<ActivationJob>
      activationsOf(tx, tenantId, typeId): List<ActivationJob>    // auch abgeschlossene, nach revision
@@ -2091,6 +2104,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      recordCompletedSequence(tx, tenantId, objectId, packageId, attributes: Set<attributeId>, sequence)
      eraseTenant(tx, tenantId, limit): Int
    }
+   StoredJob { tenantId, jobId, job?: RecalculationJob }                   // ohne `job`: Zeile nicht lesbar
    ActivationJob {
      tenantId, packageId, sequence, typeId, attributeIds[], revision, causes, cursor?, completed, version
    }
@@ -2105,7 +2119,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    Ordnung, sodass ein früher fälliger Auftrag nicht hinter später fälligen wartet. Geliefert wird der Auftrag im
    Zustand nach seiner Sperre, auch nach einer Änderung derselben Transaktion, und nur, wenn er dann fällig ist; ein
    Auftrag, den die Transaktion schon übernommen oder nach `QUARANTINED` gesetzt hat, fehlt in einem zweiten `due`;
-   einen unverändert gelassenen liefert es wieder. Wer einen Auftrag ändert, liest
+   einen unverändert gelassenen liefert es wieder. Lässt sich eine gelieferte Zeile nicht in einen `RecalculationJob`
+   überführen, etwa wegen ungültiger `causes`, liefern `due` und `unfinished` sie an ihrem Platz als `StoredJob` ohne
+   `job`, und sie zählt im `limit` von `due`; was daraus folgt, sagt SPEC-486 Nr. 1 d). In `unfinished` zählt sie als
+   Auftrag ihres Objekts, der aussteht (SPEC-386 Nr. 4 g)). Jede andere Operation, die eine solche Zeile liefern
+   müsste, endet nach Nr. 1 a). Wer einen Auftrag ändert, liest
    ihn zuvor in derselben Transaktion mit `forUpdate`, sodass vereinigte Urheber nicht verloren gehen. `attachJobs` und
    `completeJob` wirken nach SPEC-386 Nr. 8 e). `ActivationJob` ist je `(tenantId, packageId, sequence, typeId)` einmal
    vorhanden; `insertActivation` legt je betroffenem Typ einen an ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4),
@@ -2166,7 +2184,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      `jobs` und nicht die Beiträge, und entfernt keinen Datensatz halb. In welcher Reihenfolge er die Arten abträgt,
      legt die Spezifikation nicht fest. Lesart der Spezifikation: Das Lastenheft nennt keine Einheit; gezählt wird wie
      in Nr. 4 d) (1) der Datensatz mit dem, was ihm allein gehört, und die vier Arten haben keinen gemeinsamen Träger.
-   - g) **Nachweis:** `PERS-CT-12` für `due` und `PERS-CT-24` bis `PERS-CT-26` (Nr. 9).
+   - g) **Nachweis:** `PERS-CT-12` für `due`, `PERS-CT-24` bis `PERS-CT-26` und `PERS-CT-37` (Nr. 9).
    - h) **Berechnungsstand:** `completedSequences` liefert die festgeschriebenen Aktivierungsfolgen je Attribut
      für genau das Objekt und Paket des Mandanten (SPEC-004 j)). `recordCompletedSequence` schreibt sie für die
      angegebenen Attribute unter der Objektsperre fort. Dieselbe Folge ist wiederholbar; eine höhere gespeicherte
@@ -2364,6 +2382,7 @@ als Quelle oder Ziel führt; zweite Relation bei `max` 1; fehlende Quelle und fe
    | `PERS-CT-34` | `DerivationStore` mit `ObjectStore`: Mengen über drei Versionen einer Position, eine Version dazwischen ohne Neuberechnung der Position; Rollback; zwei Transaktionen gegeneinander: `record` mit Quelle O und das Löschen von O, in beiden Reihenfolgen; gleiche Kennungen in A und B | `sources` nennt je Version die zuletzt davor geschriebene Menge; nach Rollback keine; hält `record` zuerst, wartet das Löschen und sieht danach die Position in `derivedFrom`; ist O gelöscht, liefert `record` falsch ohne Wirkung; nichts aus dem anderen Mandanten. Rote Mutation: `record` ohne Halten von O |
    | `PERS-CT-35` | `erase` für eine Position mit fünf Versionen, von denen zwei frühere und die geltende O führen und eine frühere `unknown` ist (in `unknownScope`; nicht darin; darin, aber mehr als `DERIVATION_CLOCK_MARGIN` vor `sourceCreatedAt` entstanden; darin ohne Herkunft), mit und ohne `keepCurrent`; `closeErasure` davor und danach; Löschen eines anderen Objekts P | Allein die betroffenen Versionen tragen an dieser Position `UndeterminedValue`, jede andere Position, `version`, Zahl der Versionen und `ObjectVersionProvenance` sind unverändert; `closeErasure` ist davor falsch, danach wahr, und keine Menge nennt O; für P unverändert. Rote Mutation: `erase` entfernt die ganze Version oder vergleicht nach dem Wert |
    | `PERS-CT-36` | `RecordStore` mit der Ressource eines externen Moduls (SPEC-446 Nr. 2): eigene Tabelle, zwei Mandanten; falscher Präfix, zwei Kürzel in einer Ressource, gleiches Kürzel zweier Module, Tabelle ohne Mandant | Eigene Tabelle bedient, Mandanten getrennt; in den vier übrigen Fällen je Ausnahme beim Binden |
+   | `PERS-CT-37` | `RecalculationStore`, nicht lesbare Zeile: in A drei fällige Aufträge eines Objekts, die Zeile des ersten ohne gültiges `CauseSet` (der Aufrufer der Fixture stellt sie her, SPEC-299 Nr. 2 d)), in B einer; `due` mit `limit` 3 und mit `limit` 1, `unfinished` mit dem Objekt, `find` der Zeile, danach nochmals `due` | `due` nennt an erster Stelle die `jobId` ohne `job`, danach die zwei übrigen mit `job`, mit `limit` 1 allein die erste, nichts aus B; `unfinished` nennt alle drei; `find` endet mit einer Ausnahme, nie ohne Ergebnis; die Zeile ist danach unverändert. Rote Mutationen: `due` lässt die Zeile aus oder endet mit einer Ausnahme |
 
    Für `PERS-CT-30` stellt das öffentliche Testkit getrennte Bindungen, unabhängige Transaktionen beider Räume
    und kontrolliert abschließbare Schreibvorgänge am selben Installationsbestand bereit. Der Aufbau kann einen
@@ -4919,8 +4938,9 @@ nicht in
 der Prüfung auf eigene Vorteile. Die Liste entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und
 entfällt mit der Instanz. Kein Driving Port, kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt
 `causes` eines Eintrags `unknown`, gilt für O dasselbe wie bei einem Regelresultat. Eine ungültige Form eines Eintrags,
-auch seiner `causes` oder `adoptedCauses`, ist wie eine ungültige Spalte `causes` ein Lesefehler der Instanz; SPEC-457
-Nr. 6 e) gilt allein für die Ursachen der Regelresultate. Eine Folgeinstanz beginnt mit leerer Liste. Fehlt die Liste,
+auch seiner `causes` oder `adoptedCauses`, ist wie eine ungültige Spalte `causes` ein Lesefehler der Instanz (Folge:
+SPEC-486 Nr. 1 d)); SPEC-457 Nr. 6 e) gilt allein für die Ursachen der Regelresultate. Eine Folgeinstanz beginnt mit
+leerer Liste. Fehlt die Liste,
 gilt SPEC-401 Nr. 4 a) (6); niemand ergänzt sie.
 `results[].causes` ist die Urhebermenge des Regelresultats, die Vereinigung der Mengen der Stände,
 die seine Auswertung las (SPEC-402 Nr. 7 e)). Jedes neu festgehaltene Regelresultat führt ein gültiges `CauseSet`:
@@ -4953,7 +4973,8 @@ und ein Schritt, dessen Frage nach den Eingängen berechneter Attribute an einem
 
 **Übernahme nicht möglich:** Lädt der gebundene Stand oder die Definition einer fälligen Instanz nicht, oder ist die
 Zuordnung ihrer Sequenz ungeklärt (`RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, SPEC-005 Nr. 3 und
-Nr. 4 a)), übernimmt der Kern sie nicht und wiederholt sie ohne Versuch, gleich welchen Typ ihr Schritt hat. Unter der
+Nr. 4 a)), oder ist ein nachzuholendes Ereignis nicht lesbar (`PERSISTENCE_UNAVAILABLE`, SPEC-462 Nr. 6 c)), übernimmt
+der Kern sie nicht und wiederholt sie ohne Versuch, gleich welchen Typ ihr Schritt hat. Unter der
 Sperre der Instanz (SPEC-454 Nr. 11) erhöht er allein `stepDeferrals` um 1 und setzt `nextRunAt` wie im nächsten Absatz;
 Status, Schritt, `stepAttempts`, Lease und alle übrigen Felder bleiben. Verlangt SPEC-041 i) ein Ereignis, entsteht es
 in derselben Transaktion (SPEC-442 Nr. 1 c)). Die übrigen fälligen Instanzen des Mandanten übernimmt derselbe Aufruf,
@@ -4962,8 +4983,15 @@ So bleibt ein Entzug, den die Instanz bewirken soll, geschuldet, und einer aus e
 außer wenn er die Frage nach SPEC-457 Nr. 6 i) stellen muss.
 Ist ihr Versuchsbudget erschöpft, gilt stattdessen der Abschluss nach SPEC-005 Nr. 4 a); ohne ladbare Definition ist es
 nicht feststellbar, und die Instanz gilt nicht als erschöpft. Lädt der Stand wieder, setzt die nächste Übernahme den
-Schritt fort; abbrechen lässt sie sich nach SPEC-005 Nr. 4. Jeder andere Fehler der Übernahme, auch eine Zeile, die sich
-nicht lesen lässt, ist ein Scheitern des Mandanten (SPEC-486 Nr. 1 b)).
+Schritt fort; abbrechen lässt sie sich nach SPEC-005 Nr. 4. Eine Ausnahme in der Prüfung nach dem letzten Versuch
+beendet allein diese Instanz (SPEC-486 Nr. 5 f)). Endet die Prüfung mit `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`
+oder `PSEUDONYMIZATION_UNAVAILABLE`, bleibt die Instanz stattdessen `RUNNING`, und die abgelaufene Übernahme zählt nicht
+als Versuch: Der Kern setzt `stepAttempts` auf den Wert vor ihr, entfernt die Lease, erhöht `stepDeferrals` um 1 und
+setzt `nextRunAt` wie im nächsten Absatz. Die übrigen fälligen Instanzen übernimmt derselbe Aufruf; die wiederholte
+zählt in seiner Gruppe. `advance` liefert `WAIT` mit der Wartezeit. Die nächste Übernahme führt den Schritt erneut aus.
+Eine Instanz, deren Zeile sich nicht lesen lässt, bleibt unverändert und hält keine andere auf (SPEC-486 Nr. 1 d));
+`advance` liefert `WAIT` mit der Höchstwartezeit nach SPEC-166. Jeder andere Fehler der Übernahme ist ein Scheitern des
+Mandanten (SPEC-486 Nr. 1 b)).
 
 `stepDeferrals` zählt die aufeinanderfolgenden Durchläufe des laufenden Schritts, die ohne Versuch wiederholt werden.
 Ein solcher Durchlauf setzt, wenn er die Instanz übernommen hatte, mit gültiger Lease `stepAttempts` auf den Wert vor
@@ -4971,7 +4999,8 @@ der Übernahme, erhöht `stepDeferrals` um 1 und setzt `nextRunAt` auf `now` plu
 vielte Wiederholung; die Wartezeit wächst damit bis zur Höchstwartezeit. Ein neuer Schritt und ein gezählter Versuch
 setzen `stepDeferrals` auf 0; fehlt es bei einer Bestandsinstanz, gilt 0. Eine Höchstzahl hat es nicht. Jeder Durchlauf
 ohne Versuch, der wegen eines Fehlers endet, zählt in `blf.process.step.deferred` (SPEC-684) und erzeugt einen
-Logeintrag mit `instance_id`, `step_id` und `code`, ohne Werte (SPEC-128). Das Warten auf eine Neuberechnung ist kein
+Logeintrag mit `instance_id`, `step_id` und `code`, bei einem nicht lesbaren Ereignis auch `event_id`, ohne Werte
+(SPEC-128). Das Warten auf eine Neuberechnung ist kein
 Fehler und zählt zunächst allein in `stepDeferrals`. Jeder solche Durchlauf, dessen Backoff vor dem Jitter die
 Höchstwartezeit erreicht (SPEC-166), zählt ebenso in `blf.process.step.deferred` und erzeugt den Logeintrag, beides mit
 `code` gleich `RECALCULATION_PENDING`. So wird ein dauerhaftes Warten sichtbar, gleich woran die Neuberechnung hängt;
@@ -9583,7 +9612,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
    | `DISCARDED` (SPEC-004 l)) | schon mit `QUARANTINED` geendet | bleibt unbestimmt | schon getilgt | schon getilgt |
    | Das Objekt der Position wird selbst gelöscht | ja, die Position entfällt | entfällt | entfallen mit dem Objekt | SPEC-125 e) |
    | `POLICY_UNAVAILABLE` | nein, wird ohne Versuch wiederholt | bleibt | bleiben | bleiben |
-   | Vorübergehender Fehler oder abgelaufene Lease (SPEC-004 d)) | nein, zählt einen Versuch | bleibt | bleiben | bleiben |
+   | Vorübergehender Fehler oder abgelaufene Lease (SPEC-004 d)) | nein, zählt einen Versuch, außer nach SPEC-004 j), „Prüfung des letzten Versuchs ohne Ergebnis“ | bleibt | bleiben | bleiben |
    | Position ausgelassen (Nr. 3 a)) | nein, wird ohne Versuch nachgeholt | bleibt | bleiben | bleiben |
    | Ergebnis nach dem Vorrang ausgelassen (SPEC-004 j)) | nein, neuer Auftrag am aktiven Stand (Nr. 3) | bleibt | bleiben | bleiben |
    | Ein gelesenes Objekt ist inzwischen gelöscht (SPEC-997 Nr. 3) | nein, rechnet erneut | bleibt | bleiben | bleiben |
@@ -9897,8 +9926,10 @@ Mandanten trägt, SPEC-300 Nr. 10), `operation`, `result`, `duration_ms`, bei En
 (ebenda), bei einem Prüfpunkt der Audit-Kette `sequence` (SPEC-222 Nr. 2 e)), bei einem `Error` im Worker `error`
 (SPEC-486 Nr. 5 d)), beim Scheitern der Hintergrundarbeit in einem Mandanten `operation`, `tenant_id` und `code`
 (SPEC-486 Nr. 1 c)), bei einem ohne Versuch wiederholten Prozessschritt, soweit SPEC-124 einen Eintrag verlangt,
-`instance_id`, `step_id` und `code`, bei einem ohne Versuch wiederholten Neuberechnungsauftrag `job_id` und `code`
-(SPEC-004 h)), beim Laden eines Stands mit einem Ausdruck über dem eingestellten `maxDepth` `tenant_id`, `package_id`,
+`instance_id`, `step_id`, `code` und bei einem nicht lesbaren Ereignis `event_id`, bei einem ohne Versuch
+wiederholten Neuberechnungsauftrag `job_id` und `code`
+(SPEC-004 h)), bei einer nicht lesbaren Zeile `operation`, `tenant_id` und `job_id` bzw. `instance_id` (SPEC-486
+Nr. 1 d)), beim Laden eines Stands mit einem Ausdruck über dem eingestellten `maxDepth` `tenant_id`, `package_id`,
 `rule_package_version`, `rule_id` bzw. `definition_id` und `step_id`, `depth` und `max_depth` (SPEC-043 e) (2)), bei
 einer verlorenen Lease eines Provisionierungsauftrags `order_id`, `lease_owner` und, wenn der Aufruf zurückkehrt,
 `result`, ebenso bei einem nicht gespeicherten offenen Aufruf, bei der Initialisierung `lease_owner` (SPEC-119 Nr. 3,
@@ -10428,7 +10459,7 @@ um, trägt der Auftrag außerdem die Codes, die deren Antworten nennen (SPEC-674
 | `SPEC-490` | `blf.recalculation.quarantined` (Zahl der Neuberechnungsaufträge in `QUARANTINED`) | rule_class | Keine Kennungen, Principals oder Werte |
 | `SPEC-493` | `blf.events.delivery.failed` (Zahl der gescheiterten Zustellversuche an Verbraucher im Prozess, SPEC-492 Nr. 3 e)) | consumer, event_type | Keine Kennungen, Principals oder Werte |
 | `SPEC-1009` | `blf.events.processing.failed` (Zahl der gescheiterten Versuche, ein Ereignis für die Prozessinstanzen zu verarbeiten, SPEC-492 Nr. 3 e), SPEC-462 Nr. 6 g); Alarm bei fortgesetztem Anstieg) | event_type | Keine Kennungen, Principals oder Werte |
-| `SPEC-684` | `blf.process.step.deferred` (Zahl der Durchläufe eines Prozessschritts, die wegen eines Fehlers oder wegen langen Wartens auf eine Neuberechnung ohne Versuch wiederholt werden, SPEC-124; Alarm bei fortgesetztem Anstieg) | code (`PSEUDONYMIZATION_UNAVAILABLE`, `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED` oder `RECALCULATION_PENDING`) | Keine Kennungen, Principals oder Werte |
+| `SPEC-684` | `blf.process.step.deferred` (Zahl der Durchläufe eines Prozessschritts, die wegen eines Fehlers oder wegen langen Wartens auf eine Neuberechnung ohne Versuch wiederholt werden, SPEC-124; Alarm bei fortgesetztem Anstieg) | code (`PSEUDONYMIZATION_UNAVAILABLE`, `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, `PERSISTENCE_UNAVAILABLE` oder `RECALCULATION_PENDING`) | Keine Kennungen, Principals oder Werte |
 | `SPEC-1000` | `blf.recalculation.deferred` (Zahl der Durchläufe eines Neuberechnungsauftrags, die wegen eines Fehlers ohne Versuch wiederholt werden, SPEC-004 h); Alarm bei fortgesetztem Anstieg) | code (`POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`) | Keine Kennungen, Principals oder Werte |
 | `SPEC-334` | `iam.access.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht ausgeführten Übergangs der Governance, SPEC-315) | module | Keine Personenkennungen |
 | `SPEC-380` | `iam.source.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht ausgeführten Verfalls eines angehaltenen Laufs oder Endes einer Ausnehmung; Alarm über dem Doppelten von `SOURCE_DUE_CHECK_INTERVAL`) | module | Keine Personenkennungen, Pfade oder Werte |
@@ -10446,6 +10477,7 @@ um, trägt der Auftrag außerdem die Codes, die deren Antworten nennen (SPEC-674
 | `SPEC-992` | `blf.work.halted` (1 je Arbeit des Kerns, die das Replikat nach einem `Error` angehalten hat, SPEC-486 Nr. 5 c); Alarm über 0) | work | Keine Kennungen, Principals oder Werte |
 | `SPEC-993` | `iam.work.halted` (1 je Arbeit der IAM-Module, die das Replikat nach einem `Error` angehalten hat, SPEC-531 Nr. 5; Alarm über 0) | work | Keine Kennungen, Principals oder Werte |
 | `SPEC-1011` | `blf.work.tenant.failed` (Zahl der Fälle, in denen die Arbeit des Kerns in einem Mandanten scheitert, SPEC-486 Nr. 1 b) und c); Alarm bei fortgesetztem Anstieg) | work, code (fehlt ohne Fehlercode) | Keine Kennungen, Principals oder Werte |
+| `SPEC-1016` | `blf.work.row.unreadable` (Zahl der Fälle, in denen ein Aufruf die Zeile eines Auftrags der Neuberechnung oder einer Prozessinstanz nicht lesen konnte und überging, SPEC-486 Nr. 1 d); Alarm bei fortgesetztem Anstieg) | work | Keine Kennungen, Principals oder Werte |
 | `SPEC-1012` | `iam.work.tenant.failed` (Zahl der Fälle, in denen die Arbeit eines IAM-Moduls in einem Mandanten scheitert, SPEC-531 Nr. 1; Alarm bei fortgesetztem Anstieg) | work, code (fehlt ohne Fehlercode) | Keine Kennungen, Principals oder Werte |
 | `SPEC-535` | `blf.issuer.rejections` (Zahl der erfassten Abweisungen am Aussteller und der abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten, einzeln erfasster wie oberhalb der Zahl, SPEC-352 Nr. 7 i)) | issuer, path (`ISSUER` oder `TENANT_ADMINISTRATION`) | Keine Principals, Mandantenkennungen oder Token |
 
@@ -11001,6 +11033,18 @@ timeoutPolicy     { stepTimeoutSeconds }
    - a) Die Verarbeitung merkt jedes zählende Ereignis an jeder laufenden Instanz vor, deren Definition am oder nach
      dem aktuellen Schritt auf den Typ wartet, auch bevor sie den Schritt erreicht, je `eventId` einmal, mit seinen
      `causes`.
+
+     **Übergangene Instanz:** Die Verarbeitung sperrt und übergeht eine Instanz in `RUNNING`, deren Zeile nicht lesbar
+     ist (SPEC-486 Nr. 1 d), dort auch die Meldung), deren gebundener Stand oder Definition mit
+     `RULE_SNAPSHOT_UNAVAILABLE` oder `RULE_PACKAGE_INTEGRITY_FAILED` nicht lädt oder deren Zuordnung ungeklärt ist
+     (SPEC-005 Nr. 4 a)), obwohl ihre Definition auf das Ereignis wartet. Die übrigen Instanzen, das Festhalten nach c)
+     und der Abschluss des Ereignisses (`handledAt` bzw. `ACKNOWLEDGE`) hängen nicht an ihr. Wartet sie ihre Frist ab,
+     also bei `nextRunAt` gleich `waitUntil`, setzt dieselbe Transaktion `nextRunAt` auf `now` und mit Prozess-Adapter
+     `executionPending` auf `WAKE`; sonst ändert sie nichts an ihr. Was sie versäumt, holt c) nach. Verlangt SPEC-041 i)
+     für einen nicht ladbaren Stand ein Ereignis, schreibt es die Transaktion, die das verarbeitete Ereignis abschließt,
+     je Stand einmal; eine erneute Zustellung erzeugt keines. Die spätere Übernahme der Instanz ist ein eigener Vorgang
+     nach SPEC-124. Jeder andere Fehler, auch ein Ausfall der Datenhaltung, lässt die Verarbeitung des Ereignisses
+     scheitern.
    - b) Der Schritt verbraucht das früheste vorgemerkte (`occurredAt`, bei Gleichstand `eventId`); jedes erfüllt
      höchstens einen Schritt. Ist `timeoutSeconds` seit Beginn des Schritts abgelaufen, ohne dass eines vorgemerkt
      ist, geht die Instanz nach `FAILED`.
@@ -11019,6 +11063,20 @@ timeoutPolicy     { stepTimeoutSeconds }
      als `expiresAt`, ist die Vormerkung nicht zugesagt. Weichen die Uhren der Instanzen ab, ist die richtige
      Einordnung eines Ereignisses nahe dem auslösenden nicht zugesagt. Ein Eintrag trifft allein eine Instanz desselben
      Mandanten.
+
+     **Nachholen:** Bevor die Übernahme einen Schritt `WAIT_FOR_EVENT` beurteilt (b)), ergänzt sie aus den nicht
+     abgelaufenen Einträgen der `correlationId` ihrer Instanz jedes nach a) zählende, dessen `eventId` in `awaited`
+     fehlt, auch unter den verbrauchten; die Transaktion, die den Ausgang schreibt, hält die Ergänzung mit ihm fest. So
+     erhält eine nach a) übergangene Instanz jedes versäumte Ereignis genau einmal. Ein nachgeholtes zählt für die Frist
+     des Schritts mit seinem `occurredAt`: Liegt es vor `waitUntil`, erfüllt es den Schritt auch nach dessen Ablauf. Ein
+     Ereignis, das schon in `awaited` steht, bleibt, wie es ist. Nach einem Wegwechsel (SPEC-401 Nr. 4 e)) kann auch
+     eine nie übergangene Instanz ein Ereignis nachholen, auf das erst ihr neuer Weg wartet. Nach `expiresAt` ist das
+     Nachholen nicht zugesagt; der Schritt endet dann nach b).
+
+     **Nicht lesbarer Eintrag:** Die Übernahme gleicht zuerst `eventId` und die übrigen Felder außer `causes` ab und
+     überführt allein fehlende, zählende Einträge. Lässt sich ein solcher nicht überführen, wiederholt sie allein diese
+     Instanz ohne Versuch nach SPEC-124, „Übernahme nicht möglich“, mit `PERSISTENCE_UNAVAILABLE`, bis er lesbar oder
+     abgelaufen ist. Die Anlage übergeht einen solchen Eintrag; ihn beurteilt erst die Übernahme des Warteschritts.
    - d) **Sperren:** Die Verarbeitung nach c) und die Anlage einer Instanz sperren in ihrer Transaktion die
      `correlationId` des Mandanten (SPEC-446 Nr. 3 d) auf `blf_process_correlation`, auch ohne Datensatz), sodass die
      Anlage den Eintrag liest oder die Verarbeitung die Instanz vorfindet. Der Platz der Sperre steht in der
@@ -12248,7 +12306,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    - b) Ist der Schritt nicht fällig (Backoff oder Timer läuft, Ereignis fehlt und die Frist läuft) oder hält ein
      anderer Aufruf die Lease, ist das Ergebnis `WAIT` ohne Wirkung. Ein früher oder doppelter Aufruf wirkt also nicht.
      Lädt der Stand oder die Definition einer fälligen Instanz nicht, oder ist ihre Zuordnung ungeklärt, ist das
-     Ergebnis `WAIT` ohne Lease und ohne Versuch nach SPEC-124.
+     Ergebnis `WAIT` ohne Lease und ohne Versuch nach SPEC-124, ebenso, wenn die Zeile einer Instanz in `RUNNING`
+     nicht lesbar ist.
    - c) Sonst nimmt der Aufruf die Lease per Compare-and-Set und hält vor dem Schritt den Versuch fest (wie SPEC-004
      b)); die Lease dauert den Timeout des Schritts (SPEC-214, SPEC-462 Nr. 7). Ergebnis, Befehle, Urheber, Outbox und
      Audit des Schritts folgen den Regeln seines Typs, und der Zustand wird nur mit gültiger Lease geschrieben. Ein
@@ -12258,7 +12317,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      vom Wert von `stepAttempts` vor der abgelaufenen aus; `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` zählen nicht
      (SPEC-382 Nr. 7), ebenso `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124), die Frage nach SPEC-457 Nr. 6 i) (2) ohne
      Antwort und das Warten auf eine Neuberechnung (SPEC-401 Nr. 4 a) (4)), dessen Ergebnis wie das der Frage `WAIT`
-     mit der Wartezeit aus `stepDeferrals` (SPEC-124) ist. Beide Kandidaten, die
+     mit der Wartezeit aus `stepDeferrals` (SPEC-124) ist. Endet die Prüfung nach dem letzten Versuch mit einem dieser
+     drei Codes, zählt die abgelaufene Übernahme ebenso wenig (SPEC-124). Beide Kandidaten, die
      Wahl und ein etwaiger Wegwechsel nach SPEC-401 Nr. 4 gehören zum selben `APPLY_COMMAND`-Schritt. Der Commit hält
      Weg, Wegwechselzahl, Rückwechselgrenze, Befehlsergebnis, Folgeanlage und Auswahl-Audit jeweils für die
      eingetretenen Folgen mit der gültigen Lease fest. Bei einem Wechsel mit fälligem Ziel liefert der Aufruf `CONTINUE`
@@ -12273,7 +12333,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    **`cancel`** beendet sie. Beide sind idempotent, gelingen erst, wenn die Engine den Auftrag dauerhaft angenommen
    hat, und eine unbekannte Ausführung ist bei `cancel` ein Erfolg. Beide wirken allein auf die genannte Ausführung.
    Das Framework ruft sie nach dem Commit: `wake` nach
-   der Anlage, nach dem Eintreffen eines erwarteten Ereignisses und nach jeder Initialisierung für jede Instanz in
+   der Anlage, nach dem Eintreffen eines erwarteten Ereignisses, auch nach SPEC-462 Nr. 6 a) bei einer nicht
+   lesbaren Zeile, einem nicht ladbaren Stand oder ungeklärter Zuordnung, und nach jeder Initialisierung
+   für jede Instanz in
    `RUNNING`; `cancel` nach dem Abbruch. Die Instanz hält den offenen Aufruf (`executionPending`, SPEC-124); ein Worker
    in `blf-process` wiederholt ihn über `BackgroundWorkPort` (`PROCESS_WAKE`, SPEC-486) mit dem Backoff nach SPEC-166
    ohne Höchstzahl und ohne einen Versuch zu zählen.
@@ -12292,7 +12354,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    (SPEC-440 Nr. 6 h)). Das Vormerken eines zählenden Ereignisses (SPEC-462 Nr. 6 a)) setzt in derselben Transaktion
    `nextRunAt` auf `now`, allein bei einer Instanz, deren aktueller Schritt `WAIT_FOR_EVENT` auf diesen Typ wartet und
    die dort wartet; jede andere Instanz, auch eine mit laufendem Backoff oder in einem `WAIT_FOR_TIMER`-Schritt, behält
-   ihr `nextRunAt`. Der Worker nimmt die Instanz so beim nächsten Lauf auf; das ist die Fälligkeit, die `wake` mit
+   ihr `nextRunAt`, außer einer übergangenen nach SPEC-462 Nr. 6 a). Der Worker nimmt die Instanz so beim nächsten
+   Lauf auf; das ist die Fälligkeit, die `wake` mit
    Adapter ohne Verzögerung erreicht (Nr. 4), keine Zusage zur Latenz. Mit Adapter führt der Worker nichts aus; das
    Setzen von `nextRunAt` bleibt. Alle Prozesse einer Installation, die Instanzen anlegen oder ausführen, binden
    denselben Adapter oder keinen; das Framework vergleicht das nicht. Der Worker führt je Replikat
@@ -12445,7 +12508,8 @@ Technische Ausführung von [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-
    - b) Zähler (`count`): `iam.connector.operation`, `blf.policy.decision`, `blf.causes.unknown`, `blf.events.rejected`,
      `blf.provisioning.derivation.failed`, `blf.reidentification.count`, `blf.audit.checkpoint`,
      `blf.events.delivery.failed`, `blf.events.processing.failed`, `blf.process.step.deferred`,
-     `blf.recalculation.deferred`, `blf.provisioning.lease.lost`, `blf.work.tenant.failed`, `iam.work.tenant.failed`.
+     `blf.recalculation.deferred`, `blf.provisioning.lease.lost`, `blf.work.tenant.failed`, `iam.work.tenant.failed`,
+     `blf.work.row.unreadable`.
      Gezählt wird nach dem Commit der gezählten Änderung, ohne Änderung beim Eintreten.
    - c) Momentwerte (`gauge`): `blf.recalculation.pending`, `blf.recalculation.quarantined`, `blf.archive.pending.age`,
      `blf.audit.checkpoint.age`, `iam.access.due.age`, `iam.source.due.age`, `iam.lifecycle.due.age`,
@@ -15713,7 +15777,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-18 (SPEC-116) | — (Lieferung) |
 | [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-28` (SPEC-082) | — (Gate) |
-| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-29`, `PERS-CT-36` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-06` (SPEC-388 Nr. 7), `JAV-01` (SPEC-104) | — (Gate) |
+| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-29`, `PERS-CT-36`, `PERS-CT-37` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-06` (SPEC-388 Nr. 7), `JAV-01` (SPEC-104) | — (Gate) |
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-017 (SPEC-344), TEN-E2E-009 (SPEC-304 Nr. 3), QUE-E2E-017 (SPEC-367), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status`; RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) → `status` |
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-497](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-042](#spec-042--security-context), [LH-FA-24.a](#lh-fa-24a--zuordnung-der-principals), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-347](#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-350](#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117), GOV-E2E-005 (SPEC-317), SEC-32 (SPEC-057), GOV-E2E-016 bis GOV-E2E-020, GOV-E2E-023 (SPEC-317), SEC-40 (SPEC-057), LIB-E2E-007 (SPEC-105), `GOV-E2E-060` (SPEC-317) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
@@ -18802,7 +18866,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    durch erneute Zustellung wieder aufgenommen; `unfinished` zählt es. Eine Einheit mit Lease, die so offen bleibt,
    zählt nach ihrem Abschnitt wie nach einem Absturz. War es ihr letzter Versuch, gilt statt der Wiederaufnahme, was ihr
    Abschnitt für diesen Fall festlegt; eine Prozessinstanz endet dann in `FAILED`, und ein Entzug, den sie bewirken
-   sollte, bleibt aus. Wartete die Einheit bei `RECALCULATION` oder `PROCESS_STEP` hinter einer anderen derselben
+   sollte, bleibt aus, außer ihre Prüfung endet nach SPEC-124 ohne Versuch. Wartete die Einheit bei `RECALCULATION` oder
+   `PROCESS_STEP` hinter einer anderen derselben
    Übernahme auf ihren Lauf, verliert sie nach SPEC-486 Nr. 5 e) allein diesen Versuch, und er ist nie ihr letzter.
    Danach ist `state` `CLOSED`; ein weiterer Aufruf hat keine Wirkung. Während `INITIALIZING` bricht `shutdown` die
    Initialisierung nach dem laufenden Schritt ab, außer das Merkmal des Brokers ist mit Nr. 3 h) festgeschrieben: Dann
@@ -19029,6 +19094,25 @@ WorkResult     { processed: Int, more: Boolean }
      `code` ist der Fehlercode des Mandanten, nicht der des Aufrufs. Weder Inhalt noch Text der Ausnahme steht darin
      (SPEC-128). Je Replikat, Arbeit, Mandant und `code` entsteht in der Höchstwartezeit nach SPEC-166 höchstens ein
      Eintrag; gezählt wird jedes Scheitern.
+   - d) **Nicht lesbare Zeile:** Liefert der Speicher bei `RECALCULATION`, `PROCESS_STEP` oder `PROCESS_ABORT` eine
+     Zeile, deren Inhalt sich nicht in einen Auftrag (SPEC-004) bzw. eine Instanz (SPEC-124) überführen lässt, hält sie
+     keine andere Einheit auf und ist kein Scheitern nach b). Der Aufruf lässt sie unverändert und liest hinter ihr
+     weiter; sie zählt weder in der Gruppe noch in `processed` oder `more` und belegt keinen Platz nach Nr. 5 e).
+     Scheitert dagegen das Lesen selbst, etwa mit `TransactionFailed`, oder nennt der Speicher zur Zeile keine `jobId`
+     bzw. `instanceId`, gilt b). Die Zahl der Zeilen, die ein Aufruf liest, wächst höchstens linear mit der Zahl der
+     übergangenen.
+     - (1) **Folge:** Zustand, Versuche, Lease und Inhalt der Zeile bleiben; der Aufruf ergänzt, ersetzt oder verwirft
+       nichts davon; allein die Fälligkeit ändert SPEC-462 Nr. 6 a). Was an ihr hängt, auch ein Entzug, bleibt
+       geschuldet, wirkt aber nicht, solange sie nicht lesbar ist. Die Ursache behebt der Betreiber. Danach bearbeitet
+       sie der nächste Aufruf ohne weitere Handlung nach ihrem gespeicherten Stand; Fristen laufen währenddessen
+       weiter.
+     - (2) **Signal:** Jede solche Zeile zählt je Aufruf einmal in `blf.work.row.unreadable` (SPEC-1016) und erzeugt
+       einen Logeintrag der Stufe `WARN` mit `operation`, `tenant_id` und `job_id` bzw. `instance_id`, ohne Inhalt der
+       Zeile und ohne Text der Ausnahme (SPEC-128). Je Replikat, Arbeit und Zeile entsteht in der Höchstwartezeit nach
+       SPEC-166 höchstens ein Eintrag. `advance` meldet sie ebenso, mit `PROCESS_STEP` als Arbeit.
+     - (3) **Grenze:** Wird eine Zeile erst nach ihrer Übernahme unlesbar, kann der laufende Aufruf nach b) enden; nach
+       dem Ablauf ihrer Lease gilt d). Die Verarbeitung eines Ereignisses folgt SPEC-462 Nr. 6 a) und meldet die Zeile
+       wie (2); jede andere Arbeit folgt ihrem Abschnitt und sonst b).
 2. **Kontext:** Der Port nimmt keinen Sicherheitskontext und fragt keine Policy (SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d));
    die Arbeit läuft im Systemkontext. Wer ihn außer den Workern aufruft, löst allein ohnehin Fälliges früher aus.
 3. **Fehler:** `NOT_INITIALIZED`, `TENANT_UNKNOWN`, `SCHEMA_VALIDATION_FAILED` (die Umsetzung führt `work` oder `scope`
@@ -19081,8 +19165,9 @@ WorkResult     { processed: Int, more: Boolean }
      die dieselbe Transaktion übernommen hat, ohne Lauf diesen Versuch. Damit keine von ihnen an einer fremden endet,
      bildet eine Einheit mit Zählung eine eigene Gruppe, wenn ihre vorige Lease ohne Ausgang ablief oder der Versuch
      nach der Höchstzahl ihr letzter wäre: Steht sie unter den fälligen vorn, übernimmt der Aufruf im Mandanten allein
-     sie, sonst endet die Gruppe vor ihr, und `more` ist wahr. Eine Einheit, die der Aufruf ohne Übernahme abschließt
-     oder unverändert lässt, zählt dabei nicht. Je Replikat und Arbeit läuft zugleich höchstens eine Einheit, deren
+     sie, sonst endet die Gruppe vor ihr, und `more` ist wahr. Eine Einheit, die der Aufruf ohne Übernahme abschließt,
+     ohne Versuch zurückstellt oder unverändert lässt, zählt dabei nicht. Je Replikat und Arbeit läuft zugleich
+     höchstens eine Einheit, deren
      vorige Lease ohne Ausgang ablief. Eine übernommene belegt diesen Platz, bis ihr Lauf endet oder ihre neue Lease
      abläuft, eine nach f) geprüfte, bis die Prüfung samt der weiteren Transaktion endet, auch mit einem Fehler,
      längstens für `ORDER_LEASE_DURATION` (SPEC-164) ab Beginn der Prüfung. Endet der Lauf oder die Prüfung mit einem
@@ -19100,6 +19185,15 @@ WorkResult     { processed: Int, more: Boolean }
      `leaseVersion` und dieselbe abgelaufene Lease hat und ihr Mandant `ACTIVE` ist; sonst ändert sie nichts. Danach
      verlässt der `Error` den Aufruf, und es gilt a) bzw. b). So hält die Einheit weder ihre Arbeit an, noch startet der
      Prozess an ihr immer wieder neu. Gelingt die weitere Transaktion nicht, prüft der nächste Aufruf erneut.
+     Eine Ausnahme in dieser Prüfung beendet die Einheit ebenso: Die Transaktion der Übernahme endet ohne Wirkung, und
+     eine weitere beendet die Einheit unter denselben Bedingungen. Danach übernimmt derselbe Aufruf die übrigen fälligen
+     Einheiten; die beendete zählt in seiner Gruppe. Bei `advance` ist die Antwort der Zustand der beendeten Instanz.
+     Ausgenommen sind der Abbruch des aufrufenden Fadens, ein Ausfall der Datenhaltung (`TransactionFailed` oder
+     `PERSISTENCE_UNAVAILABLE`), der nach Nr. 1 b) ein Scheitern des Mandanten ist, und jeder Fehler, dessen Ausgang der
+     Abschnitt der Arbeit selbst nennt: eine Abweisung beim Laden, `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`, bei
+     der Neuberechnung auch, wenn das Berechtigungsmodell wegen einer Ausnahme nicht lädt (SPEC-004 j)), und beim
+     Prozessschritt auch `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124). Gelingt die weitere Transaktion nicht, ist auch das
+     ein Scheitern des Mandanten, und der nächste Aufruf prüft erneut.
 
 ### SPEC-531 — Driving Port der Hintergrundarbeit der IAM-Module
 Technische Ausführung von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) für die Worker
@@ -27583,7 +27677,9 @@ Ports, Berechtigungen, Audit und Datensätze in SPEC-366, die Fehlercodes in SPE
    gespeicherten Pseudonym ergibt nachgewiesene Ungleichheit `ATTRIBUTE_SOURCE_MANAGED`. Fehlt ein nutzbares
    Vergleichsergebnis, endet die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`. Derselbe Fehler tritt im
    Mutationspfad ein, wenn der Vergleichsaufruf technisch scheitert (SPEC-236 Nr. 5; bei `TransactionFailed` aus dem
-   Tresor gilt Nr. 8 dort), ohne Wirkung der Mutation und ohne Attributwerte in der Fehlerantwort. Ausgenommen sind
+   Tresor gilt Nr. 8 dort), ohne Wirkung der Mutation und ohne Attributwerte in der Fehlerantwort, und schon vor
+    dieser Prüfung und ohne ihr Audit, wenn sich die Form eines gesetzten Werts nicht bilden lässt (SPEC-440 Nr. 5 i)).
+    Ausgenommen sind
    allein der Lauf selbst, die Läufe der Pseudonymisierung, die keinen Wert ändern, und ein zurückgehaltener Wert nach
    SPEC-361 Nr. 3. Eine Identität ist mit höchstens einer Quelle verknüpft. Zeigt der Bestand dennoch eine Verknüpfung,
    deren Quelle fehlt oder `REMOVED` ist oder keine wirksame Version hat (Nr. 5, Nr. 6, SPEC-362 Nr. 4 c)), oder deren
@@ -29866,7 +29962,8 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    Form von `pseudonymize`.
 
    `propose` und `record` teilen `pseudonymize` in Prüfen und Schreiben, für einen Schreibweg, der vor dem Schreiben
-   prüft, ohne zu schreiben (SPEC-401 Nr. 3 b)); beide laufen in derselben `UnitOfWork`. `propose` schreibt nichts und
+   prüft, ohne zu schreiben (SPEC-440 Nr. 5 i), SPEC-401 Nr. 3 b)); beide laufen in derselben `UnitOfWork`. `propose`
+   schreibt nichts und
    nennt in `value` die vorgesehene Form, bei `DETERMINISTIC` in `equalityForms` die Gleichheitsformen, bei `TOKENIZED`
    dort nichts. Bei `TOKENIZED` sperrt und prüft es zuerst die Zeile nach Nr. 7 a). Einen Eintrag zu dem Klartext bindet
    es nach Nr. 8 j), und dessen Form ist die vorgesehene. Ohne Eintrag zieht es nach SPEC-237 Nr. 4 ein Token, zu dem
@@ -38451,3 +38548,6 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Neuberechnung ohne Versuch: Die Prüfung des letzten Versuchs nach abgelaufener Lease zählt in `blf.recalculation.deferred`, wenn sie den Auftrag nach `PENDING` setzt, nicht, wenn sie ihn unverändert lässt; lädt das Berechtigungsmodell dabei nicht und ist ein Ereignis geschuldet, schreibt dieselbe Transaktion es; die Wartezeit eines Durchlaufs ohne Versuch folgt `leaseVersion`, die eines gezählten `attempts` (SPEC-004 h) und j)) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
 | 2027-01-01 | Genannter Typ und Befunde am lesbaren Bestand: Ein Objekt gilt allein unter dem genannten oder von der Relationsart verlangten Typ als vorhanden, und bei einer nicht deklarierten Relationsart entscheidet immer die Typebene (SPEC-126, SPEC-383 Nr. 4 b), SPEC-440 Nr. 2 b) und Nr. 4 c)); `validate` nennt Befunde am gespeicherten Stand nur mit Leserecht und trägt `restrictedToReadable`, das auch bei `evaluate` allein den Rechten folgt; `evaluate` scheitert nicht mehr an nicht genannten Werten, ein verborgenes neues Ziel gilt als nicht vorhanden, eine Relationsart mit ausgeschlossenem Lesen ist `ACCESS_DENIED`, betroffene Objekte stehen nur bei lesbarem Weg (SPEC-456 Nr. 3 und Nr. 6, SPEC-025); Kardinalität beim Schreiben ist auch in SPEC-010 und SPEC-235 Nr. 4 `RELATION_INVALID`; was die Schemaprüfung eines ändernden Aufrufs zeigt, steht in SPEC-383 Nr. 4 f) und THR-048; neu SEC-133 und SEC-134 ([LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)). |
 | 2027-01-01 | Klargestellt, Fehler beim Lesen über einen Relationspfad: Ein `TransactionFailed` aus dem Lesen des Speichers oder der Lesesicht verlässt die Auswertung sofort, auch bei einem nicht gelesenen Pfad, weil die Transaktion abgebrochen ist (SPEC-461 Nr. 6, SPEC-441 Nr. 2 a)) ([LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
+| 2027-01-01 | Ausnahme in der Prüfung nach dem letzten Versuch: Sie beendet allein ihre Einheit, die übrigen fälligen übernimmt derselbe Aufruf (SPEC-486 Nr. 5 e) und f), SPEC-124); endet sie am Prozessschritt mit `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` oder `PSEUDONYMIZATION_UNAVAILABLE`, wartet die Instanz, und die abgelaufene Übernahme zählt nicht als Versuch (SPEC-124, SPEC-454 Nr. 3 c), SPEC-428 Nr. 7); endet sie bei der Neuberechnung mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, auch weil das Berechtigungsmodell nicht lädt, geht der Auftrag nach `PENDING`, die abgelaufene Übernahme zählt nicht als Versuch, und er rechnet erneut (SPEC-004 b), h) und j), SPEC-998 Nr. 4) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)). |
+| 2027-01-01 | Nicht lesbare Zeile eines Auftrags der Neuberechnung oder einer Prozessinstanz: Sie bleibt unverändert, hält keine andere Einheit des Mandanten auf und ist gemeldet; ein Entzug, der an ihr hängt, bleibt geschuldet und wirkt, sobald sie wieder lesbar ist (SPEC-486 Nr. 1 d), SPEC-004 j), SPEC-005 Nr. 4 a), SPEC-124, SPEC-454 Nr. 3 b)); `due` und `unfinished` nennen sie (SPEC-441 Nr. 6, `PERS-CT-37`); Metrik `blf.work.row.unreadable` (SPEC-1016, SPEC-455, SPEC-128); ein Ereignis wirkt sofort auf die übrigen Instanzen seiner Korrelation, auch wenn der Stand einer Instanz nicht lädt oder ihre Zuordnung ungeklärt ist; die übergangene holt es nach, und ein nicht lesbarer Eintrag hält allein seine Instanz auf (SPEC-462 Nr. 6 a) und c), SPEC-454 Nr. 4 und Nr. 7, SPEC-684) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
+| 2027-01-01 | Klargestellt, Reihenfolge eines ändernden Aufrufs: Die vorgesehenen Formen pseudonymisierter Werte entstehen vor den Wächtern, geschrieben werden sie mit der Änderung; lässt sich eine nicht bilden, endet der Aufruf, bevor er einen Wächter ruft (SPEC-440 Nr. 5 i), j) und l), SPEC-236 Nr. 1, SPEC-356 Nr. 7, SPEC-366 Nr. 1 a)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |

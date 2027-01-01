@@ -136,7 +136,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ändert die Speicher der Neuberechnung und legt den Ausgang fest, auf dem W18 aufsetzt. Danach liegt
 [slice-833](slice-833-ausnahmen-an-den-ports-des-kerns-vollstaendig-einordnen.md) in `done/`; er ändert
 `RecalculationRunner.kt` und die Ausgänge der Durchläufe, deren Code `lastCode` nennt. Neben
-[slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) kann dieser Slice laufen. Kein
+[slice-835](slice-835-uebernahmen-arbeitsfaeden-und-start-nach-jeder-ausnahme-beenden.md) kann dieser Slice laufen. Ihm
+folgt [slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md) in derselben Datei; er setzt nach der Prüfung des
+letzten Versuchs den Auftrag nach `PENDING` und belegt dort `lastCode` mit AE-31, den W18 deshalb nicht nennt. Kein
 Slice in `in-progress/` nennt in §3 `RecalculationRunner.kt`
 (Ort: die Pläne in `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) umfasst W18
 und W22; ihre Wortlaute sind eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25
@@ -150,6 +152,7 @@ freigegeben, nach slice-642, slice-434, slice-280 und slice-775.
 ab.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-837](slice-837-pruefung-nach-dem-letzten-versuch.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) beginnen.
 

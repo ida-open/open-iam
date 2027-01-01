@@ -269,6 +269,17 @@ durchstich-abdeckung: ## Zeilen und Zweige je Modul aus Integrationseinheiten un
 
 durchstich-abdeckung: | contract-test
 
+# Lokale Vorabversion der BLF-Module fuer andere Repositorys desselben Rechners (SPEC-1015; LH-FA-16, LH-FA-17).
+# VORABVERSION_ABLAGE nennt einen anderen Ort als ~/.local/share/open-iam/vorabversionen.
+.PHONY: vorabversion vorabversion-probe
+export VORABVERSION_ABLAGE
+
+vorabversion: ## BLF-Module des Commits mit BOM als lokale Vorabversion ablegen (VORABVERSION_ABLAGE), ohne Netz — KEIN Gate
+	@bash tools/repo/vorabversion.sh "$$VORABVERSION_ABLAGE"
+
+vorabversion-probe: ## Ablage der Vorabversion pruefen und mit je einem Verbraucher in Gradle und Maven nutzen; Maven holt beim ersten Lauf Plugins — KEIN Gate
+	@bash tools/repo/vorabversion-probe.sh
+
 # Integrationsstufe (SPEC-542 Anm. 10 Nr. 2 bis 4 und Nr. 8; ADR-0102). Kein Gate: braucht Docker. Laeuft nach make test
 # und make contract-test, deren Huelle und Bericht es liest.
 .PHONY: integration-test integration-test-blf-archive-postgresql integration-ddl-schreiben-blf-archive-postgresql \

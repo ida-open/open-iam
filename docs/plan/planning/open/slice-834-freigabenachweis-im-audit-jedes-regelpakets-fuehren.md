@@ -98,7 +98,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test/` (`AbloesungsWelt.kt`, `RegelpaketAbloesungTest.kt` mit ihren Nachbarn, `ProcessValidationKernelWorld.kt`) | update | FN-9; Folgen der Ereignisse nennen `RECEIVED` bzw. `ACTIVATED`; Helfer, die Ladeabweisungen am Vorhandensein des Felds erkennen, wählen nach `LOADED` |
 | `referenzanwendung/src/durchstich/` (`MutationRightsPostgresTest.kt`, `ValidierungDurchstichTest.kt`) | read, update wenn nötig | Erwartungen, die am Vorhandensein von `ruleApproval` hängen |
 | `tools/repo/process-proof/soll.tsv` | update, wenn nötig | Sollform des Katalogs neu abgeleitet, falls sich Aufrufe ändern |
-| `docs/user/regelpakete.md` | update | Erfolg der Übergabe und Aktivierung: `outcome` und `ruleApproval` richtig zugeordnet |
+| `docs/user/regelpakete.md` | update | Erfolg der Übergabe und Aktivierung: `outcome` und `ruleApproval` richtig zugeordnet. slice-829 beschreibt dort offen, dass die Angabe fehlt; dieser Slice berichtigt den Text mit dem Bau |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
 
@@ -149,13 +149,14 @@ handelt und unterschreibt nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist noch nicht freigegeben; der Nutzer gibt ihn frei.
+**Freigabe:** Der Nutzer hat den Bau am 2027-01-01 erlaubt.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
 - [slice-829](../in-progress/slice-829-beschaedigtes-regelpaket-durch-neuen-stand-ersetzen.md) liegt in `done/`; beide
   ändern `RulePackageCatalog.kt`, und FN-9 setzt dessen Ablösung voraus.
-- Ein unabhängiges Planreview ist eingearbeitet.
+- Das unabhängige Planreview ist bestanden ([Nachschau](../../../reviews/2027-01-01-slice-833-834-835-nachschau.md),
+  erfüllt).
 - Kein anderer laufender Slice ändert `RulePackageCatalog.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
@@ -192,8 +193,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Offen, Entscheidung des Nutzers:** Die Berichtigung in `docs/user/regelpakete.md` kommt mit diesem Slice oder schon
-  mit slice-829. Im zweiten Fall entfällt die Zeile in §3. — **Ausgang:** bei der Closure.
 - Fälle außerhalb der genannten Klassen erkennen eine Ladeabweisung am Vorhandensein von `ruleApproval` und zählen nach
   dem Bau mehr Ereignisse. `make test` und die E2E-Läufe zeigen sie. — **Ausgang:** bei der Closure.
 

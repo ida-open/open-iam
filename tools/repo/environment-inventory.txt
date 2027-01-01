@@ -18,7 +18,7 @@ xargs|Anwesenheit|pflicht|manifest:anwesend|gradlew, tools/repo/spec-abdeckung.s
 env|Anwesenheit|pflicht|manifest:anwesend|tools/repo/gradle.sh test|Startet Gradle mit fester Umgebung (env -i), jede Version genuegt
 mkdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/architecture-check.sh, tools/repo/skalierungsmessung.sh (Target skalierungsmessung in repo.mk), tools/repo/ports/port-signaturen.sh, tools/repo/solid-fixtures.sh|Jede Version genuegt
 rm|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/gradle.sh, tools/repo/durchstich-keycloak.sh, tools/repo/architecture-check.sh, tools/repo/skalierungsmessung.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
-mv|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
+mv|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/vorabversion.sh (GNU mv -T), tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 chmod|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh, tools/repo/durchstich-keycloak.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 ln|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh, tools/repo/lokaler-stempel-probe.sh, tools/repo/solid-fixtures.sh|Jede Version genuegt
 id|Anwesenheit|pflicht|manifest:anwesend|tools/repo/durchstich-keycloak.sh, tools/repo/architecture-check.sh, tools/repo/skalierungsmessung.sh|Jede Version genuegt
@@ -43,4 +43,5 @@ pgrep|Anwesenheit|optional|manifest:anwesend|Paarprobe unter docs/plan/adr/beleg
 systemctl|Anwesenheit|optional|manifest:anwesend|Paarprobe unter docs/plan/adr/belege/0239/|Der Treiber liest mit --user show die ControlGroup des Scopes. Fehlt das Werkzeug, warnt die Pruefung.
 rmdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|Gibt das leere Mutexverzeichnis frei
 stat|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/lokaler-stempel.sh|GNU stat -c und --printf lesen Rechte und Art
-realpath|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/value-form-upgrade.sh, tools/repo/module-origin.sh|GNU realpath -mz normalisiert auch fehlende Restpfade, -e verlangt die Datei
+realpath|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/vorabversion.sh, tools/repo/value-form-upgrade.sh, tools/repo/module-origin.sh|GNU realpath -mz normalisiert auch fehlende Restpfade, -e verlangt die Datei
+sha1sum|Anwesenheit|optional|manifest:anwesend|tools/repo/vorabversion-probe.sh (kein Gate)|Schreibt die Pruefsumme eines veraenderten POM in einer Gegenprobe; fehlt es, warnt die Pruefung nur
