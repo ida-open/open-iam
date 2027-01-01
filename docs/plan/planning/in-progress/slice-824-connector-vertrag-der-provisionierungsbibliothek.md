@@ -193,6 +193,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/TargetConnectorViolationTest.kt` | neu | je Verletzung die genaue Menge der roten Prüfungen und Fälle, Sollmenge wie in `EngineContractViolationTest` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt` | update | Katalog `target-connector` im Bericht von `make contract-test` |
 | `tools/repo/ports/driven.tsv` | update | Zeile `blf-testing`, `target-connector`, `TargetConnector` (`SPEC-299` Nr. 6) |
+| `tools/repo/ports/katalogpruefung.awk` | update | Umfang der geschlossenen Liste `driven` von `blf-testing`: 30 Einträge |
 | `tools/repo/ports/port-signaturen.sh`, `tools/repo/ports/signaturprobe.sh`, `tools/repo/ports/signaturstand.txt` | update | drittes Port-Modul zwischen `blf-api` und `open-iam-api` (`SPEC-532`) |
 | `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` | update | `blf-provisioning-api` in der Gruppe `blf/ports` |
 | `build-logic/src/main/kotlin/openiam.vertragsverbraucher.gradle.kts` | update | Das Modul im Vertragsrepository, weil `blf-testing` es als `api` führt |
