@@ -41,7 +41,7 @@ freigegeben, nicht den Bau.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `unprovenOperations` und `ClassOperations` als Typen —
-  [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
+  [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
 - Liste unter `proposed`, `findings` und `bindingFindings` nach einem entfallenen Nachweis —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
 - Liste einer Nachfolgerin — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
@@ -108,7 +108,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 Die Pfade in `blf-provisioning` legt
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
-`blf-provisioning-api` legen [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+`blf-provisioning-api` legen [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

@@ -42,7 +42,7 @@ freigegeben, nicht den Bau.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Neue Typen und die Anlage ohne Wirkung auf Vorhandenes (`PTC-CT-22`) —
-  [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
+  [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md).
 - Was die Bibliothek aus `undeclared` macht: Vorlage —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md); Lesesicht, auch ohne Nachweis —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md); Freigabe und Operationen
@@ -120,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
 Das Port-Modul `blf-provisioning-api` mit `TargetConnector` und den Connector-Vertrag legt
-[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade in
+[slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade in
 `blf-provisioning` und `blf-provisioning-api`
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird die Tabelle
 gegen den Bestand gelesen.

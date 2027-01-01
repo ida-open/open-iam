@@ -110,7 +110,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ModuleWorkspace.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ModuleWorkspace`, `ModuleAuditEvent` (`SPEC-446` Nr. 7); `PrincipalRef` liegt seit [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) in `blf-api` |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ModuleWorkspace.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ModuleWorkspace`, `ModuleAuditEvent` (`SPEC-446` Nr. 7); `PrincipalRef` liegt seit [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) in `blf-api` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update / neu | Umsetzung mit Zustand des Frameworks und des Mandanten, Sperrreihenfolge, Wiederholung, Audit als letztem Schritt; `blf_restore` mit `position` in der Transaktion des Ereignisses `AUDIT_RESTORE` |
 | `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/` | update | `blf_restore` (`SPEC-256`) |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresSchema.kt`, neutrales Schema und DDL der Integration | update | Präfix, Kürzel und Mandant einer Ressource beim Binden prüfen (`SPEC-446` Nr. 2) |

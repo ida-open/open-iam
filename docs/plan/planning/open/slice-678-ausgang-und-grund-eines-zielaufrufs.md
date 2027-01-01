@@ -47,7 +47,7 @@ Bau.
   verlorener Lease — [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md). Bis dahin gilt
   „Unvollständiger `PTC-CT-17`“ aus §3.
 - Neue Typen — `WriteGuard`, die Ergebnisse und ihre Angaben stehen seit
-  [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) im Signaturstand.
+  [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) im Signaturstand.
 - Schreibsperre, Frist und Fortsetzung nach unbekanntem Ausgang —
   [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md); hier kommt allein hinzu,
   welches Ergebnis als unbekannt gilt.
@@ -117,7 +117,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
 Das Port-Modul `blf-provisioning-api` mit `TargetConnector` und den Connector-Vertrag legt
-[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade in
+[slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade in
 `blf-provisioning` und `blf-provisioning-api`
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird die Tabelle
 gegen den Bestand gelesen.

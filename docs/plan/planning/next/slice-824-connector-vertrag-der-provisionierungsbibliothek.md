@@ -56,7 +56,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Wer einen Connector für ein Ziel baut, hat den Port `TargetConnector` mit allen Typen, die er liest oder
 nennt, und prüft seine Umsetzung mit den ersten Vertragsfällen des Testkits, ohne IAM und ohne die Bibliothek.
 
-**Herkunft:** Der Slice nimmt aus [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+**Herkunft:** Der Slice nimmt aus [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
 das Port-Modul `blf-provisioning-api`, soweit ein Connector es braucht, und den Connector-Vertrag in `blf-testing`. 541
 baut darauf die Bibliothek. Der Nutzer hat am 2027-01-01 entschieden, dass dieser Schnitt neben
 [wave-004-kern](../wave-004-kern.md) gebaut wird.
@@ -68,23 +68,23 @@ Zielsystem wird darüber beschrieben.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Bibliothek `blf-provisioning` mit Aufträgen, Worker, Verifikation, Schema und `PRV-CT-*` —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Sie braucht `blf-engine`, den
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Sie braucht `blf-engine`, den
   Arbeitsbereich aus slice-661 und den Stand nach der Closure von `wave-004-kern`.
 - Driving Ports, Ports der Fachdomäne, `ConnectorBinding`, `BindingTimeouts`, `DeferredConnector` und
   `ConnectorAdmission` — slice-541. Kein Connector liest oder nennt sie; hier hätten sie keinen Fall.
 - Gegenstellen, TLS und SSH in der Session: `endpoints`
-  ([slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md)), `transport`
-  ([slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md)), `ssh`
-  ([slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md)). Ihre Typen entstehen
+  ([slice-657](../open/slice-657-zugangsdaten-je-zielbindung-zuordnen.md)), `transport`
+  ([slice-720](../open/slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md)), `ssh`
+  ([slice-725](../open/slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md)). Ihre Typen entstehen
   dort; vorher liefe allein der Fake-Connector.
 - Wirkung des Entfernens, `confirmationMaxAge`
-  ([slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md)), `replaces`
-  ([slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md)) und der Zustand `RETIRED`
-  ([slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)) — die Gründe stehen in §3 von slice-541.
+  ([slice-658](../open/slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md)), `replaces`
+  ([slice-659](../open/slice-659-zielbindungen-abloesen-und-stilllegen.md)) und der Zustand `RETIRED`
+  ([slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)) — die Gründe stehen in §3 von slice-541.
 - Setzen, Ändern und Entfernen je Feld aus `PTC-CT-01`, dazu `PTC-CT-17` und `PTC-CT-18` —
-  [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
+  [slice-678](../open/slice-678-ausgang-und-grund-eines-zielaufrufs.md).
   Der Bericht trägt den fehlenden Teil als Teilvermerk.
-- Beigelegte Beschreibung aus `PTC-CT-06` — [slice-689](slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md).
+- Beigelegte Beschreibung aus `PTC-CT-06` — [slice-689](../open/slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md).
 - Alle übrigen `PTC-CT-*` — die Slices aus der Satztabelle in §3; jeder Fall kommt mit der Wirkung, die er belegt.
 - Ein Connector für ein wirkliches Ziel — die Connector-Slices; vor slice-658 schließt keiner.
 - Veröffentlichung und Inhalt des BOM — `wave-008-release`; `blf-bom` führt heute keinen Eintrag.
@@ -94,7 +94,7 @@ keinen Driven Port aufrufen: den Zuständen und Übergängen eines Auftrags (`Or
 Zusammenführung der Bedarfe je Feld (`SPEC-675` Nr. 1 und Nr. 5). Beide sind reine Logik mit Unit-Fällen. Worker,
 Speichern, Audit und Schleife gehören nicht dazu: Sie rufen Driven Ports auf, brauchen die Regel aus
 [slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)
-und den Arbeitsbereich aus [slice-661](slice-661-eigene-datensaetze-externer-module.md).
+und den Arbeitsbereich aus [slice-661](../open/slice-661-eigene-datensaetze-externer-module.md).
 Dieser Schnitt hat keinen Plan und keine Freigabe; slice-824 setzt ihn nicht voraus.
 
 Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
@@ -403,7 +403,7 @@ Jede Zeile umfasst alle Sätze des genannten Absatzes, soweit sie nichts anderes
 
 | Datei | Andere offene Slices | Regel |
 |---|---|---|
-| `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), [slice-823](slice-823-regel-kennungen-im-befund-von-architecture-check.md), slice-541 | Nicht gleichzeitig: 781 und 823 starten nicht, solange slice-824 in Arbeit ist, und umgekehrt (§4). Schließt 823 vorher, bringt dieser Slice die Regel-Kennungen für seine Einträge mit |
+| `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), [slice-823](../open/slice-823-regel-kennungen-im-befund-von-architecture-check.md), slice-541 | Nicht gleichzeitig: 781 und 823 starten nicht, solange slice-824 in Arbeit ist, und umgekehrt (§4). Schließt 823 vorher, bringt dieser Slice die Regel-Kennungen für seine Einträge mit |
 | `tools/repo/ports/signaturstand.txt` | [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), slice-297, 767, 774 | Eigener Abschnitt des neuen Moduls. Wer später integriert, übernimmt `main` und erzeugt die Datei mit `make port-signaturen-schreiben` neu, statt sie zu mischen |
 | `harness/README.md`, `harness/sensors/test.md` | slice-568, 642, 776 (in Arbeit), 767, 774, 780, 781, 790 | Jeder ändert seine Angabe; der spätere löst den Konflikt auf und behält beide |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | alle | Nach dem Merge von `main` neu erzeugen; Stempel schreibt allein der Lauf |
@@ -436,7 +436,7 @@ Nutzers vom 2027-01-01). Die Freigabe des Nutzers vom 2027-01-01 steht im Drift-
 - slice-661: Kein Typ und kein Fall hier braucht den Arbeitsbereich.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
 beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

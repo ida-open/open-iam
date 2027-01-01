@@ -40,7 +40,7 @@ Operator hat Schnitte als Planung freigegeben, nicht den Bau.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `STOPPED` mit `reasonCode` und `retryAfter` als Typ —
-  [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md);
+  [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md);
   `waitingSince` am Auftrag —
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 - `iam`, dessen `STOPPED` ohne `STOP` unverändert bleibt —
@@ -106,7 +106,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 Die Pfade in `blf-provisioning` legt
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an, die in
-`blf-provisioning-api` legen [slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
+`blf-provisioning-api` legen [slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md)
 und slice-541 an; vor `next/` wird die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |

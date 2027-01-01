@@ -103,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
 
 Den Connector-Vertrag und den Fake-Connector legt
-[slice-824](slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade
+[slice-824](../next/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) an, die übrigen Pfade
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); vor `next/` wird
 die Tabelle gegen den Bestand gelesen.
 
