@@ -53,7 +53,7 @@ am 2027-01-01 festgelegt.
 - Die Speicher je Modul (`resources`, `recordStores`) bleiben in der Basiskomposition:
   [slice-661](../in-progress/slice-661-eigene-datensaetze-externer-module.md) ändert genau diese Stelle.
 - Kein Projekt `referenzanwendung-bausteine`: Das baut
-  [slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) aus anderen Teilen. Beide
+  [slice-607](../open/slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) aus anderen Teilen. Beide
   Klassen hier liegen im Projekt `referenzanwendung`.
 - Kein geänderter Parameter am Konstruktor der Basiskomposition und kein entfallenes öffentliches Mitglied: Rund
   60 Testdateien bauen sie.
@@ -228,9 +228,9 @@ offenen blockierenden Befund.
   Hand zusammen.
 
 **Reihenfolge zu `wave-018-aufteilung-der-referenzanwendung`:** Dieser Slice geht
-[slice-605](slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md),
-[slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) und
-[slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) vor. Sie verschieben
+[slice-605](../open/slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md),
+[slice-607](../open/slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) und
+[slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) vor. Sie verschieben
 danach kleinere Dateien.
 
 **Rückführungen:**
