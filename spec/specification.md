@@ -85,11 +85,14 @@ von Relationsschritten bis zur Länge des Pfads (höchstens `MAX_EXPRESSION_DEPT
    Auftrag ist durch `(packageId, sequence, typeId)` bestimmt. Er nennt in `attributeIds` die Attribute, deren Regel der
    Stand neu einführt oder ändert, und in `revision` den Stand des Rechtezählers (SPEC-386 Nr. 6) in dieser
    Transaktion; er bleibt nach seinem Abschluss bestehen, weil spätere Berechnungen beides lesen (SPEC-386 Nr. 9 a)
-   (1)). Ein Worker legt aus ihm in Gruppen je Objekt dieses Typs
+   (1)). Lädt der abgelöste Stand nicht, gilt jede Regel eines berechneten Attributs des neuen Stands als geändert,
+   und die offenen Aktivierungsaufträge früherer Stände des Pakets schließen ohne weitere Aufgaben ab (SPEC-041 f)
+   (4)). Ein Worker legt aus einem Aktivierungsauftrag in Gruppen je Objekt dieses Typs
    Aufgaben mit `causeId` = `packageId` und `causeVersion` = `sequence` an, idempotent und nach einem Abbruch
-   fortgesetzt; ein Ereignis braucht es dafür nicht. Der Aktivierungsauftrag ist erst abgeschlossen, wenn für jedes
-   Objekt seines Typs die Aufgabe angelegt ist; die Aufträge eines Stands schließen unabhängig voneinander ab, und die
-   Aktivierung des Stands wartet auf keinen von ihnen. Der Worker liegt in `blf-engine` (Paket `adapter.driving`,
+   fortgesetzt; ein Ereignis braucht es dafür nicht. Sonst ist der Aktivierungsauftrag erst abgeschlossen, wenn für
+   jedes Objekt seines Typs die Aufgabe angelegt ist; die Aufträge eines Stands schließen unabhängig voneinander ab,
+   und die Aktivierung des Stands wartet auf keinen von ihnen. Der Worker liegt in `blf-engine` (Paket
+   `adapter.driving`,
    SPEC-279 Nr. 2 b)) und läuft im Prozess der Anwendung, mit und ohne Messaging-Adapter, nach dem Commit der
    Aktivierung und nach der Initialisierung für jeden nicht abgeschlossenen Auftrag, im Systemkontext des Mandanten; in
    einem gesperrten Mandanten ruht er.
@@ -815,6 +818,14 @@ Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-pr
 4. **Abbruch:** Ein Stand legt in `processAborts[] { definitionId }` fest, dass Instanzen früherer Stände desselben
    Pakets zu dieser Definition abbrechen, auch zu einer, die er nicht mehr enthält; ohne Angabe laufen sie weiter. Jede
    genannte `definitionId` stand in einem früher aktivierten Stand des Pakets (sonst `PROCESS_DEFINITION_INVALID`).
+   Gelesen wird ein früherer Stand dafür allein auf seinen Aufbau, ohne Prüfung gegen registrierte Typen und
+   deklarierte Ereignistypen: Ein Stand, der allein daran scheitert, belegt seine Definitionen. Fehlt seine
+   Entgegennahme oder sein Inhalt, scheitert die Prüfung beim Laden (SPEC-041 d)) oder ist sein Aufbau nicht lesbar
+   (`RULE_SNAPSHOT_UNAVAILABLE`), belegt er keine; die übrigen Stände werden weiter gelesen. Ein Fehler der
+   Datenhaltung ist keiner dieser Fälle. Bleibt deshalb eine `definitionId` unbelegt, wird die Aktivierung mit dem Code
+   eines solchen Stands abgewiesen, weil sich nicht feststellen lässt, ob er sie führte. Abbrechen lassen sich seine
+   Instanzen dann in zwei Schritten: Ein Stand führt die Definition ohne diese Angabe, und ein weiterer nennt sie,
+   solange die Entgegennahme jenes Stands besteht (a)); fehlt sie, ist sie zuerst wiederherzustellen.
    - a) Die Aktivierung hält in ihrer Transaktion `ProcessAbort { tenantId, packageId, definitionId, belowSequence,
      activatedAt, actor, causes }` fest; `belowSequence` steigt nur. `actor { issuer, principalId }` und `activatedAt`
      stammen aus der Aktivierung (SPEC-440 Nr. 6 g)). Betroffen ist jede Instanz dieses Pakets und dieser Definition,
@@ -3101,6 +3112,31 @@ Pakets wird nicht ausgewertet.
     ist der damals aktive Stand wieder aktiv; ein Stand, dessen Entgegennahme der Restore verloren hat, gilt bei
     erneuter Übergabe als neu, und ein Stand, dessen Ablösung der Restore verloren hat, ist wieder aktivierbar, solange
     kein später entgegengenommener aktiviert ist.
+  - (4) **Der abgelöste Stand lädt nicht:** Ein Stand lädt nicht, wenn seine Entgegennahme oder sein Inhalt fehlt, wenn
+    die Prüfung beim Laden scheitert (d)) oder wenn er bei nachgewiesenem `digest` nicht ladbar oder nicht typprüfbar
+    ist (d), SPEC-463 Nr. 5); ein Fehler der Datenhaltung ist keiner dieser Fälle. Lädt der aktive Stand eines
+    Regelpakets nicht, hält das die Aktivierung eines späteren Stands desselben Pakets nicht auf. Der spätere wird
+    unverändert vollständig geprüft. Jede seiner Regeln berechneter Attribute gilt als geändert
+    ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4), und dieselbe Transaktion schließt jeden offenen
+    Aktivierungsauftrag früherer Stände dieses Pakets ab, ohne weitere Aufgaben anzulegen: Die neuen Aufträge erfassen
+    jedes berechnete Attribut, das das Paket noch führt. Geladen wird der abgelöste Stand dafür, wenn der spätere eine
+    Regel eines berechneten Attributs führt oder ein solcher Auftrag offen ist. Lesart zu
+    [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Beschreibung: Ein aktiver
+    Stand endet allein durch die Aktivierung eines späteren; Negative: Ein manipuliertes Paket wird beim Laden
+    abgelehnt): Abgelehnt wird der manipulierte Stand, nicht der freigegebene, der ihn ersetzt. **Grenze:** Lädt der
+    aktive Stand, ein früherer mit offenem Aktivierungsauftrag aber nicht, schließt eine neue Version diesen Auftrag
+    nicht ab. Er und die jüngeren Aufträge des Mandanten können warten, bis der frühere Stand wieder lädt; der
+    Betreiber beseitigt die Ursache wie nach (5).
+  - (5) **Der aktive Stand eines anderen Pakets lädt nicht:** Die Aktivierung eines Regelpakets wird abgewiesen, mit
+    dem Code, mit dem jener Stand nicht lädt, bei einem nicht typprüfbaren `RULE_SNAPSHOT_UNAVAILABLE`; kein aktiver
+    Stand ändert sich. Ohne seinen Inhalt ist nicht feststellbar, ob die aktiven Stände zusammen zulässig sind
+    (SPEC-461 Nr. 2 a), SPEC-005 Nr. 2 und Nr. 5 d)). Verlangt i) für jenen Stand ein Ereignis, entsteht es anstelle
+    des Ereignisses nach h), sonst das nach h). Zuerst ist das Paket, dessen Stand nicht lädt, nach (4) abzulösen.
+    **Grenze:** Laden die aktiven Stände mehrerer Pakete nicht, lässt sich in dem Mandanten kein Regelpaket aktivieren,
+    bis höchstens einer davon nicht lädt. Dafür beseitigt der Betreiber die Ursache: Er stellt Entgegennahme, Inhalt
+    und Nachweis, die Schlüsselhistorie, die `INSTALLATION_ID` oder die Typen und Deklarationen wieder her, mit denen
+    der Stand lädt. Die erneute Übergabe eines bekannten Stands ergänzt allein Unterschriften (g) (2)) und stellt
+    seinen Inhalt nicht wieder her.
 - g) **Entgegennahme:** Der Driving Port `RuleCatalogPort` (`blf-api`, Umsetzung `blf-catalog`) führt
   `submit(context, package, approval)` (SPEC-463 Nr. 7) und `activate(context, packageId, version, digest)`.
   - (1) Ein Stand ist `(scope, packageId, version, digest)`. Das Framework nimmt ihn erstmals nur mit einer gültigen
@@ -3128,12 +3164,16 @@ Pakets wird nicht ausgewertet.
   `ruleApproval { transition: RECEIVED | ACTIVATED, version, digest, author?, approver? }`, wobei `author` und
   `approver` je `{ issuer, principalId, keyId }` nennen; eine Abweisung trägt `outcome = REJECTED` und `reasonCode`.
 - i) **Audit beim Laden:** Scheitert die Prüfung eines gespeicherten Stands beim Laden (d)), gleich ob für eine
-  Auswertung, eine Validierung, eine Mutation, die Neuberechnung, einen Prozessschritt, `analyzeDependencies` oder eine
-  Entscheidung der Policy, entsteht je abgewiesenem Vorgang `RULE_PACKAGE_CHANGE` mit `outcome = REJECTED`,
+  Auswertung, eine Validierung, eine Mutation, die Neuberechnung, einen Prozessschritt, `analyzeDependencies`, die
+  Aktivierung eines anderen Stands oder eine Entscheidung der Policy, entsteht je abgewiesenem Vorgang
+  `RULE_PACKAGE_CHANGE` mit `outcome = REJECTED`,
   `reasonCode`, `ruleApproval { transition: LOADED, version, digest }` ohne `author` und `approver`,
   `actor { issuer = "system", principalId = "catalog" }` und der Korrelationskennung des Vorgangs, beim Modell der
   Installation in deren Kette (SPEC-352). Das Ereignis entsteht auf dem Weg nach SPEC-442; das gilt auch für lesende
-  Aufrufe (Nr. 4 dort). Beim Berechtigungsmodell trägt die Entscheidung der ausgelieferten Policy dafür
+  Aufrufe (Nr. 4 dort). Scheitert die Prüfung eines früheren Stands bei einer Aktivierung, die nach f) (4) oder
+  SPEC-005 Nr. 4 trotzdem gelingt, entsteht es in deren Transaktion, je Stand einmal, vor dem Ereignis mit
+  `ACTIVATED`; wird sie danach aus einem anderen Grund abgewiesen, wird es mit dem Ereignis der Abweisung erfasst. Beim
+  Berechtigungsmodell trägt die Entscheidung der ausgelieferten Policy dafür
   `rejectedStand` (SPEC-382 Nr. 1).
 
 ### SPEC-336 — Übernahme der Freigeberschlüssel
@@ -9735,7 +9775,7 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 | `SPEC-030` | `RULE_SNAPSHOT_UNAVAILABLE` | Gepinnter Snapshot fehlt, oder ein aktiver Stand ist gegen die Typen nicht typprüfbar (SPEC-463 Nr. 5) | Keine Mutation, expliziter Fehler |
 | `SPEC-031` | `CONFORMANCE_TIMEOUT` | Abhängige Jobs im Konformitätslauf nicht fristgerecht abgeschlossen | Status `FAIL`, Exit 1 (SPEC-121 Nr. 4); kein fachliches Erfolgsergebnis |
 | `SPEC-032` | `RULE_PACKAGE_REJECTED` | Ungültige oder ausführbare Kundenlogik | Veröffentlichung verweigert, validierte Fehlerpfade |
-| `SPEC-044` | `RULE_PACKAGE_INTEGRITY_FAILED` | Digest, Unterschrift oder Schlüssel nicht verifiziert (SPEC-041 e)) | Keine Aktivierung bzw. keine Auswertung, Security Audit (SPEC-041 h) und i)) |
+| `SPEC-044` | `RULE_PACKAGE_INTEGRITY_FAILED` | Digest, Unterschrift oder Schlüssel nicht verifiziert (SPEC-041 e)) | Keine Aktivierung bzw. keine Auswertung, Security Audit (SPEC-041 h) und i)); ein späterer Stand desselben Pakets bleibt aktivierbar (SPEC-041 f) (4)) |
 | `SPEC-045` | `RULE_PACKAGE_NOT_APPROVED` | Unterschrift fehlt, Schlüssel ohne Principal, Ersteller und Freigebender gleich oder dieselbe Person (SPEC-041 e)), oder die Übernahme der Allowlist ist gescheitert (SPEC-336 Nr. 5) | Keine Veröffentlichung |
 | `SPEC-046` | `ACCESS_DENIED` | Dieselbe Festlegung wie SPEC-012; die Kennung bleibt als Verweis bestehen | Keine eigene Festlegung; maßgeblich ist SPEC-012 |
 | `SPEC-047` | `EVALUATION_BUDGET_EXCEEDED` | Eine deterministische Grenze (`maxSteps`, `maxDepth`, `maxInputBytes`, `maxValueBytes`) ist überschritten | Sicherer Abbruch, kein Commit; die Fehlerantwort und der Decision Trace nennen die ausgelöste Grenze (`limit`) |
@@ -10656,7 +10696,7 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
    - a) Je `(typeId, attributeId)` führt höchstens eine Regel in allen aktiven Ständen eines Mandanten das Attribut,
      und der `dependencyGraph` aller aktiven Stände ist zusammen zyklenfrei. Die Aktivierung prüft beides in ihrer
      Transaktion, je Mandant serialisiert: `RULE_PACKAGE_REJECTED` bzw. `RULE_CYCLE_DETECTED` mit `packageId` und
-     `ruleId`.
+     `ruleId`. Lädt der aktive Stand eines anderen Pakets nicht, gilt SPEC-041 f) (5).
    - b) Der `dependencyGraph` folgt allein aus den `attr`-Knoten und ihren Pfaden.
 3. **Validierung (`REJECT`):** `typeId` ist kein verwalteter Typ (SPEC-253 Nr. 10 d)).
    - a) Außer nach d) und e) wird sie bei jedem Anlegen und Ändern eines Objekts des Typs am neuen Stand ausgewertet,
@@ -11265,7 +11305,8 @@ SPEC-185.
 5. **Bezug auf die Typen:** Die Datei nennt keine Snapshot-Version. Entgegennahme, Aktivierung und Laden prüfen die
    Typen gegen die registrierten Snapshots (SPEC-255 Nr. 4). Ist ein aktiver Stand gegen sie nicht mehr typprüfbar,
    scheitern seine Auswertungen und jede Mutation, die eine seiner Regeln braucht, mit `RULE_SNAPSHOT_UNAVAILABLE`,
-   bis ein späterer Stand aktiviert ist.
+   bis ein späterer Stand aktiviert ist. Dessen Aktivierung hält er nicht auf, die eines anderen Pakets schon
+   (SPEC-041 f) (4) und (5)).
 6. **Unterschriebene Bytes:** die kanonische Form eines JSON-Arrays aus Zeichenketten in dieser Reihenfolge:
 
    ```text
@@ -16483,6 +16524,7 @@ Technische Ausführung des Nachweises zu SPEC-456, SPEC-457 und SPEC-460 bis SPE
 | REG-E2E-018 | `advance` für eine Instanz während des Backoffs, während eines laufenden Timers, während der Lease eines anderen Aufrufs und beim Warten auf ein fehlendes Ereignis | Je `WAIT` ohne Wirkung: Schritt, Versuche, Urheber, Outbox und Audit unverändert |
 | REG-E2E-019 | `submit` durch einen Principal im Mandantenkontext ohne `rulepackage.submit`; `activate` eines gültig unterschriebenen Stands durch einen ohne `rulepackage.activate`; gelungene Übergabe ohne Aktivierung | `ACCESS_DENIED` ohne Entgegennahme bzw. ohne Wechsel des aktiven Stands, je ohne `RULE_PACKAGE_CHANGE` (SPEC-041 g) (4)); die Übergabe erzeugt genau ein `RULE_PACKAGE_CHANGE` mit `transition` `RECEIVED` und dem Ersteller in `author` |
 | REG-E2E-020 | Aktiver Prozess für `ticket`, der auf A beginnt und B erzeugt; je ein Paket mit einem Prozess, der auf B beginnt und A erzeugt: für `ticket`, ohne `typeId`, für einen anderen Typ, und einer für `ticket`, der auf B wartet statt beginnt; ein Paket mit einem Prozess, der sein Auslöseereignis hinter einem `BRANCH` erzeugt; ein Paket, das den Kreis allein enthält; zwei Pakete, die erst zusammen einen Kreis bilden, gleichzeitig aktiviert; dasselbe Paar in zwei Mandanten verteilt | Für `ticket` und ohne `typeId` `PROCESS_DEFINITION_INVALID` mit dem Fehlerpfad des `EMIT_EVENT`, auditiert, der aktive Stand bleibt und keine Instanz entsteht; für den anderen Typ und mit dem Warteschritt aktiv; der Prozess mit eigenem Auslöseereignis und der Kreis im Paket schon bei der Übergabe abgewiesen; bei gleichzeitiger Aktivierung wird genau eines aktiv; über Mandanten hinweg werden beide aktiv |
+| REG-E2E-021 | Pakete A und B mit berechneten Attributen, A mit zwei. Den gespeicherten Inhalt des aktiven Stands von A ändern; danach einen späteren Stand von B aktivieren, dann einen späteren von A, der eine Regel ändert und die andere gleich lässt, dann den von B erneut. Zuletzt den Inhalt beider aktiven Stände ändern und je einen späteren aktivieren | Erst B: `RULE_PACKAGE_INTEGRITY_FAILED`, aktive Stände unverändert, ein Ereignis mit `LOADED` und `REJECTED`, das den Stand von A nennt. A: aktiviert; ein Ereignis mit `LOADED` zum abgelösten Stand vor dem mit `ACTIVATED`; beide Attribute von A werden neu berechnet. B erneut: aktiviert. Zuletzt: beide abgewiesen, aktive Stände unverändert (SPEC-041 f) (4) und (5)) |
 
 ### SPEC-304 — Mandantentrennung im Nachweis
 Technische Ausführung des Nachweises von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
@@ -38259,3 +38301,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Vertragsfälle für Enforcement Points: Einstieg, Gegenseite des Testkits und Grenze des Nachweises (SPEC-659 Nr. 4, SPEC-299 Nr. 2 f)); Entscheidungs-Ports in den Listen der Ports und Kennungen (SPEC-279 Nr. 1, SPEC-299 Nr. 6 und 7) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). |
 | 2027-01-01 | Restore in der Datenhaltung festhalten: Vertrag `RestoreRecorder` zwischen `blf-security` und `blf-engine` mit Zeitpunkt, Wirkung bei schon geführter `restoreId` und Folge, wenn er fehlt oder scheitert (SPEC-482 Nr. 6, SPEC-222 Nr. 5 (c), SPEC-446 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). |
 | 2027-01-01 | Ports der externen Entscheidung: je Operation, was Ergebnis und was Ausnahme ist; `report` liefert `ReportResult`; neue Codes `DECISION_EXPIRED`, `DECISION_PRECONDITION_PENDING`, `DECISION_NOT_FOUND` und `ACCESS_ALREADY_OPENED`; Form von `validUntil` im Bindungsprüfwert; Mittel für `PEP-CT-03` und `PEP-CT-05` (SPEC-647 Nr. 1, Nr. 4 und Nr. 6, SPEC-648 Nr. 6, SPEC-652 Nr. 3 und Nr. 5, SPEC-657, SPEC-658, SPEC-659 Nr. 1, Nr. 3 und Nr. 4) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)). |
+| 2027-01-01 | Regelpaket, dessen aktiver Stand nicht lädt: Ein späterer Stand desselben Pakets ist aktivierbar, mit Neuberechnung aller seiner berechneten Attribute, Abschluss offener Aktivierungsaufträge und Ereignis zum abgelösten Stand; die Aktivierung eines anderen Pakets wird mit dem Code jenes Stands abgewiesen; Beleg einer `definitionId` in `processAborts` bei nicht lesbaren früheren Ständen, gelesen allein auf ihren Aufbau; neuer Fall `REG-E2E-021` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, SPEC-005 Nr. 4, SPEC-041 f) und i), SPEC-044, SPEC-461 Nr. 2 a), SPEC-463 Nr. 5) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)). |
