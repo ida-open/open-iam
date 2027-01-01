@@ -239,7 +239,8 @@ kein Slice in `in-progress/` nennt in seiner §3 ein Modul unter
 `blf/core/blf-policy/` (`grep -l 'blf-policy' docs/plan/planning/in-progress/*.md` ohne Treffer).
 
 Der eigenständige Harness-Träger
-[slice-574](../in-progress/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`;
+[slice-574](../done/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md)
+liegt ebenfalls in `done/` (erfüllt);
 seine belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
