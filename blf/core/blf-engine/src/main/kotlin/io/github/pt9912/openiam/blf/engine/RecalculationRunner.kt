@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.ExpiredLeaseSlot
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.LoadRejections
@@ -87,9 +88,9 @@ class RecalculationRunner(
     evaluation: PolicyDataSource? = null,
     observability: ObservabilityPort? = null,
 ) : BackgroundWorkPort {
-    private val tenantRun = TenantRun(
-        FrameworkLog(observability, clock, RecalculationRunner::class.java.name), clock, "blf.work.tenant.failed",
-    )
+    private val frameworkLog = FrameworkLog(observability, clock, RecalculationRunner::class.java.name)
+    private val barrier = ActivityBarrier(frameworkLog)
+    private val tenantRun = TenantRun(frameworkLog, clock, "blf.work.tenant.failed")
 
     private val jobs = jobs.checked()
     private val objects = objects.checked()
@@ -109,6 +110,7 @@ class RecalculationRunner(
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
         if (unitOfWork is ModuleWriteSession && !unitOfWork.ready) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        barrier.check(work.name, scope)
         if (work != BackgroundWork.RECALCULATION) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         return when (scope) {
             is WorkScope.Tenant -> tenantRun.one("RECALCULATION", scope.tenantId) {

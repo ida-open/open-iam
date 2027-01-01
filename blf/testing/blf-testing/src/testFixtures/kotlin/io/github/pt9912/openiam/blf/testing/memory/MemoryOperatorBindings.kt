@@ -68,6 +68,7 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         removedBindingIds: List<String>,
         changedBy: Actor?,
     ) {
+        refuseActivity()
         val old = adopted(tenantId)
         val wanted = valuesOf(bindings)
         if (defect == OB_CLAIM_HELD_BY_REJECTED) wanted.keys.forEach { claims.putIfAbsent(it, tenantId) }

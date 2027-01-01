@@ -152,16 +152,17 @@ Die Übergabe nach §4 liegt vor. Die Liste der Umsetzungen ist am Stand `ec2af1
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/ActivityBarrier.kt` <!-- d-check:ignore (entsteht in B) --> | neu | Eine Abweisung für alle Umsetzungen: Log mit Operation, Code und Geltungsraum, dann `ACCESS_DENIED`. `TenantAllowlist.kt` benutzt sie statt des eigenen Zweigs. |
-| `ObjectComponent.kt`, `RulePackageCatalog.kt`, `AdoptOperatorBindings.kt`, `BrokerMessageIntake.kt` | ändern | Prüfung vor jeder ändernden Operation. Am Objektport deckt sie auch die Anlage über `BoundObjectCreator`. Am Nachrichteneingang entspricht `RETRY` ohne Annahme dem `NOT_INITIALIZED`. |
-| `ProcessKernel.kt` mit `advance` und `runDue` und dem herausgezogenen Eingang `ProcessEntry.kt` <!-- d-check:ignore (entsteht in B) -->, `EventProcessing.kt`, `RuleActivationWork.kt`, `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `IssuerRejections.kt`, `PseudonymKeyWork.kt`, `OrderProcessor.kt` | ändern | Jede Umsetzung von `BackgroundWorkPort` und `IamBackgroundWorkPort` am übergebenen Stand prüfen |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/ActivityBarrier.kt` | neu | Eine Abweisung für alle Umsetzungen: Log mit Operation, Code und Geltungsraum, dann `ACCESS_DENIED`. `TenantAllowlist.kt` benutzt sie statt des eigenen Zweigs. |
+| `ObjectComponent.kt` mit den herausgezogenen Prüfungen der Form in `ObjectCallForm.kt`, `RulePackageCatalog.kt`, `AdoptOperatorBindings.kt`, `BrokerMessageIntake.kt` | ändern | Prüfung vor jeder ändernden Operation. Am Objektport deckt sie auch die Anlage über `BoundObjectCreator`. Am Nachrichteneingang entspricht `RETRY` ohne Annahme dem `NOT_INITIALIZED`. |
+| `ProcessKernel.kt` mit `advance` und `runDue` und dem herausgezogenen Eingang `ProcessEntry.kt`, `EventProcessing.kt`, `RuleActivationWork.kt`, `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `IssuerRejections.kt`, `PseudonymKeyWork.kt`, `OrderProcessor.kt` | ändern | Jede Umsetzung von `BackgroundWorkPort` und `IamBackgroundWorkPort` am übergebenen Stand prüfen |
 | `DefaultReidentification.kt`, `GrantTransactions.kt`, `DefaultPseudonymizationRuns.kt` in `blf-security` | ändern | G1d an `request`, `read`, `decide`, `execute` und `resume`, G3 an `list` und `read` der Läufe |
 | `IssuerRejections.kt` in `blf-security` | ändern | G1d auch an `record` vor dem Zähler und vor dem Audit |
 | `Abschalten.kt` in der Referenzanwendung | lesen | Beide Varianten von `admittedWhen` für G1b |
-| neue Klassen in `referenzanwendung/src/test/` | neu | G1b am gebundenen Port. G6 findet die Umsetzungen aller Module über den Klassenpfad. |
+| `ActivityPorts.kt`, `ActivityPortsTest.kt`, `DrivingPorts.kt` und `DrivingPortInventoryTest.kt` in `referenzanwendung/src/test/` | neu | G1b am gebundenen Port. G6 findet die Umsetzungen aller Module über den Klassenpfad. |
 | Doubles der BLF-Ports in `blf/testing/blf-testing/src/testFixtures/` | ändern | Dieselbe Abweisung wie im Kern, unmittelbar nach `NOT_INITIALIZED` |
+| `soll.tsv` und `JvmProofPolicy.java` in `tools/repo/process-proof/` | ändern | Vier gehaltene Körper tragen die Sperre; `ProcessEntry.step` kommt dazu, damit die Bereitschaft am Prozessschritt gehalten bleibt |
 | `docs/user/autorisierung-einrichten.md` | update | Ende des Kontexts, Grenze zu Thread-Pools |
-| neue Klassen in `blf/testing/blf-testing/src/test/` | neu | Objektport mit echtem Kern und Bestand (G1, G3, G4), dieselben Aufrufe an den Doubles |
+| `ActivityObjectPortTest.kt` und `ActivityDoublesTest.kt` in `blf/testing/blf-testing/src/test/` | neu | Objektport mit echtem Kern und Bestand (G1, G3, G4), dieselben Aufrufe an den Doubles |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Umsetzungen am übergebenen Stand.** Ändernd und hier zu sperren sind die Klassen der Tabelle oben.

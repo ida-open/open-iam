@@ -164,10 +164,11 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
     fun findAnyTenant(id: UUID): StoredObject? = objects.values.firstNotNullOfOrNull { it[id] }
 
     /** Vor `READY` ist jeder Aufruf `NOT_INITIALIZED`; ohne Mandant im Kontext `TENANT_CONTEXT_MISSING`. */
-    fun admit(context: SecurityContext): TenantId {
+    fun admit(context: SecurityContext, changes: Boolean = false): TenantId {
         if (!ready && !d(CMD_READY_UNCHECKED) && !d(QRY_READY_UNCHECKED)) {
             throw BlfException(ErrorCode.NOT_INITIALIZED)
         }
+        if (changes) refuseActivity()
         return TenantId(context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING))
     }
 

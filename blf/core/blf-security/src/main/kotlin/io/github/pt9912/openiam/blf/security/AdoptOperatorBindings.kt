@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ActingPrincipal
+import io.github.pt9912.openiam.blf.model.ActivityBarrier
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -77,6 +78,7 @@ class AdoptOperatorBindings(
     private val restoreGate = ReentrantReadWriteLock()
     private val log = System.getLogger(AdoptOperatorBindings::class.java.name)
     private val frameworkLog = FrameworkLog(null, clock, AdoptOperatorBindings::class.java.name)
+    private val barrier = ActivityBarrier(frameworkLog)
 
     init {
         if (maxAttempts < 1) throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
@@ -89,9 +91,12 @@ class AdoptOperatorBindings(
         changedBy: Actor?,
     ) {
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        val principal = ActingPrincipal.of(changedBy)
+        if (changedBy != null && principal == null) warnActor(tenantId)
+        barrier.check("applyOperatorBindings", TransactionScope.Tenant(tenantId))
         restoreGate.read {
             tenantAdoptions.computeIfAbsent(tenantId) { ReentrantLock() }.withLock {
-                applyLocked(tenantId, bindings, removedBindingIds, changedBy)
+                applyLocked(tenantId, bindings, removedBindingIds, principal)
             }
         }
     }
@@ -100,11 +105,9 @@ class AdoptOperatorBindings(
         tenantId: TenantId,
         bindings: List<OperatorBinding>,
         removedBindingIds: List<String>,
-        changedBy: Actor?,
+        principal: Actor?,
     ) {
         val removed = removedBindingIds.toSet()
-        val principal = ActingPrincipal.of(changedBy)
-        if (changedBy != null && principal == null) warnActor(tenantId)
         val correlation = UUID.randomUUID().toString()
         val adoption = Adoption(tenantId, bindings.associateBy { it.bindingId }, removed, principal, correlation)
         try {

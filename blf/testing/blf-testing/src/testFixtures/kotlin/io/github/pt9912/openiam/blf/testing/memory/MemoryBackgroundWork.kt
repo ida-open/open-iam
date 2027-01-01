@@ -120,6 +120,7 @@ class MemoryBackgroundWork(
         if (defect == EntryDefect.WORK_READY_AFTER_TENANT) checkTenant(scope)
         if (defect == EntryDefect.WORK_READY_AFTER_WORK) checkWork(work, scope)?.let { return it }
         if (stateIsChecked && !ready) refuse(ErrorCode.NOT_INITIALIZED)
+        refuseActivity()
         checkWork(work, scope)?.let { return it }
         if (work == ISSUER_REJECTION_SUMMARY) return runIssuerSummaries()
         return when (scope) {
