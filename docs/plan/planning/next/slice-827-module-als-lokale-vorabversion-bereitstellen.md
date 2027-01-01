@@ -45,7 +45,7 @@ verdrahtet Kern, Policy und Persistenzadapter; ein Adapterprojekt übersetzt all
   Prozess, eine Umsetzung des Policy-Ports und einen Persistenzadapter. Bis auf die Ablage sind das schon alle Module.
 - Eine Auswahl von Hand müsste jeder spätere Slice pflegen. Nach der Regel kommt `blf-provisioning-api` mit
   [slice-824](../in-progress/slice-824-connector-vertrag-der-provisionierungsbibliothek.md) und `blf-provisioning` mit
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) von selbst hinzu.
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) von selbst hinzu.
 - Ein Modul ohne Quellen fehlt: Sein leeres JAR täuschte eine Funktion vor.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
