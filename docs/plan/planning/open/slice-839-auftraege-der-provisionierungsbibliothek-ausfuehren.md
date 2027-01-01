@@ -143,12 +143,12 @@ nach.
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/adapter/driving/DomainProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Schleife über `BackgroundWorkPort` (`SPEC-279` Nr. 2 b), `SPEC-674` Nr. 2) |
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Lease, Stand je Inhalt, Beleg der eigenen Anlage und Schreibsperre, soweit slice-541 sie nicht anlegt |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Work.kt`, `tools/repo/ports/signaturstand.txt` | update | Arbeit `DOMAIN_PROVISIONING_ORDER` (`SPEC-486`) und ihr Textstand |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11`, `PRV-CT-13`, `PRV-CT-14`, `PRV-CT-18`, `PRV-CT-21`, `PRV-CT-22`, `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-29`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-114`, `PRV-CT-141` (Art `target`), `PRV-CT-204` (Session), `PRV-CT-225` (Zusammenführung, Leeren), `PRV-CT-229` (1) und (8), je mit den Teilfällen der Zellen unten; `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle; der Nachweis für `CREATE` als Zusatz nach `SPEC-678` Nr. 1 |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11`, `PRV-CT-13`, `PRV-CT-14`, `PRV-CT-18`, `PRV-CT-21`, `PRV-CT-22`, `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-29`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-114`, `PRV-CT-141` (Art `target`), `PRV-CT-204` (Session), `PRV-CT-225` (Zusammenführung, Leeren, Ablage beim Schreiben und Vergleichen), `PRV-CT-229` (1) und (8), je mit den Teilfällen der Zellen unten; `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle; der Nachweis für `CREATE` als Zusatz nach `SPEC-678` Nr. 1 |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | update | Testquelle der Zugangsdaten; Schnittstelle, die eine Zeile unlesbar macht, für NP-1 bis NP-4 |
 | Connector-Vertrag und Fake-Connector aus slice-824 | update | nur wenn die Bibliothek eine Ausprägung des Fake-Connectors braucht, die dort fehlt; die Fälle bleiben |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` und sein Lauf gegen `blf-provisioning` | update | `BGW-SC` für `DOMAIN_PROVISIONING_ORDER` (`SPEC-486` Nr. 4); neuer Fall `BGW-SC-10` mit der optionalen Schnittstelle der Fixture, die eine Zeile unlesbar macht (`SPEC-531` Nr. 4) |
-| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/`, neben `TenantRun.kt`, und sein Unit-Test in `blf/testing/blf-model-tests/` | neu | Übergehen und Melden einer nicht lesbaren Zeile als gemeinsamer Baustein: Zähler `blf.work.row.unreadable` je Aufruf, Warnung höchstens einmal je Replikat, Arbeit und Zeile in 300 s (`SPEC-486` Nr. 1 d) (2), `SPEC-1016`). Besteht er aus slice-836 schon, nutzt ihn dieser Slice |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/`, neben `TenantRun.kt`, und sein Unit-Test in `blf/testing/blf-model-tests/` | neu | Übergehen und Melden einer nicht lesbaren Zeile als gemeinsamer Baustein: Zähler je Aufruf, sein Name ist ein Parameter (hier `blf.work.row.unreadable`), Warnung höchstens einmal je Replikat, Arbeit und Zeile in 300 s (`SPEC-486` Nr. 1 d) (2), `SPEC-1016`). Wer zuerst baut, dieser Slice oder slice-836, legt ihn an |
 | `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | `adapter.driving` von `blf-provisioning` als Zone mit Verbotsliste (`ARCH-NEG-23`); rotes Beispiel zu G-3; Beispiele nach `SPEC-082` |
 | `harness/README.md` §Sensors, `harness/sensors/contract-test.md` | update | neue Fälle in `make contract-test` |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/auftraege-und-warteschlangen.md` | update | dritter Liefer-Punkt; Text zur nicht lesbaren Zeile aus slice-838 §3 ohne den Satz zum neueren Auftrag (slice-840); `blf.work.row.unreadable` in der Tabelle der Signale |
@@ -193,7 +193,7 @@ Beides erreicht kein Zielsystem und kein Release: G-1 bis G-4 gelten, und `wave-
 | Gelöschtes Quellobjekt bis slice-666 | B, Übergangsfall ohne Kennung | Das Quellobjekt eines Bedarfs wird gelöscht: Bedarf, Aufträge und Zielinhalt bleiben, der Fake-Connector zeichnet nichts auf | Bedarf entfällt ohne Entzug |
 | Gemeldeter nicht deklarierter Inhalt bis slice-671 | B, Übergangsfall ohne Kennung | Klasse mit `fullyManaged = false`, der Connector meldet `PRESENT`: Der Auftrag wird `VERIFIED`, keine Abweichung im Audit. In slice-671 ersetzt V-22 den Fall | `PRESENT` hält den Auftrag an |
 | Dauerhafte Speicherung bis slice-778 | B, Übergangsfall ohne Kennung | Der Fake-Connector nennt `PERSISTED`: `VERIFIED` wie bisher. Je eigener Lauf nennt er `TRANSIENT` und `UNDETERMINED`: nicht `VERIFIED`, zählt als lesende Wiederholung. In slice-778 ersetzt DS-1 den Fall | Eine andere Angabe gilt als `VERIFIED` |
-| Ältere und jüngere Aufträge bis slice-840 | B, Übergangsfall ohne Kennung | Steht ein Auftrag in `IN_PROGRESS` oder `RECONCILING`, ruft kein anderer derselben Ressource etwas auf, längstens bis zum Ablauf der Lease. Je eigener Lauf steht der ältere in `PENDING`, `RETRYABLE` mit laufendem Backoff und `QUARANTINED`, je ohne unbekannten Ausgang, und ist in `PENDING` und in `IN_PROGRESS` nicht lesbar: Der jüngere Entzug läuft ohne Vorstellen der Uhr, im letzten Fall mit dem Ende der Lease, und wird `VERIFIED`. Der ältere ruft danach nichts mehr auf, auch fällig oder wieder lesbar. In slice-840 ersetzen „Laufender Aufruf“, Z-12 bis Z-16 und NP-7 den Fall | Jeder nicht abgeschlossene ältere Auftrag hält den Entzug auf; der nicht lesbare über seine Lease hinaus; der ältere stellt den entzogenen Inhalt wieder her |
+| Ältere und jüngere Aufträge bis slice-840 | B, Übergangsfall ohne Kennung | Steht ein Auftrag in `IN_PROGRESS` oder `RECONCILING`, ruft kein anderer derselben Ressource etwas auf: bei `IN_PROGRESS` längstens bis zum Ablauf der Lease, bei `RECONCILING` bis zum Ende seines nächsten Lesens. Je eigener Lauf steht der ältere in `PENDING`, `RETRYABLE` mit laufendem Backoff und `QUARANTINED`, je ohne unbekannten Ausgang, und ist in `PENDING` und in `IN_PROGRESS` nicht lesbar: Der jüngere Entzug läuft ohne Vorstellen der Uhr, im letzten Fall mit dem Ende der Lease, und wird `VERIFIED`. Der ältere ruft danach nichts mehr auf, auch fällig oder wieder lesbar. In slice-840 ersetzen „Laufender Aufruf“, Z-12 bis Z-16 und NP-7 den Fall | Jeder nicht abgeschlossene ältere Auftrag hält den Entzug auf; der nicht lesbare über seine Lease hinaus; der ältere stellt den entzogenen Inhalt wieder her |
 | Abweichung bis slice-840 | B, Übergangsfall ohne Kennung | Ein bestätigtes Mitglied oder ein bestätigter Eintrag eines Felds mit `UNION` fehlt im Ziel, oder ein nie verlangter steht zusätzlich dort: Der Entzug entfernt allein seinen Inhalt aus dem gelesenen Stand und wird `VERIFIED`; fehlt die ganze Ressource, ist er es ohne Schreibaufruf. Ein erweiternder oder neutraler Auftrag endet ohne Schreibaufruf `QUARANTINED` und hält den nächsten Entzug nicht auf. Nichts wird zurückgeführt. In slice-840 ersetzen „Keine stille Rückkehr“, „Ohne Vorlage“, „Ganze Listenfelder“ und „Fehlende Ressource“ den Fall | Entzug wartet, bis das ganze Soll stimmt; fehlender Inhalt still wiederhergestellt; erweiternder Auftrag schreibt neben der Abweichung |
 | Manuelle Entscheidung bis slice-840 | B, Übergangsfall ohne Kennung | Dauerhafter Fehler, je eigener Lauf an einem einschränkenden und einem erweiternden Auftrag: `QUARANTINED`, kein Aufruf nach vorgestellter Uhr und Neustart. Ist die Ursache behoben, führt die nächste Sollversion den Entzug aus, ohne Entscheidung. In slice-840 ersetzen `PRV-CT-23` und WE-1 bis WE-6 den Fall | Auftrag bleibt `RETRYABLE`; der Entzug geht mit dem Auftrag in Quarantäne verloren |
 | Übrige Nachweise bis zu ihrem Slice | B, Übergangsfall ohne Kennung | Nachweis mit `PTC-CT-01` und `PTC-CT-22`, ohne `PTC-CT-14`, `PTC-CT-28`, `PTC-CT-29`, `PTC-CT-30` und `PTC-CT-36`: Session, Lesen, `CREATE` und `UPDATE` laufen. Es lösen ab: `PTC-CT-14` slice-663; `PTC-CT-28` slice-716 und slice-684; `PTC-CT-29` slice-720; `PTC-CT-30` slice-725; `PTC-CT-36` slice-681 und slice-684 | Ein fehlender Fall hält die Klasse schon hier an |
@@ -211,7 +211,7 @@ und NW-5 bis NW-7 trägt slice-541.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| E-2 Vereinigung | B, `PRV-CT-225`, Zusammenführung | `CREATE` mit genau {a, b, c}; nach dem Entfall von d1 genau {b, c} | Wert eines Bedarfs gewinnt; b geht mit d1 verloren |
+| E-2 Vereinigung | B, `PRV-CT-225`, Zusammenführung | `CREATE` mit genau {a, b, c}; nach dem Entfall von d1 genau {b, c}. Der Fake-Connector erhält jeden Wert unverändert, auch eine Zahl mit vielen Stellen und einen langen Text; das Lesen danach ergibt `VERIFIED` | Wert eines Bedarfs gewinnt; b geht mit d1 verloren; Wert vor dem Schreiben gekürzt oder gerundet |
 | E-3 Gleichheit | B, `PRV-CT-225`, andere Reihenfolge und `keys` | Kein Auftrag; `VERIFIED` | Vergleich nach Reihenfolge |
 | E-4 Leeren | B, `PRV-CT-225`, letzter Eintrag von `sources` entfällt | `UPDATE` mit leerer Menge allein für `sources`; beide Formen des Lesens `VERIFIED` | Feld fehlt in der Operation; `ports` mitgesendet; leere Menge gilt als Abweichung |
 
@@ -353,10 +353,11 @@ Wechsel des Zugangs: slice-657; Rangfolge der Werte, `LAST` und Leeren vor dem L
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle, E-2 bis E-4, NW-2 bis NW-4, die Fälle der
-Bibliothek und die Aufteilung der Zellen auf slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734 und 716 gegen
-die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Der Planner hat über die weitere
-Teilung (§6) entschieden.
+**Einplanung** (`open` → `next`), erfüllt: Ein Reviewer hat die Übergangsfälle, E-2 bis E-4, NW-2 bis NW-4, die Fälle
+der Bibliothek und die Aufteilung der Zellen auf slice-541, 839, 840, 681, 673, 675, 674, 678, 733, 741, 734 und 716
+gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Der Planner hat über die
+weitere Teilung entschieden: keine (§6). Bericht: [Plan-Review zur
+Teilung](../../../reviews/2027-01-01-slice-541-839-840-plan-review.md); dessen Befunde F-5 bis F-7 stehen in §3.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -391,9 +392,10 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- **Umfang:** Auch ohne slice-840 bleibt dieser Teil der größte. Geht er nicht in einem Review durch, liegt die nächste
-  Naht vor der Lease: NW-2 bis NW-4, ZL-1 bis ZL-13 und ZG-10 setzen auf einem Worker auf, der einen Auftrag schon
-  einmal ausführt. — **Ausgang:** bei der Closure.
+- **Umfang:** Auch ohne slice-840 bleibt dieser Teil der größte. Er wird nicht weiter geteilt; das Review liest ihn in
+  zwei Gängen: zuerst Worker, Lease und Übergangsfälle, dann Nachweise, Zeitgrenzen und nicht lesbare Zeilen. Muss er
+  doch geteilt werden, liegt die Naht bei NP-1 bis NP-4, `BGW-SC-10` und dem Baustein in `blf-model`. — **Ausgang:** bei
+  der Closure.
 - **Entzug und steckengebliebener Auftrag:** Ein unbekannter Ausgang sperrt die Ressource bis slice-674 auch für einen
   Entzug, weil bis dahin kein Lesen die Sperre löst. Das ist die einzige Lage, in der hier ein älterer Auftrag einen
   Entzug auf Dauer aufhält; G-1 bis G-4 und das fehlende Release verhindern die Folge. — **Ausgang:** bei der Closure.

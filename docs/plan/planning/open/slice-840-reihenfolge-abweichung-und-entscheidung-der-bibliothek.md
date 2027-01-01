@@ -131,7 +131,7 @@ gelesen.
 | Z-15, `SPEC-677` Nr. 1 e) (andere Zustände) | B, `PRV-CT-05` | Älterer Auftrag je in `PENDING`, `RETRYABLE` mit laufendem Backoff, `QUARANTINED`, je ohne unbekannten Ausgang: Der jüngere Entzug läuft ohne Vorstellen der Uhr. `HELD`: slice-674 | Jeder nicht abgeschlossene ältere Auftrag hält den jüngeren auf |
 | Z-16, `SPEC-677` Nr. 1 e) (Warten) | B, `PRV-CT-05` | Während des Wartens bleiben `attempts` und `code` des jüngeren unverändert, es entsteht keine Abweisung im Audit und keine Meldung | Warten endet als `RETRYABLE` mit gezähltem Versuch oder wird gemeldet |
 | Z-25, `SPEC-677` Nr. 2 e) (Bindung des Befunds) | B, `PRV-CT-21`, `PRV-CT-38`, `PRV-CT-39` | Zwischen Vorab-Abgleich und Versand ändert sich der Bindungs- oder Eigentumsstand erkennbar: Vor dem Versand liest der Auftrag erneut und entscheidet nach dem neuen Befund; die übrigen Prüfungen laufen je Schreibaufruf | Befund des ersten Lesens gilt für den ganzen Auftrag |
-| NP-7 | B, `PRV-CT-229` (4) | Alter Auftrag setzt R und ist nicht lesbar, der jüngere entzieht R; danach ist der alte lesbar: Der jüngere wird `VERIFIED`, bei laufender Lease des alten erst nach ihrem Ablauf; der alte ist mit dessen Beginn `DISCARDED` und schreibt nach der Heilung nicht; R fehlt. `HELD` und offener Aufruf: slice-674 | Jüngerer wartet auf die Heilung; Lease nicht beachtet; alter schreibt nach der Heilung |
+| NP-7 | B, `PRV-CT-229` (4) | Alter Auftrag setzt R und ist nicht lesbar, der jüngere entzieht R; danach ist der alte lesbar; je eigener Lauf mit dem alten Auftrag in `PENDING`, `RETRYABLE`, `RECONCILING` und `IN_PROGRESS`: Der jüngere wird `VERIFIED`, bei laufender Lease des alten erst nach ihrem Ablauf; der alte ist mit dessen Beginn `DISCARDED` und schreibt nach der Heilung nicht; R fehlt. `HELD` und offener Aufruf: slice-674 | Jüngerer wartet auf die Heilung; Lease nicht beachtet; alter schreibt nach der Heilung |
 | NP-8 | B, `PRV-CT-229` (2) | Gleiche `desiredVersion`: Die Erweiterung wartet auf den nicht lesbaren Entzug, der Entzug läuft neben der nicht lesbaren Erweiterung. Übernahme: slice-695 | Erweiterung überholt den Entzug; Entzug wartet auf die Erweiterung |
 
 **Abweichung und gewollte Änderung** (`SPEC-677` Nr. 1 f), Nr. 4 und Nr. 7, `SPEC-679` Nr. 2;
@@ -177,8 +177,9 @@ WE-1, die Connector-Dokumentation nennt es, und das Review jedes Connectors prü
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat die Zellen und ihre Aufteilung auf slice-839, 840, 671, 674 und 676
-gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`), erfüllt: Ein Reviewer hat die Zellen und ihre Aufteilung auf slice-839, 840, 671, 674
+und 676 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Bericht: [Plan-Review
+zur Teilung](../../../reviews/2027-01-01-slice-541-839-840-plan-review.md); dessen Befund F-8 steht in §3.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
