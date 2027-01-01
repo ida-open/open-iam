@@ -1,0 +1,629 @@
+#!/usr/bin/env bash
+# aufzeichnung-probe.sh — die Proben der Aufzeichnung ohne Docker und ohne Netz.
+# Aufruf: aufzeichnung-probe.sh
+# Aufbau: javac des gepinnten JDK uebersetzt build-logic/src/main/java/openiam/aufzeichnung/ und die Probeklassen unter
+# tools/repo/aufzeichnung/probe/quelle/, der Uebersetzer von Kotlin die Kotlin-Quellen; die Archive kommen in den
+# Versionen aus gradle/libs.versions.toml aus .cache-gradle/ (make build-fetch). Der Baum der Probe liegt in einem
+# Wegwerfverzeichnis. Jeder Lauf ist eine eigene JVM mit dem Agenten.
+# PROBE_BEHALTEN nennt ein Verzeichnis, in das der Baum der Probe am Ende kopiert wird.
+# Zusage: Exit 0 genau dann, wenn jede Erwartung zutrifft; Exit 1 mit je einer Zeile `FEHLT <Zelle>: ...` oder
+# `ZUVIEL <Zelle>: ...`; Exit 2, wenn der Aufbau scheitert.
+set -euo pipefail
+
+root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+quelle="$root/tools/repo/aufzeichnung/probe/quelle"
+werkzeugquelle="$root/build-logic/src/main/java/openiam/aufzeichnung"
+java_home="$root/.harness/state/tools/jdk21"
+P=io.github.pt9912.openiam.probe
+V=io/github/pt9912/openiam/probe
+
+die() {
+	echo "aufzeichnung-probe: $*" >&2
+	exit 2
+}
+
+# version <name>: der Wert aus [versions] des Katalogs.
+version() {
+	sed -n "s/^$1 = \"\(.*\)\"$/\1/p" "$root/gradle/libs.versions.toml"
+}
+
+# archiv <gruppe> <name> <version>: das geladene Archiv.
+archiv() {
+	local datei
+	datei="$(find "$root/.cache-gradle/caches/modules-2/files-2.1/$1/$2/$3" -name "$2-$3.jar" 2>/dev/null | head -n 1)"
+	[ -n "$datei" ] || die "$1:$2:$3 fehlt — make build-fetch"
+	printf '%s' "$datei"
+}
+
+# alle <gruppe> <version>: jedes geladene Archiv der Gruppe in dieser Version.
+alle() {
+	find "$root/.cache-gradle/caches/modules-2/files-2.1/$1" -path "*/$2/*" -name "*-$2.jar" 2>/dev/null |
+		LC_ALL=C sort | paste -sd:
+}
+
+[ -x "$java_home/bin/javac" ] || die "$java_home fehlt — ./.viper.sh"
+arbeit="$(mktemp -d)"
+trap 'rm -rf "$arbeit"' EXIT
+
+asm="$(version asm)" junit="$(version junit)" kotlin="$(version kotlin)"
+[ -n "$asm" ] && [ -n "$junit" ] && [ -n "$kotlin" ] || die "gradle/libs.versions.toml nennt asm, junit oder kotlin nicht"
+asm_archive="$(archiv org.ow2.asm asm "$asm"):$(archiv org.ow2.asm asm-tree "$asm"):$(archiv org.ow2.asm asm-commons "$asm")"
+junit_archive="$(alle org.junit.jupiter "$junit"):$(alle org.junit.platform "$junit")"
+junit_archive="$junit_archive:$(find "$root/.cache-gradle/caches/modules-2/files-2.1/"{org.opentest4j,org.apiguardian,org.jspecify} \
+	-name '*.jar' ! -name '*-sources.jar' | LC_ALL=C sort | paste -sd:)"
+kotlin_lib="$(archiv org.jetbrains.kotlin kotlin-stdlib "$kotlin")"
+kotlin_reflect="$(archiv org.jetbrains.kotlin kotlin-reflect "$kotlin")"
+kotlin_archive="$(archiv org.jetbrains.kotlin kotlin-compiler-embeddable "$kotlin"):$kotlin_lib:$kotlin_reflect"
+for name in kotlin-script-runtime kotlin-daemon-embeddable; do
+	kotlin_archive="$kotlin_archive:$(archiv org.jetbrains.kotlin "$name" "$kotlin")"
+done
+kotlin_archive="$kotlin_archive:$(find "$root/.cache-gradle/caches/modules-2/files-2.1/"{org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm,org.jetbrains/annotations} \
+	-name '*.jar' ! -name '*-sources.jar' | LC_ALL=C sort | paste -sd:)"
+
+# Aufbau: Werkzeug, Archiv des Agenten, Archiv der Sonde.
+mkdir -p "$arbeit/werkzeug" "$arbeit/agent/META-INF/services" "$arbeit/kern"
+mapfile -t dateien < <(find "$werkzeugquelle" -name '*.java')
+"$java_home/bin/javac" -Xlint:all -encoding UTF-8 -cp "$asm_archive:$junit_archive" -d "$arbeit/werkzeug" \
+	"${dateien[@]}" || die "javac scheitert am Werkzeug"
+s=openiam/aufzeichnung/sonde
+mkdir -p "$arbeit/agent/$s" "$arbeit/kern/$s"
+cp "$arbeit/werkzeug/$s/"{Start,Beobachter}.class "$arbeit/agent/$s/"
+cp "$arbeit/werkzeug/$s/"{Sonde,Abschnitt,Faden,Kinddatei}*.class "$arbeit/kern/$s/"
+echo openiam.aufzeichnung.sonde.Beobachter \
+	>"$arbeit/agent/META-INF/services/org.junit.platform.launcher.TestExecutionListener"
+printf 'Premain-Class: openiam.aufzeichnung.sonde.Start\nCan-Retransform-Classes: true\n' >"$arbeit/manifest"
+"$java_home/bin/jar" cfm "$arbeit/agent.jar" "$arbeit/manifest" -C "$arbeit/agent" .
+"$java_home/bin/jar" cf "$arbeit/kern.jar" -C "$arbeit/kern" .
+
+mkdir -p "$arbeit/laufklasse" "$arbeit/werkzeuge"
+"$java_home/bin/javac" -encoding UTF-8 -cp "$junit_archive" -d "$arbeit/laufklasse" "$quelle/lauf/probe/Lauf.java" ||
+	die "javac scheitert an Lauf"
+printf '#!/bin/sh\necho "${0##*/} $*"\n' | tee "$arbeit/werkzeuge/docker" >"$arbeit/werkzeuge/keytool"
+chmod +x "$arbeit/werkzeuge/"*
+echo up >"$arbeit/werkzeuge/einrichtung"
+echo 1 >"$arbeit/werkzeuge/port"
+mkdir "$arbeit/fremd"
+"$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/Leser.java" || die "javac scheitert an Leser"
+printf '%s\n' "$P.Benannt	<init>	einmalig	Probe" "$P.Benannt	aufbau	komposition	Probe" \
+	"$P.Einrichtung	starten	einmalig	Probe" >"$arbeit/einmalig.tsv"
+
+# uebersetzen <baum>: <baum>/projekt/src/test/{java,kotlin} nach <baum>/projekt/build/classes/{java,kotlin}/test und
+# src/test/resources nach build/resources/test; legt den Klassenpfad des Baums unter <baum>.pfad ab.
+uebersetzen() {
+	local p="$1/projekt" java kt
+	rm -rf "$p/build"
+	mkdir -p "$p/build/classes/java/test" "$p/build/classes/kotlin/test" "$p/build/resources/test"
+	mapfile -t java < <(find "$p/src/test/java" -name '*.java' | LC_ALL=C sort)
+	mapfile -t kt < <(find "$p/src/test/kotlin" -name '*.kt' | LC_ALL=C sort)
+	"$java_home/bin/java" -cp "$kotlin_archive" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
+		-nowarn -jvm-target 21 -cp "$kotlin_lib:$kotlin_reflect" -d "$p/build/classes/kotlin/test" "${kt[@]}" ||
+		die "kotlinc scheitert"
+	"$java_home/bin/javac" -encoding UTF-8 -parameters -cp "$p/build/classes/kotlin/test:$junit_archive:$kotlin_lib:$1/.cache-gradle/fremd-1.0.jar" \
+		-d "$p/build/classes/java/test" "${java[@]}" || die "javac scheitert an den Probeklassen"
+	echo ausgabe >"$p/build/ausgabe"
+	[ ! -d "$p/src/test/resources" ] || cp -r "$p/src/test/resources/." "$p/build/resources/test/"
+	printf '%s' "$p/build/classes/java/test:$p/build/classes/kotlin/test:$p/build/resources/test" >"$1.pfad"
+}
+
+# lauf <baum> <ablage> <klasse>...: ein Testprozess mit Agent; Ausgabe in <ablage>.<erste Klasse>.aus, Exit in $rc. ARGUMENTE nennt
+# weitere Argumente der JVM, JAVA das JDK.
+ARGUMENTE=()
+JAVA="$java_home"
+lauf() {
+	local baum="$1" ablage="$2" pfad konf="$2/konfiguration-$3"
+	shift 2
+	pfad="$(cat "$baum.pfad"):$arbeit/laufklasse:$junit_archive:$kotlin_lib:$kotlin_reflect"
+	pfad="$pfad:$baum/.cache-gradle/fremd-1.0.jar:$baum/.cache-gradle/leer-1.0.jar"
+	mkdir -p "$ablage"
+	printf '%s' "$pfad" >"$ablage/klassenpfad"
+	printf '%s\n' "kern=$arbeit/kern.jar" "werkzeug=$arbeit/werkzeug:$asm_archive" "ablage=$ablage" "wurzel=$baum" \
+		"einmalig=$arbeit/einmalig.tsv" "klassenpfad=$pfad" >"$konf"
+	rc=0
+	(cd "$baum/projekt" && exec timeout 60 "$JAVA/bin/java" -Xshare:off "-javaagent:$arbeit/agent.jar=$konf" \
+		"-Dprobe.cache=$baum/.cache-gradle/leer-1.0.jar" "-Dprobe.werkzeuge=$arbeit/werkzeuge" "${ARGUMENTE[@]}" -cp "$pfad" probe.Lauf "$@") \
+		>"$ablage.$1.aus" 2>&1 || rc=$?
+}
+
+fehler=0
+fehlt() { echo "FEHLT $1: $2"; fehler=1; }
+# hat <zelle> <datei> <zeile>: die Datei traegt genau diese Zeile. ohne: sie traegt sie nicht.
+hat() { grep -qxF -- "$3" "$2" 2>/dev/null || fehlt "$1" "'$3' in ${2#"$arbeit/"}"; }
+ohne() {
+	if [ ! -f "$2" ]; then
+		fehlt "$1" "Datei ${2#"$arbeit/"}"
+	elif grep -qxF -- "$3" "$2"; then
+		echo "ZUVIEL $1: '$3' in ${2#"$arbeit/"}"
+		fehler=1
+	fi
+}
+# ist <zelle> <wert> <soll>
+ist() { [ "$2" = "$3" ] || { echo "FEHLT $1: '$3', gefunden '$2'" && fehler=1; }; }
+m() { printf 'm\t%s/%s\t%s\t%s' "$V" "$1" "$2" "${3:--}"; }
+k() { printf '%s/klasse-%s.%s.tsv' "$1" "$P" "$2"; }
+
+basis="$arbeit/basis"
+mkdir -p "$basis/projekt/src/test"
+cp -r "$quelle/grund/." "$basis/projekt/src/test/"
+# Eine Methode knapp unter der Grenze von 64 KiB: Mit der Sonde ueberschreitet sie sie.
+{
+	printf 'package %s;\n\nfinal class Gross {\n    static int rechnen() {\n        int i = 0;\n' "$P"
+	yes '        i++;' | head -n 21843 || true
+	printf '        return i;\n    }\n}\n'
+} >"$basis/projekt/src/test/java/$V/Gross.java"
+mkdir -p "$basis/projekt/dateien/"{liste,stromliste} "$basis/.cache-gradle"
+for name in strom kanal raf scanner bibliothek variable; do echo "$name" >"$basis/projekt/dateien/$name"; done
+echo '<a/>' >"$basis/projekt/dateien/xml"
+"$java_home/bin/jar" cf "$basis/.cache-gradle/fremd-1.0.jar" -C "$arbeit/fremd" .
+"$java_home/bin/jar" cf "$basis/.cache-gradle/leer-1.0.jar" -C "$arbeit/fremd" .
+mkdir -p "$basis/projekt/src/integration/einstellung" "$basis/tools/repo"
+printf '%s\n' services: '  datenbank:' "    image: postgres@sha256:$(printf 1%.0s {1..64})" '    volumes:' \
+	'      - ./einstellung/postgres.conf:/etc/postgres.conf:ro' >"$basis/projekt/src/integration/compose.yaml"
+echo an >"$basis/projekt/src/integration/einstellung/postgres.conf"
+echo eins >"$basis/tools/repo/gradle.sh"
+export PROBE_DATEI=dateien/variable
+uebersetzen "$basis"
+
+# --- A10, A17, A18 ----------------------------------------------------------------------------------------------------
+ARGUMENTE=("-Dprobe.ablage=$arbeit/kind")
+lauf "$basis" "$arbeit/kind" KindTest KindHartTest KindOhneTest WerkzeugTest TrennungEinsTest
+a="$arbeit/kind/jvm-1"
+ist A10 "$rc" 0
+hat A10 "$(k "$a" KindTest)" "$(m Kind 'regulaer()V')"
+hat A10 "$(k "$a" KindTest)" "k	java	vollstaendig"
+hat A10 "$(k "$a" KindHartTest)" "$(m Kind 'hart()V')"
+hat A10 "$(k "$a" KindHartTest)" "k	java	vollstaendig"
+hat A10 "$(k "$a" KindOhneTest)" "k	java	fehlt"
+ist A10 "$(grep -c '^k' "$(k "$a" WerkzeugTest)" || true)" 0
+ohne A10 "$(k "$a" TrennungEinsTest)" "$(m Kind 'regulaer()V')"
+
+ARGUMENTE=()
+lauf "$basis" "$arbeit/zwei" TrennungEinsTest InitEinsTest & eins=$!
+lauf "$basis" "$arbeit/zwei" TrennungZweiTest InitZweiTest & zwei=$!
+wait "$eins" "$zwei" || true
+ist A17 "$(cd "$arbeit/zwei" && ls -d jvm-* | paste -sd' ')" "jvm-1 jvm-2"
+ist A17 "$(cd "$arbeit/zwei" && ls jvm-*/klasse-* | sed 's|.*/||' | sort | uniq -d | wc -l)" 0
+ist A17 "$(cd "$arbeit/zwei" && ls jvm-*/klasse-* | wc -l)" 4
+for j in 1 2; do hat A17 "$arbeit/zwei/jvm-$j/init.tsv" "$(m InitHilfe 'mittelbar()I')"; done
+
+lauf "$basis" "$arbeit/name" NameTest NameWurfTest EinmaligTest
+a="$arbeit/name/jvm-1"
+hat A18 "$(k "$a" NameTest)" "$(m Werk 'teil()V' komposition)"
+hat A18 "$(k "$a" NameTest)" "$(m Werk 'teil()V')"
+hat A18 "$(k "$a" NameTest)" "$(m Werk 'nurBenannt()V' komposition)"
+ohne A18 "$(k "$a" NameTest)" "$(m Werk 'nurBenannt()V')"
+hat A18 "$(k "$a" NameTest)" "$(m Werk 'eins()I')"
+hat A18 "$(k "$a" NameWurfTest)" "$(m Werk 'zwei()I')"
+hat A5 "$a/einmalig.tsv" "$(m Werk 'einmalig()V')"
+ohne A5 "$(k "$a" EinmaligTest)" "$(m Werk 'einmalig()V')"
+hat A5 "$(k "$a" EinmaligTest)" "$(m Werk 'zwei()I')"
+
+# --- A1 bis A4, A6, A7 ------------------------------------------------------------------------------------------------
+lauf "$basis" "$arbeit/hin" TrennungEinsTest TrennungZweiTest AbbruchTest InitEinsTest InitZweiTest LazyEinsTest \
+	LazyZweiTest FadenTest FadenLangTest FadenDanachTest VorNachTest
+lauf "$basis" "$arbeit/her" LazyZweiTest LazyEinsTest InitZweiTest InitEinsTest
+for lauf in hin her; do
+	a="$arbeit/$lauf/jvm-1"
+	hat A3 "$a/init.tsv" "$(m InitHilfe 'mittelbar()I')"
+	hat A3 "$a/init.tsv" "$(m Init 'bauen()[I')"
+	for name in objekt companion datei; do hat A4 "$a/init.tsv" "$(m Bau "$name()I")"; done
+	hat A4 "$a/init.tsv" "$(m Farbe "values()[L$V/Farbe;")"
+done
+a="$arbeit/hin/jvm-1"
+hat A1 "$(k "$a" TrennungEinsTest)" "$(m Werk 'eins()I')"
+ohne A1 "$(k "$a" TrennungEinsTest)" "$(m Werk 'zwei()I')"
+hat A1 "$(k "$a" TrennungZweiTest)" "$(m Werk 'zwei()I')"
+ohne A1 "$(k "$a" TrennungZweiTest)" "$(m Werk 'eins()I')"
+hat A2 "$(k "$a" AbbruchTest)" "$(m Werk 'wirft()V')"
+hat A6 "$(k "$a" FadenTest)" "$(m Werk 'imFaden()V')"
+hat A6 "$(k "$a" FadenLangTest)" "$(m Werk 'spaet()V')"
+hat A6 "$(k "$a" FadenDanachTest)" "$(m Werk 'spaet()V')"
+ohne A6 "$(k "$a" VorNachTest)" "$(m Werk 'spaet()V')"
+for name in vorAlle nachAlle innen; do hat A7 "$(k "$a" VorNachTest)" "$(m Werk "$name()V")"; done
+ist A7 "$(find "$a" -name "klasse-*Innen*" | wc -l)" 0
+
+# --- Auswertung: Werkzeuge der Zellen ab hier -------------------------------------------------------------------------
+haupt() { "$java_home/bin/java" -cp "$arbeit/werkzeug:$asm_archive" openiam.aufzeichnung.Hauptprogramm "$@"; }
+compose() { [ -f "$1/projekt/src/integration/compose.yaml" ] && echo "$1/projekt/src/integration/compose.yaml" || echo -; }
+# stand <baum>: <baum>.stand
+stand() {
+	printf '%s' "$(cat "$1.pfad"):$junit_archive:$kotlin_lib:$kotlin_reflect:${BIBLIOTHEKEN:-$1/.cache-gradle/fremd-1.0.jar:$1/.cache-gradle/leer-1.0.jar}" \
+		>"$1.standpfad"
+	haupt stand "$1" "$1.standpfad" "$(compose "$1")" "$1.stand" || die "stand $1 scheitert"
+}
+# abschliessen <baum> <ablage>
+abschliessen() { haupt abschliessen "$2" "$1" "$(compose "$1")" probe 0 sauber PASS || die "abschliessen $2 scheitert"; }
+# vorschau <ziel> <aufzeichnung> <stand-vorher> <stand-nachher> [<neue aufzeichnung>]: Ausgabe in <ziel>.aus, Exit in $rc
+: >"$arbeit/keine.tsv"
+AUSNAHMEN="$arbeit/keine.tsv"
+vorschau() {
+	rc=0
+	haupt vorschau "$2" "$3" "$4" "${5:--}" "$AUSNAHMEN" "$arbeit/planung" "$1" >"$1.aus" 2>&1 || rc=$?
+}
+# gruende <ziel> <klasse>: die Kennungen der Klasse, durch Leerzeichen; `-`, wenn sie uebernommen waere.
+gruende() { awk -F '\t' -v k="$P.$2" '$1 == k { print $2 }' "$1/vorschau.tsv" | LC_ALL=C sort -u | paste -sd' '; }
+# betroffen <ziel>: die Klassen, die laufen, ohne Paket und Endung Test.
+betroffen() { awk -F '\t' -v p="$P." '$2 != "-" { sub(p, "", $1); sub(/Test$/, "", $1); print $1 }' "$1/vorschau.tsv" | LC_ALL=C sort -u | paste -sd' '; }
+# kopie <von> <nach>: ein Baum mit eigenem Klassenpfad, ohne neue Uebersetzung.
+kopie() {
+	cp -r "$1" "$2"
+	sed "s|$1/|$2/|g" "$1.pfad" >"$2.pfad"
+}
+
+# --- A8, A9, A16, B3, B8 (Namen): zwei uebersetzte Staende gegen eine Aufzeichnung --------------------------------------
+anders="$arbeit/anders" j="projekt/src/test/java/$V" r=projekt/src/test/resources
+mkdir "$anders" && cp -r "$basis/." "$anders/"
+ersetzen() { grep -q -- "$2" "$anders/$1" || die "Muster '$2' fehlt in $1"; sed -i "s/$2/$3/" "$anders/$1"; }
+ersetzen "$j/Rumpf.java" 'return 1;' 'return 2;'
+ersetzen "$j/Konst.java" 'WERT = 1' 'WERT = 2'
+ersetzen projekt/src/test/kotlin/Inline.kt 'Int = 11' 'Int = 12'
+ersetzen "$j/AufbauFeld.java" 'int a;' 'int a; int b;'
+ersetzen "$j/AufbauOber.java" OberEins OberZwei
+ersetzen "$j/AufbauSignatur.java" 'int a' 'long a'
+ersetzen "$j/AufbauAnnotation.java" 'wert = 1' 'wert = 2'
+ersetzen "$j/AufbauZugriff.java" 'int a;' 'private int a;'
+ersetzen "$j/AufbauSchnittstelle.java" 'Schnittstelle {' 'Schnittstelle implements java.io.Serializable {'
+ersetzen "$j/Unter.java" '^}' '    int wert() { return 2; } }'
+ersetzen "$j/Gespiegelt.java" 'a = 1;' 'a = 1; int b;'
+ersetzen "$j/K3.java" '^}' '    int neu; }'
+printf 'package %s;\n\nclass Spaeter {\n}\n' "$P" >"$anders/$j/Spaeter.java"
+echo anders >"$anders/$r/probe/eins.txt"
+echo neu >"$anders/$r/probe/spaeter.txt"
+uebersetzen "$anders"
+stand "$basis"
+stand "$anders"
+still=(TrennungEinsTest RumpfTest RumpfGleichTest KonstTest InlineTest AufbauFeldTest AufbauOberTest AufbauSignaturTest
+	AufbauAnnotationTest AufbauZugriffTest AufbauSchnittstelleTest UeberschreiberTest SpiegelLiteralTest SpiegelNameTest
+	KetteTest MetadatenTest RessourceEinsTest RessourceZweiTest RessourceFehltTest NameFehltTest)
+lauf "$basis" "$arbeit/still" "${still[@]}"
+ist A8 "$rc" 0
+abschliessen "$basis" "$arbeit/still"
+vorschau "$arbeit/v-anders" "$arbeit/still" "$basis.stand" "$anders.stand"
+v="$arbeit/v-anders"
+ist A8 "$rc" 0
+ist A8 "$(gruende "$v" RumpfTest)" METHODE
+hat A8 "$v/vorschau.tsv" "$P.RumpfTest	METHODE	$P.Rumpf.geaendert()I geändert	-"
+ist A8 "$(gruende "$v" RumpfGleichTest)" -
+ist A8 "$(gruende "$v" KonstTest)" METHODE
+hat A8 "$v/vorschau.tsv" "$P.KonstTest	METHODE	$P.KonstNutzer.lesen()I geändert	-"
+ist A8 "$(gruende "$v" InlineTest)" METHODE
+hat A8 "$v/vorschau.tsv" "$P.InlineTest	METHODE	$P.InlineNutzer.lesen()I geändert	-"
+for name in Feld Signatur Annotation Zugriff Schnittstelle; do ist "A9 $name" "$(gruende "$v" "Aufbau${name}Test")" AUFBAU; done
+ist "A9 Ober" "$(gruende "$v" AufbauOberTest)" "AUFBAU METHODE"
+hat "A9 Feld" "$v/vorschau.tsv" "$P.AufbauFeldTest	AUFBAU	$P.AufbauFeld: mit Feld b I 0	-"
+hat "A9 Ober" "$v/vorschau.tsv" "$P.AufbauOberTest	AUFBAU	$P.AufbauOber: ohne Oberklasse $V/OberEins; mit Oberklasse $V/OberZwei	-"
+ist A9 "$(gruende "$v" UeberschreiberTest)" AUFBAU
+ist A9 "$(gruende "$v" SpiegelLiteralTest)" AUFBAU
+ist A9 "$(gruende "$v" SpiegelNameTest)" AUFBAU
+ist A16 "$(gruende "$v" KetteTest)" AUFBAU
+ist A16 "$(gruende "$v" MetadatenTest)" -
+ist B3 "$(gruende "$v" RessourceEinsTest)" RESSOURCE
+hat B3 "$v/vorschau.tsv" "$P.RessourceEinsTest	RESSOURCE	probe/eins.txt geändert	$r/probe/eins.txt"
+ist B3 "$(gruende "$v" RessourceZweiTest)" -
+ist B3 "$(gruende "$v" RessourceFehltTest)" RESSOURCE
+ist B8 "$(gruende "$v" NameFehltTest)" AUFBAU
+hat B8 "$v/vorschau.tsv" "$P.NameFehltTest	AUFBAU	$P.Spaeter angelegt	-"
+ist B5 "$(gruende "$v" TrennungEinsTest)" -
+hat B5 "$v.aus" "$P.TrennungEinsTest wäre übernommen"
+lauf "$basis" "$arbeit/spiegel" SpiegelNameTest SpiegelLiteralTest
+abschliessen "$basis" "$arbeit/spiegel"
+vorschau "$arbeit/v-spiegel" "$arbeit/spiegel" "$basis.stand" "$anders.stand"
+ist "A9 umgekehrt" "$(betroffen "$arbeit/v-spiegel")" "SpiegelLiteral SpiegelName"
+
+# Leerzeilen und kotlin.Metadata: je ein eigener Stand.
+leer="$arbeit/leer"
+mkdir "$leer" && cp -r "$basis/." "$leer/"
+find "$leer/projekt/src/test" \( -name '*.java' -o -name '*.kt' \) -exec sed -i '1s/$/\n\n/' {} +
+uebersetzen "$leer"
+stand "$leer"
+ist "A8 Leerzeile" "$(diff <(grep -v '^c' "$basis.stand") <(grep -v '^c' "$leer.stand") | wc -l)" 0
+ist "A8 Leerzeile wirkt" "$(diff <(grep '^c' "$basis.stand") <(grep '^c' "$leer.stand") | grep -c '^<' | awk '{ print ($1 > 0) }')" 1
+vorschau "$arbeit/v-leer" "$arbeit/still" "$basis.stand" "$leer.stand"
+ist "A8 Leerzeile" "$(betroffen "$arbeit/v-leer")" ""
+meta="$arbeit/meta"
+mkdir "$meta" && cp -r "$basis/." "$meta/"
+sed -i 's/List<String>/List<String?>/' "$meta/projekt/src/test/kotlin/Metadaten.kt"
+uebersetzen "$meta"
+stand "$meta"
+vorschau "$arbeit/v-meta" "$arbeit/still" "$basis.stand" "$meta.stand"
+ist "A16 Metadaten" "$(betroffen "$arbeit/v-meta")" ""
+lauf "$basis" "$arbeit/reflexion" ReflexionTest MetadatenTest TrennungEinsTest
+ist A16 "$rc" 0
+abschliessen "$basis" "$arbeit/reflexion"
+vorschau "$arbeit/v-reflexion" "$arbeit/reflexion" "$basis.stand" "$meta.stand"
+ist "A16 Metadaten mit Reflexion" "$(betroffen "$arbeit/v-reflexion")" "Metadaten Reflexion"
+
+# --- B3, B8: Diensteintraege der Projekte -----------------------------------------------------------------------------
+for name in META-INF/services/org.junit.platform.launcher.LauncherSessionListener junit-platform.properties; do
+	dienst="$arbeit/dienst-${name##*/}"
+	kopie "$basis" "$dienst"
+	for ort in "$r" projekt/build/resources/test; do
+		mkdir -p "$dienst/$ort/$(dirname "$name")"
+		echo '#' >"$dienst/$ort/$name"
+	done
+	stand "$dienst"
+	vorschau "$dienst.v" "$arbeit/still" "$basis.stand" "$dienst.stand"
+	ist "B3 ${name##*/}" "$(cut -f2- "$dienst.v/vorschau.tsv" | sort -u)" "RESSOURCE	$name angelegt	$r/$name"
+	ist "B3 ${name##*/}" "$(wc -l <"$dienst.v/vorschau.tsv")" "${#still[@]}"
+done
+
+# --- B8: Dateien ------------------------------------------------------------------------------------------------------
+lauf "$basis" "$arbeit/dateien" DateiStromTest DateiKanalTest DateiRafTest DateiScannerTest DateiXmlTest \
+	DateiBibliothekTest DateiListeTest DateiStromlisteTest DateiVariableTest DateiKeineTest
+ist B8 "$rc" 0
+abschliessen "$basis" "$arbeit/dateien"
+vorschau "$arbeit/v-dateien" "$arbeit/dateien" "$basis.stand" "$basis.stand"
+for name in Strom Kanal Raf Scanner Xml Bibliothek Liste Stromliste Variable; do
+	hat "B8 $name" "$arbeit/v-dateien/vorschau.tsv" \
+		"$P.Datei${name}Test	DATEI	liest projekt/dateien/${name,,}	projekt/dateien/${name,,}"
+done
+ist "B8 Keine" "$(gruende "$arbeit/v-dateien" DateiKeineTest)" -
+ist "B8 je eine" "$(grep -c DATEI "$arbeit/v-dateien/vorschau.tsv")" 9
+
+# --- A12, B2: gemeinsame Eingaenge ------------------------------------------------------------------------------------
+paar=(EinrichtungTest UmgebungTest TrennungEinsTest)
+export PROBE_WERT=eins
+# umfeld <baum> <ablage>: Lauf der drei Klassen, abgeschlossen.
+umfeld() {
+	lauf "$1" "$2" "${paar[@]}"
+	[ "$rc" -eq 0 ] || fehlt B2 "Lauf $2 rot"
+	abschliessen "$1" "$2"
+}
+ARGUMENTE=(-Dopeniam.integration.composeProjekt=lauf-eins)
+umfeld "$basis" "$arbeit/u-alt"
+ort="$arbeit/anderer/ort/basis"
+mkdir -p "${ort%/*}"
+kopie "$basis" "$ort"
+ARGUMENTE=(-Dopeniam.integration.composeProjekt=lauf-zwei)
+echo 2 >"$arbeit/werkzeuge/port"
+umfeld "$ort" "$arbeit/anderer/u-ort"
+ist A12 "$(diff -r "$arbeit/u-alt" "$arbeit/anderer/u-ort" -x klassenpfad -x 'konfiguration*' -x laufzeit.tsv -x kopf)" ""
+ist A12 "$(diff <(grep -v laufzeit "$arbeit/u-alt/kopf") <(grep -v laufzeit "$arbeit/anderer/u-ort/kopf"))" ""
+hat A12 "$arbeit/u-alt/jvm-1/gemeinsam.tsv" \
+	"EINRICHTUNG	$V/Einrichtung.java	<tmp>/werkzeuge/docker compose -p <compose-projekt> -f <wurzel>/projekt/src/integration/compose.yaml up 127.0.0.1:<port>"
+ARGUMENTE=(-Dopeniam.integration.composeProjekt=lauf-eins)
+# gemeinsam <name> <baum> <grund> <gegenstand> <datei>: ein neuer Lauf in <baum> trifft alle drei mit genau dieser Angabe.
+gemeinsam() {
+	umfeld "$2" "$arbeit/u-$1"
+	vorschau "$arbeit/v-$1" "$arbeit/u-alt" "$arbeit/u-alt/stand.tsv" "$arbeit/u-$1/stand.tsv" "$arbeit/u-$1"
+	ist "B2 $1" "$(cut -f2- "$arbeit/v-$1/vorschau.tsv" | sort -u)" "$3	$4	$5"
+	ist "B2 $1" "$(betroffen "$arbeit/v-$1")" "Einrichtung TrennungEins Umgebung"
+}
+ohne_datei="(Aufruf; keine Datei des Build-Rahmens geändert)"
+gleich="$arbeit/gleich"
+kopie "$basis" "$gleich"
+echo zwei >"$gleich/tools/repo/gradle.sh"
+umfeld "$gleich" "$arbeit/u-gleich"
+vorschau "$arbeit/v-gleich" "$arbeit/u-alt" "$arbeit/u-alt/stand.tsv" "$arbeit/u-gleich/stand.tsv" "$arbeit/u-gleich"
+ist "B2 ohne Wirkung" "$(betroffen "$arbeit/v-gleich")" ""
+digest="$arbeit/digest"
+kopie "$basis" "$digest"
+sed -i 's/sha256:1/sha256:2/' "$digest/projekt/src/integration/compose.yaml"
+gemeinsam digest "$digest" DIENST "datenbank Image: postgres@sha256:$(printf 1%.0s {1..64}) -> postgres@sha256:2$(printf 1%.0s {1..63})" \
+	projekt/src/integration/compose.yaml
+conf="$arbeit/conf"
+kopie "$basis" "$conf"
+echo aus >"$conf/projekt/src/integration/einstellung/postgres.conf"
+gemeinsam conf "$conf" DIENST "(Datei) Inhalt: $(echo an | sha256sum | cut -c1-64) -> $(echo aus | sha256sum | cut -c1-64)" \
+	projekt/src/integration/einstellung/postgres.conf
+ARGUMENTE+=(-Xmx300m)
+gemeinsam argument "$gleich" JVM "Argument -Xmx300m: (fehlt) -> gesetzt" tools/repo/gradle.sh
+ARGUMENTE=("${ARGUMENTE[0]}" -Dprobe.eigen=a)
+gemeinsam eigenschaft "$basis" JVM "Systemeigenschaft probe.eigen: (fehlt) -> a" "$ohne_datei"
+ARGUMENTE=("${ARGUMENTE[0]}")
+echo down >"$arbeit/werkzeuge/einrichtung"
+umfeld "$basis" "$arbeit/u-einrichtung"
+echo up >"$arbeit/werkzeuge/einrichtung"
+vorschau "$arbeit/v-einrichtung" "$arbeit/u-alt" "$arbeit/u-alt/stand.tsv" "$arbeit/u-einrichtung/stand.tsv" "$arbeit/u-einrichtung"
+ist "B2 Einrichtung" "$(cut -f2,4 "$arbeit/v-einrichtung/vorschau.tsv" | sort -u)" "EINRICHTUNG	$V/Einrichtung.java"
+ist "B2 Einrichtung" "$(grep -c 'compose.yaml down 127.0.0.1:<port>: (fehlt) -> aufgerufen' "$arbeit/v-einrichtung/vorschau.tsv")" 3
+PROBE_WERT=zwei gemeinsam umgebung "$basis" UMGEBUNG "PROBE_WERT: eins -> zwei" "$ohne_datei"
+fremd="$arbeit/fremd-neu"
+kopie "$basis" "$fremd"
+mv "$fremd/.cache-gradle/leer-1.0.jar" "$fremd/.cache-gradle/leer-2.0.jar"
+echo x >>"$fremd/.cache-gradle/leer-2.0.jar"
+BIBLIOTHEKEN="$fremd/.cache-gradle/fremd-1.0.jar:$fremd/.cache-gradle/leer-2.0.jar" stand "$fremd"
+vorschau "$arbeit/v-leerarchiv" "$arbeit/dateien" "$basis.stand" "$fremd.stand"
+ist "B2 Archiv ohne Klasse" "$(awk -F '\t' '$2 == "BIBLIOTHEK"' "$arbeit/v-leerarchiv/vorschau.tsv")" ""
+mv "$fremd/.cache-gradle/fremd-1.0.jar" "$fremd/.cache-gradle/fremd-2.0.jar"
+echo x >>"$fremd/.cache-gradle/fremd-2.0.jar"
+mkdir -p "$fremd/gradle" && echo neu >"$fremd/gradle/libs.versions.toml"
+BIBLIOTHEKEN="$fremd/.cache-gradle/fremd-2.0.jar:$fremd/.cache-gradle/leer-2.0.jar" stand "$fremd"
+vorschau "$arbeit/v-archiv" "$arbeit/dateien" "$basis.stand" "$fremd.stand"
+ist "B2 Archiv" "$(awk -F '\t' '$2 == "BIBLIOTHEK"' "$arbeit/v-archiv/vorschau.tsv" | cut -f2- | sort | uniq -c | sed 's/^ *//')" \
+	"10 BIBLIOTHEK	fremd-1.0.jar -> fremd-2.0.jar	gradle/libs.versions.toml"
+
+# --- B4: jeder Grund der Liste ----------------------------------------------------------------------------------------
+ARGUMENTE=("-Dprobe.ablage=$arbeit/rot")
+: >"$arbeit/werkzeuge/rot"
+lauf "$basis" "$arbeit/rot" RotTest AusgelassenTest KindOhneTest TrennungEinsTest
+rm "$arbeit/werkzeuge/rot"
+ist B4 "$rc" 1
+abschliessen "$basis" "$arbeit/rot"
+vorschau "$arbeit/v-rot" "$arbeit/rot" "$basis.stand" "$basis.stand"
+ist "B4 rot" "$(gruende "$arbeit/v-rot" RotTest)" NICHT-BESTANDEN
+ist "B4 ausgelassen" "$(gruende "$arbeit/v-rot" AusgelassenTest)" NICHT-BESTANDEN
+ist "B4 Kind" "$(gruende "$arbeit/v-rot" KindOhneTest)" KIND-UNVOLLSTAENDIG
+ist "B4 Rest" "$(gruende "$arbeit/v-rot" TrennungEinsTest)" -
+ARGUMENTE=()
+vorschau "$arbeit/v-neu" "$arbeit/u-alt" "$basis.stand" "$basis.stand" "$arbeit/still"
+ist "B4 NEU" "$(gruende "$arbeit/v-neu" RumpfTest)" NEU
+lauf "$basis" "$arbeit/gross" GrossTest TrennungEinsTest
+ist "B4 Agentfehler, Test" "$rc" 0
+abschliessen "$basis" "$arbeit/gross"
+vorschau "$arbeit/v-gross" "$arbeit/gross" "$basis.stand" "$basis.stand"
+for name in GrossTest TrennungEinsTest; do ist "B4 Agentfehler" "$(gruende "$arbeit/v-gross" "$name")" UNGUELTIG; done
+ist "B4 Agentfehler nennt die Klasse" "$(grep -c "UNGUELTIG	$V/Gross: .*MethodTooLarge" "$arbeit/v-gross/vorschau.tsv")" 2
+# defekt <name> <sed-Ausdruck> <datei> <betroffen>
+defekt() {
+	cp -r "$arbeit/name-fertig" "$arbeit/defekt-$1"
+	sed -i "$2" "$arbeit/defekt-$1/$3"
+	vorschau "$arbeit/v-defekt-$1" "$arbeit/defekt-$1" "$basis.stand" "$basis.stand" "$arbeit/name-fertig"
+	ist "B4 $1" "$(betroffen "$arbeit/v-defekt-$1") $(cut -f2 "$arbeit/v-defekt-$1/vorschau.tsv" | grep -v -- - | sort -u)" "$4 UNGUELTIG"
+}
+cp -r "$arbeit/name" "$arbeit/name-fertig"
+abschliessen "$basis" "$arbeit/name-fertig"
+defekt klasse '$d' "jvm-1/klasse-$P.NameTest.tsv" Name
+defekt einmalig '$d' jvm-1/einmalig.tsv "Einmalig Name NameWurf"
+defekt stand '$d' stand.tsv "Einmalig Name NameWurf"
+defekt format 's/^format.*/format	0/' kopf "Einmalig Name NameWurf"
+
+# --- B5, B6: unbekannte Angaben, Summen -------------------------------------------------------------------------------
+# verfaelschen <name> <datei> <zeile>: haengt eine Zeile an und traegt die neue Pruefsumme in den Kopf ein.
+verfaelschen() {
+	local alt neu
+	cp -r "$arbeit/name-fertig" "$arbeit/falsch-$1"
+	alt="$(sha256sum <"$arbeit/falsch-$1/$2" | cut -c1-64)"
+	printf '%s\n' "$3" >>"$arbeit/falsch-$1/$2"
+	neu="$(sha256sum <"$arbeit/falsch-$1/$2" | cut -c1-64)"
+	sed -i "s/$alt/$neu/" "$arbeit/falsch-$1/kopf"
+}
+verfaelschen angabe "jvm-1/klasse-$P.NameTest.tsv" "z	x"
+vorschau "$arbeit/v-angabe" "$arbeit/falsch-angabe" "$basis.stand" "$basis.stand"
+ist "B5 Angabe" "$rc $(grep -c "$P.NameTest: unbekannte Angabe" "$arbeit/v-angabe.aus")" "2 1"
+verfaelschen art jvm-1/gemeinsam.tsv "SONST	x	y"
+vorschau "$arbeit/v-art" "$arbeit/name-fertig" "$basis.stand" "$basis.stand" "$arbeit/falsch-art"
+ist "B5 Art" "$rc $(grep -c "nicht zuzuordnender Unterschied SONST x: .* bei .*$P.NameTest" "$arbeit/v-art.aus")" "2 1"
+ist B6 "$(awk -F '\t' '$1 == "laufen" { print $2 }' "$v/summen.tsv")" \
+	"$(awk -F '\t' '$2 != "-" { print $1 }' "$v/vorschau.tsv" | sort -u | wc -l)"
+summe() { awk -F '\t' 'NR == FNR { t[$1] = $2; next } !($1 in g) { g[$1]; s += t[$1] } END { print s + 0 }' \
+	"$arbeit/still/jvm-1/laufzeit.tsv" -; }
+ist "B6 Zeit" "$(awk -F '\t' '$1 == "laufen" { print $3 }' "$v/summen.tsv")" \
+	"$(awk -F '\t' '$2 != "-"' "$v/vorschau.tsv" | summe)"
+for g in METHODE AUFBAU RESSOURCE; do
+	ist "B6 $g" "$(awk -F '\t' -v g="$g" '$1 == g { print $2, $3 }' "$v/summen.tsv")" \
+		"$(awk -F '\t' -v g="$g" '$2 == g { print $1 }' "$v/vorschau.tsv" | sort -u | wc -l) $(awk -F '\t' -v g="$g" '$2 == g' "$v/vorschau.tsv" | summe)"
+done
+ist "B6 allein" "$(awk -F '\t' '$1 == "METHODE" { print $2 - $4 }' "$v/summen.tsv")" 1
+
+# --- B7: Ausnahmeliste ------------------------------------------------------------------------------------------------
+mkdir -p "$arbeit/planung"/{open,next,in-progress,done/wave-001}
+: >"$arbeit/planung/open/slice-901-offen.md"
+: >"$arbeit/planung/done/wave-001/slice-902-fertig.md"
+AUSNAHMEN="$arbeit/ausnahmen.tsv"
+# ausnahme <zelle> <exit> <meldung> <zeile>...
+ausnahme() {
+	local zelle="$1" soll="$2" text="$3"
+	shift 3
+	printf '%s\n' "$@" >"$AUSNAHMEN"
+	vorschau "$arbeit/v-ausnahme" "$arbeit/name-fertig" "$basis.stand" "$basis.stand"
+	ist "B7 $zelle" "$rc $(grep -cF -- "$text" "$arbeit/v-ausnahme.aus")" "$soll 1"
+}
+n="$P.NameTest"
+ausnahme gut 0 "DATEI Ausnahme: liest immer (slice-901)" "# Kommentar" "$n	DATEI	liest immer	slice-901"
+ausnahme ohne-Grund 2 "ausnahmen.tsv:1: unbekannte Kennung ''" "$n		x	slice-901"
+ausnahme fremder-Grund 2 "ausnahmen.tsv:1: unbekannte Kennung 'METHODE'" "$n	METHODE	x	slice-901"
+ausnahme ohne-Ursache 2 "ausnahmen.tsv:1: ohne Ursache" "$n	DATEI		slice-901"
+ausnahme Klasse 2 "ausnahmen.tsv:1: unbekannte Testklasse x.Y" "x.Y	DATEI	x	slice-901"
+ausnahme abgeschlossen 2 "ausnahmen.tsv:1: slice-902 ist abgeschlossen" "$n	DATEI	x	slice-902"
+ausnahme fehlt 2 "ausnahmen.tsv:1: der Plan von slice-903 fehlt" "$n	DATEI	x	slice-903"
+ausnahme doppelt 2 "ausnahmen.tsv:2: doppelte Zeile" "$n	DATEI	x	slice-901" "$n	DATEI	y	slice-901"
+ausnahme Felder 2 "ausnahmen.tsv:1: 3 Felder" "$n	DATEI	x"
+AUSNAHMEN="$arbeit/keine.tsv"
+
+# --- B9: gestellte Staende --------------------------------------------------------------------------------------------
+sed "s|\(Werk	eins()I	\)[0-9a-f]*|\1neu|; s|\(Werk	zwei()I	\)[0-9a-f]*|\1neu|" "$basis.stand" >"$arbeit/b9-nachher"
+cp -r "$arbeit/name-fertig" "$arbeit/b9"
+alt="$(sha256sum <"$arbeit/b9/stand.tsv" | cut -c1-64)"
+sed -i '/Werk	zwei()I	/d' "$arbeit/b9/stand.tsv"
+sed -i "s/$alt/$(sha256sum <"$arbeit/b9/stand.tsv" | cut -c1-64)/" "$arbeit/b9/kopf"
+for name in NameWurfTest EinmaligTest; do
+	alt="$(sha256sum <"$(k "$arbeit/b9/jvm-1" "$name")" | cut -c1-64)"
+	sed -i '/Werk	zwei()I/d' "$(k "$arbeit/b9/jvm-1" "$name")"
+	sed -i "s/$alt/$(sha256sum <"$(k "$arbeit/b9/jvm-1" "$name")" | cut -c1-64)/" "$arbeit/b9/kopf"
+done
+vorschau "$arbeit/v-b9" "$arbeit/b9" "$basis.stand" "$arbeit/b9-nachher"
+ist B9 "$(betroffen "$arbeit/v-b9")" Name
+ist B9 "$(cat "$arbeit/v-b9/fehlend.tsv")" "$P.Werk.zwei()I"
+ist B9 "$(grep -E '^(geaendert|fehlend)' "$arbeit/v-b9/summen.tsv" | cut -f1,2 | paste -sd' ')" "geaendert	2 fehlend	1"
+
+# --- B1 am Stand: das DDL je Tabelle ----------------------------------------------------------------------------------
+ddl="$arbeit/ddl"
+kopie "$basis" "$ddl"
+for ort in "$r" projekt/build/resources/test; do sed -i 's/wert INT/wert TEXT/' "$ddl/$ort/ddl/schema.sql"; done
+stand "$ddl"
+lauf "$basis" "$arbeit/schema" SchemaTest TrennungEinsTest
+abschliessen "$basis" "$arbeit/schema"
+vorschau "$arbeit/v-ddl" "$arbeit/schema" "$basis.stand" "$ddl.stand"
+for name in SchemaTest TrennungEinsTest; do
+	hat B1 "$arbeit/v-ddl/vorschau.tsv" "$P.$name	SCHEMA	Tabelle konto geändert	$r/ddl/schema.sql"
+done
+ist B1 "$(wc -l <"$arbeit/v-ddl/vorschau.tsv")" 2
+
+# --- A11, A13: das Laufskript der Einheiten mit einem Stellvertreter von gradle.sh --------------------------------------
+t="$arbeit/baum"
+mkdir -p "$t"/{tools/repo/aufzeichnung,docs/plan/planning,einheit/src/integration,bin,build/reports/contract-test}
+cp "$root/tools/repo/integration-test.sh" "$t/tools/repo/"
+cp "$arbeit/einmalig.tsv" "$arbeit/keine.tsv" "$t/tools/repo/aufzeichnung/"
+mv "$t/tools/repo/aufzeichnung/keine.tsv" "$t/tools/repo/aufzeichnung/ausnahmen.tsv"
+printf 'services:\n  a:\n    image: x\n' >"$t/einheit/src/integration/compose.yaml"
+echo Port >"$t/einheit/src/integration/ports"
+echo alt >"$t/datei"
+printf 'build/\nbin/\n' >"$t/.gitignore"
+printf '{"gate":"contract-test","status":"PASS","befunde":[\n{"ruleId":"R1","portId":"Port"}\n]}\n' \
+	>"$t/build/reports/contract-test/contract-test.json"
+printf '#!/bin/sh\nexit 0\n' >"$t/bin/docker"
+chmod +x "$t/bin/docker"
+cat >"$t/tools/repo/gradle.sh" <<'G'
+# Stellvertreter: legt die Ablage eines fertigen Testprozesses hin und endet mit PROBE_RC.
+cp "$PROBE_BERICHT" "$4/contract-test.json"
+echo gelaufen >>"$PROBE_PROTOKOLL"
+[ -z "${OPENIAM_AUFZEICHNUNG_ABLAGE:-}" ] || {
+	cp -r "$PROBE_ROH/jvm-1" "$PROBE_ROH/klassenpfad" "$OPENIAM_AUFZEICHNUNG_ABLAGE/"
+	printf 'java\t%s\nklassenpfad\t%s\n' "$PROBE_JAVA" "$PROBE_WERKZEUG" >"$OPENIAM_AUFZEICHNUNG_ABLAGE/werkzeug"
+}
+eval "${PROBE_TUN:-}"
+exit "${PROBE_RC:-0}"
+G
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+git -C "$t" init -q && git -C "$t" add -A
+git -C "$t" -c user.name=probe -c user.email=probe@example.invalid commit -qm probe
+export PROBE_BERICHT="$t/build/reports/contract-test/contract-test.json" PROBE_PROTOKOLL="$arbeit/protokoll" \
+	PROBE_JAVA="$java_home" PROBE_WERKZEUG="$arbeit/werkzeug:$asm_archive" PROBE_ROH="$arbeit/roh-gruen"
+# Die Ablagen vor dem Abschluss: ein gruener und ein roter Testprozess.
+lauf "$basis" "$arbeit/roh-gruen" RotTest TrennungEinsTest
+: >"$arbeit/werkzeuge/rot"
+lauf "$basis" "$arbeit/roh-rot" RotTest TrennungEinsTest
+rm "$arbeit/werkzeuge/rot"
+einheit="$t/build/aufzeichnung/integration-einheit"
+bericht="$t/build/reports/integration-test/integration-einheit"
+# einheit_lauf: ein Lauf der Einheit; Ausgabe in $AUS, Exit in $rc.
+einheit_lauf() {
+	rc=0
+	: >"$PROBE_PROTOKOLL"
+	AUS="$(PATH="$t/bin:$PATH" bash "$t/tools/repo/integration-test.sh" integration einheit integration-einheit einheit 2>&1)" || rc=$?
+}
+unset OPENIAM_AUFZEICHNUNG OPENIAM_DURCHSTICH_ABDECKUNG
+einheit_lauf
+ist "A13 aus" "$rc $(cat "$bericht/aufzeichnung.txt") $(ls "$t/build/aufzeichnung" 2>/dev/null | wc -l)" "0 Aufzeichnung aus 0"
+export OPENIAM_AUFZEICHNUNG=1
+einheit_lauf
+ist "A13 an" "$rc $(cat "$bericht/aufzeichnung.txt")" "0 Aufzeichnung an"
+ist A11 "$(ls -A "$t/build/aufzeichnung") $(ls "$einheit" | paste -sd' ')" "integration-einheit jvm-1 kopf stand.tsv"
+ist A11 "$(ls "$einheit/jvm-1" | grep -c '^kind\|^fertig')" 0
+stempel="$(sha256sum <"$einheit/kopf")"
+# verworfen <zelle> <meldung>: Exit 2, die vorige Aufzeichnung bleibt.
+verworfen() {
+	einheit_lauf
+	ist "A11 $1" "$rc $(grep -cF -- "$2" <<<"$AUS") $([ "$stempel" = "$(sha256sum <"$einheit/kopf")" ] && echo gleich)" "2 1 gleich"
+}
+PROBE_TUN='rm "$OPENIAM_AUFZEICHNUNG_ABLAGE/jvm-1/fertig"' verworfen Abbruch "jvm-1 ist abgebrochen"
+PROBE_TUN='echo neu >"${0%/*}/../../datei"' verworfen "Datei geaendert" "  datei"
+git -C "$t" checkout -q datei
+rc=0
+AUS="$(PROBE_TUN='kill -9 $PPID' PATH="$t/bin:$PATH" bash "$t/tools/repo/integration-test.sh" integration einheit integration-einheit einheit 2>&1)" || rc=$?
+ist "A11 hart beendet" "$([ "$rc" -ne 0 ] && echo rot) $(sha256sum <"$einheit/kopf")" "rot $stempel"
+PROBE_ROH="$arbeit/roh-rot" PROBE_RC=1 einheit_lauf
+ist "A11 rot" "$rc $(grep -c '^ergebnis	FAIL$' "$einheit/kopf")" "1 1"
+einheit_lauf
+ist "A11 nach rot" "$rc $(gruende "$bericht/vorschau" RotTest) $(gruende "$bericht/vorschau" TrennungEinsTest)" "0 NICHT-BESTANDEN -"
+OPENIAM_DURCHSTICH_ABDECKUNG=x einheit_lauf
+ist "A13 beide" "$rc $(grep -c "schliessen sich aus" <<<"$AUS") $(wc -l <"$PROBE_PROTOKOLL")" "2 1 0"
+OPENIAM_AUFZEICHNUNG=ja einheit_lauf
+ist "A13 Wert" "$rc $(wc -l <"$PROBE_PROTOKOLL")" "2 0"
+
+if [ "$fehler" -ne 0 ]; then
+	[ -z "${PROBE_BEHALTEN:-}" ] || cp -r "$arbeit" "$PROBE_BEHALTEN"
+	exit 1
+fi
+[ -z "${PROBE_BEHALTEN:-}" ] || cp -r "$arbeit" "$PROBE_BEHALTEN"
+echo "aufzeichnung-probe: PASS"

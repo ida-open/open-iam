@@ -1,0 +1,3 @@
+# ausnahmen.tsv — Testklassen, deren Eingang auf Dauer nicht bestimmbar ist.
+# Je Zeile, durch Tabulator getrennt: Testklasse, Kennung des Grunds (NEU, NICHT-BESTANDEN, UNGUELTIG,
+# KIND-UNVOLLSTAENDIG, DATEI), Ursache, offener Slice, der die Ausnahme aufloest (Regeln der SPEC-080).

@@ -14,6 +14,7 @@
 // Kopplung: tools/repo/stempel.sh liest die Huelle (Funktion integration_einheiten), tools/repo/gradle.sh integration setzt
 // openiam.integration.composeProjekt und openiam.integration.bericht, die der Task als Systemeigenschaften
 // openiam.integration.composeProjekt, openiam.integration.composeDatei und openiam.integration.bericht weitergibt.
+// Mit OPENIAM_AUFZEICHNUNG=1 in der Umgebung haengt openiam.aufzeichnung den Agenten der Aufzeichnung an den Task.
 import java.util.Properties
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 
@@ -59,6 +60,9 @@ tasks.register<Test>("integrationTest") {
         ?.let { systemProperty("openiam.integration.bericht", it) }
 }
 tasks.matching { it.name == "jvmMatrixTest" }.configureEach { dependsOn(quellsatz.classesTaskName) }
+if (providers.environmentVariable("OPENIAM_AUFZEICHNUNG").orNull == "1") {
+    apply(plugin = "openiam.aufzeichnung")
+}
 
 val wurzel = rootDir
 val eigenesVerz = projectDir.relativeTo(wurzel).invariantSeparatorsPath

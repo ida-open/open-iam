@@ -1,0 +1,4 @@
+# einmalig.tsv — Methoden, deren Arbeit in der Aufzeichnung einen eigenen Abschnitt bildet.
+# Je Zeile, durch Tabulator getrennt: Klasse, Methode (Name, auch mit Deskriptor), Abschnitt, Grund.
+# Abschnitt `einmalig`: Die Arbeit geschieht je JVM einmal und zaehlt fuer jede Testklasse. Ein anderer Name
+# ([a-z][a-z0-9-]*) kennzeichnet die Methoden darin; sie zaehlen weiter zur laufenden Testklasse.
