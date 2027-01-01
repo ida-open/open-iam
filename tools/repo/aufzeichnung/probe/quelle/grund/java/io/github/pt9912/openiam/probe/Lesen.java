@@ -95,6 +95,14 @@ final class Lesen {
                 Gemeinsam.da("").faden.submit(() -> Files.writeString(Gemeinsam.ziel(), inhalt)).get();
             }
             case "ziel-kind" -> Gemeinsam.da("kind").kindSchreibt(Files.readString(aussen.resolve("merker")).strip());
+            case "kind-hinterlassen" -> {
+                Gemeinsam.inhalt = Files.readString(aussen.resolve("merker")).strip();
+                Gemeinsam.hinterlassen = Gemeinsam.kindStarten();
+            }
+            case "ziel-zurufen" -> {
+                Gemeinsam.zurufen(Gemeinsam.hinterlassen, Gemeinsam.inhalt);
+                Files.readString(Gemeinsam.ziel());
+            }
             case "ziel-wahlfrei" -> {
                 Gemeinsam.da("datei");
                 try (RandomAccessFile datei = new RandomAccessFile(Gemeinsam.ziel().toFile(), "rw")) {

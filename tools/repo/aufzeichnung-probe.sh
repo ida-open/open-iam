@@ -833,6 +833,7 @@ schreiblauf "umbenannt vorher da" LeseEins "RESSOURCE Datei aussen/neu/datei ge�
 ziel="RESSOURCE Datei aussen/ziel geändert"
 schreiblauf "Faden aus einmaliger Arbeit schrieb" "LeseEins LeseZwei" "$ziel" ziel-pool ziel
 schreiblauf "kind aus einmaliger Arbeit schrieb" "LeseEins LeseZwei" "$ziel" ziel-kind ziel
+schreiblauf "kind der anderen schrieb spaeter" "LeseEins LeseZwei" "$ziel" kind-hinterlassen ziel-zurufen
 schreiblauf "RandomAccessFile schrieb" "LeseEins LeseZwei" "$ziel" ziel-wahlfrei ziel
 schreiblauf "Faden der anderen schrieb" "LeseEins LeseZwei" "$ziel" ziel-eigener-faden ziel-faden
 schreiblauf "Schreiben scheiterte" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-gesperrt

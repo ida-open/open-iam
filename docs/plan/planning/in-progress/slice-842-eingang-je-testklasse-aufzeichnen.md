@@ -262,7 +262,7 @@ beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
 | Sonde, Dateien | JDK, `/proc`, `/sys`, `/dev` | Version des JDK zählt; der Rest sind Sichten des Kerns, keine Dateien eines Stands | B8 Keine, B12 Version |
 | Sonde, Dateien | Ordner für temporäre Dateien, außer einem Verzeichnis der Liste wechselnder Werte | entsteht im Lauf | B8 Keine, B11 |
 | Sonde, Dateien | Öffnen über `SecureDirectoryStream`, Frage nach Existenz, Größe oder Alter | Grenze, in der Sensor-Beschreibung genannt | keine |
-| Sonde, Dateien | Datei, Verzeichnis oder Name darin, die der Lesende samt seiner weiteren JVM oder einmalige Arbeit zuvor erzeugt hat | der Inhalt folgt aus Eingängen, die für ihn schon zählen; Regel unter „Wer schrieb“ | B8 Keine, B12 selbst, einmalig schrieb, kind liest, kind schrieb; gezählt: andere schrieb, kind einer anderen schrieb, Programm schrieb, vorher gelesen, vorher da, umbenannt vorher da, Faden oder kind aus einmaliger Arbeit schrieb, RandomAccessFile schrieb, Faden der anderen schrieb, Schreiben scheiterte, Verweis |
+| Sonde, Dateien | Datei, Verzeichnis oder Name darin, die der Lesende samt seiner weiteren JVM oder einmalige Arbeit zuvor erzeugt hat | der Inhalt folgt aus Eingängen, die für ihn schon zählen; Regel unter „Wer schrieb“ | B8 Keine, B12 selbst, einmalig schrieb, kind liest, kind schrieb; gezählt: andere schrieb, kind einer anderen schrieb, kind der anderen schrieb spaeter, Programm schrieb, vorher gelesen, vorher da, umbenannt vorher da, Faden oder kind aus einmaliger Arbeit schrieb, RandomAccessFile schrieb, Faden der anderen schrieb, Schreiben scheiterte, Verweis |
 | Sonde, Dateien | allein zum Schreiben geöffnet | kein Eingang | B8 Keine |
 | Sonde, Dateien | `.cache-gradle/` Ordner der Archive und der Gradle-Distribution | der Pfad nennt Version oder Prüfsumme | B8 Keine |
 | Sonde, Dateien | übriges `.cache-gradle/`, gelesen von Gradle oder JUnit ohne Projektcode auf dem Stapel oder vor dem ersten Test | Gradle liest es für sich; seine Archive zählen als `BIBLIOTHEK` | A14, B12 gradle-lader |
@@ -315,17 +315,20 @@ Nach einem Lauf mit Schalter ist der erste Stand der Kopf der vorigen Aufzeichnu
 Einrichtung und Umgebung vergleicht sie allein zwischen zwei Aufzeichnungen.
 
 **Messung C.** An einem Stand läuft `make integration-test` vollständig, einmal ohne Schalter, einmal mit und einmal
-mit Schalter in umgekehrter Reihenfolge, ohne weiteren schweren Lauf am Rechner. Der Lauf ohne Schalter fährt jede
-Einheit; dafür fehlen in seiner Wegwerfkopie die Stempel der Integration. Der Messbericht nennt Commit, Exit, gesamte
-Laufzeit, Speicherspitze und fremde Last.
+mit Schalter in umgekehrter Reihenfolge, ohne weiteren schweren Lauf dieses Repositorys. Der Lauf ohne Schalter ist der
+Pflichtlauf für die Stempel: Die Änderung an `build-logic/` hat alle ungültig gemacht, er fährt deshalb jede Einheit.
+Die Läufe mit Schalter stehen in einer Wegwerfkopie. Der Messbericht nennt Commit, Exit, gesamte Laufzeit,
+Speicherspitze und fremde Last.
 
-Die Vorschau rechnet dann jeden der 24 Slices der Hochrechnung gegen diese Aufzeichnung. Dafür übersetzt eine
-Wegwerfkopie den Stand vor seinem ersten und nach seinem letzten Commit, ohne Testlauf. Geänderte Methoden und
-Klassen, die es am Stand der Aufzeichnung nicht mehr gibt, nennt der Bericht je Slice mit ihrer Zahl; sie zählen nicht
-als betroffen. Übersteigen sie ein Zehntel der Änderungen eines Slice, steht er getrennt und nicht in der Summe. Für
-jeden Slice stehen betroffene Klassen, Laufzeit und die Summe je Grund im Bericht, am Ende die Häufigkeit jedes
-Grunds. Ein Grund mit mehr als einem Zehntel der Laufzeit, die ohne ihn entfiele, trägt dort Ursache und Vorschlag zur
-Beseitigung.
+Die Vorschau rechnet dann jeden der 24 Slices der Hochrechnung gegen diese Aufzeichnung, je Abschnitt seiner eigenen
+Commits am Code: Ein Abschnitt reicht über Commits, deren Betreff zuerst diesen Slice nennt und zwischen denen kein
+fremder Commit den Code änderte. Vom ersten zum letzten Commit eines Slice lägen bis zu viertausend fremde. Eine
+Wegwerfkopie übersetzt den Stand vor und nach jedem Abschnitt, ohne Testlauf; eine Testklasse läuft, wenn ein Abschnitt
+sie trifft. Geänderte Methoden und Klassen, die es am Stand der Aufzeichnung nicht mehr gibt, nennt der Bericht je Slice
+mit ihrer Zahl; sie zählen nicht als betroffen. Übersteigen sie ein Zehntel der Änderungen eines Slice, steht er
+getrennt und nicht in der Summe. Für jeden Slice stehen betroffene Klassen, Laufzeit und die Summe je Grund im Bericht,
+am Ende die Häufigkeit jedes Grunds. Ein Grund mit mehr als einem Zehntel der Laufzeit, die ohne ihn entfiele, trägt
+dort Ursache und Vorschlag zur Beseitigung.
 
 | Fall | Probe und Erwartung | Rote Mutation | Teststufe |
 |---|---|---|---|
