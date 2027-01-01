@@ -164,6 +164,7 @@ ist abgebrochen. Jede Zeile der ersten Gruppe liest über `Transaction.reading` 
 | `JdbcTransaction.withinPolicyBudget`, Sicherungspunkt und Statement-Limit | `SQLException` vor und nach dem Lesen | `SPEC-388` Nr. 7 e) | Einstufung; `57014` auch hier `POLICY_UNAVAILABLE` | RF-4 |
 | `PostgresPolicyBudget.recover`, Zurückrollen scheitert | `SQLException` nach `SQLException` oder `TransactionFailed` | `SPEC-382` Nr. 1 b) | der erste Fehler gilt, das Zurückrollen ist unterdrückte Ausnahme | RF-4 |
 | `PostgresPolicyBudget.recover`, Zurückrollen scheitert | `SQLException` nach jeder anderen Ausnahme | `SPEC-382` Nr. 1 b) | Einstufung des Zurückrollens | Bestand: `PostgresPolicyBudgetTest` |
+| `ModuleOriginProof.publish`, Lesen des Modulverzeichnisses auf der Verbindung des Bereitstellungsschritts | `TransactionFailed` der eingestuften Lesung | keine; ohne `execute` und ohne Rechteprüfung | `SQLException` wie bisher | Bestand: `ModuleWriteIntegrationTest` |
 | `ModelRightsChangeGuard.open`, `check` | `TransactionFailed` | `SPEC-388` Nr. 1 a) | unverändert | RF-1, RF-2 |
 | `RuleGraphCalculationPreview.preview` | `TransactionFailed` | `SPEC-388` Nr. 1 a) | unverändert, auch nach der ersten Rechnung | RF-3 |
 | `DefaultAuthorizationStep.authorize` | `TransactionFailed` | `SPEC-382` Nr. 1 b) | unverändert | RF-4 |
