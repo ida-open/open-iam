@@ -93,7 +93,7 @@ public final class Klassenauswahl {
         }
         Gegenwart jetzt = new Gegenwart(stand, Vorgabe.lesen(arbeit.resolve("vorgabe")), Geheimnis.lesen(ablage),
             Gegenwart.fassung(teile), regeln.diensteFuerAlle(), einrichtung);
-        Auswahl auswahl = new Auswahl(ziel, arbeit, wurzel, jetzt);
+        Auswahl auswahl = new Auswahl(ziel, arbeit, wurzel, jetzt, regeln.vorgaenger());
         try (Eintraege eintraege = Eintraege.oeffnen(ablage, ziel)) {
             switch (befehl) {
                 case "waehlen" -> {

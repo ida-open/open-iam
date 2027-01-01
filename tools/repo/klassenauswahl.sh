@@ -3,6 +3,7 @@
 # Kein eigener Aufruf; ein Laufskript bindet die Datei ein und ruft in dieser Folge:
 #   klassenauswahl_beginnen <ziel> <arbeit> <regelsatz> <freigabe> <modus>
 #   <Gradle mit dem Task klassenauswahlVorgabe, Umgebung aus klassenauswahl_beginnen>
+#     (OPENIAM_KLASSENAUSWAHL_TASK nennt dem Plugin den Test-Task und setzt das Laufskript)
 #   klassenauswahl_waehlen [<compose>] [<schema>...]
 #   <ist klassenauswahl_offen wahr: Testumgebung starten und den Test-Task fahren, mit klassenauswahl_an wahr unter
 #    Aufzeichnung; danach klassenauswahl_nachschau <aufzeichnung>..., solange klassenauswahl_nachlauf wahr ist erneut>
@@ -12,6 +13,8 @@
 # aus. <arbeit> ist ein leeres Verzeichnis des Laufs; klassenauswahl_waehlen legt darin laufen, uebernehmen,
 # auswahl.tsv und je uebernommene Testklasse uebernommen/<Testklasse>/faelle.tsv samt ihren Beigaben ab.
 # OPENIAM_KLASSENAUSWAHL_ABLAGE nennt einen anderen Ort der Eintraege als ${XDG_STATE_HOME:-~/.local/state}/open-iam/klassen.
+# zusammen nennt je Zeile Vorgaengerinnen und rote Testklasse in der Folge, in der sie in einer Gruppe fahren. Faehrt ein
+# anderer Runner als Gradle, schreibt er reihenfolge: je Testklasse <gruppe>\t<Testklasse> in der Folge des Laufs.
 # Zusage: Jede Funktion endet mit 0; klassenauswahl_abschliessen mit 1, wenn das Ziel nicht bestanden hat; alles andere
 # ist 2, dann gilt kein Ergebnis und entsteht kein Eintrag. klassenauswahl_offen, _an und _nachlauf antworten mit 0 oder 1.
 # Kopplung: build-logic openiam.klassenauswahl und openiam.aufzeichnung.Klassenauswahl.

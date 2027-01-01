@@ -14,15 +14,17 @@ import java.util.TreeMap;
  * <ul>
  * <li>{@code diensteintraege}: {@code alle}, wenn ein Diensteintrag der Projekte für jede Testklasse zählt, oder
  * {@code benutzt}, wenn er allein für die zählt, die ihn lasen oder suchten
+ * <li>{@code vorgaenger}: {@code ja}, wenn nach einem roten Lauf die Testklassen mitfahren, die vor der roten liefen,
+ * sonst {@code nein}
  * <li>{@code einmalig}: Liste einmaliger Arbeit, dieselbe, mit der die Sonde aufzeichnet
  * <li>{@code wechselnd}: Liste der Werte, die je Lauf anders sind ({@link Werteliste})
  * <li>{@code ausnahmen}: Liste der Testklassen, die immer fahren
  * <li>{@code grenze-zeit}: Grenze der Zeit mit Übernahme in Prozent der vollen Läufe
  * </ul>
  */
-record Regelsatz(boolean diensteFuerAlle, Path einmalig, Path wechselnd, Path ausnahmen, double grenzeZeit) {
+record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, Path einmalig, Path wechselnd, Path ausnahmen, double grenzeZeit) {
     private static final Set<String> NAMEN =
-        Set.of("diensteintraege", "einmalig", "wechselnd", "ausnahmen", "grenze-zeit");
+        Set.of("diensteintraege", "vorgaenger", "einmalig", "wechselnd", "ausnahmen", "grenze-zeit");
     /** Abschnitt der Liste einmaliger Arbeit, der allein für Benutzer der Klasse zählen soll. */
     private static final String NUR_BENUTZT = "initialisierung";
 
@@ -45,6 +47,10 @@ record Regelsatz(boolean diensteFuerAlle, Path einmalig, Path wechselnd, Path au
         if (!dienste.equals("alle") && !dienste.equals("benutzt")) {
             throw new Befund(datei.getFileName() + ": diensteintraege ist alle oder benutzt");
         }
+        String vorgaenger = werte.get("vorgaenger");
+        if (!vorgaenger.equals("ja") && !vorgaenger.equals("nein")) {
+            throw new Befund(datei.getFileName() + ": vorgaenger ist ja oder nein");
+        }
         Path einmalig = neben(datei, werte.get("einmalig"));
         for (String zeile : Files.readAllLines(einmalig)) {
             String[] feld = zeile.split("\t", -1);
@@ -53,7 +59,7 @@ record Regelsatz(boolean diensteFuerAlle, Path einmalig, Path wechselnd, Path au
                 throw new Befund(einmalig.getFileName() + ": Abschnitt " + NUR_BENUTZT + " ist der Sonde unbekannt");
             }
         }
-        return new Regelsatz(dienste.equals("alle"), einmalig, neben(datei, werte.get("wechselnd")),
+        return new Regelsatz(dienste.equals("alle"), vorgaenger.equals("ja"), einmalig, neben(datei, werte.get("wechselnd")),
             neben(datei, werte.get("ausnahmen")), Double.parseDouble(werte.get("grenze-zeit")));
     }
 

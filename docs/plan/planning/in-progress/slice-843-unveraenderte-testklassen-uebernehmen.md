@@ -117,11 +117,17 @@ eigenem Regelsatz benutzt. Danach folgt der Anschluss der Integration.
 Plan, obwohl die ADR das vor dem Bau verlangt. Bis sie dort stehen und gefahren sind, nennt `freigabe.tsv` keine
 Einheit, und jede Testklasse fährt.
 
-**Offen: Daten einer Vorgängerin.** Hinterlässt eine Testklasse Daten, an denen eine spätere scheitert, fährt danach
-allein die rote und wird ohne Korrektur grün. In der Persistenz ist das möglich: Jeder Fall bekommt eine frische
-Datenbank, aber `PostgresPseudonymVaultIntegrationTest`, `PostgresSchemaIntegrationTest` und
-`PersistenzVertragsfaelleTest` legen Rollen an, die für den ganzen Datenbankserver gelten. Archiv und Keycloak haben je
-eine Testklasse. Einen Grund dafür hat die geschlossene Liste der Integration nicht.
+**Nachgezogen im Kern: schwankende Läufe.** `RuleActivationProcessTest` erreicht je Lauf andere Methoden. Ein Eintrag
+führt deshalb auch, was allein ein früherer gespeicherter bestandener Lauf der Testklasse benutzte. Der übrige Eingang
+muss dafür nicht gleich sein: Sonst entfiele die Angabe bei jeder Änderung, und gerade dann wird sie gebraucht. Die
+Angabe endet mit dem Eintrag, der sie beobachtet hat. Eine noch nie erreichte Methode deckt das nicht ab.
+
+**Nachgezogen im Kern: Vorgängerinnen.** Nach einem roten Lauf fahren die Testklassen mit, die in derselben Gruppe vor
+der roten liefen, bis sie einmal nach ihnen bestanden hat. Der Regelsatz schaltet das je Gruppe von Zielen ein. Für die
+Integration steht er auf `nein`, weil ihre geschlossene Liste den Grund nicht kennt. Möglich ist der Fall dort: In der
+Persistenz bekommt jeder Testfall eine frische Datenbank, aber `PostgresPseudonymVaultIntegrationTest`,
+`PostgresSchemaIntegrationTest` und `PersistenzVertragsfaelleTest` legen Rollen an, die für den ganzen Datenbankserver
+gelten. Archiv und Keycloak haben je eine Testklasse.
 
 **Vorarbeiten während `slice-842`.** Sie ändern keine Datei, die `slice-842` ändert, und verkürzen den Weg danach:
 

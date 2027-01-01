@@ -18,6 +18,9 @@ import openiam.aufzeichnung.Anlass.Ursache;
  */
 final class Eingang {
     private static final String TAB = "\t";
+    /** Kennzeichnet, was allein ein früherer bestandener Lauf benutzte. */
+    private static final String FRUEHER = "FRUEHER" + TAB;
+    private static final Set<String> SCHWANKEND = Set.of("METHODE", "AUFBAU", "METADATEN", "RESSOURCE");
     /** Setzt jede Shell je Aufruf anders; zählt allein, wenn der Testprozess sie beim Namen las. */
     private static final Set<String> SHELL = Set.of("PWD", "OLDPWD", "SHLVL", "_");
 
@@ -64,6 +67,43 @@ final class Eingang {
         }
         gemeinsam(a, aufzeichnung.ort.resolve(aufzeichnung.klassen.get(klasse)).resolve("gemeinsam.tsv"), jetzt, wurzel);
         return new Eingang(a);
+    }
+
+    /**
+     * Ergänzt, was frühere bestandene Läufe der Testklasse selbst benutzten und dieser nicht, mit den Werten der
+     * Gegenwart. Arbeit im Hintergrund erreicht nicht in jedem Lauf dieselben Methoden. Übernommenes eines früheren
+     * Eintrags zählt nicht weiter; so endet die Angabe mit dem Eintrag, der sie beobachtet hat.
+     */
+    Eingang vereinigen(List<Eingang> fruehere, Gegenwart jetzt) {
+        Map<String, String> a = new TreeMap<>(angaben);
+        for (Eingang frueher : fruehere) {
+            for (String angabe : frueher.angaben.keySet()) {
+                String[] teil = angabe.split(TAB, -1);
+                if (!SCHWANKEND.contains(teil[0]) || angaben.containsKey(angabe)) {
+                    continue;
+                }
+                String wert = wert(teil, jetzt);
+                // Eine gelöschte Methode erreicht kein Lauf mehr.
+                if (!teil[0].equals("METHODE") || !wert.equals("-")) {
+                    a.put(FRUEHER + angabe, wert);
+                }
+            }
+        }
+        return new Eingang(a);
+    }
+
+    /** Wie viele Methoden allein ein früherer Lauf erreichte. */
+    long fruehereMethoden() {
+        return angaben.keySet().stream().filter(k -> k.startsWith(FRUEHER + "METHODE" + TAB)).count();
+    }
+
+    private static String wert(String[] teil, Gegenwart jetzt) {
+        return switch (teil[0]) {
+            case "METHODE" -> jetzt.methode(teil[1], teil[2]);
+            case "AUFBAU" -> jetzt.aufbau(teil[1]);
+            case "METADATEN" -> jetzt.stand.metadaten.getOrDefault(teil[1], "-");
+            default -> jetzt.ressource(teil[1]);
+        };
     }
 
     /** Ohne Aufzeichnung ist der ganze Stand der Eingang. */
@@ -158,7 +198,8 @@ final class Eingang {
     List<Ursache> unterschied(Gegenwart jetzt, Path wurzel) {
         List<Ursache> ursachen = new ArrayList<>();
         Set<String> schemata = schemaUnterschied(jetzt, ursachen);
-        angaben.forEach((angabe, wert) -> {
+        angaben.forEach((genannt, wert) -> {
+            String angabe = genannt.startsWith(FRUEHER) ? genannt.substring(FRUEHER.length()) : genannt;
             String[] teil = angabe.split(TAB, -1);
             String gegenstand = teil[1];
             switch (teil[0]) {
@@ -167,7 +208,8 @@ final class Eingang {
                 case "AUFBAU" -> melden(ursachen, Grund.AUFBAU, gegenstand.replace('/', '.'), wert,
                     jetzt.aufbau(gegenstand), "-");
                 case "METADATEN" -> {
-                    if (jetzt.aufbau(gegenstand).equals(angaben.get("AUFBAU" + TAB + gegenstand))) {
+                    if (jetzt.aufbau(gegenstand).equals(angaben.getOrDefault("AUFBAU" + TAB + gegenstand,
+                        angaben.get(FRUEHER + "AUFBAU" + TAB + gegenstand)))) {
                         melden(ursachen, Grund.AUFBAU, gegenstand.replace('/', '.') + ": kotlin.Metadata", wert,
                             jetzt.stand.metadaten.getOrDefault(gegenstand, "-"), "-");
                     }

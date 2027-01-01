@@ -63,7 +63,7 @@ baum() {
 	mkdir -p "$b/tools/repo/aufzeichnung" "$b/projekt/src"
 	cp "$root/tools/repo/klassenauswahl.sh" "$b/tools/repo/"
 	cp -R "$probe/quelle/." "$b/projekt/src/"
-	printf '%s\t%s\n' diensteintraege alle einmalig einmalig.tsv wechselnd wechselnd.tsv ausnahmen ausnahmen.tsv \
+	printf '%s\t%s\n' diensteintraege alle vorgaenger nein einmalig einmalig.tsv wechselnd wechselnd.tsv ausnahmen ausnahmen.tsv \
 		grenze-zeit 50 >"$b/tools/repo/aufzeichnung/probe.regelsatz"
 	: >"$b/tools/repo/aufzeichnung/einmalig.tsv"
 	: >"$b/tools/repo/aufzeichnung/ausnahmen.tsv"
@@ -118,6 +118,7 @@ einlauf() {
 		"$ABLAGE" "$b" "$OPENIAM_KLASSENAUSWAHL_WECHSELND" "$JDK" "${argumente[@]}" || exit 2
 	klassenauswahl_waehlen || exit 2
 	mkdir "$w/ergebnisse" "$w/beigaben"
+	rm -f "$arbeit/schalter/daten"
 	cp "$w/laufen" "$w/fahren"
 	while [ -s "$w/fahren" ]; do
 		runde=$((runde + 1))
@@ -133,6 +134,7 @@ einlauf() {
 			printf '%s' "$pfad" >"$w/aufzeichnung-$runde/klassenpfad"
 		fi
 		mapfile -t klassen <"$w/fahren"
+		sed 's/^/g\t/' "$w/fahren" >>"$w/reihenfolge"
 		(cd "$p" && env "${UMGEBUNG[@]}" "$java_home/bin/java" "${agent[@]}" "${argumente[@]}" -cp "$pfad" \
 			probe.Faelle "$w/ergebnisse" "${klassen[@]}") || [ "$?" -eq 1 ] || exit 2
 		if klassenauswahl_an && [ "$OHNE_AGENT" -eq 0 ]; then
@@ -350,6 +352,69 @@ grund A9 EinsTest DATEI "Ausnahme: Probe (slice-001)"
 rm "$arbeit/schalter/EinsTest"
 lauf a
 erwarte "A7 geloescht" 0 "$IMMER EinsTest"
+
+# Schwankende Methoden: Erreicht ein Lauf eine Methode nicht, die ein frueherer bestandener Lauf erreichte, zaehlt sie
+# weiter. Der Schalter stellt Arbeit im Hintergrund dar.
+aendern a EinsTest 's/Hilfe.eins() == 0/java.nio.file.Files.exists(java.nio.file.Path.of(System.getProperty("probe.schalter"), "manchmal")) \&\& Hilfe.ungenutzt() == 0 || Hilfe.eins() == 0/'
+neu
+touch "$arbeit/schalter/manchmal"
+lauf a
+rm "$arbeit/schalter/manchmal"
+aendern a Hilfe 's/return 8;/return 10;/'
+lauf a
+erwarte "Vereinigung Lauf ohne die Methode" 0 "$IMMER EinsTest"
+sagt Vereinigung "EinsTest: 1 Methoden erreichte allein ein früherer bestandener Lauf"
+aendern a Hilfe 's/return 5;/return 11;/'
+lauf a
+erwarte Vereinigung 0 "$IMMER EinsTest"
+grund Vereinigung EinsTest METHODE "Hilfe.ungenutzt"
+lauf a
+erwarte "Vereinigung danach" 0 "$IMMER"
+cp "$probe/quelle/java/$V/EinsTest.java" "$arbeit/a/projekt/src/java/$V/"
+
+# VORGAENGER: VorTest hinterlaesst Daten, an denen ZuletztTest scheitert; ZweiTest laeuft danach. Die Daten leben je Lauf.
+satz="$arbeit/a/tools/repo/aufzeichnung/probe.regelsatz"
+sed -i 's/^vorgaenger.*/vorgaenger\tja/' "$satz"
+q="$arbeit/a/projekt/src/java/$V"
+sed -e 's/class EinsTest/class VorTest/' -e 's/Schalter.pruefen("EinsTest");/new java.io.File(System.getProperty("probe.schalter"), "daten").createNewFile();/' \
+	"$q/EinsTest.java" >"$q/VorTest.java"
+sed -e 's/class EinsTest/class ZuletztTest/' -e 's/"EinsTest"/"daten"/' "$q/EinsTest.java" >"$q/ZuletztTest.java"
+bauen a
+vorher_alle="${ALLE/ ZweiTest/} VorTest ZuletztTest"
+neu
+lauf a
+erwarte "VORGAENGER rot" 1 "$ALLE VorTest ZuletztTest"
+lauf a
+erwarte VORGAENGER 1 "$vorher_alle"
+grund VORGAENGER VorTest VORGAENGER "lief vor $P.ZuletztTest"
+ohne VORGAENGER ZuletztTest VORGAENGER
+[ "$(tail -n 1 "$w/zusammen" | tr '\t' '\n' | tail -n 2 | tr '\n' ' ')" = "$P.VorTest $P.ZuletztTest " ] ||
+	fehlt VORGAENGER "zusammen: $(cat "$w/zusammen")"
+aendern a ZuletztTest 's/Schalter.pruefen/System.out.println("Diagnose"); Schalter.pruefen/'
+lauf a
+erwarte "VORGAENGER Diagnoseausgabe" 1 "$vorher_alle"
+cp -R "$arbeit/a" "$arbeit/c"
+aendern c ZuletztTest 's/Diagnose/Anders/'
+cp -R "$ABLAGE" "$arbeit/eintraege-c"
+ABLAGE="$arbeit/eintraege-c"
+lauf c
+erwarte "VORGAENGER anderer Arbeitsbaum" 0 "$IMMER ZuletztTest"
+ABLAGE="$arbeit/eintraege"
+IM_LAUF='printf "h\t%s\n" "'"$P"'.ZuletztTest" >"$w/reihenfolge"; sed -i "s/<failure\/>//" "$w/ergebnisse/"*'
+lauf a
+IM_LAUF=
+sagt "VORGAENGER andere Gruppe" "ZuletztTest: kein Eintrag, sie bestand ohne ihre Vorgängerinnen"
+lauf a
+erwarte "VORGAENGER bleibt" 1 "$vorher_alle"
+aendern a VorTest 's/.createNewFile()/.exists()/'
+lauf a
+erwarte "VORGAENGER behoben" 0 "$vorher_alle"
+grund "VORGAENGER behoben" VorTest METHODE "VorTest.fall"
+lauf a
+erwarte "VORGAENGER danach" 0 "$IMMER"
+rm "$q/VorTest.java" "$q/ZuletztTest.java"
+bauen a
+sed -i 's/^vorgaenger.*/vorgaenger\tnein/' "$satz"
 
 # A8: kein Eintrag bei gescheitertem Abbau, geaendertem Stand und Abbruch.
 neu

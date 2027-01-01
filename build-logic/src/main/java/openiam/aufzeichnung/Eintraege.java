@@ -135,8 +135,12 @@ final class Eintraege implements AutoCloseable {
         }
     }
 
-    void loeschen(Eintrag eintrag) throws IOException {
-        Files.deleteIfExists(ort.resolve(eintrag.klasse()).resolve(eintrag.dateiname()));
+    void loeschen(Eintrag eintrag) {
+        try {
+            Files.deleteIfExists(ort.resolve(eintrag.klasse()).resolve(eintrag.dateiname()));
+        } catch (IOException e) {
+            throw new Befund("ein Eintrag von " + eintrag.klasse() + " ist nicht löschbar");
+        }
         List<Eintrag> uebrige = new ArrayList<>(zu(eintrag.klasse()));
         uebrige.remove(eintrag);
         jeKlasse.put(eintrag.klasse(), uebrige);

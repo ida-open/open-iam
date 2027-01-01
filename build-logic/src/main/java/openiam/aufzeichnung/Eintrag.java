@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.zip.GZIPInputStream;
@@ -16,16 +17,20 @@ import java.util.zip.GZIPOutputStream;
  * zuletzt die Prüfsumme; gespeichert gepackt.
  */
 record Eintrag(String ziel, String klasse, Zustand zustand, String grund, String lauf, String commit, long zeit,
-    long dauer, Map<String, String> faelle, Map<String, byte[]> beigaben, Eingang eingang) {
+    long dauer, Map<String, String> faelle, Map<String, byte[]> beigaben, Vorlauf vorlauf, Eingang eingang) {
+
+    /**
+     * Die Testklassen, die in einem roten Lauf in derselben Gruppe vor dieser liefen, in ihrer Folge, und die
+     * Prüfsumme des Arbeitsbaums. Ohne Vorgängerin leer.
+     */
+    record Vorlauf(List<String> klassen, String baum) {
+        static final Vorlauf KEINER = new Vorlauf(List.of(), "-");
+    }
 
     /** Allein {@code PASS} ist ein Ergebnis zum Übernehmen; die übrigen sagen, warum es keines gibt. */
     enum Zustand { PASS, ROT, WECHSELND, UEBERSPRUNGEN, UNGUELTIG }
 
     static final String FORMAT = "1";
-
-    Eintrag mit(Zustand neuer) {
-        return new Eintrag(ziel, klasse, neuer, grund, lauf, commit, zeit, dauer, faelle, beigaben, eingang);
-    }
 
     String dateiname() {
         return zustand.name().toLowerCase(java.util.Locale.ROOT) + "-" + eingang.summe() + ".gz";
@@ -35,7 +40,9 @@ record Eintrag(String ziel, String klasse, Zustand zustand, String grund, String
         StringBuilder text = new StringBuilder("format\t" + FORMAT + "\n");
         text.append("ziel\t").append(ziel).append("\nklasse\t").append(klasse).append("\nzustand\t").append(zustand)
             .append("\ngrund\t").append(Text.einzeilig(grund)).append("\nlauf\t").append(lauf).append("\ncommit\t")
-            .append(commit).append("\nzeit\t").append(zeit).append("\ndauer\t").append(dauer).append('\n');
+            .append(commit).append("\nzeit\t").append(zeit).append("\ndauer\t").append(dauer)
+            .append("\nvorlauf\t").append(String.join(",", vorlauf.klassen())).append("\nbaum\t").append(vorlauf.baum())
+            .append('\n');
         faelle.forEach((name, ergebnis) -> text.append("fall\t").append(name).append('\t').append(ergebnis).append('\n'));
         beigaben.forEach((name, inhalt) -> text.append("beigabe\t").append(name).append('\t')
             .append(Base64.getEncoder().encodeToString(inhalt)).append('\n'));
@@ -88,6 +95,7 @@ record Eintrag(String ziel, String klasse, Zustand zustand, String grund, String
         }
         return new Eintrag(ziel, klasse, Zustand.valueOf(kopf.get("zustand")), kopf.get("grund"), kopf.get("lauf"),
             kopf.get("commit"), Long.parseLong(kopf.get("zeit")), Long.parseLong(kopf.get("dauer")), faelle, beigaben,
-            new Eingang(angaben));
+            new Vorlauf(kopf.get("vorlauf").isEmpty() ? List.of() : List.of(kopf.get("vorlauf").split(",")),
+                kopf.get("baum")), new Eingang(angaben));
     }
 }

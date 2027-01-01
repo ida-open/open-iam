@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +23,8 @@ import openiam.aufzeichnung.Eintrag.Zustand;
  * <li>{@code auswahl.tsv}: je Testklasse {@code gelaufen} oder {@code uebernommen}, Lauf und Commit des übernommenen
  * Ergebnisses, erwartete Dauer und die Gründe
  * <li>{@code laufen} und {@code uebernehmen}: die Namen, für Build und Skript
+ * <li>{@code zusammen}: je rote Testklasse mit Vorgängerinnen eine Zeile, diese in ihrer Folge und zuletzt sie selbst;
+ * sie gehören so in eine Gruppe
  * <li>{@code zustand}: ob Übernahme und Aufzeichnung an sind, sonst warum nicht
  * </ul>
  */
@@ -44,12 +47,14 @@ final class Auswahl {
     private final Path arbeit;
     private final Path wurzel;
     private final Gegenwart jetzt;
+    private final boolean mitVorgaengern;
     private final Map<String, Wahl> wahl = new TreeMap<>();
     private boolean an;
     private boolean voll;
     private String warum = "-";
 
-    Auswahl(String ziel, Path arbeit, Path wurzel, Gegenwart jetzt) {
+    Auswahl(String ziel, Path arbeit, Path wurzel, Gegenwart jetzt, boolean mitVorgaengern) {
+        this.mitVorgaengern = mitVorgaengern;
         this.ziel = ziel;
         this.arbeit = arbeit;
         this.wurzel = wurzel;
@@ -77,8 +82,45 @@ final class Auswahl {
                 waehlen(klasse, w, ausgenommen.getOrDefault(klasse, List.of()), eintraege);
             }
         }
+        List<String> zusammen = new ArrayList<>();
+        if (an && mitVorgaengern) {
+            for (String klasse : bestand) {
+                vorgaenger(klasse, eintraege, zusammen);
+            }
+        }
+        Text.schreiben(arbeit.resolve("zusammen"), zusammen);
         Text.schreiben(arbeit.resolve("stand-vorher"), jetzt.stand.zeilen());
         schreiben();
+    }
+
+    /** Die roten Einträge, deren Fehler an diesem Stand noch offen ist. */
+    private List<Eintrag> offen(String klasse, Eintraege eintraege) {
+        String baum = jetzt.geheimnis.summe(wurzel.toString());
+        return eintraege.zu(klasse).stream().filter(e -> e.zustand() == Zustand.ROT
+            && (e.vorlauf().baum().equals(baum) || e.eingang().unterschied(jetzt, wurzel).isEmpty())).toList();
+    }
+
+    private void vorgaenger(String klasse, Eintraege eintraege, List<String> zusammen) {
+        for (Eintrag rot : offen(klasse, eintraege)) {
+            List<String> vorher = rot.vorlauf().klassen().stream().filter(wahl::containsKey).toList();
+            if (vorher.isEmpty()) {
+                continue;
+            }
+            fahren(klasse, new Ursache(Grund.NICHT_BESTANDEN, "rot in Lauf " + rot.lauf(), "-"));
+            vorher.forEach(v -> fahren(v, new Ursache(Anlass.VORGAENGER, "lief vor " + klasse + " in Lauf "
+                + rot.lauf(), "-")));
+            zusammen.add(String.join(TAB, vorher) + TAB + klasse);
+        }
+    }
+
+    private void fahren(String klasse, Ursache ursache) {
+        Wahl w = wahl.get(klasse);
+        w.uebernommen = false;
+        w.lauf = "-";
+        w.commit = "-";
+        if (!w.gruende.contains(ursache)) {
+            w.gruende.add(ursache);
+        }
     }
 
     private void waehlen(String klasse, Wahl w, List<Ursache> ausgenommen, Eintraege eintraege) throws IOException {
@@ -191,10 +233,7 @@ final class Auswahl {
                 }
             }
             if (!u.isEmpty()) {
-                w.uebernommen = false;
-                w.lauf = "-";
-                w.commit = "-";
-                w.gruende.addAll(u);
+                u.forEach(ursache -> fahren(stelle.getKey(), ursache));
                 nachlauf.add(stelle.getKey());
             }
         }
@@ -289,8 +328,21 @@ final class Auswahl {
                     gleiche.add(alter);
                 }
             }
+            List<String> vorher = vorher(klasse, ergebnisse);
+            List<Eintrag> schulden = mitVorgaengern ? offen(klasse, eintraege) : List.of();
+            boolean mitAllen = schulden.stream().allMatch(e -> e.vorlauf().klassen().stream()
+                .filter(wahl::containsKey).allMatch(vorher::contains));
+            // Eine geänderte Vorgängerin erklärt, warum dieselbe Klasse jetzt besteht.
+            boolean erklaert = schulden.stream().flatMap(e -> e.vorlauf().klassen().stream()).filter(wahl::containsKey)
+                .flatMap(v -> wahl.get(v).gruende.stream()).anyMatch(u -> !u.anlass().unbestimmt()
+                    && !u.anlass().equals(Anlass.VORGAENGER));
+            if (zustand == Zustand.PASS && !mitAllen) {
+                bericht.append("  ").append(klasse)
+                    .append(": kein Eintrag, sie bestand ohne ihre Vorgängerinnen aus dem roten Lauf\n");
+                continue;
+            }
             boolean wechselnd = gleiche.stream().anyMatch(e -> e.zustand() == Zustand.WECHSELND);
-            boolean rot = gleiche.stream().anyMatch(e -> e.zustand() == Zustand.ROT);
+            boolean rot = gleiche.stream().anyMatch(e -> e.zustand() == Zustand.ROT) && !erklaert;
             if (zustand != Zustand.PASS) {
                 for (Eintrag alter : gleiche) {
                     if (alter.zustand() == Zustand.PASS) {
@@ -301,17 +353,48 @@ final class Auswahl {
             // Der Eingang eines roten Laufs endet am Fehlschlag; erst der bestandene zeigt ihn ganz.
             if (gesamt.equals("PASS") && (wechselnd || rot)) {
                 zustand = Zustand.WECHSELND;
-                // Der wechselnde Eintrag nennt den ganzen Eingang; der rote Teil gilt danach nicht mehr für sich.
-                for (Eintrag alter : gleiche) {
-                    if (alter.zustand() == Zustand.ROT) {
-                        eintraege.loeschen(alter);
-                    }
-                }
                 bericht.append("  ").append(klasse).append(": WECHSELND. ").append(Anlass.WECHSELND.satz()).append('\n');
             }
+            // Der neue Eintrag nennt den ganzen Eingang und die Vorgängerinnen; der rote gilt danach nicht mehr für sich.
+            Set<String> vorgaengerinnen = new LinkedHashSet<>(vorher);
+            if (gesamt.equals("PASS")) {
+                gleiche.stream().filter(e -> e.zustand() == Zustand.ROT).forEach(eintraege::loeschen);
+            }
+            schulden.forEach(e -> vorgaengerinnen.addAll(e.vorlauf().klassen()));
+            schulden.forEach(eintraege::loeschen);
+            Eintrag.Vorlauf vorlauf = zustand == Zustand.ROT && mitVorgaengern ? new Eintrag.Vorlauf(
+                List.copyOf(vorgaengerinnen), jetzt.geheimnis.summe(wurzel.toString())) : Eintrag.Vorlauf.KEINER;
+            if (zustand == Zustand.PASS) {
+                eingang = eingang.vereinigen(eintraege.zu(klasse).stream().filter(e -> e.zustand() == Zustand.PASS)
+                    .map(Eintrag::eingang).toList(), jetzt);
+                long frueher = eingang.fruehereMethoden();
+                if (frueher > 0) {
+                    bericht.append("  ").append(klasse).append(": ").append(frueher)
+                        .append(" Methoden erreichte allein ein früherer bestandener Lauf; sie zählen weiter\n");
+                }
+            }
             eintraege.schreiben(new Eintrag(ziel, klasse, zustand, mangel == null ? "-" : mangel, lauf.id(),
-                lauf.commit(), zeit, ergebnisse.dauer.get(klasse), gelaufen.getValue(), beigaben(lauf, klasse), eingang));
+                lauf.commit(), zeit, ergebnisse.dauer.get(klasse), gelaufen.getValue(), beigaben(lauf, klasse), vorlauf,
+                eingang));
         }
+    }
+
+    /**
+     * Die Testklassen, die in derselben Gruppe vor dieser liefen, nach {@code reihenfolge} (Gruppe, Testklasse, in der
+     * Folge des Laufs). Nennt die Datei die Testklasse nicht, gilt jede gelaufene als Vorgängerin.
+     */
+    private List<String> vorher(String klasse, Ergebnisse ergebnisse) throws IOException {
+        Path datei = arbeit.resolve("reihenfolge");
+        Map<String, Set<String>> gruppen = new TreeMap<>();
+        for (String zeile : Files.isRegularFile(datei) ? Files.readAllLines(datei) : List.<String>of()) {
+            String[] feld = zeile.split(TAB, -1);
+            Set<String> gruppe = gruppen.computeIfAbsent(feld[0], k -> new LinkedHashSet<>());
+            if (feld[1].equals(klasse)) {
+                return List.copyOf(gruppe);
+            }
+            gruppe.add(feld[1]);
+        }
+        return ergebnisse.faelle.keySet().stream().filter(k -> !k.equals(klasse)).toList();
     }
 
     private static Map<String, byte[]> beigaben(Lauf lauf, String klasse) throws IOException {

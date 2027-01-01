@@ -58,10 +58,26 @@ lauf.configure {
     val bestand = arbeit.resolve("bestand")
     val uebernommen = if (liste.isFile) liste.readLines().toSet() else emptySet()
     val bekannt = if (bestand.isFile) bestand.readLines().toSet() else emptySet()
+    // Die Auswahl liest daraus, was in derselben Gruppe vor einer roten Testklasse lief.
+    val reihenfolge = arbeit.resolve("reihenfolge")
+    val gruppe = name
+    fun testklasse(name: String) = generateSequence(name) { it.substringBeforeLast('$', "").ifEmpty { null } }
+        .firstOrNull { it in bekannt }
+    addTestListener(object : TestListener {
+        private val gesehen = mutableSetOf<String>()
+
+        override fun beforeSuite(suite: TestDescriptor) {
+            val klasse = suite.className?.let(::testklasse) ?: return
+            if (gesehen.add(klasse)) reihenfolge.appendText("$gruppe\t$klasse\n")
+        }
+
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) = Unit
+        override fun beforeTest(testDescriptor: TestDescriptor) = Unit
+        override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) = Unit
+    })
     exclude { element ->
         // Eine innere Testklasse gehoert zu der Testklasse, die sie umgibt, wenn sie nicht selbst im Bestand steht.
         val name = element.relativePath.pathString.removeSuffix(".class").replace('/', '.')
-        !element.isDirectory && generateSequence(name) { it.substringBeforeLast('$', "").ifEmpty { null } }
-            .firstOrNull { it in bekannt } in uebernommen
+        !element.isDirectory && testklasse(name) in uebernommen
     }
 }
