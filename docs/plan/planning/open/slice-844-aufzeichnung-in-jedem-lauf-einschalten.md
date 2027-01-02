@@ -173,6 +173,7 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 | B6 Persistenz auf dem Endstand | Dieselbe Messung mit ihrer Liste, ohne `methode-ausgefuehrt`: eine Berechnung für sieben Fehler, sechs einzeln; die Laufzeit aus der ersten Freigabe bleibt stehen. Ihre Freigabe liegt vor der der E2E und nennt dieselben Prüfsummen der gemeinsamen Dateien | Freigabe der E2E ohne die der Persistenz | Messung; Probe |
 | B7 Getrennte Dateien | `AbschlussE2e`, der Zweig für `durchstichTest`, die Listen und Skripte der E2E und der Teil der Build-Datei, der Aufzeichnung und Auswahl einrichtet oder Folge der Testklassen, `maxParallelForks` und `forkEvery` festlegt, liegen in eigenen Dateien. Eine Änderung daran lässt die Freigabe der Integration gelten; eine an gemeinsamen Dateien lässt keine gelten. Die Integration fährt ohne die Dateien der E2E. Nach geänderter Liste einmaliger Arbeit oder geändertem `e2e.regelsatz` verlangt die Erneuerung auch die Auswahl für `einrichtung-archiv` und den Diensteintrag, verglichen mit der im Messbericht | Datei der E2E zählt für die Integration; gemeinsame Datei zählt nur für eine Stufe; geänderte Folge lässt die Freigabe gelten; Erneuerung ohne diese Auswahl gilt | Probe |
 | B8 Lauf vor dem Review | Der Lauf vorwärts nach B4 läuft vor dem Review als Freigabelauf über den Budget-Runner, seriell, jede Klasse gefahren und `PASS`. Die übrigen Läufe folgen nach dem Review, am selben Stand. Ändert sich bis zum Ende der Messung eine Datei der Freigabe nach `SPEC-542` Anm. 10 Nr. 13 l) (9), auch der Runner unter `docs/`, oder eine andere außerhalb der Ausnahme nach Nr. 6, nimmt das Messskript seine Einträge nicht an und verlangt einen neuen; `freigabe.tsv` und die Liste der eingebauten Fehler zählen dabei nicht | Einträge eines anderen Stands angenommen; geänderter Runner gilt als Dokument; neue Zeile der Persistenz in `freigabe.tsv` verlangt einen neuen Lauf; Lauf mit nicht gefahrener Klasse genügt | Messung; Probe |
+| B9 Unveränderter Lauf | Jede gefahrene Klasse nennt allein `WECHSELND`, `UNGUELTIG`, `KIND-UNVOLLSTAENDIG`, `DATEI` oder eine Ausnahme, zusammen höchstens 2 % der Klassenzeit; sonst endet die Messung vor dem ersten Fehler und nennt Klassen und Gründe. Bei jedem Fehler ist eine Klasse übersprungen, oder jede nennt seinen Grund, ohne die schon im unveränderten Lauf gefahrenen | Jede Klasse wegen `UNGUELTIG` oder eine wegen `JVM` gefahren, und die Messung läuft weiter; Grenze von 2 % nicht geprüft; Fehler gilt, obwohl jede Klasse aus anderem Grund fährt | Messung; Probe |
 | C1 Ersparnis | Ein Lauf mit gelaufenen und übernommenen Klassen nennt die Klassenzeit der übernommenen nach ihren Einträgen, die Zeit für Vergleich und Auswahl und Summen je Grund. Belege ohne Zeile `zeit` ergeben eine Freigabe, wenn der Regelsatz `grenze-zeit` auf `keine` setzt; bei einem Regelsatz mit Zahl nicht | Übernommene zählen mit 0; `keine` gilt auch für die Integration; Freigabe verlangt die Zeitangabe trotz `keine` | Probe |
 | C2 Anteil der Gründe | Der Bericht rechnet den Anteil aus und nennt über 2 % einen Befund | Grenze nicht geprüft | Probe, Messung |
 
@@ -183,17 +184,17 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 | DoD A, erster Satz | A1 bis A4, A6, A7, A12, A18 bis A20 |
 | DoD A, Satz zur Vorhersage | A21 bis A23 |
 | DoD A, zweiter bis vierter Satz | A3, A10; A9, A15; A8 |
-| DoD B | B1, B2, B4 bis B8; B3 im vollen Lauf |
+| DoD B | B1, B2, B4 bis B9; B3 im vollen Lauf |
 | DoD C | C1, C2 |
 | `SPEC-542` Anm. 10 Nr. 6 b), Übernahme im Abschlusslauf und danach; 6 b) (5) | A7, A10; A11 |
 | Nr. 6 c), Welle-Closure | A9: immer voll; das Entfallen liefert `slice-863` |
 | Nr. 12 a) und b), Geltung für das Target und Angabe im Nachweis | A8, A20 |
 | Nr. 13 a), Abweichungen; b), d), e), f), i) und j), andere Läufe, acht Einträge, übersetzter Stand und behobener Vorgänger | B4; A17, A7 |
 | Nr. 13 k) (1) Freigabe; letzte Sätze zu einer Gruppe | A8, B1, B2, B4, B5, C1, C2; A4 |
-| Nr. 13 l) Freigabemessung | (1) B2, B6; (2) B1; (3), (7) B2; (4) bis (6) B5; (9), (10) B7, Erneuerung selbst als Probe; (11) B1, B2, B5 bis B7; (12) B8 |
+| Nr. 13 l) Freigabemessung | (1) B2, B6; (2) B1; (3), (7) B2; (4) bis (6) B5; (9) B7; (10) B7, B9, Erneuerung selbst als Probe; (11) B1, B2, B5 bis B7, B9; (12) B8 |
 | Nr. 1, Zeile der Tabelle, und Nr. 13 m) Vorhersagelauf | (1), (5), (6) A22, A23; (2) bis (4) A21; (7) A21 bis A23; (8) Ausnahme: Grenze, in der Sensor-Beschreibung |
 | Nr. 13 l) (8) Grenze | Ausnahme: Sie nennt, was nicht gesucht wird |
-| Fitness Function und rote Mutationen der [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) | B1, B2, B4 bis B8 |
+| Fitness Function und rote Mutationen der [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) | B1, B2, B4 bis B9 |
 | Nr. 13 k), Satz zur ganzen Anwendung; (2) weitere JVM, (3) Werte und Dateien des Laufs, Diensteintrag und Liste | A15; A6; A1, A2, A14, A18, A19 |
 | Nr. 13 k) (4) Soll und Ablauf, (5) Vorgänger | A1, A3; A7 |
 | Nr. 13 k) (6) Nachweis, (7) volle Läufe | A10; A9, B3 |
@@ -233,7 +234,7 @@ die Freigabe der Übernahme bleibt, wie sie ist.
 - Der Kern und die Korrekturen aus dem Code-Review zu `slice-842` liegen auf `main` oder im selben Merge.
 - [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) ist angenommen
   (erfüllt am 2027-01-02).
-- Die Messung nach B1, B2, B4 bis B6, B8 und C2 ist bestanden; erst sie schreibt die Zeile in `freigabe.tsv`. Vorher
+- Die Messung nach B1, B2, B4 bis B6, B8, B9 und C2 ist bestanden; erst sie schreibt die Zeile in `freigabe.tsv`. Vorher
   übernimmt allein ein Freigabelauf in einer Kopie. Jeder Lauf darin startet über den Budget-Runner im Modus `serial`.
 
 **Reihenfolge:** `slice-842`, Kern aus `slice-843`, dann dieser Slice mit `slice-845` und der Rest von `slice-843`

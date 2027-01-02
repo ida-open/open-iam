@@ -14206,18 +14206,24 @@ Anm. 10: Teststufen.
         in umgekehrter Folge hinzu. Ändert sich diese Liste oder der Regelsatz der E2E, wird auch die Auswahl für den
         Fehler in der Einrichtung des Archivs und den im Diensteintrag berechnet und gegen die im Messbericht der
         letzten Freigabe gehalten; eine Klasse, die nicht mehr fährt, ist zu erklären. Der unveränderte Lauf gehört zu
-        jeder Messung und liefert den Anteil nach a), letzte Bedingung; eine dort gelaufene Klasse nennt einen Grund,
-        den a) auf 2 % begrenzt.
+        jeder Messung und liefert den Anteil nach a), letzte Bedingung; eine dort gelaufene Klasse nennt allein Gründe,
+        die a) auf 2 % begrenzt, und alle zusammen halten diese Grenze. Sonst endet die Messung dort, und der Lauf nennt
+        Klassen und Gründe. Bei jedem Fehler überspringt die Auswahl mindestens eine Klasse, oder jede nennt den Grund
+        dieses Fehlers; Klassen, die schon der unveränderte Lauf fuhr, zählen dabei nicht. Sonst entsteht keine
+        Freigabe.
       - (11) **Proben** ohne Docker, mit gestellten Auswahlberichten und Aufzeichnungen: Aus drei Fehlern und fünf
         Klassen entstehen genau die Läufe nach (4); zwei getrennte Fehler liegen nie im selben. Ein Lauf nach (4), an
         dessen Stand einer seiner Fehler bei keiner Klasse erscheint, zählt nicht. Keine Freigabe entsteht bei einer zu
         Unrecht übersprungenen Klasse, auch wenn allein ihre Nachfolgerin rot ist und diese allein besteht, bei einem
         Lauf nach (4), der mit und ohne Fehler rot ist, ohne den Ausgang nach (5), einem Fehler ohne rote Klasse, einer
-        Klasse ohne erwarteten Grund in (2), fehlender Breite und fehlender Freigabe der Persistenz. Eine geänderte
-        Datei der E2E lässt die Freigabe der Integration gelten und umgekehrt, eine geänderte gemeinsame keine. Eine
-        geänderte Datei, die allein `make keycloak-e2e-embedded` benutzt, lässt die Freigabe von `make e2e-embedded`
-        gelten und umgekehrt. Eine geänderte Folge der Testklassen, Zahl der Testprozesse oder Zahl der Klassen je
-        Testprozess der E2E lässt deren Freigabe nicht gelten. Die Integration fährt, wenn die Dateien der E2E fehlen.
+        Klasse ohne erwarteten Grund in (2), fehlender Breite und fehlender Freigabe der Persistenz. Fährt im
+        unveränderten Lauf jede Klasse wegen `UNGUELTIG` oder eine wegen `JVM`, endet die Messung dort; eine wegen
+        `DATEI` innerhalb der 2 % hält sie nicht auf, eine darüber schon. Ein Fehler, bei dem jede Klasse fährt, aber
+        eine im unveränderten Lauf übersprungene seinen Grund nicht nennt, ergibt keine Freigabe. Eine geänderte Datei
+        der E2E lässt die Freigabe der Integration gelten und umgekehrt, eine geänderte gemeinsame keine. Eine geänderte
+        Datei, die allein `make keycloak-e2e-embedded` benutzt, lässt die Freigabe von `make e2e-embedded` gelten und
+        umgekehrt. Eine geänderte Folge der Testklassen, Zahl der Testprozesse oder Zahl der Klassen je Testprozess der
+        E2E lässt deren Freigabe nicht gelten. Die Integration fährt, wenn die Dateien der E2E fehlen.
       - (12) **Lauf vor dem Review:** Der Lauf über alle Klassen in gewöhnlicher Folge erfüllt für `make e2e-embedded`
         den Lauf vor dem Review nach Nr. 6 b), wenn er seriell und über den Runner jede Klasse des Targets fuhr und jede
         `PASS` ist; Beleg sind sein Bericht und sein Commit. Ändert sich danach bis zum Ende der Messung eine Datei der
@@ -39333,5 +39339,5 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-02 | E2E gegen Ausschnitte: Szenarien laufen gegen Ausschnitte der Komposition, je Komposition startet genau eine Testklasse das Ganze (SPEC-283 Nr. 2 c), d), Nr. 4 und Nr. 6 d), SPEC-086, SPEC-488, SPEC-542 Anm. 10 Nr. 1 c), SPEC-995 Nr. 7 a)); Regel `SOLID-E2E-01` mit Beispiel `ARCH-NEG-45` (SPEC-111, SPEC-080, SPEC-082) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
 | 2027-01-02 | Klasseneinträge: Aufbau einer Klasse mit Reihenfolge, Namen der Parameter und der Quelldatei und Version der Klassendatei; nach einem Lauf ohne Urteil, auch einem abgebrochenen, fährt jede seiner Klassen wieder (SPEC-542 Anm. 10 Nr. 12 h), Nr. 13 b), d), e), f) und i)) |
 | 2027-01-02 | Freigabe der Klasseneinträge für E2E: Je eingebautem Fehler fährt zuerst der Lauf mit Auswahl; fährt er jede Klasse aus dem erwarteten Grund und ist eine rot, entfällt der volle Vergleichslauf (SPEC-542 Anm. 10 Nr. 13 k) (1) und (8)) |
-| 2027-01-02 | Freigabemessung mit drei Läufen über alle Testklassen: Auswahl je Fehler berechnet, jede übersprungene Klasse einmal mit allen Fehlern, bei denen sie übersprungen war; volle Vergleichsläufe je Fehler und die Regel der vorigen Zeile entfallen; Dateien der Freigabe je Stufe und Ziel getrennt, kürzere Erneuerung, Lauf vor dem Review zugleich Lauf der Messung (SPEC-542 Anm. 10 Nr. 12 f), Nr. 13 a), k) (1) und (8) und l)) |
+| 2027-01-02 | Freigabemessung mit drei Läufen über alle Testklassen: Auswahl je Fehler berechnet, jede übersprungene Klasse einmal mit allen Fehlern, bei denen sie übersprungen war; volle Vergleichsläufe je Fehler und die Regel der vorigen Zeile entfallen; Dateien der Freigabe je Stufe und Ziel getrennt, kürzere Erneuerung, Ende der Messung bei zu vielen Testklassen im unveränderten Lauf, Lauf vor dem Review zugleich Lauf der Messung (SPEC-542 Anm. 10 Nr. 12 f), Nr. 13 a), k) (1) und (8) und l)) |
 | 2027-01-02 | Vorhersagelauf `make e2e-embedded-vorhersage`: fährt allein die nach der Aufzeichnung betroffenen Testklassen mit Grund, ohne Stempel und Nachweis, nie als Pflichtlauf (SPEC-542 Anm. 10 Nr. 1 und Nr. 13 m)) |
