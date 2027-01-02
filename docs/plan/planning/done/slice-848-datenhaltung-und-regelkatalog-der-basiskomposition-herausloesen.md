@@ -265,7 +265,7 @@ und §7 hält den Lerneintrag fest.
 - K1 prüft geladene Klassen. Eine Klasse, die eine ausgeführte Methode nur nennt, lädt die JVM nicht immer; nach der
   Regel der Stempel je Testklasse zählt sie zum Eingang. Sobald die Aufzeichnung aus `slice-845` auf `main` liegt, liest
   der nächste Slice der Welle den Eingang der drei Klassen dort ab. **Ausgang:** weiter offen, Träger ist
-  [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) (§2).
+  [slice-850](../done/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) (§2).
   Beim Ausführen laden die drei Klassen keine Klasse der übrigen Teile (M1).
 
 ## 7. Closure-Notiz
@@ -395,7 +395,7 @@ dem Endstand.
 - **Beobachtungs-Register:** `evidence/slice-848.md` in
   [fall-rot-an-anderer-stelle](../observations/BEO-ALL/fall-rot-an-anderer-stelle/observation.md) ergänzt; der Zähler
   steht damit bei 8.
-- **Folge-Slices:** [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md)
+- **Folge-Slices:** [slice-850](../done/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md)
   liest den Eingang der drei Klassen aus der Aufzeichnung ab. Die übrigen Bausteine plant die
   [Welle](../wave-020-basiskomposition-in-bausteinen.md).
 - **Risiken aus §6:** jedes mit Ausgang in §6. Die drei Paarungen prüft die nächste Welle-Closure.

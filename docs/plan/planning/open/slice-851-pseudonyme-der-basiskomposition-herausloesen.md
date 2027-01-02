@@ -168,7 +168,7 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 
 **Start** (`next` → `in-progress`):
 
-- [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`.
+- [slice-850](../done/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`.
 - [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) ist angenommen, und die
   Ergänzung von `SPEC-283` Nr. 2 liegt auf `main` (erfüllt).
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
