@@ -497,8 +497,10 @@ Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel
   eine Testklasse ohne Ergebnis, ein rotes Ende ohne rote Testklasse. Die Verifikation fand außerdem Änderungen am
   Aufbau einer Klasse, die die Auswahl nicht sah (V-1), etwa eine andere Reihenfolge der Annotationen.
 - **Freigabelauf, erster Versuch:** Die Klassen, mit denen er die Folge der Testklassen umkehrt, lagen im Paket der
-  Projekte. Sie zählten als Arbeit jeder Testklasse und hätten 46 weitere Läufe verlangt, 45 davon ohne Nutzen. Sie
-  liegen jetzt außerhalb; übrig bleibt `StandCauseUpgradeIntegrationTest`.
+  Projekte. Sie zählten als Arbeit jeder Testklasse und hätten 46 weitere Läufe verlangt, 45 davon ohne Nutzen. Der
+  Implementer beendete den Versuch deshalb selbst, ohne vorher zu fragen, im siebten von 86 Läufen; die sechs fertigen
+  waren bestanden. Ihren Stand löschte er, der Versuch zählt nicht als Beleg. Die Klassen liegen jetzt außerhalb;
+  übrig bleibt `StandCauseUpgradeIntegrationTest`.
 - **Lerneintrag, geschärfte Regel:** Ein Lauf entwertet vor seinem Start, was er fährt, und nimmt das erst mit einem
   Urteil zurück. Diese Umkehrung schließt die Klasse; die Aufzählung der Fehlerwege schloss je nur einen Fall. Die
   Sensor-Beschreibung [`klassenauswahl.md`](../../../../harness/sensors/klassenauswahl.md) hält sie fest.
