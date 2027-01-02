@@ -13106,15 +13106,14 @@ Anm. 6: Stempel je Prüfeinheit.
    `nicht stempelbar` mit Kennung, Hash und Ergebnis, die Zahl der übernommenen unter den stempelbaren, die mit
    `STICHPROBE` genannten Einheiten und jeden gelöschten Stempel mit Einheit und Grund.
 7. **Ergebnisstatus:** Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft — Kennung und Hash des
-   Stempels —, kein `SKIPPED`; sein Beleg ist ein beobachteter Lauf mit gleichem Eingang. Es ist kein grüner
-   Platzhalter nach SPEC-111: Ohne beobachteten Lauf entsteht kein Stempel. Dasselbe gilt für einen übernommenen
-   Fixture-Satz: Die Beispiele nach SPEC-082 zählen dann als `PASS` mit Herkunft; ebenso die Fälle von
-   `make contract-test` aus einer übernommenen Testkit-Einheit, deren Herkunft neben dem Bericht liegt (SPEC-081). Für
-   die Gates nach SPEC-065 gilt es nicht:
-   Publikations-Gates, Contract-Tests mit Testumgebung außerhalb einer Integrationseinheit, die Contract-Tests des
-   Release-Gates, auch die der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 6 d)), und E2E-Läufe werden
-   nie übernommen. Die einzige Ausnahme für E2E ist die Anrechnung des Vorabtests an der Slice-Closure nach
-   SPEC-542 Anm. 10 Nr. 6 b). Sie gilt für kein Release-Gate.
+   Stempels —, kein `SKIPPED`; sein Beleg ist ein beobachteter Lauf mit gleichem Eingang. Es ist kein grüner Platzhalter
+   nach SPEC-111: Ohne beobachteten Lauf entsteht kein Stempel. Dasselbe gilt für einen übernommenen Fixture-Satz: Die
+   Beispiele nach SPEC-082 zählen dann als `PASS` mit Herkunft; ebenso die Fälle von `make contract-test` aus einer
+   übernommenen Testkit-Einheit, deren Herkunft neben dem Bericht liegt (SPEC-081). Für die Gates nach SPEC-065 gilt es
+   nicht: Publikations-Gates, Contract-Tests mit Testumgebung außerhalb einer Integrationseinheit, die Contract-Tests
+   des Release-Gates, auch die der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 6 d)), und E2E-Läufe
+   werden nie übernommen. Ausnahmen für E2E sind allein die Anrechnung des Vorabtests an der Slice-Closure nach SPEC-542
+   Anm. 10 Nr. 6 b) und die Klasseneinträge nach Nr. 13 k) dort. Beide gelten für kein Release-Gate.
 8. **`make stempel-check`** läuft in `make gates` nach `make test` und vor dem Gate-Nachweis. Es fährt die Selbstprobe
    (Exit 2 wie Satz 4) und verlangt, dass jede Datei unter `stempel/` der Stempel einer Einheit des letzten Laufs von
    `make test` — Test-Task oder Fixture-Satz — oder einer Integrations- oder Generator-Einheit (SPEC-542 Anm. 10
@@ -13584,6 +13583,7 @@ Anm. 10: Teststufen.
    | `make integration-test`, `make integration-test-<Name des Gradle-Projekts>` | Integration | Nr. 6 a) | Nr. 6 c) | ohne Stempel (Nr. 6 d)) |
    | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-088 |
    | `make <Bereich>-e2e-embedded`, `make <Bereich>-e2e-distributed` (SPEC-088, SPEC-155) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-088 |
+   | `make e2e-embedded-vorhersage` (Nr. 13 m)) | E2E | nein: Er gilt nie als Pflichtlauf | nein, derselbe Grund | nein, derselbe Grund |
    | `make security-negative-test` (SPEC-050) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-054 |
    | `make oidc-security-check` (SPEC-098) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-098 |
    | `make embedded-smoke` (SPEC-037), `make conformance-check` (SPEC-036) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-064, SPEC-036 |
@@ -13608,7 +13608,8 @@ Anm. 10: Teststufen.
    registrierten Fälle einschließlich der einzelnen Parameterinstanzen. Ein gemeinsamer Laufnachweis (SPEC-089)
    belegt jeden Fall genau einmal. Eine fehlende, fremde, doppelte oder übersprungene Ausführung, ein Fehler
    oder Abbruch einer Gruppe oder ein fehlgeschlagener Abbau verhindert den Erfolg des Laufs (SPEC-088).
-   Nach Beginn der Gruppenausführung gibt es keinen automatischen seriellen Wiederholungslauf.
+   Nach Beginn der Gruppenausführung gibt es keinen automatischen seriellen Wiederholungslauf. Übernimmt der Lauf
+   Ergebnisse, gelten Verteilung und Abgleich nach Nr. 13 k).
 
    **Freigabe für zwei Gruppen.** Den Beleg von Isolation und Parallelbetrieb liefert je Rechner ein Freigabelauf am
    selben sauberen Stand: eine Abbruchprobe, ein Lauf mit zwei Gruppen und eine serielle Kontrolle mit gleichen
@@ -13626,11 +13627,11 @@ Anm. 10: Teststufen.
      mit fremden Grenzen oder über der vorgesehenen Zahl, eine abweichende Grenze, einen unvollständigen Abbau oder in
      irgendeiner Phase einen Speicherabbruch fest, erlischt die Freigabe.
    - c) **Anderer Fehler:** Endet der Lauf nach Beginn der Gruppen ohne einen Verstoß nach b) mit Fehler, etwa durch
-     einen nicht bestandenen Fall oder die Zeitgrenze des Laufs, bleibt die Freigabe. Die Gruppen beginnen, sobald
-     die Einrichtung der zweiten Umgebung beginnt. Der nächste Aufruf des Runners im selben Arbeitsbaum am
-     unveränderten Stand ist die Kontrolle und läuft seriell. Besteht sie, trat der Fehler nur im
-     Parallelbetrieb auf, und die Freigabe erlischt. Die Kontrolle ordnet den Fehler ein; der rote Lauf bleibt rot,
-     und sie ersetzt ihn nicht als Abschlusslauf.
+     einen nicht bestandenen Fall oder die Zeitgrenze des Laufs, bleibt die Freigabe. Die Gruppen beginnen, sobald die
+     Einrichtung der zweiten Umgebung beginnt. Der nächste Aufruf des Runners im selben Arbeitsbaum am unveränderten
+     Stand ist die Kontrolle und läuft seriell, mit Übernahme nach Nr. 13 k), wo sie gilt. Besteht sie, trat der Fehler
+     nur im Parallelbetrieb auf, und die Freigabe erlischt. Die Kontrolle ordnet den Fehler ein; der rote Lauf bleibt
+     rot, und sie ersetzt ihn nicht als Abschlusslauf.
    - d) **Ohne Wirkung:** Greift b) nicht, lassen ein Ende vor Beginn der Gruppen, auch beim Warten auf Speicher oder
      einen Platz, ein Abbruch durch den Aufrufer und ein serieller Lauf, der keine Kontrolle nach c) ist, die Freigabe
      bestehen. Ausgenommen ist ein neuer Freigabelauf: Er ersetzt die bestehende Freigabe, sobald er seinen Platz
@@ -13726,7 +13727,8 @@ Anm. 10: Teststufen.
      Stempel, ohne Docker nachrechenbar (Nr. 5). Gibt es keine Einheit, ist a) ohne Lauf erfüllt.
    - b) **Slice-Closure, E2E:** Ändert der Diff einen Auslöser nach Nr. 7, laufen alle E2E-Targets (Nr. 1) je einmal
      und nacheinander auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig und vor dem
-     Merge nach `main`. Allein für den ersten Embedded-Lauf gilt die Anrechnung unten. Beleg ist Exit 0 je Target
+     Merge nach `main`. Allein für den ersten Embedded-Lauf gilt die Anrechnung unten. Die Targets nach Nr. 13 k)
+     dürfen dabei Ergebnisse übernehmen, auch in jedem weiteren Lauf desselben Slice. Beleg ist Exit 0 je Target
      mit Commit in der Closure-Notiz. Ändert sich danach bis zum Merge nach `main` eine Datei außerhalb
      der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt keines. Die Reihenfolge gilt je Slice.
      E2E-Läufe verschiedener Slices dürfen sich überschneiden, wenn die
@@ -13778,12 +13780,15 @@ Anm. 10: Teststufen.
        ursprünglichen Laufs. Die Closure-Notiz nennt zusätzlich Anrechnung, Zeitpunkt, Stempelkennung,
        Eingangs-Hash und Belegverweis. Für SPEC-089 bleiben die Originalnachweise am selben Commit mit
        unveränderten Laufdaten erhalten. Eine Anrechnung erzeugt keinen weiteren Lauf.
-     - (5) Keine Anrechnung oder Ausstellung bei direktem Aufruf, Wiederholung, anderen Targets, Mutation,
-       Profilfreigabe, Kontroll-, Abbruch- oder Messprobe, Abdeckung, Welle, Release-Kandidat oder Release.
-   - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands und, wenn es eine Einheit nach
-     Nr. 2 oder Nr. 8 b) gibt, `make integration-test`, für Einheiten mit Klasseneinträgen nach Nr. 13 h).
+     - (5) Keine Anrechnung oder Ausstellung bei einem Lauf mit übernommenen Klassen (Nr. 13 k)), direktem Aufruf,
+       Wiederholung, anderen Targets, Mutation, Profilfreigabe, Kontroll-, Abbruch- oder Messprobe, Abdeckung, Welle,
+       Release-Kandidat oder Release.
+   - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands, mit Klasseneinträgen nur nach
+     Nr. 13 k) (7), und, wenn es eine Einheit nach Nr. 2 oder Nr. 8 b) gibt, `make integration-test`, für Einheiten mit
+     Klasseneinträgen nach Nr. 13 h).
    - d) **Release:** Das Release-Gate fährt die Einheiten nach Nr. 2 und Nr. 8 b) ohne Stempel und jedes Target der
-     Tabelle in Nr. 1 nach seiner Spalte „Release“; ein übernommenes Ergebnis zählt dort nicht.
+     Tabelle in Nr. 1 nach seiner Spalte „Release“, ausgenommen ein Target mit einem vollen Lauf nach Nr. 13 k) (7) am
+     selben Commit und Artefakt-Digest; ein übernommenes Ergebnis zählt dort nicht.
 7. **Auslöser der E2E an der Slice-Closure**, geschlossen: jede Datei unter `referenzanwendung/`, auch Markdown
    (Komposition, Quellsatz der E2E, Testaufbauten nach Nr. 1 c), Compose-Dateien); ebenso jede Datei unter
    `referenzanwendung-typen/` (Typmodule der Referenzanwendung, SPEC-283 Nr. 6); der Rahmen
@@ -13889,8 +13894,9 @@ Anm. 10: Teststufen.
     - a) **Geltung:** Gilt für eine Integrationseinheit die Freigabe nach Nr. 13 a), zeichnet jeder ihrer Läufe auf,
       außer nach Nr. 13 h), und gilt für Nr. 4 und Nr. 6 a) wie ein Lauf ohne Aufzeichnung. Gilt sie nicht, ist die
       Aufzeichnung aus, der Lauf nennt den Grund, fährt jede Testklasse und gilt wie sonst; ebenso, wenn der Aufruf sie
-      abschaltet. Jeder andere Lauf mit Aufzeichnung, auch jeder eines E2E-Targets, ist ein Probelauf oder ein
-      Freigabelauf nach f). Der Messlauf nach Anm. 9 zeichnet nicht auf.
+      abschaltet. Für die Targets nach Nr. 13 k) gilt dasselbe mit der Freigabe dort und für Nr. 6 b). Jeder andere Lauf
+      mit Aufzeichnung, auch jeder eines anderen E2E-Targets, ist ein Probelauf oder ein Freigabelauf nach f). Der
+      Messlauf nach Anm. 9 zeichnet nicht auf.
     - b) **Wirkung:** Die Aufzeichnung ändert weder Fälle noch Ergebnisse. Exit und Stempel bleiben gleich, ausgenommen
       e) und die Läufe nach f). Der Bericht der Integration und der Laufnachweis nennen, ob Aufzeichnung und Übernahme
       an waren; wo ein Lauf ohne sie verlangt ist, gilt ein Nachweis mit ihnen nicht. Sie fügt den Klassen der Projekte
@@ -13906,17 +13912,21 @@ Anm. 10: Teststufen.
       benutzten Klasse ihre Obertypen, ihre inneren und umgebenden Klassen und die Typen ihrer Felder, Signaturen und
       Annotationen, fortgesetzt, bis keine Klasse der Projekte hinzukommt. Der Aufbau einer Klasse zählt für jede
       Testklasse, die sie benutzt. Dass die Suche nach Testklassen vor dem ersten Test oder eine Initialisierung nach d)
-      eine Klasse lud, zählt für sich nicht; ein dabei vergeblich gesuchter Name zählt für jede Testklasse.
+      eine Klasse lud, zählt für sich nicht. Lädt das Testgerüst eine Klasse, um eine Testklasse vorzubereiten, gilt die
+      Klasse als von dieser Testklasse geladen, auch vor deren gemeldetem Beginn. Ein bei Suche, Initialisierung oder
+      Vorbereitung vergeblich gesuchter Name zählt für jede Testklasse.
     - d) **Einmalige Arbeit:** Eine Initialisierung ist die statische Initialisierung einer Klasse oder der
       Initialisierer eines `by lazy` an einem `object`, einem `companion object` oder auf Dateiebene. Eine Methode, die
       in einer Initialisierung lief, zählt für jede Testklasse, die ihre Klasse benutzt; was diese Methode nennt,
       benutzt die Testklasse ebenfalls, fortgesetzt, bis nichts hinzukommt. Für jede Testklasse der JVM zählt, was
-      außerhalb einer Testklasse lief, ebenso eine Klasse, die eine Initialisierung, auch durch eine Bibliothek, über
-      ihren Namen oder als Dienst sucht, und eine Ressource, die sie liest. Methoden, deren Arbeit je JVM nur einmal
-      geschieht, nennt je eine Liste im Repository für Integration und E2E, je mit Grund; was in ihnen lief, zählt für
-      jede Testklasse der JVM, auch innerhalb einer Initialisierung. Eine Initialisierung, die einen Zustand außerhalb
-      ihrer Klasse ändert, den eine andere Testklasse lesen kann, steht in der Liste. Testquellen kennen die
-      Aufzeichnung nicht.
+      außerhalb einer Testklasse lief, auch in einer Initialisierung und auch in der Vorbereitung nach c), ebenso eine
+      Klasse, die außerhalb einer Testklasse anderer Code als das Testgerüst lädt, die es als Dienst findet oder nach
+      der keine Testklasse mehr folgt, und eine, die eine Initialisierung, auch durch eine Bibliothek, über ihren Namen
+      oder als Dienst sucht, und eine Ressource, die sie liest. Methoden, deren Arbeit je JVM nur einmal geschieht,
+      nennt je eine Liste im Repository für Integration und E2E, je mit Grund; was in ihnen lief, zählt für jede
+      Testklasse der JVM, auch innerhalb einer Initialisierung. Eine Initialisierung, die einen Zustand außerhalb ihrer
+      Klasse ändert, den eine andere Testklasse lesen kann, steht in der Liste. Testquellen kennen die Aufzeichnung
+      nicht.
     - e) **Vorschau:** Der Lauf nennt je Testklasse, ob sich gegenüber ihrer letzten gültigen Aufzeichnung ein Eingang
       geändert hat, mit dem geänderten Gegenstand oder dem Grund, warum ihr Eingang nicht bestimmbar ist, und Summen je
       Grund. Die Gründe sind die nach Nr. 13 e). Findet sie einen Unterschied ohne Grund darin, ist sie ungültig: Der
@@ -13927,8 +13937,8 @@ Anm. 10: Teststufen.
       Klasseneintrag noch Laufnachweis und gilt nicht für Nr. 4 und Nr. 6. Ein Freigabelauf der Aufzeichnung, nicht zu
       verwechseln mit dem für zwei Gruppen nach Nr. 1 a), entsteht ebenso allein durch ausdrücklichen Aufruf, in einer
       Kopie des Stands. Er fährt seine Einheit auch bei passendem Stempel, zeichnet auf, schreibt und benutzt Einträge
-      nach Nr. 13 ohne geltende Freigabe allein in einer eigenen, zu Beginn leeren Ablage, schreibt weder Stempel noch
-      Laufnachweis und gilt nicht für Nr. 4 und Nr. 6.
+      nach Nr. 13 ohne geltende Freigabe allein in einer eigenen, zu Beginn der Messung leeren Ablage, schreibt weder
+      Stempel noch Laufnachweis und gilt nicht für Nr. 4 und Nr. 6, ausgenommen nach Nr. 13 l) (12).
     - g) **Ablage:** unter `build/aufzeichnung/`, nie eingecheckt, mit Prüfsumme. Sie ist kein Nachweis eines
       Pflichtlaufs und kein Eingang eines Stempels. Übernommen wird nie aus ihr, sondern aus dem Klasseneintrag, den der
       Lauf daraus bildet (Nr. 13 d)).
@@ -13936,63 +13946,107 @@ Anm. 10: Teststufen.
       Testklassen einer JVM bleiben getrennt; eine statische Initialisierung, ein `by lazy` an jeder der drei Stellen
       nach d) und ein Typ, den beide nur über Reflexion benutzen, zählen in beiden Reihenfolgen für beide. Das gilt
       auch, wenn die zweite Testklasse allein ein statisches Feld liest oder die Initialisierung erst über eine andere
-      Klasse oder einen Obertyp auslöst; eine dritte, die nichts davon benutzt, ist nicht betroffen. Eine Testklasse,
-      die allein in einer JVM läuft, führt keine Methode aus, die ihr Eingang aus dem gemeinsamen Lauf nicht enthält.
-      Eine neue Testmethode trifft allein ihre Testklasse. Ein Pfad aus einer Variablen und eine vergeblich gesuchte
-      Klasse sind verzeichnet. Ein bestandener, ein roter und ein übersprungener Fall und ein Fall, der Felder und
-      Methoden einer Klasse aufzählt, enden mit und ohne Aufzeichnung gleich. Scheitert die Vorbereitung einer Klasse,
-      bleibt das Ergebnis, und die Aufzeichnung ist ungültig. Ein Probelauf und ein Freigabelauf lassen `stempel/` und
-      die Einträge des Benutzers byte-gleich. Ohne geltende Freigabe ist die Aufzeichnung aus, und eine Einheit mit
-      ungültigem Stempel bekommt ihn nach `PASS`. Ein Nachweis mit Aufzeichnung ist an der Welle-Closure abgewiesen.
-      Eine Datei, die eine Bibliothek liest, ist verzeichnet, und eine Klasse am Ende einer Kette von Feldtypen zählt
-      zum Aufbau.
-    - i) **Grenze:** Fragt ein Test nur, ob es eine Datei des Arbeitsbaums gibt, oder liest sie ein Aufruf außerhalb
-      der JVM, sieht die Aufzeichnung das nicht. Für die Integration begrenzt das der volle Lauf nach Nr. 13 h).
-13. **Klasseneinträge der Integration:** Fährt eine freigegebene Integrationseinheit, übernimmt der Lauf das Ergebnis
-    jeder Testklasse, deren Eingang dem eines früheren bestandenen Laufs gleicht. Für E2E gibt es keine Einträge.
+      Klasse oder einen Obertyp auslöst; eine dritte, die nichts davon benutzt, ist nicht betroffen. Ein geänderter
+      Feldtyp trifft in beiden Reihenfolgen die Testklassen mit diesem Feld und keine andere; eine Initialisierung in
+      der Vorbereitung trifft jede. Eine Testklasse, die allein in einer JVM läuft, führt keine Methode aus, die ihr
+      Eingang aus dem gemeinsamen Lauf nicht enthält. Eine neue Testmethode trifft allein ihre Testklasse. Ein Pfad aus
+      einer Variablen und eine vergeblich gesuchte Klasse sind verzeichnet. Ein bestandener, ein roter und ein
+      übersprungener Fall und ein Fall, der Felder und Methoden einer Klasse aufzählt, enden mit und ohne Aufzeichnung
+      gleich. Scheitert die Vorbereitung einer Klasse, bleibt das Ergebnis, und die Aufzeichnung ist ungültig. Ein
+      Probelauf und ein Freigabelauf lassen `stempel/` und die Einträge des Benutzers byte-gleich, ausgenommen ein
+      Probelauf ohne Urteil nach Nr. 13 d). Ohne geltende Freigabe ist die Aufzeichnung aus, und eine Einheit mit
+      ungültigem Stempel bekommt ihn nach `PASS`. Ein Nachweis mit Aufzeichnung ist an der Welle-Closure abgewiesen,
+      ausgenommen nach Nr. 13 k) (7). Eine Datei, die eine Bibliothek liest, ist verzeichnet, und eine Klasse am Ende
+      einer Kette von Feldtypen zählt zum Aufbau.
+    - i) **Grenze:** Fragt ein Test nur, ob es eine Datei des Arbeitsbaums gibt, oder liest sie ein Aufruf außerhalb der
+      JVM, sieht die Aufzeichnung das nicht. Das begrenzt der volle Lauf nach Nr. 13 h) und k) (7).
+13. **Klasseneinträge:** Fährt eine freigegebene Integrationseinheit, übernimmt der Lauf das Ergebnis jeder Testklasse,
+    deren Eingang dem eines früheren bestandenen Laufs gleicht. Für `make e2e-embedded` und `make keycloak-e2e-embedded`
+    gilt k); kein anderes E2E-Target hat Einträge. Der Vorhersagelauf nach m) liest sie und schreibt keine.
     - a) **Freigabe der Einheit:** Sie verlangt viererlei, und der Messbericht hält es fest. Ein voller Lauf in
       umgekehrter Reihenfolge der Testklassen ordnet jeder Testklasse, die Angaben nach Nr. 12 d) eingerechnet,
-      dieselben Methoden zu; jede Abweichung ist erklärt oder steht in der Liste dort. Je Art der Änderung nach e) macht
-      ein eingebauter Fehler im vollen Lauf mindestens eine Klasse rot, und jede so rote Klasse ist auch mit Übernahme
-      gelaufen und rot. Die Laufzeit mit Übernahme, samt Aufzeichnen, Vergleichen, Auf- und Abbau der Testumgebung,
+      dieselben Methoden zu; jede Abweichung ist erklärt oder steht in der Liste dort. Erklärt ist auch eine Methode,
+      die bei derselben Testklasse in zwei Läufen gleicher Reihenfolge und Aufteilung einmal lief und einmal nicht, und
+      eine, die in einem Lauf desselben Stands fehlt, in dem die Testklasse als erste ihrer JVM fuhr: Sie läuft nur nach
+      anderen Testklassen. Ein Lauf, in dem allein diese Testklasse in frischer Testumgebung fährt, genügt dafür; nennt
+      seine Aufzeichnung eine andere oder eine weitere, ist das Exit 2, und er zählt nicht. Der Messbericht sagt je so
+      erklärter Methode, warum sie keine einmalige Arbeit ist. Beides gilt nicht, wenn sie in dem Lauf, in dem sie dort
+      fehlt, bei einer anderen Testklasse derselben JVM lief, bei der sie im anderen fehlt: Dann ist sie einmalige
+      Arbeit und steht in der Liste nach Nr. 12 d), oder der Messbericht begründet, warum sie es nicht ist. Der
+      Messbericht nennt je Abweichung Methode und Testklasse. Je Art der Änderung nach e) ist ein eingebauter Fehler
+      nach l) belegt. Die Laufzeit mit Übernahme, samt Aufzeichnen, Vergleichen, Auf- und Abbau der Testumgebung,
       beträgt in der Summe über abgeschlossene Änderungen, die die Einheit auslösten, höchstens 50 % der vollen Läufe
       ohne Aufzeichnung, für jede Einheit einzeln; mindestens drei davon sind gefahren, die übrigen gerechnet. Klassen,
       die allein wegen `WECHSELND`, `UNGUELTIG`, `KIND-UNVOLLSTAENDIG`, `DATEI` oder einer Ausnahme laufen, brauchen
       höchstens 2 % der Klassenzeit des vollen Laufs. Die Freigabe steht je Einheit in einer versionierten Datei mit
-      Commit, Messwerten und den Prüfsummen von Sonde, Auswertung und der Liste der Integration nach Nr. 12 d). Jeder
-      Lauf hält sie gegen seinen Stand; weicht eine ab, gilt die Freigabe nicht. Sie gilt wieder, wenn Reihenfolge und
-      eingebaute Fehler am neuen Stand erneut belegt sind. Die Läufe mit Übernahme dafür sind Freigabeläufe nach Nr. 12
-      f).
+      Commit, Messwerten und den Prüfsummen der Dateien nach l) (9). Jeder Lauf hält sie gegen seinen Stand; weicht eine
+      ab, gilt die Freigabe nicht. Sie gilt wieder nach der Erneuerung in l) (10); der Messwert der Laufzeit bleibt
+      dabei stehen. Die Läufe mit Übernahme dafür sind Freigabeläufe nach Nr. 12 f).
     - b) **Eigener Eingang** einer Testklasse nach ihrer Aufzeichnung (Nr. 12 c) und d)): der Rumpf jeder ausgeführten
       Methode, der Aufbau jeder Klasse, der für sie zählt, und jede Ressource und jeder Name, die sie las oder
-      vergeblich suchte. Aufbau sind Obertypen, Felder, Signaturen, Zugriff und Annotationen; die Metadaten von Kotlin
-      zählen nur, wenn die Test-JVM eine Klasse der Kotlin-Reflexion geladen hat.
+      vergeblich suchte. Aufbau ist, was die Klassendatei außerhalb der Methodenrümpfe über die Klasse, ihre Obertypen,
+      inneren Klassen, Felder, Methoden und deren Annotationen angibt, auch die Reihenfolge, die Namen der Parameter und
+      der Quelldatei und die Version der Klassendatei. Zeilennummern zählen nicht, auch nicht Annotationen, in die der
+      Übersetzer sie schreibt. Die Metadaten von Kotlin zählen nur, wenn die Test-JVM eine Klasse der Kotlin-Reflexion
+      geladen hat. Enthält eine Klassendatei ein Attribut, das die Auswertung nicht kennt, zählt sie ganz. Zum eigenen
+      Eingang gehört auch, was davon allein ein früherer bestandener Lauf der Testklasse benutzte, dessen Eintrag
+      gespeichert ist, mit seinem Stand beim Schreiben des neuen Eintrags; der übrige Eingang jenes Laufs muss nicht
+      gleich sein. Ein Eintrag nennt solche Angaben getrennt, und weitergegeben werden allein selbst beobachtete. Eine
+      gelöschte Methode entfällt.
     - c) **Gemeinsamer Eingang:** jedes fremde JAR, aus dem die Test-JVM eine Klasse lud; JDK; Argumente, Umgebung und
       Systemeigenschaften der Test-JVM; die Compose-Datei mit den Dateien, auf die sie zeigt, und ihren Image-Digests;
       die Diensteinträge der Projekte; alles, was der Lauf vor der Test-JVM aus dem Stand erzeugt und in die
       Testumgebung einbringt; die Fassung von Sonde und Auswertung. Pfade, Ports und Kennungen, die erst der Lauf
       vergibt, stehen mit festen Namen darin. Build-Dateien und Skripte zählen mit dem, was davon hier ankommt.
     - d) **Eintrag:** Er liegt außerhalb von Arbeitsbaum und Versionsverwaltung, je Rechner und Benutzer, und nennt
-      Formatversion, Einheit, Testklasse, beide Eingänge, die bestandenen Fälle mit ihren Vertragsfällen, `runId` und
-      Commit. Ihn schreibt allein der Lauf der Einheit mit gültiger Aufzeichnung, wenn jeder Fall der Klasse `PASS` ist,
-      der Abbau geprüft ist und der Eingang vor und nach dem Lauf gleich ist. Er entsteht unter einem Zwischennamen und
-      wird umbenannt; Schreiben, Lesen und Löschen sind gegeneinander gesperrt. Ein roter Lauf schreibt Einträge seiner
-      bestandenen Klassen, ein Probelauf keinen, ein Freigabelauf allein in seiner eigenen Ablage.
+      Formatversion, Einheit, Testklasse, beide Eingänge, die bestandenen Fälle mit ihren Vertragsfällen, die Dauer der
+      Klasse, `runId`, Commit und die Prüfsumme des übersetzten Stands seines Laufs samt Ressourcen. Dieser Stand liegt
+      je Prüfsumme einmal neben den Einträgen, solange einer auf ihn zeigt. Den Eintrag schreibt allein der Lauf der
+      Einheit mit gültiger Aufzeichnung, wenn jeder Fall der Klasse `PASS` ist, der Abbau geprüft ist und der Eingang
+      vor und nach dem Lauf gleich ist. Er entsteht unter einem Zwischennamen und wird umbenannt; Schreiben, Lesen und
+      Löschen sind gegeneinander gesperrt. Je Testklasse bleiben höchstens acht Einträge bestandener Läufe, dazu der
+      jüngste eines Laufs, in dem alle Testklassen fuhren; sonst fällt der älteste weg. Ein roter Lauf schreibt Einträge
+      seiner bestandenen Klassen, wenn jede gefahrene Klasse ein Ergebnis hat und eine rote das rote Ende des
+      Testprozesses erklärt; ein Probelauf schreibt keinen, ein Freigabelauf allein in seiner eigenen Ablage. Weicht
+      nach einem Lauf mit Auswahl allein der Vergleich der Vertragsfälle (Nr. 2) ab oder fehlt ihr Bericht, bleiben die
+      Einträge; jeder weitere Lauf vergleicht erneut. Bleibt eine gefahrene Klasse ohne Ergebnis, endet der Testprozess
+      rot, ohne dass eine Klasse rot ist, bricht ein Lauf ab oder ist eine Klasse rot und ein Dienst nach f) nicht
+      erreichbar, ist der Lauf ohne Urteil. Das ist auch jeder rote Lauf ohne Auswahl: im Aufruf abgeschaltet, ohne
+      eingetragene Freigabe, als Probelauf oder als Messlauf nach Anm. 9. Nach einem Lauf ohne Urteil gilt: Von keiner
+      Klasse, die er fahren sollte, bleibt ein Eintrag eines bestandenen Laufs, und jede fährt wieder, sobald das Target
+      auswählt; solange ein Stempel der Einheit passt, tut es das nicht. Dafür hält ein Lauf vor jedem Testprozess fest,
+      welche Klassen er fährt, und löscht das mit seinem geordneten Ende. Findet die nächste Auswahl eine solche Angabe
+      eines Laufs, der nicht mehr läuft, etwa nach `SIGKILL`, gilt er als abgebrochen; ist sie nicht lesbar, betrifft
+      das jede Klasse.
     - e) **Gründe:** Eine Klasse fährt allein aus einem dieser Gründe, und der Bericht nennt jeden zutreffenden mit dem
       Gegenstand, beim gemeinsamen Eingang auch, warum er jede Testklasse der Einheit trifft. *Geändert* ist `METHODE`,
-      `AUFBAU`, `RESSOURCE`, `SCHEMA`, `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM` oder `UMGEBUNG`. *Nicht bestimmbar*
-      ist der Eingang aus `NEU` (kein Eintrag), `NICHT-BESTANDEN` (letztes Ergebnis nicht `PASS`), `WECHSELND` (f)),
-      `UNGUELTIG` (Eintrag oder Aufzeichnung ungültig), `KIND-UNVOLLSTAENDIG` (die Testklasse startet eine weitere JVM,
-      deren Aufzeichnung fehlt) oder `DATEI` (gelesene Datei des Arbeitsbaums außerhalb des Klassenpfads). Ein
-      Unterschied ohne Grund in dieser Liste ist Exit 2. Der Bericht nennt je Grund die Zahl der Klassen und ihre Zeit.
-      Eine dauerhafte Ausnahme steht mit Testklasse, Grund, Ursache und dem offenen Slice, der sie auflöst (SPEC-080),
-      in einer Liste im Repository. Ein Gate in `make gates` weist eine Zeile ohne diese Angaben, mit unbekannter Klasse
-      oder unbekanntem Grund, mit abgeschlossenem Slice und eine doppelte Zeile mit Exit 2 ab; `make docs-check-host`
-      hält den offenen Slice auch bei einem reinen Doku-Stand.
+      `AUFBAU`, `RESSOURCE`, `SCHEMA`, `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM` oder `UMGEBUNG`. `EINRICHTUNG` ist
+      ein Aufruf von `docker` oder `psql` aus einmaliger Arbeit (Nr. 12 d)), den der Eintrag nicht nennt. Er steht erst
+      fest, wenn die Testumgebung eingerichtet ist: Ein Lauf mit Aufzeichnung hält seine Aufrufe nach seinen Testklassen
+      gegen jeden Eintrag, aus dem er übernimmt, und fährt jede Klasse, deren Eintrag einen davon nicht nennt, im selben
+      Lauf nach, in einem neuen Testprozess mit neuen Diensten. Eine geänderte Methode der Einrichtung ist `METHODE` und
+      steht schon vor dem Lauf fest. *Nicht bestimmbar* ist der Eingang aus `NEU` (kein Eintrag), `NICHT-BESTANDEN`
+      (letztes Ergebnis nicht `PASS` oder letzter Lauf nach d) ohne Urteil; löschte schon dieser Lauf die Einträge, ist
+      der Grund `NEU`), `WECHSELND` (f)), `UNGUELTIG` (Eintrag oder Aufzeichnung ungültig), `KIND-UNVOLLSTAENDIG` (die
+      Testklasse startet eine weitere JVM, deren Aufzeichnung fehlt) oder `DATEI` (gelesene Datei des Arbeitsbaums
+      außerhalb des Klassenpfads). *Mitgefahren* ist eine Klasse mit `VORGAENGER` (f)). Nennt ein anderer gespeicherter
+      Eintrag eines bestandenen Laufs derselben Klasse eine selbst beobachtete Methode, einen Aufbau oder eine
+      Ressource, die der passende nicht führt, und hat sich der Gegenstand seit dem Lauf des passenden geändert, fährt
+      die Klasse mit dem Grund dieses Gegenstands. Dazu nennt jeder Eintrag den übersetzten Stand seines Laufs. Fehlt
+      dieser Stand, ist der Eintrag `UNGUELTIG`. Ein Unterschied ohne Grund in dieser Liste ist Exit 2. Der Bericht
+      nennt je Grund die Zahl der Klassen und ihre Zeit. Eine dauerhafte Ausnahme steht mit Testklasse, Grund, Ursache
+      und dem offenen Slice, der sie auflöst (SPEC-080), in einer Liste im Repository. Ein Gate in `make gates` weist
+      eine Zeile ohne diese Angaben, mit unbekannter Klasse oder unbekanntem Grund, mit abgeschlossenem Slice und eine
+      doppelte Zeile mit Exit 2 ab; `make docs-check-host` hält den offenen Slice auch bei einem reinen Doku-Stand.
     - f) **Wechselnde Klasse:** Ist eine Klasse nicht `PASS`, löscht der Lauf ihre Einträge mit diesem Eingang und
-      vermerkt ihn. Besteht sie danach mit demselben Eingang, ist sie `WECHSELND` und bekommt keinen Eintrag, bis sich
-      ihr Eingang ändert. Scheitert die Einrichtung der Testumgebung oder ist ein Dienst am Ende des Laufs nicht
-      erreichbar, vermerkt der Lauf keine Klasse, schreibt keinen Eintrag und nennt den Dienst.
+      vermerkt ihn. Besteht sie danach mit demselben Eingang, das heißt alles, was der rote Lauf aufzeichnete, ist
+      unverändert, ist sie `WECHSELND` und bekommt keinen Eintrag, bis sich ihr Eingang ändert. War die Aufzeichnung in
+      dem roten Lauf aus, etwa in einem vollen Lauf mit Freigabe, ist das der ganze Stand, und jeder Eintrag eines
+      bestandenen Laufs der Klasse entfällt. Ein roter Lauf ohne Auswahl (d)) vermerkt keine Klasse; nach ihm fahren
+      alle einmal wieder. Hat sich der Eingang eines nach k) (5) mitgefahrenen Vorgängers geändert, ist sie nicht
+      `WECHSELND`. Scheitert die Einrichtung der Testumgebung oder ist ein Dienst am Ende des Laufs nicht erreichbar,
+      vermerkt der Lauf keine Klasse, schreibt keinen Eintrag und nennt den Dienst. Ist eine Klasse nicht `PASS`, gilt
+      k) (5) zu ihren Vorgängern auch in einer Integrationseinheit; deren Klassen laufen in einer Gruppe.
     - g) **Ergebnis der Einheit:** Sie ist `PASS` und bekommt ihren Stempel, wenn jede ihrer Klassen gelaufen oder
       übernommen ist. Der Vergleich der Vertragsfälle (Nr. 2) liest beide. Der Bericht nennt je Klasse `gelaufen` oder
       `uebernommen`, bei dieser `runId` und Commit. Der Stempel sagt nicht, welche Klassen übernommen sind. Fährt keine
@@ -14007,16 +14061,219 @@ Anm. 10: Teststufen.
       benutzen, und der Bericht nennt ihn. Dazu gehören ein Aufruf über Reflexion, ein Typ, den zwei Klassen nur über
       Reflexion benutzen, ein neuer Diensteintrag, ein neuer Überschreiber, eine eingesetzte Konstante, eine statische
       Initialisierung, eine gestellte Testklasse, die eine weitere JVM startet, und ein geändertes Byte des erzeugten
-      Schemas. Eine nicht ausgeführte geänderte Methode lässt keine fahren. Kein Eintrag entsteht bei rotem Fall,
+      Schemas. Eine geänderte Methode, die weder der Lauf des passenden Eintrags noch ein anderer gespeicherter
+      ausführte, lässt keine fahren; eine, die allein ein solcher anderer ausführte, lässt dessen Testklasse fahren,
+      wenn sie sich seit dem Lauf des passenden Eintrags geändert hat. Das gilt auch nach neun Läufen mit Auswahl für
+      eine Methode, die allein der letzte Lauf mit allen Testklassen ausführte. Kein Eintrag entsteht bei rotem Fall,
       gescheitertem Abbau, geändertem Eingang während des Laufs, Abbruch, Probelauf und nicht erreichbarem Dienst; im
-      letzten Fall ist danach auch keine Klasse `WECHSELND`. Ein Freigabelauf ohne geltende Freigabe übernimmt aus
-      seiner eigenen Ablage.
+      letzten Fall ist danach auch keine Klasse `WECHSELND`. Nach einem Lauf ohne Urteil (d)) fährt jede seiner Klassen
+      wieder, je Ursache ein Fall, auch nach `SIGKILL`. Zwei vertauschte Felder lassen die Klassen fahren, die ihre
+      Klasse benutzen, allein verschobene Zeilennummern keine. Ein Freigabelauf ohne geltende Freigabe übernimmt aus
+      seiner eigenen Ablage. Scheitert eine Klasse an dem, was ein Vorgänger im Testdienst hinterließ, fahren im
+      nächsten Lauf beide, er bleibt rot, und die Einheit bekommt keinen Stempel.
     - j) **Grenze:** Ein Wert, den die JVM beim ersten Zugriff bildet und danach behält, zählt allein bei der
       Testklasse, die ihn bildete, wenn er weder in einer Initialisierung nach Nr. 12 d) entsteht noch in der Liste dort
       steht, etwa in einer selbst geschriebenen Ablage. Ändert eine Initialisierung einen Zustand außerhalb ihrer Klasse
       und fehlt sie in der Liste, zählt sie nicht bei einer Testklasse, die allein diesen Zustand liest. Uhrzeit,
-      Docker-Daemon, Kernel und die Reihenfolge der Testklassen sind kein Eingang. Eine solche Abweichung zeigt der
-      volle Lauf nach h) nur, wenn die Klasse dort rot wird.
+      Docker-Daemon, Kernel und die Reihenfolge der Testklassen sind kein Eingang. Erreicht eine Testklasse nicht in
+      jedem Lauf dieselben Methoden, etwa weil sie manche nur nach anderen Testklassen ausführt, fehlt im Vergleich
+      eine, die kein gespeicherter Lauf erreichte. Ebenso bestätigt ein Lauf eine geänderte Methode, die er selbst nicht
+      erreichte, wenn sie ein früherer erreicht hatte. Eine solche Abweichung zeigt der volle Lauf nach h) nur, wenn die
+      Klasse dort rot wird.
+    - k) **E2E:** Für `make e2e-embedded` und `make keycloak-e2e-embedded` gelten a) bis j), je mit dem Target anstelle
+      der Einheit und der Liste der E2E nach Nr. 12 d). Dass eine Klasse die ganze Anwendung startet, ist kein Grund,
+      sie zu fahren. Abweichend oder zusätzlich gilt:
+      - (1) **Freigabe:** Abweichend von a) ist die Laufzeit mit Übernahme keine Bedingung, und gefahrene Änderungen
+        dafür sind nicht verlangt. Für `make e2e-embedded` ergeben auch ein Lauf mit zwei Gruppen und ein serieller
+        dieselben Methoden je Testklasse, Abweichungen wie nach a) erklärt, und einer der eingebauten Fehler liegt im
+        Code einer weiteren JVM. Solange das Target nur seriell übernimmt, genügen die seriellen Läufe; der Lauf mit
+        zwei Gruppen ist vor der ersten Übernahme mit zwei Gruppen verlangt. Bis dahin hat jeder Lauf, der aufzeichnet,
+        eine Gruppe, ausgenommen Freigabeläufe. Ohne geltende Freigabe übernimmt kein Lauf außer einem Freigabelauf nach
+        Nr. 12 f).
+      - (2) **Weitere JVM:** Startet eine Testklasse eine weitere JVM, gehören deren Methoden, Klassen, Namen,
+        Ressourcen, fremde JARs, Argumente, Umgebung und Systemeigenschaften zu ihrem eigenen Eingang. Fehlt ein Teil
+        oder der Abschluss dieser Aufzeichnung, ist der Grund `KIND-UNVOLLSTAENDIG`.
+      - (3) **Werte des Laufs:** Die Adresse der Datenbank und der anderen Testdienste zählt ohne Rechner und Port.
+        Name, Verzeichnis, Platz, Budget und Zahl der Gruppen des Laufs und seine je Lauf erzeugten Zugangsdaten und
+        Zertifikate zählen nicht, wohl aber der Aufruf, der sie erzeugt; ein Geheimnis steht in keiner Aufzeichnung und
+        keinem Eintrag. Ein Pfad im Arbeitsbaum zählt ab der Wurzel. Welche Variable, Systemeigenschaft oder welches
+        Argument, auch einer weiteren JVM, einen solchen Wert trägt, nennt eine geschlossene Liste im Repository, je mit
+        Grund; alles andere zählt mit seinem Wert. Eine Datei, die der Lauf in seinem Verzeichnis anlegt, zählt mit
+        ihrem Inhalt, Werte des Laufs darin nach dieser Liste; der Vergleich kennt ihn vor der Auswahl. Eine Datei, die
+        ein gestartetes Programm während des Tests erzeugt, zählt nicht selbst, wenn das Programm, bei einem Container
+        sein Image-Digest, sein Aufruf und die Quelle seiner Eingabe zum Eingang der lesenden Testklasse gehören; der
+        Vergleich prüft das je Testklasse, und fehlt dort etwas davon, ist der Grund `UNGUELTIG`. Was ein von der
+        Testklasse gestartetes Programm schreibt, gilt nicht als von ihr selbst erzeugt. Diese Dateien nennt eine zweite
+        geschlossene Liste, je mit Programm, Aufruf, Quelle und Grund; ein Gate weist eine Zeile ab, deren Angaben im
+        Repository fehlen. Liest eine Testklasse eine andere Datei des Laufs, die weder sie noch einmalige Arbeit selbst
+        erzeugte und deren Inhalt vor der Auswahl nicht bekannt ist, ist der Grund `UNGUELTIG`. Abweichend von c) zählt
+        ein Diensteintrag der Projekte allein für die Testklassen, die ihn lasen oder vergeblich suchten, für alle nur,
+        wenn das vor der ersten Testklasse oder in einer Initialisierung nach Nr. 12 d) geschah. Abweichend von Nr. 12
+        d) zählt, was in einer Methode der Liste lief, allein für die Testklassen, die deren Klasse benutzen, wenn ihre
+        Zeile das mit Grund festlegt. Das darf sie nur, wenn kein anderer Code den Zustand liest, den die Methode
+        ändert.
+      - (4) **Soll und Ablauf:** Der Lauf ermittelt Klassen und Testmethoden des vollständigen Targets und leitet das
+        Schema ab, bevor er auswählt. Jede Klasse des Solls ist genau einmal gefahren oder genau einmal übernommen;
+        sonst ist der Lauf nicht erfolgreich. Der Abgleich nach Nr. 1 gilt für die fahrenden; für eine übernommene hat
+        jede ihrer Testmethoden einen Fall im Eintrag. Fährt keine Klasse, startet der Lauf weder Testdienst noch
+        Testprozess; g), letzter Satz, gilt für den Generator des Schemas nicht.
+      - (5) **Gruppen:** Bei `make e2e-embedded` werden die fahrenden Klassen verteilt. Eine einzelne läuft in einer
+        Gruppe, mehrere nach den Voraussetzungen der Nr. 1 in zwei nicht leeren Gruppen. Dass sich Fälle beider Gruppen
+        zeitlich überschneiden, verlangt allein ein Lauf ohne übernommene Klasse; sonst nennt der Nachweis, ob sie es
+        taten. Jede Gruppe zeichnet getrennt auf. Der Lauf führt beide nach ihrem Ende zusammen; eine Klasse in beiden
+        Aufzeichnungen ist Exit 2. Ist eine Klasse nicht `PASS`, fahren im nächsten Lauf desselben Arbeitsbaums vor ihr
+        auch die Klassen, die im roten Lauf in derselben Gruppe vor ihr liefen, soweit es sie noch gibt, in derselben
+        Reihenfolge; ein solcher Lauf hat eine Gruppe. Das gilt auch, wenn sich der Eingang der Klasse geändert hat oder
+        ein früherer Eintrag passt, und in jedem weiteren Lauf, bis sie so besteht. Maßgeblich ist ihr letzter roter
+        Lauf. In einem anderen Arbeitsbaum gilt es nur bei unverändertem Eingang. Eine serielle Kontrolle nach zwei
+        Gruppen fährt die der ersten Gruppe zuerst. Ihr Grund ist `VORGAENGER`.
+      - (6) **Nachweis:** Der Laufnachweis nennt je Klasse `gelaufen` oder `uebernommen`, bei dieser `runId` und Commit
+        ihres Laufs, und ob der Lauf voll war. `make e2e-report` liest Fälle übernommener Klassen aus dem Nachweis und
+        weist sie mit Herkunft aus. Der Bericht jedes Laufs nennt die Klassenzeit der übernommenen Klassen nach der
+        Dauer in ihrem Eintrag, die Zeit für Vergleich und Auswahl und die Summen nach e).
+      - (7) **Volle Läufe:** h) gilt mit `make e2e-report` anstelle von `make stempel-check` und mit diesen Bedingungen.
+        Der volle Lauf sucht, was die Aufzeichnung nicht sieht: die Grenzen nach Nr. 12 i), nach j) und nach (10) und
+        zeitabhängige Fehler, die sie verdeckt. Ein Eintrag vermerkt, dass ein Pflichtlauf ihn an einem anderen Stand
+        der Projekte übernahm als dem seines Laufs. Besteht die Klasse danach in einem vollen Lauf mit gleichem Eingang,
+        ist sie bestätigt; die Freigabedatei führt je Target die bestätigten Klassen mit dem Commit dieses Laufs. An der
+        Welle-Closure ist der volle Lauf allein dann verlangt, wenn der zu ihrem Stand passende Eintrag einer nicht
+        bestätigten Klasse diesen Vermerk trägt oder die Ablage der Einträge fehlt, je Welle-Closure höchstens einmal;
+        sonst darf sie übernehmen. Ein Widerspruch und eine neue Freigabe nach (1) leeren die Liste der bestätigten
+        Klassen. Ein voller Lauf am selben Commit und Artefakt-Digest gilt für Welle-Closure, Release-Kandidat und
+        Release zugleich.
+      - (8) **Weitere Läufe ohne Einträge:** der Freigabelauf für zwei Gruppen nach Nr. 1, der aufzeichnet, weil nur
+        alle Klassen die Last beider Gruppen zeigen; die Läufe einer Freigabemessung nach l) (4) und (5), ohne
+        Aufzeichnung; der Messlauf nach Anm. 9, weil er misst, was alle Klassen ausführen. Eine rote Klasse, eine
+        Korrektur oder ein Merge von `main` ist für sich kein Anlass, alle Klassen zu fahren.
+      - (9) **Proben** ohne Docker: Zwei Läufe mit verschiedenem Port, Projektnamen, Laufverzeichnis und Arbeitsbaum
+        übernehmen jede Klasse; ein anderer Datenbankname und eine Variable außerhalb der Liste lassen jede fahren.
+        Anderer Inhalt einer vom Lauf angelegten Datei, anderer Image-Digest, Aufruf oder andere Eingabe des Programms
+        einer gelisteten Datei und eine nicht gelistete lassen die lesenden Testklassen fahren. Eine Auswahl von keiner,
+        einer, zwei und mehr Klassen endet mit vollständigem Abgleich, auch ohne Überschneidung. Eine Klasse in keiner
+        oder in beiden Listen, in beiden Gruppen und ein Eintrag mit fehlender Testmethode verhindern den Erfolg. Ein
+        geändertes Archiv, eine geänderte Variable und eine geänderte Methode allein der weiteren JVM treffen die
+        startende Klasse. Ein Lauf nach einem roten Fall fährt die rote Klasse mit ihren Vorgängern und übernimmt die
+        übrigen bestandenen; scheitert sie an Daten eines Vorgängers, bleiben auch dieser Lauf und der nächste rot, auch
+        wenn der erste rote zwei Gruppen hatte. Ein Nachweis mit Übernahme oder Aufzeichnung ist an Welle-Closure,
+        Release-Kandidat und Release Exit 1, an der Welle-Closure nicht ohne unbestätigte Übernahme; nach einem
+        Widerspruch wieder. Ein Diensteintrag und eine Methode der Liste, deren Zeile das festlegt, treffen die Klassen,
+        die sie benutzen, und keine andere; ohne diese Festlegung und bei einem in einer Initialisierung gelesenen
+        Diensteintrag jede. Kein Geheimnis des Laufs steht in Aufzeichnung oder Eintrag.
+      - (10) **Grenze:** Daten, die eine Testklasse in einer gemeinsamen Datenbank hinterlässt, sind kein Eingang der
+        übrigen.
+    - l) **Freigabemessung mit eingebauten Fehlern**, für Integration und E2E, an einem festen Stand. Ihre Läufe teilen
+      die eigene Ablage nach Nr. 12 f); die Einträge darin schreibt der Lauf über alle Klassen in gewöhnlicher Folge.
+      - (1) **Liste:** Sie steht vor der Messung fest. Die Persistenz (`blf-persistence-postgresql`) belegt jede Art
+        nach e), darunter ein falscher Spaltentyp, ein Diensteintrag, ein Aufruf über Reflexion, ein neuer Überschreiber
+        und einer in einer Hilfe für einmalige Arbeit. Jedes andere Ziel belegt allein, was es selbst einliest oder
+        anders zählt: Schema, Bibliotheken, Dienste, Argumente und Umgebung der Test-JVM; `make e2e-embedded` dazu die
+        Einrichtung und einmalige Arbeit ihres Archivs, einen Diensteintrag, eine weitere JVM und einen Fehler nach (7).
+        Das setzt eine geltende Freigabe der Persistenz mit denselben Prüfsummen der gemeinsamen Dateien nach (9)
+        voraus; ohne sie entsteht für kein anderes Ziel eine.
+      - (2) **Berechnung:** Je Fehler bestimmt der Lauf die Auswahl ohne Testklasse. Nennt jede Klasse des Solls den
+        erwarteten Grund, ist der Fehler damit belegt. Mehrere solche Fehler teilen eine Berechnung, wenn jede Klasse
+        jeden ihrer Gründe mit seinem Gegenstand nennt; sonst folgt je Fehler eine eigene. Erwarteter Grund einer
+        geänderten Methode der Einrichtung ist `METHODE`.
+      - (3) **Wirkung:** Jeder andere Fehler fährt als Freigabelauf mit einem Teil der ausgewählten Klassen; mindestens
+        eine ist rot. Ist keine der ausgewählten rot, wird er ersetzt. Den Grund `EINRICHTUNG` kann (2) nicht nennen;
+        ihn belegt die Persistenz für jedes Ziel, in einem Lauf. Der Fehler ändert allein eine Testklasse, und mit ihr
+        ruft die unveränderte Einrichtung anders auf. Nach (2) ist allein diese ausgewählt. Dann fährt ein Freigabelauf
+        mit Auswahl über jede Klasse des Solls: Die geänderte ist rot; jede übrige nennt danach allein `EINRICHTUNG` mit
+        dem neuen Aufruf, fährt im selben Lauf nach und ist `PASS`. Klassen, die schon der unveränderte Lauf nach (10)
+        fuhr, zählen dabei nicht. Weil keine Klasse übersprungen bleibt, gehört der Fehler in keinen Lauf nach (4).
+      - (4) **Übersprungene Klassen:** Jede Klasse, die die Auswahl bei mindestens einem Fehler überspringt, fährt ohne
+        Einträge und ohne Aufzeichnung mit allen Fehlern, bei denen sie übersprungen war, und mit keinem anderen.
+        Klassen mit derselben Menge von Fehlern fahren in einem Lauf und in gewöhnlicher Folge. Jede ist `PASS`. Vor dem
+        Lauf wird die Auswahl an seinem Stand berechnet: Jeder seiner Fehler erscheint bei mindestens einer Klasse des
+        Solls als Grund mit Gegenstand, und jede Klasse des Laufs ist übersprungen; sonst zählt er nicht.
+      - (5) **Rot in (4):** Der Lauf wird ohne Fehler wiederholt, sonst gleich. Ist eine Klasse nur mit den Fehlern rot,
+        entsteht keine Freigabe, auch wenn sie einzeln besteht: Sie oder eine Vorgängerin war zu Unrecht übersprungen.
+        Ist sie auch ohne Fehler rot, fährt sie allein in frischer Testumgebung, einmal mit den Fehlern des Laufs und
+        einmal ohne. Mit ihnen `PASS` ist sie geprüft. Ist sie nur mit ihnen rot, entsteht keine Freigabe; ist sie in
+        beiden rot, erst, wenn sie allein mit den Fehlern besteht oder als Ausnahme nach e) fährt. Der Messbericht nennt
+        Klasse, Fehler und Ursache.
+      - (6) **Getrennt** fahren in (4) Fehler, die sich nicht zusammen übersetzen lassen, und Fehler, deren geänderter
+        Code dieselbe Angabe berechnet; die Liste nennt sie. Ihre Klassen fahren mehrmals, bis jeder Fehler ihrer Menge
+        in einem Lauf enthalten war.
+      - (7) **Breite:** Bei der Persistenz und bei `make e2e-embedded` bricht mindestens ein Fehler im geänderten Code
+        sofort ab und ist bei wenigstens einem Zehntel und höchstens neun Zehnteln der Klassen ausgewählt.
+      - (8) **Grenze:** Die Messung sucht nicht, ob Daten einer roten Klasse eine übersprungene rot machen und ob die
+        Aufzeichnung an einer ausgewählten Klasse einen Fehler verdeckt. Beides suchen die vollen Läufe nach h) und
+        k) (7).
+      - (9) **Dateien der Freigabe:** Gemeinsam sind Sonde, Auswertung, Listen, Skripte und Build-Logik, die mehr als
+        eine Stufe benutzt; sie zählen für jede Freigabe. Was allein die Integration oder allein die E2E benutzt, liegt
+        in eigenen Dateien und zählt allein dort. Innerhalb einer Stufe zählt eine Datei für jedes Ziel, das sie
+        benutzt, und für kein anderes; (10) gilt dann allein für diese Ziele. Welche Dateien ein Ziel benutzt, nennt
+        sein Regelsatz. `make keycloak-e2e-embedded` hat einen eigenen Regelsatz und eigene Listen der Werte des Laufs,
+        der erzeugten Dateien und der Ausnahmen; die Liste einmaliger Arbeit der E2E benutzen beide Targets. Eine
+        Build-Datei eines Projekts zählt allein mit dem Teil, der Aufzeichnung und Auswahl einrichtet; er liegt in einer
+        eigenen Datei. Zu den eigenen Dateien gehört, was die Folge der Testklassen, die Zahl der Testprozesse und die
+        Zahl der Klassen je Testprozess festlegt.
+      - (10) **Erneuerung:** Ändert sich eine gemeinsame Datei, misst jedes Ziel neu, die Persistenz zuerst. Ändert sich
+        allein eine eigene Datei der Stufe, genügen für deren Ziele der Lauf über alle Klassen in gewöhnlicher Folge,
+        ein unveränderter mit Auswahl, die Berechnung für Fehler, die jede Klasse auslösen, und bei `make e2e-embedded`
+        Berechnung und Wirkung des Fehlers in der weiteren JVM; ändert sich ihre Liste einmaliger Arbeit, kommt der Lauf
+        in umgekehrter Folge hinzu. Ändert sich diese Liste oder der Regelsatz der E2E, wird auch die Auswahl für den
+        Fehler in der Einrichtung des Archivs und den im Diensteintrag berechnet und gegen die im Messbericht der
+        letzten Freigabe gehalten; eine Klasse, die nicht mehr fährt, ist zu erklären. Der unveränderte Lauf gehört zu
+        jeder Messung und liefert den Anteil nach a), letzte Bedingung; eine dort gelaufene Klasse nennt allein Gründe,
+        die a) auf 2 % begrenzt, und alle zusammen halten diese Grenze. Sonst endet die Messung dort, und der Lauf nennt
+        Klassen und Gründe. Bei jedem Fehler überspringt die Auswahl mindestens eine Klasse, oder jede nennt den Grund
+        dieses Fehlers; Klassen, die schon der unveränderte Lauf fuhr, zählen dabei nicht. Sonst entsteht keine
+        Freigabe.
+      - (11) **Proben** ohne Docker, mit gestellten Auswahlberichten und Aufzeichnungen: Aus drei Fehlern und fünf
+        Klassen entstehen genau die Läufe nach (4); zwei getrennte Fehler liegen nie im selben. Ein Lauf nach (4), an
+        dessen Stand einer seiner Fehler bei keiner Klasse erscheint, zählt nicht. Keine Freigabe entsteht bei einer zu
+        Unrecht übersprungenen Klasse, auch wenn allein ihre Nachfolgerin rot ist und diese allein besteht, bei einem
+        Lauf nach (4), der mit und ohne Fehler rot ist, ohne den Ausgang nach (5), einem Fehler ohne rote Klasse, einer
+        Klasse ohne erwarteten Grund in (2), fehlender Breite und fehlender Freigabe der Persistenz. Fährt im
+        unveränderten Lauf jede Klasse wegen `UNGUELTIG` oder eine wegen `JVM`, endet die Messung dort; eine wegen
+        `DATEI` innerhalb der 2 % hält sie nicht auf, eine darüber schon. Ein Fehler, bei dem jede Klasse fährt, aber
+        eine im unveränderten Lauf übersprungene seinen Grund nicht nennt, ergibt keine Freigabe. An gestellten
+        Testklassen und mit einem Ersatz für `docker` führt eine geänderte Testklasse, mit der die Einrichtung anders
+        aufruft, zum Nachlauf jeder übrigen mit `EINRICHTUNG`; bleibt eine übernommen oder nennt sie einen anderen
+        Grund, entsteht keine Freigabe. Eine geänderte Datei der E2E lässt die Freigabe der Integration gelten und
+        umgekehrt, eine geänderte gemeinsame keine. Eine geänderte Datei, die allein `make keycloak-e2e-embedded`
+        benutzt, lässt die Freigabe von `make e2e-embedded` gelten und umgekehrt. Eine geänderte Folge der Testklassen,
+        Zahl der Testprozesse oder Zahl der Klassen je Testprozess der E2E lässt deren Freigabe nicht gelten. Die
+        Integration fährt, wenn die Dateien der E2E fehlen.
+      - (12) **Lauf vor dem Review:** Der Lauf über alle Klassen in gewöhnlicher Folge erfüllt für `make e2e-embedded`
+        den Lauf vor dem Review nach Nr. 6 b), wenn er seriell und über den Runner jede Klasse des Targets fuhr und jede
+        `PASS` ist; Beleg sind sein Bericht und sein Commit. Ändert sich danach bis zum Ende der Messung eine Datei der
+        Freigabe nach (9) oder eine andere außerhalb der Ausnahme nach Nr. 6, beginnt die Messung mit einem neuen; die
+        Freigabedatei und die Liste der eingebauten Fehler zählen dabei nicht. An der Closure wird er nicht angerechnet.
+    - m) **Vorhersagelauf:** `make e2e-embedded-vorhersage` fährt allein die Testklassen von `make e2e-embedded`, die
+      nach einer vorhandenen Aufzeichnung betroffen sind. Er zeigt früh, ob eine Änderung etwas bricht, und belegt
+      nichts.
+      - (1) **Geltung:** Er ist nie ein Pflichtlauf und ersetzt keinen, auch nicht vor dem Review oder vor einem Merge
+        nach `main`. Eine Freigabe nach a) braucht er nicht; fehlt sie, sagt das seine Ausgabe.
+      - (2) **Grundlage:** je Testklasse ihre Klasseneinträge, ohne einen solchen der Eingang aus ihrem letzten
+        Probelauf im Arbeitsbaum. Diesen bildet der Probelauf an seinem Ende wie einen Klasseneintrag und legt ihn mit
+        seinem übersetzten Stand allein neben seine Aufzeichnung (Nr. 12 g)); kein anderer Lauf liest ihn, und
+        übernommen wird nie aus ihm. Eine Aufzeichnung ohne ihn zählt hier nicht. Hat keine Testklasse eines von beiden,
+        endet er mit Exit 2, fährt nichts und nennt den Aufruf, der aufzeichnet.
+      - (3) **Auswahl:** Jede Klasse mit einem Grund nach e) fährt, auch `NEU`, `NICHT-BESTANDEN` und `VORGAENGER`.
+        Gewählt wird auf beiden Grundlagen mit derselben Auswahl; `NEU` heißt hier, dass eine Klasse keine von beiden
+        hat. Vor dem Start nennt er je fahrender Klasse jeden Grund mit Gegenstand und die Zahl der fahrenden und der
+        nicht gefahrenen Klassen. Trifft eine Änderung jede Klasse, fährt jede. Fährt keine, startet weder Testdienst
+        noch Testprozess.
+      - (4) **Ablauf:** seriell in einer Gruppe, über den Runner und dessen Budget, ohne Aufzeichnung.
+      - (5) **Ergebnis:** Exit 0, wenn jede gefahrene Klasse `PASS` ist oder keine fährt, Exit 1 bei einer roten, Exit 2
+        ohne Auswahl oder bei gescheiterter Testumgebung. Die Ausgabe endet mit dem Satz, dass es eine Vorhersage und
+        kein Nachweis ist. Eine nicht gefahrene Klasse heißt `nicht gefahren`, nie `uebernommen` oder `PASS`; k) (4)
+        gilt nicht.
+      - (6) **Keine Spuren:** Er schreibt, ändert und löscht weder Stempel noch Klasseneintrag, Vermerk, Aufzeichnung
+        oder Laufnachweis, auch nicht nach einem roten Ende oder Abbruch. Was d) und f) nach einem roten oder
+        abgebrochenen Lauf und vor jedem Testprozess verlangen, gilt für ihn nicht. Jede Klasse, die er fuhr, behält
+        ihren Grund und fährt am selben Stand auch im nächsten Lauf mit Auswahl. Sein Bericht liegt getrennt unter
+        `build/reports/`; `make e2e-report`, `make stempel-check` und die Anrechnung nach Nr. 6 b) nehmen ihn nicht an.
+      - (7) **Proben** ohne Docker: Eine geänderte Methode lässt ihre Testklassen fahren und keine andere, mit und ohne
+        Freigabe. Ohne Aufzeichnung ist es Exit 2. Stempel, Einträge, Vermerke, Aufzeichnung und Laufnachweis sind nach
+        grünem, rotem und abgebrochenem Lauf byte-gleich. Mit einem Vorhersagelauf allein endet `make e2e-report` wie
+        ohne Lauf.
+      - (8) **Grenze:** Was die Aufzeichnung nicht sieht (Nr. 12 i), j) und k) (10)), sieht auch er nicht; vor der
+        Freigabe ist seine Auswahl zudem nicht belegt. Eine Klasse, die hier rot und danach im Pflichtlauf grün ist,
+        wird dadurch nicht `WECHSELND`.
 
 Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
 einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.
@@ -17097,8 +17354,10 @@ Abweichungen einen strukturierten Diff. Reports werden mit Build-ID archiviert; 
 zugeordnete Resultate blockieren. Keine Secrets in Belegen. `runtime` ist `embedded` oder `distributed`; ein Bericht
 ohne `runtime` oder mit einem anderen Wert gilt als unvollständig und blockiert. Erwartet werden in jedem Release die
 Resultate beider Läufe, in den Integrations-E2E je Lauf für jede Zielkennung (`target`, SPEC-155 Nr. 4, SPEC-121 Nr. 5);
-ein fehlendes, nicht ausgeführtes oder fehlgeschlagenes Resultat blockiert. Der Lauf im nativen Image (SPEC-995) ist
-kein Lauf dieses Berichts; er führt `NativeRunReport` (SPEC-995 Nr. 6 a)).
+ein fehlendes, nicht ausgeführtes oder fehlgeschlagenes Resultat blockiert. Ein nach SPEC-542 Anm. 10 Nr. 13 k)
+übernommenes Resultat zählt als `PASS` mit seiner Herkunft, im Nachweis eines Release-Kandidaten und eines Release nicht
+als ausgeführt. Der Lauf im nativen Image (SPEC-995) ist kein Lauf dieses Berichts; er führt `NativeRunReport` (SPEC-995
+Nr. 6 a)).
 
 ### SPEC-307 — Nachweis je Baustein
 Technische Ausführung des Nachweises je Baustein nach
@@ -39089,4 +39348,9 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Connector-Vertrag: `PTC-CT-05` weist jeden Zielaufruf von `read`, `list` und jeder möglichen Operation einzeln und jeden ab ihm ab; jede Antwort trägt dabei die Zugangsdaten. Der Eingriff vor der Sperre steht in eigener Zeile, `OMITTED` ohne Sperre. Mehrere Mitglieder und Einträge je Operation, Vergleich mit `list`, deaktivierte Objekte, Höchstzahl auch bei `CREATE` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Übergabe der Nachweise eines Connectors an die Bibliothek: `ConnectorBinding.proofs` mit `ConnectorProof`, Zuordnung nach Identität, Version und `configurationDigest`, bei mehreren Nachweisen der gemeinsame Teil; ein Eintrag belegt allein, was er nennt, und je Fall steht fest, mit welchen Angaben gefragt wird; das Testkit bildet die Angabe und vergleicht eine geführte mit der neu gebildeten (SPEC-678 Nr. 1 und Nr. 2, SPEC-682 Nr. 2 h)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2027-01-01 | Aufzeichnung und Klasseneinträge der Integration mit Freigabe je Einheit; Integration an der Welle-Closure voll (SPEC-542 Anm. 10 Nr. 4, 5, 6, 12 und 13, SPEC-540 Anm. 9, SPEC-513 Anm. 6) |
+| 2027-01-02 | Klasseneinträge für `make e2e-embedded` und `make keycloak-e2e-embedded` mit Freigabe je Target, Werten des Laufs, weiterer JVM, Vorgängern einer roten Klasse, Methoden früherer bestandener Läufe und Vorgängern auch in der Integration und Bedingungen für volle Läufe (SPEC-542 Anm. 10 Nr. 1, 6, 12 und 13, SPEC-513 Anm. 6 Nr. 7, SPEC-089) |
 | 2027-01-02 | E2E gegen Ausschnitte: Szenarien laufen gegen Ausschnitte der Komposition, je Komposition startet genau eine Testklasse das Ganze (SPEC-283 Nr. 2 c), d), Nr. 4 und Nr. 6 d), SPEC-086, SPEC-488, SPEC-542 Anm. 10 Nr. 1 c), SPEC-995 Nr. 7 a)); Regel `SOLID-E2E-01` mit Beispiel `ARCH-NEG-45` (SPEC-111, SPEC-080, SPEC-082) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
+| 2027-01-02 | Klasseneinträge: Aufbau einer Klasse mit Reihenfolge, Namen der Parameter und der Quelldatei und Version der Klassendatei; nach einem Lauf ohne Urteil, auch einem abgebrochenen, fährt jede seiner Klassen wieder (SPEC-542 Anm. 10 Nr. 12 h), Nr. 13 b), d), e), f) und i)) |
+| 2027-01-02 | Freigabe der Klasseneinträge für E2E: Je eingebautem Fehler fährt zuerst der Lauf mit Auswahl; fährt er jede Klasse aus dem erwarteten Grund und ist eine rot, entfällt der volle Vergleichslauf (SPEC-542 Anm. 10 Nr. 13 k) (1) und (8)) |
+| 2027-01-02 | Freigabemessung mit drei Läufen über alle Testklassen: Auswahl je Fehler berechnet, jede übersprungene Klasse einmal mit allen Fehlern, bei denen sie übersprungen war; volle Vergleichsläufe je Fehler und die Regel der vorigen Zeile entfallen; Dateien der Freigabe je Stufe und Ziel getrennt, kürzere Erneuerung, Ende der Messung bei zu vielen Testklassen im unveränderten Lauf, `EINRICHTUNG` erst nach dem Lauf bestimmt und bei der Persistenz in einem Lauf belegt, Lauf vor dem Review zugleich Lauf der Messung (SPEC-542 Anm. 10 Nr. 12 f), Nr. 13 a), e), k) (1) und (8) und l)) |
+| 2027-01-02 | Vorhersagelauf `make e2e-embedded-vorhersage`: fährt allein die nach der Aufzeichnung betroffenen Testklassen mit Grund, ohne Stempel und Nachweis, nie als Pflichtlauf (SPEC-542 Anm. 10 Nr. 1 und Nr. 13 m)) |

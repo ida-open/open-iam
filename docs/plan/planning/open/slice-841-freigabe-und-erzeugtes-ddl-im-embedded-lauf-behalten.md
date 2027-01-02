@@ -200,13 +200,13 @@ einchecken, `qualify`, danach die Abschlussläufe. Ändert sich bis dahin ein Ei
 
 - Das unabhängige Planreview ist bestanden
   ([Nachschau](../../../reviews/2027-01-01-slice-841-843-844-plan-review.md), erfüllt).
-- `slice-843` liegt in `done/`.
+- `slice-843`, `slice-844` und `slice-863` liegen in `done/`.
 - Kein Slice in `in-progress/` ändert den Runner, `startprobe.py` oder `DerivedSchemaProbe.kt`.
 
-**Reihenfolge:** Er folgt unmittelbar auf `slice-843`, auf demselben Platz von `wave-004-kern`, und wartet nicht auf
-[slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md): Jener braucht erst Messwerte und eine eigene ADR,
-dieser spart bis dahin bei jedem E2E-Lauf. Hängt `slice-843` an der ADR oder der Baufreigabe, rückt er nicht von selbst
-vor; das entscheidet der Nutzer.
+**Reihenfolge:** 844, 863, 841. Er folgt auf [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) und
+[slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md), nie zugleich mit einem von beiden, weil alle den
+Runner ändern. Bis `slice-863` haben aufgezeichnete Läufe eine Gruppe; die erhaltene Freigabe für zwei Gruppen hilft
+ihnen erst danach.
 
 **Zu [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md):** Beide ändern den Runner und
 laufen nicht
