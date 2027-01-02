@@ -46,10 +46,11 @@ Integration wird nur einmal gemessen, in `slice-844`. Bis dahin nennt `freigabe.
 
 - Keine Freigabe einer Einheit und keine Messung dafür. Eingebaute Fehler, Laufzeitgrenze, Anteil unbestimmter Eingänge
   und die fünf Mutationen der Verifikation mit echten Läufen gehören zu `slice-844`, weil dort eingeschaltet wird.
-- Welle-Closure, Release-Kandidat, Release und Messläufe fahren jede Klasse. Dort sichert ein voller Lauf ab, was die
-  Auswahl übersehen könnte.
-- Kein E2E-Target. Die Ersparnis ist dort kleiner und noch nicht gemessen; das entscheidet der Nutzer für
-  [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) nach den Zahlen aus
+- Kein Überspringen je Testklasse an Welle-Closure, Release-Kandidat und Release. Ist das Überspringen je Testklasse
+  freigegeben, fährt jede Testklasse, und keine wird übernommen. Ohne Freigabe gelten die Stempel der Einheiten. Der
+  volle Lauf sichert ab, was die Auswahl übersehen könnte. Ein Messlauf fährt immer jede Testklasse.
+- Kein E2E-Target. Die Übernahme dort baut
+  [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) auf der Aufzeichnung aus
   [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md).
 - `make test` bleibt, wie es ist; der Unit-Lauf ist je Projekt gestempelt.
 - Keine Übernahme von einem anderen Rechner. Die Einträge nennen Umgebung und Werkzeuge dieses Rechners.
@@ -61,16 +62,21 @@ Integration wird nur einmal gemessen, in `slice-844`. Bis dahin nennt `freigabe.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
 
-- [ ] **A. Auswahl mit Begründung.** Gilt die Freigabe der Einheit, zeichnet ein Lauf ohne weitere Angabe auf, fährt
+- [x] **A. Auswahl mit Begründung.** Gilt die Freigabe der Einheit, zeichnet ein Lauf ohne weitere Angabe auf, fährt
       jede Klasse mit geändertem Eingang oder einem Grund der Liste und übernimmt die übrigen. Er nennt je gelaufener
       Klasse die konkrete Ursache, je Ursache Klassenzahl und Laufzeit und je übernommener Klasse den Commit ihres
       `PASS`. Dauerhaft ausgenommene Klassen stehen mit Grund, Ursache und auflösendem Slice in der Liste, und ein
       Gate prüft sie. Ein Fehler der Aufzeichnung wird gemeldet und ändert weder Testergebnis noch Exit; allein ein
       Unterschied ohne Grund endet mit Exit 2 (A4). Den Beleg mit Freigabe liefern hier die Proben.
-- [ ] **Ausgeschaltet auf `main`.** `freigabe.tsv` nennt keine Einheit. Ohne Freigabe fährt jede Klasse, der Lauf nennt
+      **Beleg:** `klassenauswahl-probe.sh` lief am 2027-01-02 von 10:20 bis 11:28 ganz: 269 Läufe, jede Erwartung trifft
+      zu, Exit 0. `build-logic/`, `tools/` und `gradle/` waren dabei dateigleich mit `6175986a6`. Die Verifikation
+      bestätigt A unter dieser Bedingung.
+- [x] **Ausgeschaltet auf `main`.** `freigabe.tsv` nennt keine Einheit. Ohne Freigabe fährt jede Klasse, der Lauf nennt
       den Grund, und die Einheit bekommt nach beobachtetem `PASS` ihren Stempel (`SPEC-542` Anm. 10 Nr. 12 h)).
-- [ ] **Übernahme ohne Änderung.** Ein Freigabelauf am unveränderten Stand übernimmt alle 46 Testklassen der Persistenz
-      (46 von 46); §7 nennt Commit und Dauer.
+      **Beleg:** 33 Aufrufe der [Verifikation, Teil 2](../../../reviews/2027-01-02-slice-843-verifikation-r2.md) und
+      „Lauf ohne Freigabe“ in §7.
+- [x] **Übernahme ohne Änderung.** Ein Freigabelauf am unveränderten Stand übernimmt alle 46 Testklassen der Persistenz
+      (46 von 46); §7 nennt Commit und Dauer. **Beleg:** `536ff3748`, 434 s und 29 s, §7 „Freigabemessung“.
 
 **An [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) übergeben**, mit Zustimmung des
 Nutzers vom 2027-01-02. Hier sind sie weder Liefer-Punkt noch Bedingung der Closure:
@@ -84,20 +90,30 @@ Nutzers vom 2027-01-02. Hier sind sie weder Liefer-Punkt noch Bedingung der Clos
 
 ### Pflichtläufe und Abschluss
 
-- [ ] `make aufzeichnung-probe` weist ein Muster ab, das allein ein Stück eines üblichen Werts trifft, und zählt ein
+- [x] `make aufzeichnung-probe` weist ein Muster ab, das allein ein Stück eines üblichen Werts trifft, und zählt ein
       Archiv mit gleichen Eintragsnamen und anderem Inhalt als geändert. Beide Mutationen sind rot. Ohne beides
-      bekommt keine Einheit eine Freigabe.
-- [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
-      `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
+      bekommt keine Einheit eine Freigabe. **Beleg:** `PASS` in der Verifikation, Teil 2; `N5-woerter` und
+      `T-archivinhalt` in `mutationen.tsv` sind rot.
+- [x] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung. **Beleg:** Der
+      Nachweis deckt den Dateibaum von `3a54a12ad`; danach kamen drei Stempel der Integration, §7 und `mutationen.tsv`
+      hinzu. 176 Mutationen, alle rot.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
+      `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)). **Beleg:** Exit 0 in der
+      Verifikation, Teil 2; die Stempel aus `make integration-test` stehen in `d72769dfd`.
+- [x] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
       Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
       Targets, Wartezeit, Laufzeit, Betriebsart und deren Grund.
-- [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
-- [ ] Bauanleitung, Sensor-Beschreibungen, die Target-Zeilen in `harness/README.md` und die Rollen-Anweisungen zu den
-      Pflichtläufen sind nachgezogen.
-- [ ] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste Welle-Closure prüft die
+      **Beleg:** Exit 0 beider Läufe, §7 „E2E-Läufe an der Closure“.
+- [x] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor:
+      [Review](../../../reviews/2027-01-02-slice-843-review.md),
+      [Nachschau](../../../reviews/2027-01-02-slice-843-review-nachschau.md),
+      [Verifikation](../../../reviews/2027-01-02-slice-843-verifikation.md),
+      [Teil 2](../../../reviews/2027-01-02-slice-843-verifikation-r2.md). Das Review erfasst `458532dcd`, `dba2b4ecb`
+      und `536ff3748` nicht (V-5); zum Ausgang siehe §7.
+- [x] Bauanleitung, Sensor-Beschreibungen, die Target-Zeilen in `harness/README.md` und die Rollen-Anweisungen zu den
+      Pflichtläufen sind nachgezogen. **Beleg:** Verifikation, Teil 2; V-4 ist behoben (§7).
+- [x] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste Welle-Closure prüft die
       drei Paarungen.
 
 ## 3. Plan (vor Code)
@@ -486,19 +502,24 @@ und Verifikation bestätigen §2, §7 hält den Lerneintrag fest. Eingebaute Feh
 ## 6. Risiken und offene Punkte
 
 - Ein nicht erkannter Eingang lässt eine rote Klasse als bestanden gelten, bis ein voller Lauf sie findet. Die
-  Gegenprobe an der Welle-Closure zeigt ihn nur, wenn die Klasse dort rot wird. **Ausgang:** offen bis zur Closure.
+  Gegenprobe an der Welle-Closure zeigt ihn nur, wenn die Klasse dort rot wird. **Ausgang:** weiter offen, hier ohne
+  Wirkung, weil ohne Freigabe jede Testklasse fährt. Träger ist `slice-844` mit seinem ersten Risiko und dem
+  Sicherheitsnachweis B.
 - Ausgewählte Klassen laufen in anderer Nachbarschaft als im vollen Lauf. Eine Klasse, die von einer früheren abhängt,
-  fällt dann auf und gehört behoben. **Ausgang:** offen bis zur Closure.
+  fällt dann auf und gehört behoben. **Ausgang:** weiter offen, hier ohne Wirkung. Träger ist `slice-844` mit seinem
+  Risiko zur gemeinsamen Datenbank.
 - Jede Änderung an Sonde, Auswertung, Regelsatz oder einer seiner Listen, auch der Ausnahmen, hebt
   die Freigabe auf. Was `slice-844` und `slice-845` daran noch ändern,
   etwa der Abschluss eines E2E-Laufs, misst die erste Freigabe in `slice-844` mit; bis dahin läuft die Integration voll.
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** entfallen. Es gibt keine Freigabe, die verfallen kann; `slice-844` misst auf seinem Endstand (B6 dort).
 - Offene Lücke aus dem Vorabreview von `slice-844`, auch hier in `Auswahl.java`: War eine Testklasse erst rot, dann mit
   einem abgeschalteten Fall nicht entschieden und besteht danach am selben Eingang, gilt sie als `PASS` statt als
   `WECHSELND`. Auf `main` bleibt das ohne Wirkung, weil ohne Freigabe jede Testklasse fährt. `slice-844` behebt es vor
-  der ersten Freigabe. **Ausgang:** offen, übergeben an `slice-844`.
+  der ersten Freigabe. **Ausgang:** weiter offen, übergeben an `slice-844`; dessen §3
+  führt den Fall mit roter Mutation.
 - Die Ausnahmeliste wächst, um die Auswahl zu umgehen. Die Obergrenze zählt ausgenommene Klassen mit.
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** nicht eingetreten, `ausnahmen.tsv` nennt keine Testklasse. Weiter offen ab der ersten Freigabe; Träger
+  ist die Grenze von 2 % in DoD C von `slice-844`.
 
 ## 7. Closure-Notiz
 
@@ -564,7 +585,45 @@ Stempel „Lauf ohne Stempel“ in `integration-probe.sh`.
   Urteil zurück. Diese Umkehrung schließt die Klasse; die Aufzählung der Fehlerwege schloss je nur einen Fall. Die
   Sensor-Beschreibung [`klassenauswahl.md`](../../../../harness/sensors/klassenauswahl.md) hält sie fest.
 
-Beobachtungs-Register, Ausgang je Risiko und E2E-Läufe trägt die Closure nach.
+- **Lerneintrag, neuer Sensor:** Ein Nachweis prüft auch, dass überhaupt etwas übernommen wurde. Die Messung verglich
+  allein die roten Testklassen und hätte mit 0 von 46 übernommenen bestanden. Jetzt endet sie mit Exit 2, wenn der Lauf
+  ohne Änderung eine Testklasse fährt, die nicht ausgenommen ist, oder keine übernimmt.
+  liegt in: `tools/repo/aufzeichnung-freigabe.sh` `jede_uebernommen`, gehalten von „Freigabelauf nicht uebernommen“
+  und „Freigabelauf ohne Testklasse“ in `tools/repo/klassenauswahl-probe.sh` · seit slice-843
+- **V-3, behoben:** Der Plan von [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) führt die in
+  §2 übergebenen Punkte seit `c75308a96`, auch A1 und A14 am ersten echten Lauf nach der Freigabe (B13 dort). Roadmap
+  und Plan von `slice-845` lassen ihn nicht mehr entfallen.
+- **V-4, behoben mit `45bf9f0c5`:** Der Satz, an der Welle-Closure fahre jede Testklasse, stimmte ohne Freigabe nicht;
+  dort übernahm `VOLLER_LAUF=welle-closure make integration-test` alle fünf Einheiten aus gültigen Stempeln, wie es
+  `SPEC-542` Anm. 10 Nr. 13 h) vorsieht. Schritt 1 in `.claude/commands/close-welle.md` und §1 hier unterscheiden jetzt
+  beide Fälle; der Nutzer hat den Wortlaut am 2027-01-02 angenommen.
+- **V-5, übergeben:** `458532dcd` hat die Verifikation mit eigenen Fällen geprüft. `dba2b4ecb` und `536ff3748` prüft das
+  Review von `slice-844` vor der Messung.
+- **Beobachtungs-Register:** `evidence/slice-843.md` in
+  [eingang-eines-stempels-fehlt](../observations/BEO-ALL/eingang-eines-stempels-fehlt/observation.md) (jetzt 5 Belege),
+  in [umschnitt-verliert-entschiedenes](../observations/BEO-ALL/umschnitt-verliert-entschiedenes/observation.md)
+  (jetzt 3) und in der neuen Beobachtung
+  [nachweis-besteht-ohne-wirkung](../observations/BEO-ALL/nachweis-besteht-ohne-wirkung/observation.md) (1).
+- **Risiken aus §6:** jedes mit Ausgang in §6. Die drei Paarungen prüft die nächste Welle-Closure.
+
+### E2E-Läufe an der Closure
+
+Beide Targets laufen nacheinander auf `6175986a6`; der Stand enthält `main` bis `eea8e07cd`. Danach ändert der Zweig
+allein Markdown-Dateien unter `docs/`, `spec/` und `.claude/commands/`.
+
+| Target | Zeit am 2027-01-02 | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|
+| `make e2e-embedded` | 11:23 bis 12:16 | 0 | 518 | 0,003 s | 3192 s |
+| `make keycloak-e2e-embedded` | 12:16 bis 12:22 | 0 | 16 | nicht erfasst | 385 s |
+
+- **Betriebsart:** `make e2e-embedded` über den Runner (`auto --closure`). Nach seiner Ausgabe
+  Gruppen: 1, mit 100 Klassen und 509 Methoden; Grund: „keine Freigabe: kein Freigabelauf“.
+- **Limits (CPU und Speicher):** `make e2e-embedded` mit 300 % und 3072 MiB, 200 % und 1024 MiB, 5 mal 100 % und 256
+  MiB, 100 % und 384 MiB. `make keycloak-e2e-embedded` mit 300 % und 6 GiB für den aufrufenden Prozess; die Container
+  fallen nicht darunter.
+- **Rechner:** 20 CPU-Kerne, 31,1 GiB RAM, davon beim Start 16,9 GiB verfügbar.
+- **Zeitgleich:** Zeitgleich liefen Proben von slice-844 und während des zweiten Laufs ein Embedded-Lauf von slice-845,
+  jeweils in eigenen Arbeitskopien, dazu Läufe anderer Repositorys.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
