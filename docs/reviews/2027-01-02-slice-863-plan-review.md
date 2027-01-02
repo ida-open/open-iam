@@ -185,3 +185,15 @@ Reine Laufzeit am Rechner, ohne Warten auf Plätze und ohne Wiederholung nach Re
 
 HIGH 2 · MEDIUM 4 · LOW 2 · INFO 0. **Blockierend:** ja, F-1 bis F-6. **Übergabe:** an den Planner; F-2 (Inhalt von 844)
 zugleich an dessen Implementer, F-2 (l) (9)) und F-8 an den Architect, F-6 an den Nutzer.
+
+## Nachschau — 2027-01-02
+
+**Gegenstand:** Plan am Commit `4f581333e`. **Herkunft:** Ergebnis, wie es der Koordinator dem Planner mitteilte; den
+Wortlaut des Reviewers gibt dieser Abschnitt nicht wieder.
+
+**Verdikt:** bestanden. Der Plan ist startbereit, sobald `slice-844` abgeschlossen ist.
+
+| Stelle | Hinweis | Ausgang |
+|---|---|---|
+| §3, Zeile A | `tools/repo/durchstich-auswahl.sh` fehlt; es liest bisher nur die Ereignisse der ersten Gruppe | Zeile ergänzt |
+| B3 | Den Keycloak-Tasks fehlt eine feste Folge der Testklassen im Build, die das Messskript umkehrt | Folge in `keycloak-auswahl.gradle.kts`; beim Vergleich der Werte ein erwarteter Unterschied |
