@@ -10,7 +10,8 @@
 > **Zitier-Form.** Dieser Report friert ein; was er zitiert, bewegt sich weiter. Deshalb: **Kennung, nicht Adresse**.
 > Ein `pfad`-Feld auf den geprüften Gegenstand zitiert den Stand des Laufs.
 
-**Eingangs-Kontext:** Plan von slice-843, [ADR-0249](../plan/adr/0249-ergebnisse-je-testklasse-uebernehmen.md), `SPEC-542` Anm. 10 Nr. 12 und 13, `AGENTS.md`, das Review von
+**Eingangs-Kontext:** Plan von slice-843, [ADR-0249](../plan/adr/0249-ergebnisse-je-testklasse-uebernehmen.md),
+`SPEC-542` Anm. 10 Nr. 12 und 13, `AGENTS.md`, das Review von
 slice-843 und die beiden Reviews zur Zuordnung der Sonde (slice-845).
 
 ---
