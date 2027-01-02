@@ -107,6 +107,10 @@ Eintrag. Die Folge nennt `zusammen` im Arbeitsverzeichnis, die gelaufene Folge l
 Gradle-Plugin schreibt sie je Task. Hat ein Task mehrere Testprozesse, nennt `klassenauswahl_gruppen` je Testprozess
 seine Ereignisse, und deren Folge gilt.
 
+Das gilt nach jedem roten Lauf, auch nach einem vollen und einem mit abgeschalteter Auswahl. Hat eine Testklasse kein
+Ergebnis, oder ist eine rot und ein Dienst der Testumgebung ausgefallen, entsteht kein roter Eintrag; dann fährt jede
+Testklasse dieses Laufs wieder.
+
 ## `make klassenauswahl-listen`
 
 Das Gate liest je Regelsatz die Ausnahmen, die wechselnden Werte und die erzeugten Dateien. Exit 2 mit Liste und Zeile
@@ -177,5 +181,5 @@ nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenf
 - Ein roter Lauf löscht das bestandene Ergebnis mit gleichem Eingang. Zeigte allein dieses, was die Testklasse nach
   ihren Vorgängerinnen ausführt, fehlt es, bis sie wieder in einem Lauf mit allen besteht.
 - Steht `vorgaenger` im Regelsatz auf `nein`, fährt nach einem roten Lauf allein die rote Testklasse, auch wenn sie an
-  Daten einer anderen scheiterte.
+  Daten einer anderen scheiterte. Die Integration führt `ja`.
 - Das Gate findet einen Namen auch in einem Kommentar; ob der Wert je Lauf wechselt, hält das Review.
