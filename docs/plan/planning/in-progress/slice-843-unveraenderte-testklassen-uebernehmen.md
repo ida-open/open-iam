@@ -47,7 +47,7 @@ schaltet dieser Slice beides zugleich ein, und eine Grenze auf die gesamte Zeit 
 - `make test` bleibt, wie es ist; der Unit-Lauf ist je Projekt gestempelt.
 - Keine Übernahme von einem anderen Rechner. Die Einträge nennen Umgebung und Werkzeuge dieses Rechners.
 - Kein allgemeiner Zweifel als Grund für einen Lauf. Es gilt die geschlossene Liste aus
-  [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md) §3, ergänzt um `WECHSELND` (§3).
+  [slice-842](../done/slice-842-eingang-je-testklasse-aufzeichnen.md) §3, ergänzt um `WECHSELND` (§3).
 
 ## 2. Definition of Done
 
@@ -391,7 +391,7 @@ erst, wenn die Messwerte die Grenzen aus C erfüllen.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- [slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md) liegt in `done/`.
+- [slice-842](../done/slice-842-eingang-je-testklasse-aufzeichnen.md) liegt in `done/` (erfüllt).
 - Die ADR zu Ergebnissen je Testklasse der Integration ist angenommen und ihr Text der Spezifikation auf `main`. Sie
   löst den Satz der [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ab, der Stempel je Testklasse
   verwirft, lässt den Lauf mit Aufzeichnung als Pflichtlauf gelten und enthält die geschlossene Liste der Gründe, die

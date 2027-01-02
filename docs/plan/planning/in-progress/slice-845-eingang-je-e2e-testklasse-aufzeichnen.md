@@ -35,7 +35,7 @@ abhängt, auch im Kindprozess. Der Messbericht sagt danach, ob sich das Überspr
 [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) gebaut wird, entscheidet der Nutzer auf
 gemessenen
 Zahlen. Werkzeug, Gründe und Vorschau kommen aus
-[slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md).
+[slice-842](../done/slice-842-eingang-je-testklasse-aufzeichnen.md).
 
 **Ausdrücklich NICHT in diesem Slice**
 
@@ -60,6 +60,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 ### Pflichtläufe und Abschluss
 
+- [ ] `make aufzeichnung-probe` zählt ein Archiv auf dem Klassenpfad einer weiteren JVM, aus dem sie keine Ressource
+      liest (`N3-kind`), und ein Archiv, das beim Lesen über seine `jar:`-Adresse schon offen ist (`N3-adresse`). Beide
+      Mutationen aus `slice-842` §7 sind rot.
 - [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
 - [ ] Erlischt durch den Slice die Freigabe einer Integrationseinheit, ist sie nach §3 erneuert.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
