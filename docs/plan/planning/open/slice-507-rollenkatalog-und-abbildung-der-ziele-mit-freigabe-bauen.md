@@ -97,7 +97,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Vorlegen, Freigeben, Zurückweisen und Zurückziehen halten Vier-Augen, Sperre der vorlegenden Person und Audit;
       `SEC-61` ist mit F-1 bis F-5 aus §3 belegt.
       `GanzerWegTest` legt die Rolle über Vorlage und Freigabe an statt als Datensatz
-      ([slice-861](../next/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md)).
+      ([slice-861](../in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md)).
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren

@@ -39,7 +39,7 @@ Restore und Modulverzeichnis prüfen bestimmte Teile und nicht deren Gesamtheit.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Ablage und Restore am Ganzen: [slice-861](../next/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md).
+- Ablage und Restore am Ganzen: [slice-861](../in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md).
 - `ReplayStartupPostgresTest`: Ein Fall wendet eine Ausnehmung für Konten an; Tabelle und
   Wiederanwendung gehören zur Provisionierung. Er steht in
   [slice-859](slice-859-test-am-ganzen-abschliessen.md).
@@ -145,7 +145,7 @@ Tabelle Zeile für Zeile durch.
 Kein Fall fällt weg. Den ersten Fall von `ModuleRegistryPostgresTest` benennt der Slice um, weil er
 danach nicht mehr alle Artefakte nennt. Die Zeile für die Umzugsbilanz
 ([ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md)) steht hier vor dem Bau mit dem endgültigen neuen
-Namen. Schritt W1 liegt seit [slice-861](../next/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) vor.
+Namen. Schritt W1 liegt seit [slice-861](../in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) vor.
 
 **Zusammensetzung.** Die Basiskomposition ruft den Baustein an der Stelle, an der das Teil heute
 entsteht. Öffentliche Mitglieder und Konstruktorparameter bleiben. Im Nachweis der Prozessübergänge
@@ -201,7 +201,7 @@ Bau, dass ein Fall einen weiteren Teil braucht, steht der Teil mit der Zeile, di
 - [slice-851](slice-851-pseudonyme-der-basiskomposition-herausloesen.md),
   [slice-852](slice-852-identitaet-und-zugriff-der-basiskomposition-herausloesen.md),
   [slice-853](slice-853-prozesse-der-basiskomposition-herausloesen.md) und
-  [slice-861](../next/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) liegen in `done/`.
+  [slice-861](../in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) liegen in `done/`.
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund.
 

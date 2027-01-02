@@ -80,7 +80,7 @@ vergessen wird.
 | [slice-857](open/slice-857-prozess-und-zugriffsklassen-schmal-starten.md) | Prozess- und Zugriffsklassen schmal starten | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) |
 | [slice-859](open/slice-859-test-am-ganzen-abschliessen.md) | Test am Ganzen abschließen | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) |
 | [slice-860](open/slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md) | Aussteller-Abweisungen herauslösen und Szenarioklassen schmal starten | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) |
-| [slice-861](next/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) | Weg des Tests am Ganzen vervollständigen | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-861](in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) | Weg des Tests am Ganzen vervollständigen | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 
 **Folge.** Slices einer Zeile laufen nebeneinander. Jede der 101 E2E-Testklassen steht in genau einem Plan.
 
@@ -100,7 +100,7 @@ Szenariokennung umstellen, brauchen sie.
 **Ein Test am Ganzen, mehrere Fälle.** `GanzerWegTest` bleibt die einzige Testklasse an der vollen Anwendung. Ihr Weg
 verteilt sich auf zwei Fälle, weil ein geschützter Wert eine übergebene Registry braucht und der Sollzustand mit ihr bis
 `slice-246` keine Zuweisung schreibt; dazu kommt der Start am Altschema. Begründung:
-[slice-861](next/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) §3.
+[slice-861](in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) §3.
 
 ## 5. Abhängigkeiten
 

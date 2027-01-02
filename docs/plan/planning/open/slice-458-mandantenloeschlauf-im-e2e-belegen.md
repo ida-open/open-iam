@@ -90,7 +90,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `PSEUDONYM_KEY_CHANGE` mit `DESTROYED`, auch für vorher als vernichtet erfasste Schlüssel. Seit Löschbeginn
       kommt kein Eintrag des Schlüsselbestands hinzu. Signatur- und Verifikationsschlüssel verbleiben.
       Der Schritt zum Austritt in `GanzerWegTest` ruft den produktiven Löschlauf statt `eraseTenant`
-      ([slice-861](../next/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md)).
+      ([slice-861](../in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md)).
 - [ ] Abschluss: Der mit der ersten Transaktion festgeschriebene Protokolleintrag bleibt nach Neustart und
       Abschluss unverändert und eindeutig.
       `verifyChain` bleibt auch nach `DELETED` `OK`. Die Änderung eines aufbewahrten Ereignisses ergibt
