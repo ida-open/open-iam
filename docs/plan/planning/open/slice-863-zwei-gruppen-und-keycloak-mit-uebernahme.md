@@ -131,7 +131,7 @@ dem Einschalten an zwei echten Läufen aus verschiedenen Arbeitsbäumen abzuglei
 ## 4. Trigger
 
 **Freigabe:** Der Schnitt teilt den Umfang, dessen Bau der Nutzer am 2027-01-01 mit `slice-844` angeordnet hat; die
-Zustimmung zum Schnitt gab er mit der Annahme der
+Zustimmung zum Schnitt gab er am 2027-01-02 mit der Annahme der
 [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md).
 
 **Start** (`next` → `in-progress`), alle Bedingungen:

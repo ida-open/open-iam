@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.139.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.140.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2027-01-01
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2027-01-02
 
 ---
 
@@ -7164,8 +7164,8 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
 Objektzustand, Audit, Outbox, Prozess und simulierten externen Zielsystem mit **denselben fachlichen
 Szenariodefinitionen** für die Basiskomposition und jede weitere Komposition der Referenzanwendung geprüft. Die
 Basiskomposition muss ohne Kubernetes, Messaging-Broker oder Temporal testbar sein; jede weitere Komposition erhält
-zusätzliche Infrastruktur-/Netzwerkprüfungen. Die Läufe gegen die Basiskomposition und jede weitere Komposition sind in
-jedem Release Release-Gate.
+zusätzliche Infrastruktur-/Netzwerkprüfungen. Was als Lauf gegen eine Komposition zählt, legt LH-QA-21 fest. Die Läufe
+gegen die Basiskomposition und jede weitere Komposition sind in jedem Release Release-Gate.
 
 **Akzeptanzkriterien:**
 
@@ -7690,8 +7690,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   der Referenzanwendung zusätzlich als natives Image gebaut (nativer Lauf), ohne Metadaten der Referenzanwendung zu
   Klassen des Frameworks und zu ihren Typmodulen. Der native Lauf ist keine weitere Komposition nach §1 c); die
   Prüfungen je Komposition, darunter LH-QA-05, LH-QA-06, LH-QA-10, LH-QA-21 und LH-QA-34, gelten für ihn nicht, allein
-  diese Messmethode prüft ihn. Er führt die Szenarien der E2E-Matrix (LH-QA-21) aus, die gegen die Basiskomposition
-  laufen, und seine normalisierten Ergebnisse gleichen denen derselben Szenarien auf der JVM nach b). Der native Lauf
+  diese Messmethode prüft ihn. Er führt die Szenarien der E2E-Matrix (LH-QA-21) für die Basiskomposition und ihren Test
+  am Ganzen aus, und seine normalisierten Ergebnisse gleichen denen derselben Fälle auf der JVM nach b). Der native Lauf
   verwendet den Datenbanktreiber in der Version, die die Anwenderdokumentation des Release nach a) nennt; weicht die
   Version ab, schlägt die Prüfung fehl.
   Ein von der Anforderung erfasstes Artefakt, das die Basiskomposition nicht bindet und keine Grenze nach d) trägt,
@@ -7731,29 +7731,35 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
 
 #### LH-QA-21 — Reproduzierbare End-to-End-Abnahme
 
-- **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen gegen die Basiskomposition und jede weitere Komposition der
-  Referenzanwendung mit identischen normalisierten Ergebnissen. Jeder Lauf ist isoliert, reproduzierbar, zeitlich
-  begrenzt und einem Commit/Artefakt-Digest zugeordnet. Die Referenzanwendung belegt jede in diesem Lastenheft
-  geforderte Funktion des Frameworks, die im Prozess der Anwendung läuft, durch mindestens ein Szenario der E2E-Matrix;
-  dieselben Szenarien laufen gegen jede weitere Komposition. Einheit ist die funktionale Anforderung: Die
-  Abdeckungsmatrix führt jede LH-FA-Kennung dieses Lastenhefts als Zeile, und jede Zeile trägt mindestens ein Szenario,
-  die Ausnahme am Ende dieses Absatzes oder die Begründung, dass die Anforderung keine Funktion im Prozess der Anwendung
-  beschreibt (Klassen: Gate, Lieferung, Prozess im Sinn eines Entwicklungs- oder Freigabeprozesses des Projekts,
-  Dokumentation). Eine Funktion ohne Szenario blockiert die Freigabe. Die Funktion jedes Provisionierungsziels (LH-FA-05
-  f)) und die jeder weiteren Komposition ist in jedem Release belegt. Die Funktionen nach LH-FA-38 bis LH-FA-43 und
-  LH-FA-52 weist zusätzlich die Governance-E2E nach (LH-QA-37), die nach LH-FA-45 bis LH-FA-49 und LH-FA-64 zusätzlich
-  LH-QA-38; sie ist auch die E2E der Adapter der führenden Quellen. Die Funktionen nach LH-FA-50 und LH-FA-51 weist
-  zusätzlich LH-QA-40 nach; sie ist auch die E2E der Umsetzung der Policy. Jeder Baustein eines Release nach LH-FA-16 a)
-  (jeder Adapter, jeder Connector, die Umsetzung der Policy und das Testkit) hat in jedem Release seine Testumgebung und
-  seine E2E; ein fehlender, nicht ausgeführter oder fehlgeschlagener Lauf blockiert die Freigabe. Ausdrücklich
-  ausgenommen sind die Funktionen, die nur außerhalb des Projekts belegbar sind: die Einbindung der Libraries in eine
-  fremde Anwendung (LH-FA-26) und die Nutzung der öffentlichen Library-API durch externe Verbraucher (LH-FA-27); sie
-  belegen die externen Consumer-Anwendungen nach LH-QA-25.
+- **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen für die Basiskomposition und jede weitere Komposition der
+  Referenzanwendung mit identischen normalisierten Ergebnissen, jedes Szenario gegen einen
+  [Ausschnitt](#glossar-ausschnitt) aus denselben Bausteinen der Komposition. Je Komposition prüft genau ein Test das
+  Ganze: Start, Bereitschaft, einen durchgehenden Weg über alle ihre Bausteine und geordnetes Beenden, in einer weiteren
+  Komposition auch Ausfall und Wiederanlauf nach LH-QA-08 d). Wo dieses Lastenheft eine E2E, einen Pflichtfall oder
+  einen Lauf der Konformitätssuite in einer oder gegen eine Komposition verlangt, zählt der Lauf gegen einen solchen
+  Ausschnitt; für Messungen gilt das nicht. Jeder Lauf ist isoliert, reproduzierbar, zeitlich begrenzt und einem
+  Commit/Artefakt-Digest zugeordnet. Die Referenzanwendung belegt jede in diesem Lastenheft geforderte Funktion des
+  Frameworks, die im Prozess der Anwendung läuft, durch mindestens ein Szenario der E2E-Matrix; dieselben Szenarien
+  laufen für jede weitere Komposition. Einheit ist die funktionale Anforderung: Die Abdeckungsmatrix führt jede
+  LH-FA-Kennung dieses Lastenhefts als Zeile, und jede Zeile trägt mindestens ein Szenario, die Ausnahme am Ende dieses
+  Absatzes oder die Begründung, dass die Anforderung keine Funktion im Prozess der Anwendung beschreibt (Klassen: Gate,
+  Lieferung, Prozess im Sinn eines Entwicklungs- oder Freigabeprozesses des Projekts, Dokumentation). Eine Funktion ohne
+  Szenario blockiert die Freigabe. Die Funktion jedes Provisionierungsziels (LH-FA-05 f)) und die jeder weiteren
+  Komposition ist in jedem Release belegt. Die Funktionen nach LH-FA-38 bis LH-FA-43 und LH-FA-52 weist zusätzlich die
+  Governance-E2E nach (LH-QA-37), die nach LH-FA-45 bis LH-FA-49 und LH-FA-64 zusätzlich LH-QA-38; sie ist auch die E2E
+  der Adapter der führenden Quellen. Die Funktionen nach LH-FA-50 und LH-FA-51 weist zusätzlich LH-QA-40 nach; sie ist
+  auch die E2E der Umsetzung der Policy. Jeder Baustein eines Release nach LH-FA-16 a) (jeder Adapter, jeder Connector,
+  die Umsetzung der Policy und das Testkit) hat in jedem Release seine Testumgebung und seine E2E; ein fehlender, nicht
+  ausgeführter oder fehlgeschlagener Lauf blockiert die Freigabe. Ausdrücklich ausgenommen sind die Funktionen, die nur
+  außerhalb des Projekts belegbar sind: die Einbindung der Libraries in eine fremde Anwendung (LH-FA-26) und die Nutzung
+  der öffentlichen Library-API durch externe Verbraucher (LH-FA-27); sie belegen die externen Consumer-Anwendungen nach
+  LH-QA-25.
 - **Messmethode:** E2E-Matrix, normalisierte Ergebnis-Diffs, deterministische Testdaten, maschinenlesbare Reports;
-  Abdeckungsmatrix Funktion → Szenario je Komposition im E2E-Bericht; im Release-Nachweis zusätzlich die Zuordnung
-  Baustein → Testumgebung → E2E-Lauf; fehlende, nicht ausgeführte oder fehlgeschlagene Pflichtfälle blockieren die
-  Freigabe; Gegenproben: ein entferntes Szenario, eine fehlende LH-FA-Zeile, ein entfernter Lauf gegen eine weitere
-  Komposition und ein Baustein ohne E2E-Lauf lassen das Gate fehlschlagen.
+  Abdeckungsmatrix Funktion → Szenario je Komposition im E2E-Bericht, dazu je Komposition das Ergebnis des Tests am
+  Ganzen; im Release-Nachweis zusätzlich die Zuordnung Baustein → Testumgebung → E2E-Lauf; fehlende, nicht ausgeführte
+  oder fehlgeschlagene Pflichtfälle blockieren die Freigabe; Gegenproben: ein entferntes Szenario, eine fehlende
+  LH-FA-Zeile, ein entfernter Lauf für eine weitere Komposition, ein Baustein ohne E2E-Lauf, ein entfernter Test am
+  Ganzen und ein Baustein der Komposition, den dessen Weg nicht durchläuft, lassen das Gate fehlschlagen.
 
 #### LH-QA-22 — Nachweis vollständiger Prozesswirkungen
 
@@ -8372,6 +8378,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-anwendungsschicht"></a>Anwendungsschicht | Use Cases und Port-Verträge auf dem Kern, die IAM-/IGA-Module; zusammen mit dem Kern das Hexagon |
 | <a id="glossar-audit-trail"></a>Audit-Trail | Persistierter fachlicher Änderungs- und Entscheidungsnachweis aus append-only erfassten Audit-Ereignissen |
 | <a id="glossar-audit-installation"></a>Audit der Installation | Audit-Ereignisse der Installation: zum Berechtigungsmodell der Installation, zu abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten, zum Abschalten der Ablage, zur Abweichung der Dauerhaftigkeit im Messaging-Broker, zur Rückkehr eines Messaging-Brokers zur Zustellung im Prozess, zu Abweichungen der Transportabsicherung, die global oder für eine Verbindung ohne Zielsystem gelten, zu abweichenden Mindestlängen der Signaturschlüssel eines Ausstellers, zu Abweisungen, weil ein Aussteller für den genannten Mandanten nicht gilt, zu den Abweisungen oberhalb der festgelegten Zahl je Aussteller und Zeitfenster als Sammelereignis und zum Entfernen der Audit-Ereignisse eines gelöschten Mandanten; es gehört keinem Mandanten, und für Aufbewahrung, Absicherung mit eigenem Schlüssel und Prüfung gilt dasselbe wie für das Audit eines Mandanten (LH-FA-02, LH-FA-04, LH-FA-06 f), LH-FA-10, LH-FA-15, LH-FA-24, LH-FA-36, LH-FA-37, LH-FA-50 j)) |
+| <a id="glossar-ausschnitt"></a>Ausschnitt (einer Komposition) | Teil einer Komposition der Referenzanwendung, der für ein Szenario startet: dieselben Bausteine mit derselben Verdrahtung und denselben Adaptern wie in ihr, ohne die übrigen. Kein Baustein, dessen Wirkung das Szenario prüft, fehlt oder ist nachgebildet. Keine eigene Komposition (LH-QA-21) |
 | <a id="glossar-basiskomposition"></a>Basiskomposition | Komposition, die die Referenzanwendung in jedem Release bildet: alles in einem JVM-Prozess, ohne Broker und Workflow-Server |
 | <a id="glossar-befristete-zuweisung"></a>Befristete Zuweisung | Zuweisung einer Rolle an eine Identität mit Beginn oder Ende; sie wirkt ab dem Beginn bis vor das Ende, und am Ende entzieht das Framework sie zeitgesteuert (LH-FA-41) |
 | <a id="glossar-berechtigungsabfrage"></a>Berechtigungsabfrage | Abfrage zur ausgelieferten Policy: Erklärung einer Entscheidung, mehrere Entscheidungen in einem Aufruf, Objekte, auf denen eine Identität eine Aktion darf, und Identitäten, die eine Aktion an einem Objekt dürfen (LH-FA-51); verschieden vom Berechtigungsbericht, der Rollenzuweisungen ausweist |
@@ -8656,3 +8663,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.137.0 | 2026-12-25 | Einträge einer Fachdomäne zu ihren Einschränkungen: Die Fachdomäne darf sie nach der Initialisierung auswerten; bis dahin beginnt in ihr keine erweiternde Änderung, Entzüge laufen, außer in einem gesperrten Mandanten (LH-FA-09 und LH-FA-62 j), ergänzt, und „Boundary (Einträge noch nicht ausgewertet)“, neu) | — |
 | 0.138.0 | 2026-12-31 | Leserecht vor dem Ändern: Über die Objektverwaltung ändert oder löscht nur, wer das Objekt lesen darf, setzt oder entfernt ein Attribut nur, wer es dort lesen darf, und Beziehungen verlangen das Leserecht an dem Objekt, von dem sie ausgehen, beim Entfernen an beiden; das Anlegen eines Objekts verlangt keines, Befehle von Prozessen sind ausgenommen (LH-FA-06 o) und „Negative (Ändern ohne Leserecht)“, neu, „Happy Path“, ergänzt) | — |
 | 0.139.0 | 2027-01-01 | Verifizierte Beendigung eines externen Zugriffs: Verifiziert beendet ist er, wenn über den Enforcement Point mit ihm nachweislich nichts mehr möglich ist; beim Ziel noch laufende Vorgänge sind verbleibende Exposition, werden getrennt ausgewiesen und eskaliert und sperren neue Freigaben nicht; eine dauerhafte Zieländerung braucht ihren eigenen Wirkungsnachweis (LH-FA-61 e), ergänzt, und „Boundary (verbleibende Exposition)“, neu) | — |
+| 0.140.0 | 2027-01-02 | E2E gegen Ausschnitte: Szenarien laufen gegen Ausschnitte aus denselben Bausteinen einer Komposition, und je Komposition prüft genau ein Test das Ganze mit Start, Bereitschaft, Weg über alle Bausteine und Beenden; Messungen laufen weiter gegen die ganze Komposition, jede LH-FA-Kennung behält mindestens ein Szenario und jeder Baustein seine E2E; der native Lauf führt dieselben Szenarien und den Test am Ganzen aus (LH-QA-21, LH-QA-44, LH-FA-22, Glossar „Ausschnitt“) | — |
