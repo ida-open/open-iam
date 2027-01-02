@@ -117,6 +117,8 @@ public final class Sonde {
     private static final List<String> METHODEN = new ArrayList<>();
     private static final Abschnitt EINMALIG = new Abschnitt();
     private static final Abschnitt INIT = new Abschnitt();
+    /** Wer eine Datei aus einmaliger Arbeit änderte, ohne dass die Sonde das Schreiben sah, etwa ein Programm. */
+    private static final Abschnitt UNGESEHEN = new Abschnitt();
     private static final ThreadLocal<Faden> FADEN = ThreadLocal.withInitial(Sonde::neuerFaden);
     private static final Map<Long, Abschnitt[]> GESTARTET = new ConcurrentHashMap<>();
     private static final List<Lebend> LEBEND = new ArrayList<>();
@@ -136,7 +138,12 @@ public final class Sonde {
     private static final Set<String> EIGENE = ConcurrentHashMap.newKeySet();
     /** Je Pfad, wann diese JVM ihn anlegte, schrieb oder umbenannte. */
     private static final Map<String, List<Schreiben>> GESCHRIEBEN = new ConcurrentHashMap<>();
-    /** Dasselbe mit allen weiteren JVMs; entsteht beim Schreiben der Ablage. */
+    /** Je Datei, die allein einmalige Arbeit schrieb, Zeit, Erkennung und Prüfsumme bei der letzten Prüfung. */
+    private static final Map<String, String> EINMALIGE = new HashMap<>();
+    /** Wann eine Testklasse ein Programm startete. */
+    private static final List<Long> PROGRAMMSTARTS = new ArrayList<>();
+    private static long geprueft;
+    /** Dasselbe wie {@link #GESCHRIEBEN} mit allen weiteren JVMs; entsteht beim Schreiben der Ablage. */
     private static TreeMap<String, List<Schreiben>> geschriebenAlle = new TreeMap<>();
     /** Dasselbe je Erkennung der Datei, gleich unter welchem Namen sie geschrieben wurde. */
     private static final Map<String, List<Schreiben>> JE_DATEI = new HashMap<>();
@@ -380,12 +387,20 @@ public final class Sonde {
     }
 
     public static void einmaligBeginnt() {
-        FADEN.get().einmalig++;
+        Faden faden = FADEN.get();
+        if (faden.einmalig == 0 && bereit && kinddatei == null && !faden.arbeitet) {
+            einmaligePruefen();
+        }
+        faden.einmalig++;
         oeffnen(1);
     }
 
     public static void einmaligEndet() {
-        FADEN.get().einmalig--;
+        Faden faden = FADEN.get();
+        faden.einmalig--;
+        if (faden.einmalig == 0 && bereit && kinddatei == null && !faden.arbeitet) {
+            einmaligePruefen();
+        }
         oeffnen(-1);
     }
 
@@ -453,6 +468,7 @@ public final class Sonde {
     }
 
     private static void abschnittWechseln(Abschnitt neu) {
+        einmaligePruefen();
         VERLAUF.put(System.nanoTime(), neu);
         aktuell = neu;
         fremdeFaeden = false;
@@ -1004,6 +1020,44 @@ public final class Sonde {
         wohin.computeIfAbsent(pfad, p -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(neu);
     }
 
+    /**
+     * Hält fest, wie jede Datei dasteht, die allein einmalige Arbeit schrieb: vor und nach dieser Arbeit und beim
+     * Wechsel der Testklasse. Steht sie anders da als bei der vorigen Prüfung
+     * und schrieb seither kein gesehenes Schreiben, oder startete eine Testklasse seither ein Programm, schrieb
+     * {@link #UNGESEHEN}; ihr Inhalt zählt dann für jede Testklasse, die sie danach liest.
+     */
+    private static void einmaligePruefen() {
+        Faden faden = FADEN.get();
+        boolean davor = faden.arbeitet;
+        faden.arbeitet = true;
+        synchronized (SPERRE) {
+            long jetzt = System.nanoTime();
+            GESCHRIEBEN.forEach((pfad, liste) -> {
+                if (liste.stream().anyMatch(s -> !s.wer().equals(Set.of(EINMALIG)))) {
+                    return;
+                }
+                String da = stand(pfad);
+                String vorher = EINMALIGE.put(pfad, da);
+                boolean gesehen = liste.get(liste.size() - 1).zeit() >= geprueft;
+                if (!da.equals(vorher) && (!gesehen || PROGRAMMSTARTS.stream().anyMatch(z -> z >= geprueft))) {
+                    merken(GESCHRIEBEN, pfad, new Schreiben(Set.of(UNGESEHEN), geprueft, WEITER, "-", erkennung(pfad)));
+                }
+            });
+            geprueft = jetzt;
+        }
+        faden.arbeitet = davor;
+    }
+
+    private static String stand(String pfad) {
+        try {
+            var art = Files.readAttributes(Path.of(pfad), java.nio.file.attribute.BasicFileAttributes.class);
+            return !art.isRegularFile() ? "keine Datei" : art.lastModifiedTime() + " " + art.fileKey() + " "
+                + geheim(Files.readAllBytes(Path.of(pfad)));
+        } catch (IOException e) {
+            return "-";
+        }
+    }
+
     private static String absolut(Object genannt) {
         String pfad = genannt.toString();
         pfad = pfad.startsWith("/") ? pfad : arbeit + "/" + pfad;
@@ -1212,6 +1266,14 @@ public final class Sonde {
         KLASSEN.values().forEach(k -> abschnitte.add(k.abschnitt()));
         abschnitte.forEach(a -> a.kinder.forEach(k -> jeKind.computeIfAbsent(k, x -> new java.util.HashSet<>()).add(a)));
         jeKind.forEach((kind, wer) -> kindSchreiben(alle, Path.of(kind), wer));
+        // Wie eine Datei einer weiteren JVM dastand, ist nicht bekannt; jedes spätere Programm kann sie geändert haben.
+        alle.forEach((pfad, liste) -> {
+            if (!GESCHRIEBEN.containsKey(pfad)) {
+                List<Long> starts = PROGRAMMSTARTS.stream().filter(z -> z > liste.get(0).zeit()).toList();
+                starts.forEach(z -> liste.add(new Schreiben(Set.of(UNGESEHEN), z, WEITER, "-",
+                    liste.get(0).datei())));
+            }
+        });
         return alle;
     }
 
@@ -1314,6 +1376,11 @@ public final class Sonde {
         }
         faden.arbeitet = true;
         try {
+            if (kinddatei == null && !Set.of(ziele(faden)).equals(Set.of(EINMALIG))) {
+                synchronized (SPERRE) {
+                    PROGRAMMSTARTS.add(System.nanoTime());
+                }
+            }
             String programm = argumente.get(0).substring(argumente.get(0).lastIndexOf('/') + 1);
             if (programm.equals("java")) {
                 List<String> neu = new ArrayList<>();
@@ -1454,6 +1521,7 @@ public final class Sonde {
         try {
             synchronized (SPERRE) {
                 Files.deleteIfExists(ablage.resolve("fertig"));
+                einmaligePruefen();
                 geschriebenAlle = alleSchreiben();
                 JE_DATEI.clear();
                 geschriebenAlle.values().forEach(liste -> liste.forEach(s -> merken(JE_DATEI, s.datei(), s)));
