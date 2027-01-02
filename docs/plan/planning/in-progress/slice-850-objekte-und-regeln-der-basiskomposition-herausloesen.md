@@ -58,10 +58,10 @@ er 20 Klassen; deshalb steht er vorn.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
 
-- [ ] **A. Baustein Objekte.** Objektkomponente, Regelstände, Neuberechnung, Nachholen, Abhängigkeiten,
+- [x] **A. Baustein Objekte.** Objektkomponente, Regelstände, Neuberechnung, Nachholen, Abhängigkeiten,
       Auswahl und Laufzeit liegen in einer eigenen Klasse. Andere Teile schließen sich über benannte
       Beiträge an. Die Basiskomposition verhält sich wie vorher.
-- [ ] **B. Ausschnitt.** Ein schmaler Start nimmt die Liste seiner Teile entgegen und ersetzt
+- [x] **B. Ausschnitt.** Ein schmaler Start nimmt die Liste seiner Teile entgegen und ersetzt
       `KatalogAusschnitt` aus slice-848. Jede gemeinsame Fixture nimmt einen solchen Aufbau als
       Parameter; ohne Angabe baut sie bis zu ihrer Umstellung die volle Anwendung.
 - [ ] **C. Umstellung.** Die zwölf Klassen der Tabelle starten schmal; kein Fall und keine Prüfung
@@ -69,29 +69,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 ### Pflichtläufe und Abschluss
 
-- [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
+- [x] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
 - [ ] Der Slice ändert die Verdrahtung: Je ein zusätzlicher Lauf von `make e2e-embedded` über den Runner
       und von `make keycloak-e2e-embedded` ist vor dem Review grün. **Nicht erfüllt:** Review und E2E liefen
       auf Anordnung parallel. Beide Targets sind nach dem Review auf `395201f30` grün; Hauptquellen, Fixtures
       und E2E-Klassen sind seit dem reviewten Stand unverändert (§7).
-- [ ] Der Diff ändert keinen Eingang der Freigabe für zwei Gruppen (`BOUND`, `MARKS` im
+- [x] Der Diff ändert keinen Eingang der Freigabe für zwei Gruppen (`BOUND`, `MARKS` im
       [Runner](../../adr/belege/0241/embedded.py)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt
       es eine, läuft `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6
       a)).
-- [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm.
+- [x] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm.
       10 Nr. 6 b) und Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach
       `main`. `make e2e-embedded` startet über den Runner im Modus `auto` mit `--closure`. §7 nennt
       Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit, Laufzeit, Betriebsart und
       deren Grund.
-- [ ] §7 nennt für `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
+- [x] §7 nennt für `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
       `SchemaRestartDurchstichTest` den Eingang aus der Aufzeichnung von
       [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) und ob er eine Klasse
       der Teile enthält, die sie nicht starten. Liegt die Aufzeichnung bei der Closure noch nicht auf
       `main`, geht die Aufgabe an den nächsten Slice der Welle; sein Plan nimmt sie im selben Zug auf.
-- [ ] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
-- [ ] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste
+- [x] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [x] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
+- [x] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste
       Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
@@ -316,8 +316,8 @@ und §7 hält den Lerneintrag fest.
 - Aus slice-848: Die Messung M1 zählt geladene Klassen. Eine Klasse, die eine ausgeführte Methode nur
   nennt, lädt die JVM nicht immer; nach der Regel der Stempel je Testklasse zählt sie zum Eingang. Den
   Eingang der drei Klassen dort zeigt erst die Aufzeichnung aus `slice-845` (§2). **Ausgang:** weiter offen; die
-  Aufzeichnung liegt noch nicht auf `main`. [slice-851](../open/slice-851-pseudonyme-der-basiskomposition-herausloesen.md)
-  nimmt die Aufgabe in §2 auf.
+  Aufzeichnung liegt noch nicht auf `main`.
+  [slice-851](../open/slice-851-pseudonyme-der-basiskomposition-herausloesen.md) nimmt die Aufgabe in §2 auf.
 
 ## 7. Closure-Notiz
 
@@ -401,8 +401,8 @@ sie jede Auswahl einzelner Klassen abweist. Maßgeblich sind hier die JUnit-Beri
 
 **Fälle je umgestellter Klasse.** Vorher und nachher gleich: `EngineLimitsDurchstichTest` 4,
 `RecalculationPriorityPostgresTest` 2, `RecalculationStandUpgradePostgresTest` 1,
-`ObjectDeletionCauseLockDurchstichTest` 1, `ObjectDeletionCleanupDurchstichTest` 1, `ObjectMutationLockDurchstichTest` 3,
-`ObjectVersionProvenancePostgresTest` 4, `RegistryObjectPortDurchstichTest` 2, `RuleActivationPostgresTest` 7,
+`ObjectDeletionCauseLockDurchstichTest` 1, `ObjectDeletionCleanupDurchstichTest` 1, `ObjectMutationLockDurchstichTest`
+3, `ObjectVersionProvenancePostgresTest` 4, `RegistryObjectPortDurchstichTest` 2, `RuleActivationPostgresTest` 7,
 `RuleActivationProcessTest` 1 und `RuntimeContractPostgresTest` 1. `NeuberechnungTest` geht von 14 auf 13; der Fall zum
 Beispiel `Hintergrundarbeit` steht mit seinen sieben Prüfungen in `HintergrundarbeitDurchstichTest`. Keine Klasse
 verliert eine Prüfung; `RuntimeContractPostgresTest` hat eine mehr.
@@ -410,15 +410,31 @@ verliert eine Prüfung; `RuntimeContractPostgresTest` hat eine mehr.
 **Geladene Hauptklassen (M1).** Je Testklasse und Stand eine eigene Test-JVM, vorher auf `971c27a15`, nachher auf
 `6df9d3065`. Seither ändern sich an Hauptquellen, Fixtures und E2E-Klassen dieses Slice keine Programmzeilen.
 
-Zwischenstand, Messung unterbrochen: vorher liegt für alle zwölf Klassen vor, nachher für sechs. Es fehlen
-`ObjectMutationLockDurchstichTest`, `ObjectVersionProvenancePostgresTest`, `RegistryObjectPortDurchstichTest`,
-`RuleActivationPostgresTest`, `RuleActivationProcessTest` und `RuntimeContractPostgresTest`. Die Tabelle folgt mit dem
-vollständigen Satz.
+| Testklasse | gesamt vorher | nachher | beim Ausführen vorher | nachher | davon fremde Teile vorher | nachher |
+|---|---|---|---|---|---|---|
+| `EngineLimitsDurchstichTest` | 1308 | 989 | 1003 | 684 | 189 | 3 |
+| `NeuberechnungTest` | 1414 | 1024 | 1109 | 719 | 228 | 3 |
+| `RecalculationPriorityPostgresTest` | 1243 | 921 | 938 | 616 | 189 | 3 |
+| `RecalculationStandUpgradePostgresTest` | 1223 | 917 | 918 | 612 | 181 | 3 |
+| `ObjectDeletionCauseLockDurchstichTest` | 1317 | 977 | 1012 | 672 | 191 | 3 |
+| `ObjectDeletionCleanupDurchstichTest` | 1326 | 994 | 1021 | 689 | 183 | 3 |
+| `ObjectMutationLockDurchstichTest` | 1198 | nicht gemessen | 893 | nicht gemessen | 189 | nicht gemessen |
+| `ObjectVersionProvenancePostgresTest` | 1237 | nicht gemessen | 932 | nicht gemessen | 181 | nicht gemessen |
+| `RegistryObjectPortDurchstichTest` | 1164 | nicht gemessen | 859 | nicht gemessen | 179 | nicht gemessen |
+| `RuleActivationPostgresTest` | 1223 | nicht gemessen | 918 | nicht gemessen | 173 | nicht gemessen |
+| `RuleActivationProcessTest` | 1142 | nicht gemessen | 837 | nicht gemessen | 173 | nicht gemessen |
+| `RuntimeContractPostgresTest` | 1326 | nicht gemessen | 1021 | nicht gemessen | 181 | nicht gemessen |
+
+Für sechs Klassen fehlt die Messung nachher; der Lauf wurde unterbrochen. Am Quelltext geprüft: Alle sechs starten über
+`objektausschnitt`, denselben Aufbau wie die gemessenen, und keine ruft die volle Anwendung.
+`RuleActivationPostgresTest` und `RuntimeContractPostgresTest` bauen dazu eine `BlfModelComposition`. Dass der
+Ausschnitt keinen fremden Teil lädt, hält O4 in `make test`. Das ersetzt die Zahl je Klasse nicht.
 
 Die Erkennung ist der Teil, den JUnit vor dem ersten Fall lädt: alle Testklassen des Quellsatzes mit den Typen ihrer
-Signaturen. Sie ist bei jeder Testklasse eines Stands gleich. Die Ausführung beginnt im Protokoll mit
+Signaturen. Sie ist bei jeder gemessenen Testklasse auf beiden Ständen gleich: 305 Hauptklassen, darunter 27 fremder
+Teile. Das Jar der Testhilfen `blf-testing-test-fixtures` zählt nicht mit. Die Ausführung beginnt im Protokoll mit
 `JupiterEngineExecutionContext`; ihre Spalten zählen allein Klassen, die bis dahin nicht geladen waren. Fremde Teile
-sind die innere und äußere Klasse `Basiskomposition` und die Pakete `blf.process`, `blf.archive`, `blf.messaging` und
+sind `Basiskomposition` mit ihren inneren Klassen und die Pakete `blf.process`, `blf.archive`, `blf.messaging` und
 `iam`. Nachher bleiben davon `Identity`, `OrgUnit` und `IdentityTypeModule` aus dem
 Artefakt der Typen; das ist kein Teil der Anwendung.
 
@@ -436,9 +452,8 @@ Klassenladeprotokoll zeigt den Unterschied zu den grünen Läufen: Allein im rot
 der vollen Anwendung zwischen den beiden Abbildern eine Löschung an das Archiv. Er bestätigt sie danach in
 `blf_deletion_log`, und diese Tabelle steht im Abbild. Der Fall verlangte also Ruhe, während die Anwendung wie
 vorgesehen im Hintergrund arbeitete; das ist ein Fehler des Tests, keiner des Produktcodes. Der Schluss stützt sich auf
-das Protokoll, nicht auf die Zeile selbst. Der schmale Start lädt `ArchiveTransport` nicht, damit entfällt diese Ursache.
-Wiederholt lief der Fall fünfmal je Stand grün.
-
+das Protokoll, nicht auf die Zeile selbst. Der schmale Start lädt `ArchiveTransport` nicht, damit entfällt diese
+Ursache. Wiederholt lief der Fall fünfmal je Stand grün.
 
 ### E2E-Läufe an der Closure
 
@@ -459,7 +474,6 @@ letzten Merge von `main`.
   und seine Kinder; die Container fallen nicht darunter.
 - **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 21 GiB verfügbar.
 - **Zeitgleich beim Start:** `make gates` zu slice-843 und slice-845.
-
 
 ### Verlauf und Lerneintrag
 
