@@ -7,8 +7,10 @@
 **Skill:** `.harness/skills/reviewer.md` @ Version 19 ·
 **Modell:** claude-opus-5-6 · **Datum:** 2027-01-02
 
-**Eingangs-Kontext:** Plan slice-845 (§3, A9 bis A12), ADR-0070, LH-QA-21, `AGENTS.md`, Sensor-Beschreibung der
-Aufzeichnung.
+**Eingangs-Kontext:** Plan slice-845 (§3, A9 bis A12),
+[ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
+[LH-QA-21](../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), `AGENTS.md`, Sensor-Beschreibung
+der Aufzeichnung.
 
 ## Ergebnis zur Kernfrage
 
@@ -20,7 +22,7 @@ Erweiterung, und übersprungen wird noch nichts. Alle anderen Gegenbeispiele erf
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | `junitFragt` prüft allein den ersten Rahmen hinter dem JDK. Ruft eine Bibliothek `ReflectionSupport.tryToLoadClass`, gilt das Laden als das von JUnit und zählt nur zu einer Testklasse, zwischen den Testklassen und in der laufenden. Plan und Sensor-Beschreibung sagen zu, dass es für jede zählt. | ADR-0070; Plan §3 „eine andere Bibliothek“ | `Sonde.java` · `if (!name.startsWith("org.junit."))` | ja, Fall unten; kein vorhandener Fall | Eingang einer Testklasse fehlt |
+| F-1 | MEDIUM | `junitFragt` prüft allein den ersten Rahmen hinter dem JDK. Ruft eine Bibliothek `ReflectionSupport.tryToLoadClass`, gilt das Laden als das von JUnit und zählt nur zu einer Testklasse, zwischen den Testklassen und in der laufenden. Plan und Sensor-Beschreibung sagen zu, dass es für jede zählt. | [ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md); Plan §3 „eine andere Bibliothek“ | `Sonde.java` · `if (!name.startsWith("org.junit."))` | ja, Fall unten; kein vorhandener Fall | Eingang einer Testklasse fehlt |
 | F-2 | LOW | Zählt die Prüfung auf eine andere Bibliothek nicht mehr (`return false` durch `continue` ersetzt), bleiben alle Fälle zu A9 bis A12 grün. Plan §3 führt sie nicht als ungeprüft. Die übrigen Zellen der Probe liefen mit dieser Mutation nicht. | Reviewer-Skill, „Tragende Stelle ohne Fall“ | `aufzeichnung-probe.sh` · `# --- A23: Vorbereitung einer Testklasse durch JUnit` | ja, Mutation | Tragende Stelle ohne Fall |
 | F-3 | INFO | Ein Annotationstyp des Projekts an einer Testklasse zählt für jede Testklasse, Grund „außerhalb der Testklassen“: JUnit lädt ihn vor dem Beginn des Testgerüsts. Das ist sicher, nur breiter als nötig, und war vorher ebenso. | Maintainability | `Sonde.java` · `"außerhalb der Testklassen"` | ja | Zuordnung breiter als nötig |
 | F-4 | INFO | Die Probe meldet die neuen Fälle als `A23`. So heißen in ihr und im Plan von slice-842 schon die Fälle zur Liste einmaliger Arbeit; der Plan von slice-845 nennt die neuen A9 bis A12. Eine Meldung `FEHLT A23` ist mehrdeutig. | Maintainability | `aufzeichnung-probe.sh` · `# --- A23, A24: die Liste einmaliger Arbeit` | nein | Kennung doppelt vergeben |

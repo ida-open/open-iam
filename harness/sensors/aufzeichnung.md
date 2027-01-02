@@ -56,8 +56,8 @@ innerhalb einer Testklasse zur laufenden; ein vergeblich gesuchter Name zählt a
 zählt, was Projektcode oder eine andere Bibliothek zwischen zwei Testklassen lädt, was ein `ServiceLoader` findet und
 was nach der letzten geladen wird. Dasselbe gilt, wenn eine andere Bibliothek die Hilfsklassen von JUnit benutzt, auch
 in einer laufenden Testklasse: Als von JUnit geladen gilt allein, was vom Laden bis zum Testprozess von Gradle nur Code
-aus JDK und JUnit auf dem Stapel hat. Läuft eine statische Initialisierung außerhalb jeder Testklasse, zählen ihre Methoden
-ebenfalls für jede: Sie setzt womöglich Zustand, den eine Testklasse liest, ohne die Klasse zu nennen.
+aus JDK und JUnit auf dem Stapel hat. Läuft eine statische Initialisierung außerhalb jeder Testklasse, zählen ihre
+Methoden ebenfalls für jede: Sie setzt womöglich Zustand, den eine Testklasse liest, ohne die Klasse zu nennen.
 
 Wirkt eine Initialisierung innerhalb einer Testklasse nach außen, trägt sie sich etwa in einem gemeinsamen Verzeichnis
 ein oder setzt sie eine Systemeigenschaft, gehört sie nach `einmalig.tsv`: Die Liste geht der Zuordnung über die Klasse
