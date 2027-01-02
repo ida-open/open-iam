@@ -495,7 +495,7 @@ letzten Merge von `main`.
     liegt in: `.claude/commands/implement-slice.md` `§Schritt 19` · seit slice-850
   - Ändert ein Slice Start oder Verdrahtung, beginnt das Review erst nach dem grünen Zusatzlauf. Ab
     `slice-851` gilt das für jeden Slice der Welle.
-    liegt in: `.claude/commands/implement-slice.md` `@` · seit slice-850
+    liegt in: `.claude/commands/implement-slice.md` `§Schritt 18` · seit slice-850
 - **Finding-Klassen des Code-Reviews:** Beschreibung eines Falls geht über seinen Beleg hinaus (behoben) · Kommentar
   beschreibt die verworfene Alternative (behoben) · weiterer Start ohne genannten Grund (Grund in §3) · Klasse an der
   Größenschwelle (Hinweis in `slice-857`).
@@ -504,9 +504,9 @@ letzten Merge von `main`.
   verkörpert),
   [mutationslauf-ohne-treffer-zaehlt-nicht-als-beleg](../observations/BEO-ALL/mutationslauf-ohne-treffer-zaehlt-nicht-als-beleg/observation.md)
   (Zähler 2),
-  [zusaetzlicher-e2e-lauf-nach-dem-review](../observations/BEO-ALL/zusaetzlicher-e2e-lauf-nach-dem-review/observation.md)
+  [Zusatzlauf nach dem Review](../observations/BEO-ALL/zusaetzlicher-e2e-lauf-nach-dem-review/observation.md)
   (mit `slice-848` Zähler 3, jetzt verkörpert),
-  [hintergrundlauf-aendert-den-testaufbau](../observations/BEO-ALL/hintergrundlauf-aendert-den-testaufbau/observation.md)
+  [Hintergrundlauf im Testaufbau](../observations/BEO-ALL/hintergrundlauf-aendert-den-testaufbau/observation.md)
   (Zähler 4) und
   [kommentar-beschreibt-nicht-den-code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/observation.md).
 - **Eingang der drei Klassen aus slice-848:** Die Aufzeichnung liegt noch nicht auf `main`.
