@@ -178,7 +178,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary | 0 | 0 | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Happy | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative | 2 | 0 | 0 | 0 |
-| [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 18 | 0 | 0 | 7 |
+| [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 19 | 0 | 0 | 7 |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | 11 | 0 | 0 | 11 |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Happy | 0 | 0 | 0 | 2 |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative | 0 | 0 | 0 | 2 |
@@ -627,7 +627,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-042](../../spec/specification.md#spec-042--security-context) | 10 | 0 | 0 | 9 |
 | [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 29 | 0 | 0 | 0 |
 | [SPEC-047](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
-| [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 4 |
+| [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 4 |
 | [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) | 3 | 0 | 0 | 0 |
 | [SPEC-081](../../spec/specification.md#spec-081--ci-gates-und-reports) | 14 | 0 | 0 | 0 |
 | [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) | 4 | 0 | 0 | 0 |
@@ -769,13 +769,13 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-422](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 1 |
 | [SPEC-423](../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) | 3 | 0 | 0 | 1 |
 | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) | 1 | 0 | 0 | 0 |
-| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 89 | 0 | 10 | 16 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 91 | 0 | 10 | 16 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 27 | 0 | 0 | 6 |
 | [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 133 | 0 | 0 | 12 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 398 | 0 | 126 | 29 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 15 | 0 | 0 | 4 |
-| [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 29 | 0 | 1 | 11 |
+| [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 30 | 0 | 1 | 11 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 17 | 0 | 0 | 0 |
 | [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 56 | 0 | 29 | 2 |
@@ -1505,7 +1505,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 25 |
 | [SEC-70](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 4 |
 | [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
-| [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 4 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 5 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 2 | 0 |
 | [SPEC-242](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 8 |
