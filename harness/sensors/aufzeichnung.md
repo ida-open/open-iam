@@ -141,9 +141,12 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
   Setzen von Variablen eines gestarteten Programms.
 - Was die lesende Testklasse samt ihrer weiteren JVM oder einmalige Arbeit in diesem Lauf selbst erzeugt hat, zählt
   nicht, auch nicht als Name in einem Verzeichnis. Kommt eine andere Testklasse, eine Initialisierung oder ein Programm
-  als Schreiber in Frage, zählt der Inhalt. Füllt ein Programm eine Datei, die die Testklasse schon angelegt hat, gilt
-  die Testklasse als Erzeugerin. Als Schreiber gilt, wer eine Datei öffnet: Schreibt eine Testklasse durch einen Strom,
-  den einmalige Arbeit oder eine andere geöffnet hat, sieht die Sonde das nicht.
+  als Schreiber in Frage, zählt der Inhalt. Ein Programm erkennt die Sonde nur, wenn danach eine andere Datei unter dem
+  Pfad liegt oder niemand sonst sie anlegte. Überschreibt es an Ort und Stelle eine Datei, die die Testklasse oder
+  einmalige Arbeit angelegt hat, gilt der alte Erzeuger weiter: Startet eine Testklasse so ein Programm, und stammt die
+  Datei aus einmaliger Arbeit, bleibt das auch für andere Testklassen unerkannt. Als Schreiber gilt, wer eine
+  Datei öffnet: Schreibt eine Testklasse durch einen Strom, den einmalige Arbeit oder eine andere geöffnet hat, sieht
+  die Sonde das nicht.
 - Ein Kennwort in einem anderen Wort eines Aufrufs, etwa hinter `-p`, steht im Klartext, wenn es keine Variable trägt.
 - Dateien im Ordner der JVM für temporäre Dateien zählen nicht, außer in einem Verzeichnis aus der Liste wechselnder
   Werte.
