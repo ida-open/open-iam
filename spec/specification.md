@@ -14179,8 +14179,8 @@ Anm. 10: Teststufen.
         entsteht keine Freigabe, auch wenn sie einzeln besteht: Sie oder eine Vorgängerin war zu Unrecht übersprungen.
         Ist sie auch ohne Fehler rot, fährt sie allein in frischer Testumgebung, einmal mit den Fehlern des Laufs und
         einmal ohne. Mit ihnen `PASS` ist sie geprüft. Ist sie nur mit ihnen rot, entsteht keine Freigabe; ist sie in
-        beiden rot, erst, wenn sie allein besteht oder als Ausnahme nach e) fährt. Der Messbericht nennt Klasse, Fehler
-        und Ursache.
+        beiden rot, erst, wenn sie allein mit den Fehlern besteht oder als Ausnahme nach e) fährt. Der Messbericht nennt
+        Klasse, Fehler und Ursache.
       - (6) **Getrennt** fahren in (4) Fehler, die sich nicht zusammen übersetzen lassen, und Fehler, deren geänderter
         Code dieselbe Angabe berechnet; die Liste nennt sie. Ihre Klassen fahren mehrmals, bis jeder Fehler ihrer Menge
         in einem Lauf enthalten war.
@@ -14214,9 +14214,9 @@ Anm. 10: Teststufen.
         Freigabe nicht gelten. Die Integration fährt, wenn die Dateien der E2E fehlen.
       - (12) **Lauf vor dem Review:** Der Lauf über alle Klassen in gewöhnlicher Folge erfüllt für `make e2e-embedded`
         den Lauf vor dem Review nach Nr. 6 b), wenn er seriell und über den Runner jede Klasse des Targets fuhr und jede
-        `PASS` ist; Beleg sind sein Bericht und sein Commit. Ändert sich danach bis zum Ende der Messung eine Datei
-        außerhalb der Ausnahme nach Nr. 6, beginnt die Messung mit einem neuen. An der Closure wird er nicht
-        angerechnet.
+        `PASS` ist; Beleg sind sein Bericht und sein Commit. Ändert sich danach bis zum Ende der Messung eine Datei der
+        Freigabe nach (9) oder eine andere außerhalb der Ausnahme nach Nr. 6, beginnt die Messung mit einem neuen; die
+        Freigabedatei und die Liste der eingebauten Fehler zählen dabei nicht. An der Closure wird er nicht angerechnet.
 
 Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
 einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.

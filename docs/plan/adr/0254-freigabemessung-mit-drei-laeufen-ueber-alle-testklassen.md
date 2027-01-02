@@ -73,8 +73,8 @@ einmal mit allen Fehlern fährt, bei denen die Auswahl sie übersprang** (Option
      Fehler grün ist; der Architect klärt die Ursache.
    - **Auch ohne Fehler rot:** An den Fehlern liegt es nicht allein. Die Klasse fährt allein, einmal mit den Fehlern des
      Teils und einmal ohne. Mit ihnen grün: Sie ist geprüft. Nur mit ihnen rot: keine Freigabe. In beiden rot: Sie ist
-     ungeprüft, und die Freigabe entsteht erst, wenn sie allein besteht oder als Ausnahme mit offenem Slice in jedem
-     Lauf fährt.
+     ungeprüft, und die Freigabe entsteht erst, wenn sie allein mit den Fehlern besteht oder als Ausnahme mit offenem
+     Slice in jedem Lauf fährt.
 6. **Getrennt** bleiben Fehler, die sich nicht zusammen übersetzen lassen, und solche, die dieselbe Angabe berechnen und
    sich aufheben könnten. Die betroffenen Klassen fahren dann mehrmals.
 7. **Breite.** Mindestens ein Fehler bricht im geänderten Code sofort ab und wird von wenigstens einem Zehntel und
@@ -90,9 +90,10 @@ einmal mit allen Fehlern fährt, bei denen die Auswahl sie übersprang** (Option
 10. **Erneuerung** nach einer Änderung richtet sich nach dem, was sich geändert hat (Tabelle unter §Konsequenzen).
 11. **Lauf vor dem Review.** Ändert der Slice den Start der E2E, ist vor dem Review ein voller Lauf fällig. Der Lauf
     vorwärts aus Nr. 1 erfüllt ihn, wenn er seriell über den Runner jede Klasse des Targets fuhr und jede bestand. Für
-    die Messung zählt er weiter, solange sich außerhalb der Dokumente und Stempel nichts ändert, das Review also keine
-    Codeänderung verlangt; sonst beginnt die Messung mit einem neuen. An der Closure wird er nicht angerechnet. Die
-    übrigen Läufe der Messung folgen nach dem Review.
+    die Messung zählt er weiter, solange sich außerhalb der Dokumente, der Stempel, der Freigabedatei und der Liste der
+    eingebauten Fehler nichts ändert; der Runner und jede andere Datei der Freigabe nach Nr. 9 sind keine Dokumente.
+    Sonst beginnt die Messung mit einem neuen. An der Closure wird er nicht angerechnet. Die übrigen Läufe der Messung
+    folgen nach dem Review.
 
 ### Welche Fehler E2E noch fährt
 
