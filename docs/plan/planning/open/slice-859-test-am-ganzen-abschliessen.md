@@ -39,7 +39,7 @@ Schritt bleibt und jede Übergabe einen Beleg hat.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Neue Schritte für vorhandene Teile: Sie liegen mit
-  [slice-861](slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) vor.
+  [slice-861](../in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) vor.
 - Start als eigener Dienst mit REST-Zugang: `slice-812` bis `slice-814`.
 
 ## 2. Definition of Done

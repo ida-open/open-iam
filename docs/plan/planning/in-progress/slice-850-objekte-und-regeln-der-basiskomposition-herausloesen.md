@@ -246,7 +246,7 @@ ihn bindet, hält U2. `GanzerWegTest` zeigt es nicht: Dort liegt die Aktivierung
   blockierenden Befund.
 
 **Nebeneinander.** Er läuft neben [slice-849](../open/slice-849-test-am-ganzen-als-regel-halten.md) und
-[slice-861](../open/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) und wartet weder auf sie noch auf
+[slice-861](../in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) und wartet weder auf sie noch auf
 ADR 0253: Keine seiner zwölf Klassen trägt eine Szenariokennung. `slice-661` ändert den Bau von
 `resources` und die Artefakte; der spätere der beiden Zweige führt zusammen.
 
