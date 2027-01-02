@@ -13547,15 +13547,14 @@ Anm. 10: Teststufen.
      Persistenzadapter und die Ablage (SPEC-411) gegen PostgreSQL, der Keycloak-Connector gegen Keycloak, jeder
      weitere gegen die Testumgebung seines Ziels. Sie fährt dieselben Vertragsfälle des Testkits, die der Fake
      besteht, dazu die Fälle, die nur das System hat: Sperren, Konkurrenz, Abbruch, Schema, Fehlerantworten.
-   - c) **E2E:** eine Komposition über den ganzen Weg gegen ihre Testumgebungen: die Referenzanwendung je Komposition
-     mit Szenarien nach der Abdeckungsmatrix von
+   - c) **E2E:** eine Komposition oder ein Ausschnitt von ihr (SPEC-283 Nr. 2 d)) gegen ihre Testumgebungen: die
+     Referenzanwendung je Komposition mit einem Test am Ganzen und Szenarien nach der Abdeckungsmatrix von
      [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) (`make e2e-report`, SPEC-088). Die
-     Integrations-E2E der Ziele ([LH-QA-24](lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) und
-     die gleichlautenden Anforderungen der übrigen Ziele) sind Szenarien dieser Stufe. Ein Test, der den Core und
-     mindestens einen Adapter gegen eine Testumgebung bindet, ist weder a) noch b) und damit E2E: ein Testaufbau aus
-     Core und Adaptern (`START-E2E`, `MSG-E2E`, SPEC-307) und eine externe Anwendung mit den veröffentlichten
-     Artefakten (`LIB-E2E`, SPEC-105; `make consumer-smoke`, SPEC-064). Ein solcher Testaufbau liegt unter
-     `referenzanwendung/`.
+     Integrations-E2E der Ziele ([LH-QA-24](lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) und die
+     gleichlautenden Anforderungen der übrigen Ziele) sind Szenarien dieser Stufe. Ein Test, der den Core und mindestens
+     einen Adapter gegen eine Testumgebung bindet, ist weder a) noch b) und damit E2E: ein Testaufbau aus Core und
+     Adaptern (`START-E2E`, `MSG-E2E`, SPEC-307) und eine externe Anwendung mit den veröffentlichten Artefakten
+     (`LIB-E2E`, SPEC-105; `make consumer-smoke`, SPEC-064). Ein solcher Testaufbau liegt unter `referenzanwendung/`.
    - d) **Zuordnung nach Bindung:** Ein Vertragsfall des Testkits (`<Port>-CT`, `OWN-ADAPTER`) ist gegen einen Fake
      oder einen Beispiel-Adapter im Speicher Unit, gegen das echte System eines Adapters Integration; so ist
      `OWN-ADAPTER` (SPEC-299 Nr. 5) Unit und `OBS-CT` gegen den Test-Empfänger (SPEC-455 Nr. 7) Integration. Die
@@ -14345,7 +14344,8 @@ Technische Ausführung von [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betr
      blockiert den Release.
    - b) Der Bericht ist kein Bericht nach SPEC-089 und keine Zeile von `functionCoverage` (SPEC-283 Nr. 3 e)).
 7. **Fälle:**
-   - a) alle Szenarien der E2E-Matrix, die gegen die Basiskomposition laufen, einschließlich der Keycloak-Szenarien;
+   - a) alle Szenarien der E2E-Matrix für die Basiskomposition, einschließlich der Keycloak-Szenarien, gegen dieselben
+     Ausschnitte wie auf der JVM, dazu der Test am Ganzen (SPEC-283 Nr. 2 d));
    - b) **Boundary:** ein Testaufbau mit einem Typmodul der Anwendung, das über seinen Diensteintrag geladen wird, mit
      einer Kotlin-Klasse, einer Java-Klasse, die kein Record ist, und einem Java-Record mit je zwei Attributen
      desselben Typs, zusammen mit allen Ergänzungen nach SPEC-253 Nr. 3, einer Relation und einer Erweiterung eines
@@ -15177,6 +15177,13 @@ oder deklariert einen Typ mit dem Namen `OrderStateMachine`; Regel nach SPEC-674
 Befund. Port-Modul, Connectoren und Testkit liegen außerhalb des Geltungsbereichs. Geprüft wird der Name: Einen
 Zustandsübergang unter anderem Namen und einen Worker, der allein Auftragszustände schreibt, hält das Review.
 
+`ARCH-NEG-45` Eine Datei der E2E außer der Klasse des Tests am Ganzen startet eine Komposition als Ganzes
+(`SOLID-E2E-01`, SPEC-111). Das Beispiel steht an `solid-check`: je Form des Starts ein Treffer, darunter der Start des
+Dienstes als eigener Prozess, sobald es ihn gibt, und die Nennung einer Hilfe, die über eine weitere startet; einer
+davon in einer Hilfsdatei ohne Testfall; eine gedeckte Ausnahme; die Klasse des Tests am Ganzen, ein Zugriff auf das
+Begleitobjekt, Kommentar und ein Unit-Test ohne Befund; ein Satz ohne die Klasse und einer, in dem sie nicht startet,
+mit Befund.
+
 Die beiden Fälle `ARCH-NEG-41` und `ARCH-NEG-42` laufen in der oben bestimmten Prüfung in `make test`, der Teil Logik
 von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Tabelle in `architecture-check`:
 
@@ -15222,27 +15229,25 @@ von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Ta
 | — | Quelldatei in einem Verzeichnis, dem die Konfiguration keine Schicht zuordnet (SPEC-279 Nr. 2) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
-Die Beispiele von `architecture-check` laufen in einem Lauf von a-check über eine Kopie des Arbeitsbaums, über die
-sie gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
+Die Beispiele von `architecture-check` laufen in einem Lauf von a-check über eine Kopie des Arbeitsbaums, über die sie
+gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
 `pfad:zeile: regel kennung`, `kennung` nach SPEC-279 Nr. 3. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und
-überzählige Befunde lassen den Lauf fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum
-Beispielbaum und darf keinen Befund erzeugen.
-Im selben Lauf endet `architecture-check` bei einer Konfiguration, die einen der fünf in SPEC-080 abgewiesenen Schlüssel
-in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`, ebenso bei einem Schlüssel oberster Ebene,
-den a-check annimmt und die Liste nach SPEC-080 nicht führt, auch in einer eingerückten Konfiguration und in einem
-Flow-Mapping. Der Lauf verlangt je Form die Meldung der Prüfung, die sie belegt. `ARCH-NEG-06` belegt den
-Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel `SOLID-ZEIT-01`. Die Prüfung von `ARCH-NEG-41` und
-`ARCH-NEG-42` in `make test` vergleicht die vollständige
-neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach der Zeilenform
-`pfad:zeile: regel`. Der reale
-Hauptquellsatz, einschließlich seiner Ressourcen, wird in demselben Test-Task auf Befundfreiheit geprüft. Der
-neutrale Satz enthält zusätzlich eine Eingabeprobe mit bekannten Modulen, einem üblichen und einem zusätzlich
-gebundenen Hauptquellverzeichnis, Ressourcen, einem leeren Quellsatz und einem Testquellsatz. Der Fall verwendet
-für seine Quellsatzdeklaration dieselbe baugebundene Ermittlung und Dateiübermittlung wie die wirklichen Module;
-seine unabhängig erwartete Modul-, Quellart-, Verzeichnis- und Dateimenge stimmt mit der ermittelten und die
-Dateimenge mit der tatsächlich geprüften überein. Je Fall werden eine fehlerhafte Quellermittlung, eine in der
-Eingabe geführte fehlende Datei und ein Lesefehler an einer in der Eingabe geführten Datei als Fehler erkannt.
-Die Fehlerproben nutzen neutrale Eingänge desselben Ermittlungspfads und Prüfers.
+überzählige Befunde lassen den Lauf fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum
+und darf keinen Befund erzeugen. Im selben Lauf endet `architecture-check` bei einer Konfiguration, die einen der fünf
+in SPEC-080 abgewiesenen Schlüssel in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`, ebenso bei
+einem Schlüssel oberster Ebene, den a-check annimmt und die Liste nach SPEC-080 nicht führt, auch in einer eingerückten
+Konfiguration und in einem Flow-Mapping. Der Lauf verlangt je Form die Meldung der Prüfung, die sie belegt.
+`ARCH-NEG-06` belegt den Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel `SOLID-ZEIT-01`, `ARCH-NEG-45` die
+Regel `SOLID-E2E-01`. Die Prüfung von `ARCH-NEG-41` und `ARCH-NEG-42` in `make test` vergleicht die vollständige
+neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach der Zeilenform `pfad:zeile: regel`. Der
+reale Hauptquellsatz, einschließlich seiner Ressourcen, wird in demselben Test-Task auf Befundfreiheit geprüft. Der
+neutrale Satz enthält zusätzlich eine Eingabeprobe mit bekannten Modulen, einem üblichen und einem zusätzlich gebundenen
+Hauptquellverzeichnis, Ressourcen, einem leeren Quellsatz und einem Testquellsatz. Der Fall verwendet für seine
+Quellsatzdeklaration dieselbe baugebundene Ermittlung und Dateiübermittlung wie die wirklichen Module; seine unabhängig
+erwartete Modul-, Quellart-, Verzeichnis- und Dateimenge stimmt mit der ermittelten und die Dateimenge mit der
+tatsächlich geprüften überein. Je Fall werden eine fehlerhafte Quellermittlung, eine in der Eingabe geführte fehlende
+Datei und ein Lesefehler an einer in der Eingabe geführten Datei als Fehler erkannt. Die Fehlerproben nutzen neutrale
+Eingänge desselben Ermittlungspfads und Prüfers.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-23` und `ARCH-NEG-24`:** Je Schicht ein Beispiel, weil jede Schicht ihre eigene
 Verbotsliste trägt und ein Eintrag, der entfällt oder nicht greift, sonst grün bliebe. Die Datei des Beispiels liegt im
@@ -16854,16 +16859,17 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
 
 Die Kennungen `embedded` und `distributed` bezeichnen den Lauf der Basiskomposition bzw. einer weiteren Komposition; sie
 stehen als `runtime` in den Berichten. Beide Läufe finden in jedem Release statt (SPEC-121 Nr. 3). `embedded`: die
-Basiskomposition der Referenzanwendung (SPEC-283) als Dienst in eigener JVM (SPEC-283 Nr. 2 a)), echte Testdatenbank
-(Produkt: SPEC-187
-Nr. 2)/Transaktion, lokaler Outbox-Worker und kontrolliertes Connector-Zielsystem; **kein** Kubernetes, Messaging-Broker
-oder Temporal. `distributed`: die weitere Komposition der Referenzanwendung als echte Services mit einem Broker aus drei
-Knoten ohne Abweichung der Dauerhaftigkeit (SPEC-187 Nr. 10), Datenbank (SPEC-187 Nr. 2),
-Workflow-Engine (SPEC-187 Nr. 12) und Worker in reproduzierbarer Containerumgebung (SPEC-187); der Dialekt der
-Testdatenbank ist der des Persistenzadapters (SPEC-254 Nr. 3), und Orakel, die die Testdatenbank nennen, nehmen ihn an;
-dazu in jedem Release das Kubernetes-Deployment mit Kind/k3d oder gleichwertiger Umgebung
-([LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)). Beide Läufe führen für die Ablage
-(SPEC-411) eine zweite, eigene PostgreSQL-Instanz mit ihrem Schema, den beiden Rollen und TLS, die sich getrennt von der
+Basiskomposition der Referenzanwendung (SPEC-283), im Test am Ganzen als Dienst in eigener JVM (SPEC-283 Nr. 2 a)),
+sonst als Ausschnitt (SPEC-283 Nr. 2 d)), echte Testdatenbank (Produkt: SPEC-187 Nr. 2)/Transaktion, lokaler
+Outbox-Worker und kontrolliertes Connector-Zielsystem; **kein** Kubernetes, Messaging-Broker oder Temporal.
+`distributed`: die weitere Komposition der Referenzanwendung als echte Services mit einem Broker aus drei Knoten ohne
+Abweichung der Dauerhaftigkeit (SPEC-187 Nr. 10), Datenbank (SPEC-187 Nr. 2), Workflow-Engine (SPEC-187 Nr. 12) und
+Worker in reproduzierbarer Containerumgebung (SPEC-187); ein Ausschnitt führt davon, was er nach SPEC-283 Nr. 2 d) (1)
+braucht; der Dialekt der Testdatenbank ist der des Persistenzadapters (SPEC-254 Nr. 3), und Orakel, die die
+Testdatenbank nennen, nehmen ihn an; dazu in jedem Release das Kubernetes-Deployment mit Kind/k3d oder gleichwertiger
+Umgebung ([LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)). Beide Läufe führen, wo die
+Ablage (SPEC-411) gebunden ist, eine zweite, eigene PostgreSQL-Instanz mit ihrem Schema, den beiden Rollen und TLS, die
+sich getrennt von der
 Testdatenbank sichern, zurücksetzen und anhalten lässt. Jeder Testaufbau, der das Framework initialisiert, bindet für
 die Ports der Ablage `blf-archive-postgresql` gegen diese Instanz oder einen eigenen Adapter oder schaltet die Ablage ab
 (SPEC-411 Nr. 10). Externe Systeme werden über kontrollierte HTTP-/Event-Testdoubles mit Effektjournal abgebildet. Tests
@@ -17023,11 +17029,11 @@ Komposition. Die Spalte „E2E“ nennt den Nachweis des Bausteins; jeder ihrer 
   (SPEC-121 Nr. 4). Gegenprobe: Ein Lauf ohne die Szenarien eines Bausteins lässt `make e2e-report` fehlschlagen.
 
 ### SPEC-488 — Ausfall und Wiederanlauf der weiteren Kompositionen
-Technische Ausführung von [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d) und der
-Infrastrukturtests nach
-[LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e). Die Fälle laufen in
-jedem Release mit `make e2e-distributed` gegen jede weitere Komposition der Referenzanwendung (SPEC-121 Nr. 3); der
-Bericht folgt SPEC-089 mit `runtime` `distributed`.
+Technische Ausführung von
+[LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d) und der Infrastrukturtests nach
+[LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e). Die Fälle sind Teil
+des Tests am Ganzen (SPEC-283 Nr. 2 d)) und laufen in jedem Release mit `make e2e-distributed` gegen jede weitere
+Komposition der Referenzanwendung (SPEC-121 Nr. 3); der Bericht folgt SPEC-089 mit `runtime` `distributed`.
 
 1. **Ablauf:** Während laufender Commands und ausstehender Verarbeitung fällt die Komponente aus (Instanz: abrupt
    beendet; Nachbardienst: angehalten) und kehrt mit ihrem Datenbestand zurück. Der Zeitpunkt folgt den Fehlerpunkten
@@ -19548,6 +19554,7 @@ veröffentlicht jeder Release ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierun
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen | `solid-check` |
 | SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden; der auflösende Slice ist offen | ARCH-NEG-06 | `solid-check` |
 | SOLID-ZEIT-01 | Testzeit | In der Zone (Pfade mit `/src/test/` und `/src/testFixtures/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) wartet kein Aufruf auf der Wanduhr: kein `Thread.sleep`, `TimeUnit.<Einheit>.sleep`, `sleep` auf einer statisch importierten Einheit, `sleep` ohne Empfänger nach statischem Import aus `Thread` und `settle(`, kein `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt. Die Datei der Uhr der Fälle (SPEC-299 Nr. 2 d) (1)) ist Träger der Wanduhr, keine Ausnahme; jede weitere Stelle braucht eine Ausnahme nach SPEC-080 | ARCH-NEG-32, Prüfung im Syntaxbaum (Kotlin) und als Text (Java) | `solid-check` |
+| SOLID-E2E-01 | Voller Start | In den Quellsätzen der E2E startet je Komposition allein die Testklasse nach SPEC-283 Nr. 2 d) (2) das Ganze; jede andere startet einen Ausschnitt | ARCH-NEG-45, Prüfung im Syntaxbaum (Kotlin) | `solid-check` |
 
 Jeder Gate-Lauf (`make gates`, SPEC-054): `architecture-check`, `solid-check` und die betroffenen Fixtures von
 `contract-test` ohne Testumgebung; jede Closure (SPEC-054): die betroffenen Fixtures von `contract-test` mit
@@ -19561,7 +19568,23 @@ Bericht von `architecture-check` ist Text (SPEC-081).
 
 `SOLID-ZEIT-01` prüft Namen, keine Typen: Ein Warten über eine Hilfsfunktion mit anderem Namen, eine Frist in einer
 Variablen und ein Import unter einem Alias treffen die Regel nicht; das hält das Review. Eine Ausnahme nach SPEC-080
-gilt für die Schwellen und für `SOLID-ZEIT-01`, nicht für `SOLID-SUP-01`.
+gilt für die Schwellen, für `SOLID-ZEIT-01` und für `SOLID-E2E-01`, nicht für `SOLID-SUP-01`.
+
+**Voller Start in den E2E** (`SOLID-E2E-01`): Die Zone sind die Quellsätze der E2E der Projekte unter
+`referenzanwendung/`. Ein Start des Ganzen ist dort, in einer Hilfsdatei ebenso wie in einer Testklasse: ein
+Konstruktoraufruf der Wurzel einer Komposition, ein Verweis auf ihren Konstruktor, ein Klassenliteral von ihr, eine
+Ableitung von ihr, ihr Import unter einem Alias, ihr vollständiger Name in einer Zeichenkette und die Nennung einer
+Deklaration aus einer Datei unter `src/test/`, die einen dieser Starts selbst oder über eine weitere Datei unter
+`src/test/` enthält. Ein Zugriff auf ihr Begleitobjekt ist keiner. Wurzel ist `Basiskomposition`, dazu die der weiteren
+Komposition mit deren Projekt und je Komposition die Startklasse ihres Dienstes (SPEC-283 Nr. 2 a)), sobald es sie gibt.
+Ein Start des Dienstes als eigener Prozess zählt ebenso: Die Nennung seiner Startklasse oder des Startskripts seines
+Pakets steht allein in der Datei der Testklasse. Jeder Start außerhalb der Datei der Testklasse nach SPEC-283 Nr. 2 d)
+(2) ist ein Befund an seiner Zeile; fehlt diese Datei, obwohl die Wurzel besteht, oder enthält sie keinen Start, ist das
+ein Befund an ihrem Pfad. Eine Ausnahme ist nur für eine Datei zulässig, die bei Einführung der Regel schon startete,
+und nennt den Slice, der sie umstellt; eine neue kommt nicht hinzu; das hält das Review am Diff von
+`tools/repo/solid/ausnahmen.txt`. Mit der letzten entfällt die Ausnahmemöglichkeit. Die Regel prüft Namen, keine Typen:
+Einen Start über einen zusammengesetzten Namen oder eine Hilfe in den Hauptquellen sieht sie nicht; ebenso wenig, ob ein
+Ausschnitt eine eigene Verdrahtung enthält. Das hält das Review.
 
 SRP, OCP und ISP sind fachliche Entwurfsprinzipien; Größen- und Komplexitätsgrenzen sind nur Indikatoren, und die
 Entscheidung über fachliche Verantwortlichkeiten fällt im Review. Eine einzelne Klasse darf mehrere technische Methoden
@@ -32631,11 +32654,11 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    Adapter-E2E (SPEC-090, SPEC-155, SPEC-234, SPEC-317, SPEC-344), darunter die Governance-E2E und die
    Active-Directory-E2E; Principals melden sich in ihr über den Identity Provider nach SPEC-335 an. Sie bildet in jedem
    Release die Basiskomposition und die weitere Komposition, diese mit den Produkten nach SPEC-187 und mit dem
-   Kubernetes-Deployment (SPEC-086). Die Szenarien laufen in der Basiskomposition und in jeder weiteren Komposition
-   (SPEC-121 Nr. 3), mit denselben Fixtures (SPEC-084), mit der Beispieldomäne ohne IAM-Bezug, wo das Szenario sie nennt
-   (SPEC-085), und mit den IAM-Modulen, wo es IAM-spezifisch ist (SPEC-090). Abbildung und Erstübernahme ihrer Ziele
-   entstehen auch beim Einrichten allein durch Vorlegen und Freigeben (SPEC-408 Nr. 11). Die Verdrahtung ihrer
-   Basiskomposition läuft zudem im nativen Image (SPEC-995 Nr. 6); das ist keine weitere Komposition.
+   Kubernetes-Deployment (SPEC-086). Die Szenarien laufen für die Basiskomposition und für jede weitere Komposition
+   (SPEC-121 Nr. 3) gegen Ausschnitte nach d), mit denselben Fixtures (SPEC-084), mit der Beispieldomäne ohne IAM-Bezug,
+   wo das Szenario sie nennt (SPEC-085), und mit den IAM-Modulen, wo es IAM-spezifisch ist (SPEC-090). Abbildung und
+   Erstübernahme ihrer Ziele entstehen auch beim Einrichten allein durch Vorlegen und Freigeben (SPEC-408 Nr. 11). Die
+   Verdrahtung ihrer Basiskomposition läuft zudem im nativen Image (SPEC-995 Nr. 6); das ist keine weitere Komposition.
    - a) **Betrieb:** Die Basiskomposition startet als eigenständiger IAM-Dienst mit Betriebskonfiguration und ohne
      Testklassen. Sie verdrahtet die Module und Adapter selbst und ruft nach dem Migrationsschritt (SPEC-282)
      `initialize` auf (SPEC-428). Erst mit `READY` bedient sie fachliche Anfragen. Bei fehlgeschlagener Initialisierung
@@ -32645,12 +32668,32 @@ vorhandene Szenarien und Gates zu (SPEC-280).
      aus Abschnitt 6. Er ruft öffentliche Driving Ports auf. Für Transport und Prüfung des Bearer-Tokens gelten SPEC-091
      und SPEC-109, für die Antworten SPEC-129. Die Anwendung ruft Funktionen ohne REST-Vertrag über ihre öffentlichen
      Schnittstellen im eigenen Prozess auf, etwa den Vergleich in E2E-030 (SPEC-085).
-   - c) **Außenabnahme:** Der Runner (SPEC-084) richtet die Umgebung ein und startet den Dienst wie im Betrieb. Bei
-     `embedded` läuft der Runner außerhalb der JVM des Dienstes. Fachliche Schritte der Außenabnahme mit REST-Vertrag
-     ruft er als Client über das Netz mit dem Token des jeweiligen Principals auf. Verdrahtung im Test, Eingriffe in
-     die Datenhaltung und direkte Aufrufe von Workern ersetzen keinen dieser Schritte. Das gilt auch für das
-     Weiterarbeiten nach einem Neustart. Aufbau des isolierten Ausgangszustands, Fehlerproben, öffentliche Portfälle
-     und Zustandsorakel richten sich weiter nach dem jeweiligen Szenario und SPEC-084.
+   - c) **Außenabnahme:** Der Runner (SPEC-084) richtet die Umgebung ein und startet im Test am Ganzen (d)) den Dienst
+     wie im Betrieb, für ein Szenario seinen Ausschnitt. Im Test am Ganzen läuft der Runner bei `embedded` außerhalb der
+     JVM des Dienstes. Fachliche Schritte der Außenabnahme mit REST-Vertrag ruft er als Client über das Netz mit dem
+     Token des jeweiligen Principals auf. Hat ein Schritt einen REST-Vertrag, bindet der Ausschnitt den
+     REST-Driving-Adapter. Verdrahtung im Test, Eingriffe in die Datenhaltung und direkte Aufrufe von Workern ersetzen
+     keinen dieser Schritte. Das gilt auch für das Weiterarbeiten nach einem Neustart. Aufbau des isolierten
+     Ausgangszustands, Fehlerproben, öffentliche Portfälle und Zustandsorakel richten sich weiter nach dem jeweiligen
+     Szenario und SPEC-084.
+   - d) **Ausschnitt und Test am Ganzen:**
+     - (1) **Ausschnitt** (Glossar des Lastenhefts): Er setzt Bausteine der Hauptquellen so zusammen wie die Wurzel der
+       Komposition und führt jeden, dessen Wirkung das Szenario prüft. Einen Baustein, den er nicht braucht, startet er
+       nicht. Er enthält keine eigene Verdrahtung: Was die Wurzel zwischen zwei Bausteinen übergibt, bildet er aus
+       denselben Aufrufen. Er steht in den Testquellen und ist keine Komposition nach Nr. 7. Wo diese Spezifikation
+       einen Fall, ein Szenario oder einen Lauf in einer oder gegen eine Komposition verlangt, genügt er; ausgenommen
+       sind Messungen und die Fälle nach (2).
+     - (2) **Test am Ganzen:** Für die Basiskomposition und für jede weitere Komposition startet genau eine Testklasse
+       das Ganze; die Messkomposition (Nr. 7 b)) ist ausgenommen. Sie prüft den Start bis `READY`, einen durchgehenden
+       Weg über alle Bausteine, den Wiederanlauf auf demselben Bestand und das Beenden nach a). Ein Fall hält die
+       Bausteine, die die Wurzel bindet, gegen die Schritte des Wegs; ein Baustein ohne Schritt lässt ihn fehlschlagen.
+       Für die Basiskomposition ist das `GanzerWegTest` in `make keycloak-e2e-embedded`; ihr Weg endet in Keycloak, und
+       die übrigen Keycloak-Szenarien laufen gegen Ausschnitte. Für die weitere Komposition ist das
+       `GanzerWegDistributedTest` in `make e2e-distributed`; ihr Weg geht über jeden Service, den Broker und die
+       Workflow-Engine, und sie führt die Fälle nach SPEC-488. Der Deployment-Smoke auf Kubernetes (SPEC-088) und
+       `make embedded-smoke` (SPEC-037) fahren dieselbe Klasse in ihrer Umgebung.
+     - (3) **Weitere Fälle am Ganzen:** Braucht ein Fehler alle Bausteine zugleich, kommt sein Fall in diese Klasse.
+       Eine zweite gibt es nicht; `make solid-check` hält das (`SOLID-E2E-01`, SPEC-111).
 3. **Liste der Funktionen:** Die Funktionen sind die Zeilen von SPEC-280, die in der Spalte „Referenzanwendung“ ein
    Szenario oder Gate tragen; nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) trägt dort
    jede funktionale Anforderung, die eine Funktion der laufenden Anwendung beschreibt, mindestens ein Szenario.
@@ -32679,8 +32722,9 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    Eintrag der Spalte, dessen Szenario im Katalog seiner Familie nicht mehr steht, und eine Funktion mit leerer Menge in
    `functionCoverage` lassen das Gate fehlschlagen; ebenso eine LH-FA-Kennung des Lastenhefts ohne Zeile in
    `functionCoverage` und ein „—“ bei einer LH-FA-Kennung ohne Begründungsklasse (Nr. 3 b)). Gegenproben: Ein aus dem
-   Lauf entferntes Szenario einer Funktion, eine aus `functionCoverage` entfernte LH-FA-Zeile, ein entfernter Lauf gegen
-   eine weitere Komposition und ein Baustein ohne E2E-Lauf (SPEC-307) lassen `make e2e-report` fehlschlagen.
+   Lauf entferntes Szenario einer Funktion, eine aus `functionCoverage` entfernte LH-FA-Zeile, ein entfernter Lauf für
+   eine weitere Komposition, ein Baustein ohne E2E-Lauf (SPEC-307) und ein fehlender oder nicht bestandener Test am
+   Ganzen (Nr. 2 d)) lassen `make e2e-report` fehlschlagen.
 5. **Migrationsschritt:** Die Referenzanwendung hält ihr Schema mit dem Migrationsschritt nach SPEC-282 aktuell; er
    gehört zur Referenzanwendung und ist keine Funktion des Frameworks, die ein Szenario dieses Kapitels belegt.
 6. **Typmodule:** Für die Typen der Referenzanwendung gilt SPEC-253 ohne Ausnahme, auch für die einer Komposition, die
@@ -32699,9 +32743,9 @@ vorhandene Szenarien und Gates zu (SPEC-280).
      `referenzanwendung-messung-types` als einziges Typmodul im Classpath; im Classpath jedes Prozesses, der eine andere
      Komposition der Referenzanwendung startet, fehlt es. Eine andere Komposition führt
      `referenzanwendung-identity-types` und die Typartefakte, die ihre eingebundenen Module verlangen (SPEC-253 Nr. 11),
-     die Basiskomposition also `open-iam-identity-types`, `open-iam-access-types` und
-     `open-iam-provisioning-types`. Das gilt im Betrieb, in Messungen und in Tests gleich: Ein Test startet eine
-     Komposition mit denselben Typmodulen im Classpath wie der Betrieb. Ein Fall je Komposition hält die Typmodule des
+     die Basiskomposition also `open-iam-identity-types`, `open-iam-access-types` und `open-iam-provisioning-types`. Das
+     gilt im Betrieb, in Messungen und in Tests gleich: Ein Test startet eine Komposition und einen Ausschnitt (Nr. 2
+     d)) mit denselben Typmodulen im Classpath wie der Betrieb. Der Test am Ganzen hält je Komposition die Typmodule des
      Classpath und die Typen ihres Snapshots gegen die erwartete Menge.
    - e) **Testquellen:** Typen, die ein Quellsatz der Referenzanwendung für Unit, Integration oder E2E deklariert, sind
      Fixtures ihres Falls und keine Typen der Referenzanwendung; für sie gilt a) nicht. SPEC-253 Nr. 2, Nr. 3 und Nr. 13
@@ -38909,3 +38953,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Connector-Vertrag: Zugangsdaten bei `apply` trägt die Antwort des schreibenden oder füllenden Aufrufs, nicht die eines Lesens. Ein Eingriff, den eine Sperre des Connectors abweist, ist kein `ERROR`; ein eigener Durchgang führt ihn unmittelbar vor der Sperre aus. `targetIdentity` fehlt auch bei gesetztem `confirmedState` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Connector-Vertrag: `PTC-CT-05` weist jeden Zielaufruf von `read`, `list` und jeder möglichen Operation einzeln und jeden ab ihm ab; jede Antwort trägt dabei die Zugangsdaten. Der Eingriff vor der Sperre steht in eigener Zeile, `OMITTED` ohne Sperre. Mehrere Mitglieder und Einträge je Operation, Vergleich mit `list`, deaktivierte Objekte, Höchstzahl auch bei `CREATE` (SPEC-682 Nr. 2 g)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
 | 2027-01-01 | Übergabe der Nachweise eines Connectors an die Bibliothek: `ConnectorBinding.proofs` mit `ConnectorProof`, Zuordnung nach Identität, Version und `configurationDigest`, bei mehreren Nachweisen der gemeinsame Teil; ein Eintrag belegt allein, was er nennt, und je Fall steht fest, mit welchen Angaben gefragt wird; das Testkit bildet die Angabe und vergleicht eine geführte mit der neu gebildeten (SPEC-678 Nr. 1 und Nr. 2, SPEC-682 Nr. 2 h)) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2027-01-02 | E2E gegen Ausschnitte: Szenarien laufen gegen Ausschnitte der Komposition, je Komposition startet genau eine Testklasse das Ganze (SPEC-283 Nr. 2 c), d), Nr. 4 und Nr. 6 d), SPEC-086, SPEC-488, SPEC-542 Anm. 10 Nr. 1 c), SPEC-995 Nr. 7 a)); Regel `SOLID-E2E-01` mit Beispiel `ARCH-NEG-45` (SPEC-111, SPEC-080, SPEC-082) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
