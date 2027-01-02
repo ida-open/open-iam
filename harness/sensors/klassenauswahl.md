@@ -8,8 +8,10 @@ Gründe es gibt und wann ein Eintrag entsteht, legt `SPEC-542` Anm. 10 Nr. 13 fe
 [ADR-0249](../../docs/plan/adr/0249-ergebnisse-je-testklasse-uebernehmen.md).
 
 Übernommen wird allein, was eine Freigabezeile in [`freigabe.tsv`](../../tools/repo/aufzeichnung/freigabe.tsv) nennt.
-Ohne sie, mit geänderter Sonde, Auswertung, Liste einmaliger Arbeit oder Liste erzeugter Dateien fährt jede Testklasse,
-und der Lauf nennt den Grund.
+Ohne sie fährt jede Testklasse, und der Lauf nennt den Grund. Ebenso mit geänderter Sonde, Auswertung oder Datei, die
+über den Vergleich entscheidet: Regelsatz, jede darin genannte Liste, `klassenauswahl.sh`, Auswertung und beide
+Gradle-Plugins. `klassenauswahl_dateien` zählt sie auf; Freigabe, Freigabelauf und Stempel der Einheit benutzen diese
+eine Aufzählung. Nennt der Regelsatz eine Liste, die in ihr fehlt, endet die Auswahl mit Exit 2.
 
 Der Kern kennt weder Integration noch E2E. Ein Laufskript bindet
 [`klassenauswahl.sh`](../../tools/repo/klassenauswahl.sh) ein; die Reihenfolge der Aufrufe steht in seinem Kopf. Ein
@@ -28,6 +30,21 @@ Ziel bringt mit:
 
 Nennt die Aufzeichnung eines Laufs eine Datei, die die Dienste bestimmt, und `klassenauswahl_waehlen` nicht, endet die
 Auswahl mit Exit 2.
+
+## Roter Lauf und Stempel
+
+Jeder rote Lauf löscht das bestandene Ergebnis seiner roten Testklassen, gleich ob Auswahl und Aufzeichnung an waren.
+Wer nicht je Testklasse urteilt, etwa ein Lauf ohne Auswahl, ein Messlauf der Abdeckung oder ein Lauf, der vor dem
+Urteil endet, ruft `klassenauswahl_verwerfen <ziel> [<Datei mit Testklassen>]`; ohne Datei gehen alle des Ziels.
+
+Den Stempel der Einheit schreibt allein ein Lauf mit Auswahl oder einer mit `OPENIAM_KLASSENAUSWAHL_MODUS=aus`.
+`stempel.sh` weist jeden anderen Modus, eine gesetzte Ablage und den Messlauf der Abdeckung mit Exit 2 ab.
+
+## Was vom Rechner zählt
+
+Betriebssystem, Architektur und Zeitzone mit ihren Regeln zählen für jede Testklasse (`JVM`). Jede Angabe, die die Sonde
+aufzeichnet, hält die Auswahl gegen den Stand, oder `Eingang` nennt ihren Grund, warum sie nicht zählt. Kennt sie eine
+Angabe oder Art nicht, fährt die Testklasse mit `UNGUELTIG`, und der Grund nennt die Angabe.
 
 ## Dateien im Laufverzeichnis
 
@@ -122,9 +139,12 @@ nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenf
   dorthin oder ersetzt eine Regel Werte im Inhalt, fährt sie deshalb immer.
 - Liegt eine gelesene Datei an einem Ort, den weder `orte` noch die Liste erzeugter Dateien nennt, fährt die Testklasse
   immer.
-- Schreibt eine Testklasse durch einen Strom, den einmalige Arbeit geöffnet hat, und liest eine andere die Datei, findet
-  die Auswahl eine Änderung des Geschriebenen nicht und übernimmt die lesende. Der Abschnitt „Grenze“ der Probe zeigt
-  es; rot wird erst ein voller Lauf.
+- Schreibt eine Testklasse durch einen Strom, den eine andere geöffnet hat, findet die Auswahl eine Änderung des
+  Geschriebenen nicht und übernimmt eine dritte, die die Datei liest. Hat einmalige Arbeit die Datei angelegt, zählt ihr
+  Inhalt.
+- Endet das Laufskript durch `SIGKILL` oder mit dem Rechner, räumt es nicht auf. Ein roter Testfall dieses Laufs lässt
+  ein früheres Ergebnis mit gleichem Eingang dann stehen.
+- Die Version des Betriebssystemkerns zählt nicht.
 - Ob Image, Aufruf und Quelle einer Zeile den Inhalt der erzeugten Datei ganz bestimmen, hält das Review; die Auswahl
   prüft, dass sie zählen.
 - Nennt der Regelsatz `grenze-zeit` als `keine`, hält die Freigabe keine Zeit gegen die vollen Läufe; der Anteil der

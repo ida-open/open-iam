@@ -142,8 +142,10 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
 - Was die lesende Testklasse samt ihrer weiteren JVM oder einmalige Arbeit in diesem Lauf selbst erzeugt hat, zählt
   nicht, auch nicht als Name in einem Verzeichnis. Kommt eine andere Testklasse, eine Initialisierung oder ein Programm
   als Schreiber in Frage, zählt der Inhalt. Füllt ein Programm eine Datei, die die Testklasse schon angelegt hat, gilt
-  die Testklasse als Erzeugerin. Als Schreiber gilt, wer eine Datei öffnet: Schreibt eine Testklasse durch einen Strom,
-  den einmalige Arbeit oder eine andere geöffnet hat, sieht die Sonde das nicht.
+  die Testklasse als Erzeugerin. Als Schreiber gilt, wer eine Datei öffnet. Ändert eine Testklasse eine Datei aus
+  einmaliger Arbeit durch ein Programm oder einen schon offenen Strom, findet die Sonde das an Zeit und Prüfsumme der
+  Datei; ihr Inhalt zählt dann. Schreibt eine Testklasse durch einen Strom, den eine andere geöffnet hat, sieht die
+  Sonde das nicht.
 - Ein Kennwort in einem anderen Wort eines Aufrufs, etwa hinter `-p`, steht im Klartext, wenn es keine Variable trägt.
 - Dateien im Ordner der JVM für temporäre Dateien zählen nicht, außer in einem Verzeichnis aus der Liste wechselnder
   Werte.

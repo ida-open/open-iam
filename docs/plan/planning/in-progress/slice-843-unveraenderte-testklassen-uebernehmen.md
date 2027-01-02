@@ -164,7 +164,32 @@ fährt die Testklasse im nächsten Lauf mit `UNGUELTIG`. Erwartung je Zelle (Pro
 | Verzeichnis | anderer Inhalt einer Datei darin | neuer Name: die lesende, `RESSOURCE` |
 | Archiv eines eigenen Klassenladers | andere Zeit eines Eintrags | anderer Inhalt: jede, `RESSOURCE` |
 | Klassenpfad einer weiteren JVM | andere Zeit, neue Klasse der Projekte | anderer Inhalt: die startende, `RESSOURCE` |
-| Datei aus einem Strom, den einmalige Arbeit öffnet und eine andere Testklasse füllt | – | Grenze: Die lesende wird übernommen; ein voller Lauf ist rot |
+| Datei aus einmaliger Arbeit, die eine andere Testklasse durch den offenen Strom füllt oder durch ein Programm an Ort und Stelle überschreibt | ohne deren Schreiben: keine weitere | die lesende, `UNGUELTIG` |
+| Antwort auf eine Frage nach Art, Größe oder wirklichem Ort | gleiche Antwort bei anderem Inhalt | die fragende, `RESSOURCE` |
+
+**Nachgezogen: Programme und einmalige Dateien.** Eine Liste der Programme mit ihrer Wirkung hinge an der Pflege und
+sagte nicht, welche Datei ein `docker`- oder `sh`-Aufruf wirklich schreibt. Die Sonde prüft deshalb jede Datei, die
+allein einmalige Arbeit schrieb, vor und nach dieser Arbeit und beim Wechsel der Testklasse. Ist sie ohne gesehenes
+Schreiben anders, zählt ihr Inhalt für jede lesende Testklasse; ebenso, wenn zugleich mit dem gesehenen Schreiben ein
+Programm startete. Legte eine weitere JVM die Datei an, genügt jeder spätere Programmstart. Rote Mutationen: keine
+Prüfung nach einmaliger Arbeit, keine beim Wechsel der Testklasse, Programmstart nicht vermerkt, Datei der weiteren JVM
+übergangen. Bestand: In der Integration starten allein die Testumgebungen
+Programme; die E2E-Klassen starten `docker` und `java`, beides zählt nach derselben Regel.
+
+**Nachgezogen nach dem [Code-Review](../../../reviews/2027-01-02-slice-843-review.md).** Erwartung je Zelle:
+
+| Befund | Zelle | Erwartung | Rote Mutation |
+|---|---|---|---|
+| F-1 | Roter Lauf ohne Freigabe, abgeschaltet, voll, mit ausgefallenem Dienst, Messlauf der Abdeckung, Probelauf | Danach fährt die rote Testklasse wieder; der nächste Lauf ist rot | Je Weg das Verwerfen entfernt |
+| F-1 | Abbruch durch Signal oder Fehler vor dem Urteil | Exit 130, 143 oder der des Fehlers; kein Eintrag des Ziels bleibt | Falle entfernt |
+| F-2 | `stempel.sh` mit Freigabelauf, vollem Lauf, unbekanntem Modus, eigener Ablage, Messlauf der Abdeckung | Exit 2, kein Stempel | Je Zelle ihre Abweisung entfernt |
+| F-3 | Regeln, Name und Ziel der Zeitzone, Betriebssystem, Architektur je geändert | jede Testklasse, `JVM` | Angabe nicht in der Vorgabe |
+| F-3 | Unbekannte Art, JVM-Angabe, Argument, Regel einer Variable, Zeile | `UNGUELTIG`, die Angabe genannt | Unbekanntes verworfen |
+| F-4 | Regelsatz, jede seiner Listen, `klassenauswahl.sh`, Auswertung, Plugin je geändert | Freigabe gilt nicht; jede Testklasse fährt | Datei fehlt in der Aufzählung |
+| F-4 | Aufzählung ohne eine Liste des Regelsatzes; Liste fehlt | Exit 2 mit der Liste | Menge nicht verglichen |
+| F-5 | Liste oder Regelsatz im Arbeitsbaum während des Freigabelaufs geändert | Die Zeile nennt die Prüfsummen des Klons | Aus dem Arbeitsbaum gelesen |
+| F-6 | Regelsatz, Liste, Skript oder Auswertung nach dem Stempel geändert | Die Einheit fährt | Datei fehlt im Eingang des Stempels |
+| F-7 | Fremder Wert von `OPENIAM_KLASSENAUSWAHL` beim Lauf ohne Auswahl | Gradle bekommt ihn nicht | Wert bleibt stehen |
 
 **Nachgezogen im Kern: Methoden, die allein nach Vorgängerinnen laufen.** In den E2E führt eine Testklasse eine Methode
 aus, wenn frühere Testklassen Daten hinterließen, und allein nicht. Erwartung je Zelle:
@@ -242,8 +267,8 @@ Messung zu C.
 
 **Freigabe der Einheit.** Übernommen und aufgezeichnet wird in einer Einheit erst mit Freigabe. Sie verlangt den vollen
 Lauf in umgekehrter Reihenfolge aus `slice-842`, die eingebauten Fehler aus B1 und B2 und beide Grenzen aus C. Ändert
-sich Sonde, Auswertung oder `einmalig.tsv`, gilt sie nicht mehr; der Lauf sagt es und gilt wie vor diesem Slice. Sie
-gilt wieder, wenn Reihenfolge und eingebaute Fehler am neuen Stand belegt sind.
+sich Sonde, Auswertung oder eine Datei der gemeinsamen Aufzählung, gilt sie nicht mehr; der Lauf sagt es
+und gilt wie vor diesem Slice. Sie gilt wieder, wenn Reihenfolge und eingebaute Fehler am neuen Stand belegt sind.
 
 **Freigabelauf.** Die Belege entstehen in einem eigenen Target, das allein auf ausdrücklichen Aufruf in einer
 Wegwerfkopie läuft. Es zeichnet auf und übernimmt dort ohne Freigabe, aus einer eigenen, anfangs leeren Ablage,
@@ -380,7 +405,8 @@ fest.
   Gegenprobe an der Welle-Closure zeigt ihn nur, wenn die Klasse dort rot wird. **Ausgang:** offen bis zur Closure.
 - Ausgewählte Klassen laufen in anderer Nachbarschaft als im vollen Lauf. Eine Klasse, die von einer früheren abhängt,
   fällt dann auf und gehört behoben. **Ausgang:** offen bis zur Closure.
-- Jede Änderung an Sonde, Auswertung oder `einmalig.tsv` hebt die Freigabe auf. `slice-845` plant keine; zeigt er einen
+- Jede Änderung an Sonde, Auswertung, Regelsatz oder einer seiner Listen, auch der Ausnahmen, hebt
+  die Freigabe auf. `slice-845` plant keine; zeigt er einen
   Fehler der Sonde, läuft die Integration bis zum neuen Beleg voll. **Ausgang:** offen bis zur Closure.
 - Die Ausnahmeliste wächst, um die Auswahl zu umgehen. Die Obergrenze zählt ausgenommene Klassen mit.
   **Ausgang:** offen bis zur Closure.
