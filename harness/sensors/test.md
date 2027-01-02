@@ -1045,6 +1045,10 @@ die Klassendateien der Bausteine nennen keinen dieser Teile. Der Zugriff auf ein
 dessen Namen. Beiträge bekommen die Regelstände, mit denen der Baustein rechnet, und das Mandantenmodell wirkt ohne den
 Typ `role`.
 In `GeschuetzteBerechnungTest` rechnet der Worker der vollen Anwendung ein vor der Aktivierung angelegtes Objekt neu.
+`ObjektbeitraegeTest` hält an der vollen Anwendung, was sie den Objekten übergibt: Aufbewahrung der Befehlskennungen,
+Gruppe, Lease, Übernahmemenge, Engine-Grenze samt Meldung, Planung mit Messaging, Abstand des Nachholens,
+Schlüssel und Formen der Pseudonyme, Ruheeinträge, Prozessstart, Modulanlagen, Wächter und Reihenfolge weiterer
+Teilnehmer. Aufbewahrung und Abstand des Nachholens sowie die Ereignisverarbeitung liest er als Felder.
 `KompositionsStartTest` hält die Folge von Modulbindung und Vorrat beim Ende nach dem Fehler eines Teils.
 · seit slice-848, Objekte seit slice-850
 

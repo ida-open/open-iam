@@ -107,6 +107,7 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 | `T/komposition/Objektausschnitt.kt`, `T/komposition/VolleAnwendung.kt`, `D/VollerAufbau.kt` | create | B: je Teil eine eigene Datei, damit der Ausschnitt keinen fremden Typ nennt; Adapter für die volle Anwendung mit den Teilen ohne eigenen Baustein; Bauart für ausdrücklich volle Klassen |
 | `K/Referenzwerte.kt`, `T/komposition/BausteinUebergabenTest.kt` | update | B, C: Grants und Grundbestand sind ohne `Basiskomposition` erreichbar; Folge des entfallenen `KatalogAusschnitt` |
 | `T/komposition/GeschuetzteBerechnungTest.kt` | update | A: Zelle U2 |
+| `T/komposition/ObjektbeitraegeTest.kt` | create | A: Zellen U1 und O2 an der vollen Anwendung, soweit kein vorhandener Fall sie hält |
 | `T/komposition/DrivingPortInventoryTest.kt` | update | A: Die Hülle um `ObjectCommandPort` liegt im Baustein |
 | `D/AusdruckFixture.kt`, `D/RecalculationPriorityFixture.kt`, `D/TenantIsolationFixture.kt`, `D/ReadRightsFixture.kt`, `D/CalculationGraphFixture.kt`, `D/MutationRightsFixture.kt`, `D/ProtectedValuesFixture.kt`, `D/ProzessRechteFixture.kt`, `D/ObjektFallbackFixture.kt`, `D/ProzessUrheberFixture.kt`, `D/ProzessPseudonymFixture.kt` | update | B: Aufbau als Parameter; `RecalculationPriorityFixture` baut danach schmal |
 | `D/ReadBeforeChangePostgresTest.kt`, `D/TenantContextPostgresTest.kt` | update | B: übergeben ab hier den vollen Aufbau ausdrücklich, samt Typ `role`; slice-860 ändert beide Dateien danach nicht |
