@@ -694,7 +694,7 @@ lage="$(cat "$baum/$4/lage.txt")"
 echo "lauf $OPENIAM_KLASSENAUSWAHL_MODUS $lage $(ls "$baum/$4/src/integration/resources" 2>/dev/null || true)" >>"$PROBE_PROTOKOLL"
 if grep -q 'Zuerst$' "$baum/$4/src/integration/resources/junit-platform.properties" 2>/dev/null; then
 	sed -n 's/.*testClass.name != "\(.*\)" .*/zuerst \1/p' \
-		"$baum/$4/src/integration/kotlin/io/github/pt9912/openiam/folge/Folge.kt" >>"$PROBE_PROTOKOLL"
+		"$baum/$4/src/integration/kotlin/freigabelauf/Folge.kt" >>"$PROBE_PROTOKOLL"
 fi
 # Auch der Arbeitsbaum darf sich aendern.
 [ -z "${PROBE_AENDERN:-}" ] || echo "# neu" >>"$PROBE_AENDERN"
@@ -776,6 +776,9 @@ freigabelauf "Freigabelauf Folge" 1 boese PROBE_FOLGE=1
 freigabelauf "Freigabelauf ohne Vorgaengerin" 0 boese PROBE_FOLGE=1 PROBE_ALLEIN=1
 [ "$(grep -c '^lauf freigabelauf gut junit-platform.properties' "$protokoll")" -eq 4 ] ||
 	fehlt "Freigabelauf ohne Vorgaengerin" "nicht vier Laeufe mit Folge: $(tr '\n' ' ' <"$protokoll")"
+# Die Folge gehoert keinem Projekt: Ihr Code zaehlt sonst als Arbeit jeder Testklasse und weicht mit der Folge ab.
+! sed -n "s/^package //p; s/.*order.default=//p" "$root/tools/repo/aufzeichnung-freigabe.sh" | grep -q "^io.github.pt9912.openiam" ||
+	fehlt "Freigabelauf Folge eigener Code" "das Paket der Folge gehoert zu den Projekten"
 grep -qx "zuerst x.B" "$protokoll" || fehlt "Freigabelauf ohne Vorgaengerin" "x.B fuhr nicht zuerst"
 echo x >"$j/neu.txt"
 erneut

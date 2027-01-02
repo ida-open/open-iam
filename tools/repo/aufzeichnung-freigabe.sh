@@ -91,12 +91,13 @@ lauf() {
 gruen() { [ -z "$ROT" ] || die "$1 ist ohne eingebauten Fehler rot: $ROT"; }
 
 # folge <Vorwaerts|Rueckwaerts|Zuerst> [<Testklasse>]: legt im Klon eine Folge der Testklassen fest; Zuerst stellt die
-# genannte an die erste Stelle, eine innere mit ihrer aeusseren.
+# genannte an die erste Stelle, eine innere mit ihrer aeusseren. Ihr Paket liegt ausserhalb der Projekte, damit die
+# Aufzeichnung sie keiner Testklasse zurechnet.
 folge() {
 	local ordner="$klon/$verz/src/integration"
-	mkdir -p "$ordner/kotlin/io/github/pt9912/openiam/folge" "$ordner/resources"
-	sed "s/@KLASSE@/${2%%\$*}/" >"$ordner/kotlin/io/github/pt9912/openiam/folge/Folge.kt" <<'KT'
-package io.github.pt9912.openiam.folge
+	mkdir -p "$ordner/kotlin/freigabelauf" "$ordner/resources"
+	sed "s/@KLASSE@/${2%%\$*}/" >"$ordner/kotlin/freigabelauf/Folge.kt" <<'KT'
+package freigabelauf
 
 import org.junit.jupiter.api.ClassOrderer
 import org.junit.jupiter.api.ClassOrdererContext
@@ -116,7 +117,7 @@ class Zuerst : ClassOrderer {
         context.classDescriptors.sortWith(compareBy({ it.testClass.name != "@KLASSE@" }, { it.testClass.name }))
 }
 KT
-	echo "junit.jupiter.testclass.order.default=io.github.pt9912.openiam.folge.$1" >"$ordner/resources/junit-platform.properties"
+	echo "junit.jupiter.testclass.order.default=freigabelauf.$1" >"$ordner/resources/junit-platform.properties"
 }
 
 aufsetzen
