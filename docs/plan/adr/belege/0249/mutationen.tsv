@@ -1,0 +1,148 @@
+Mutation	Zelle	Ergebnis	Meldung
+f01-mangel	Freigabelauf still	rot	FEHLT Freigabelauf still: Exit 0 statt 1: aufzeichnung-freigabe: zeit-z3-voll Exit 0, 313 ms, rot: - aufzeichnung-freigabe: zeit-z3-auswahl Exit 0, 14 ms, rot: - aufzeich
+f02-ablage	Freigabelauf gut	rot	FEHLT Freigabelauf gut: Eintraege des Benutzers geaendert
+f03-folge	Freigabelauf Folge	rot	FEHLT Freigabelauf Folge: Exit 0 statt 1: aufzeichnung-freigabe: zeit-z3-voll Exit 0, 326 ms, rot: - aufzeichnung-freigabe: zeit-z3-auswahl Exit 0, 20 ms, rot: - aufzeich
+k1-auswahl	Lauf Abbruch TERM auswahl danach	rot	FEHLT Lauf Abbruch TERM auswahl danach: eine gefahrene Testklasse war nicht vorgemerkt
+k10-menge	A15 Aufzaehlung ohne integration-test.sh	rot	FEHLT A15 Aufzaehlung ohne integration-test.sh: Exit 0 statt 2
+k12-ordner	Temporaerer Ordner	rot	integration-probe: Temporaerer Ordner: im Arbeitsverzeichnis: "- -", erwartet "<kopie>/wahl <kopie>/wahl"
+k2-ohne	Lauf OPENIAM_KLASSENAUSWAHL_MODUS=aus	rot	FEHLT Lauf OPENIAM_KLASSENAUSWAHL_MODUS=aus: eine gefahrene Testklasse war nicht vorgemerkt
+k3-nachlauf	Lauf Nachlauf	rot	FEHLT Lauf Nachlauf: eine gefahrene Testklasse war nicht vorgemerkt
+k4-erledigt	Lauf Abbruch aus	rot	FEHLT Lauf Abbruch aus: der Vermerk bleibt nach TERM
+k5-lesen	Lauf Abbruch KILL aus danach	rot	FEHLT Lauf Abbruch KILL aus danach: Exit 0 statt 1: uebernommen io.github.pt9912.openiam.probe.UmgebungTest aus Lauf 20270102T040341Z-openiam-it-2880754-24773, Commit f930acb6a52976e39c3d0d73551d57e
+k6-laeuft	Lauf Vermerk laufend	rot	FEHLT Lauf Vermerk laufend: gefahren 'EinsTest ', erwartet ''
+k7-loeschen	Lauf Abbruch KILL ohne Fehler erledigt	rot	FEHLT Lauf Abbruch KILL ohne Fehler erledigt: gefahren 'AufbauTest DienstTest EinsTest InnenTest InnenTest$EigeneTest RessourceTest UmgebungTest ZweiTest ', erwartet ''
+k8-fest	Lauf Vermerk fest	rot	FEHLT Lauf Vermerk fest: Exit 0 statt 2: Auswahl: integration-einheit faehrt jede Testklasse, Uebernahme aus: im Aufruf abgeschaltet
+k9-liste	A15 ohne Datei	rot	FEHLT A15 ohne Datei: Exit 2 statt 0: Klassenauswahl: dateien nennt integration-test.sh nicht
+m01-methode	A2-METHODE	rot	FEHLT A2-METHODE: gelaufen 'DateiTest KindTest ', erwartet 'DateiTest EinsTest KindTest '
+m02-aufbau	A2-AUFBAU	rot	FEHLT A2-AUFBAU: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest KindTest '
+m03-ressource	A2-RESSOURCE	rot	FEHLT A2-RESSOURCE: gelaufen 'DateiTest KindTest ', erwartet 'DateiTest KindTest RessourceTest '
+m04-umgebung	A2-UMGEBUNG	rot	FEHLT A2-UMGEBUNG: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest Ressourc
+m05-jvm	A2-JVM	rot	FEHLT A2-JVM: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest
+m06-datei	A1	rot	FEHLT A1: gelaufen 'KindTest ', erwartet 'DateiTest KindTest '
+m07-kind	A1	rot	FEHLT A1: gelaufen 'DateiTest ', erwartet 'DateiTest KindTest '
+m08-dienst-alle	Diensteintrag alle	rot	FEHLT Diensteintrag alle: gelaufen 'DateiTest DienstTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest
+m09-dienst-benutzt	Diensteintrag benutzt	rot	FEHLT Diensteintrag benutzt: gelaufen 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest Zwe
+m10-wechselnd	A7	rot	FEHLT A7: Ausgabe ohne 'EinsTest: WECHSELND.'
+m11-loeschen	A7	rot	FEHLT A7: PASS mit gleichem Eingang steht noch
+m12-abbau	A8 Abbau	rot	FEHLT A8 Abbau: Ausgabe ohne 'Abbau gescheitert: Container bleibt'
+m13-stand	A8 Stand	rot	FEHLT A8 Stand: Exit 0 statt 2
+m14-dienst	A18	rot	FEHLT A18: Ausgabe ohne 'Ausfall der Testumgebung: datenbank'
+m19-freigabe	A15 Sonde	rot	FEHLT A15 Sonde: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest Zwe
+m21-gegenprobe	B3 uebersprungen	rot	FEHLT B3 uebersprungen: Exit 0 statt 1: WIDERSPRUCH io.github.pt9912.openiam.probe.EinsTest: SKIP, der Eintrag aus Lauf lauf-40 am Commit 000000000000000000000000000000
+m22-gegenprobe-loeschen	B3	rot	FEHLT B3: Eintraege des Ziels stehen noch
+m25-slice	A10 fehlt	rot	FEHLT A10 fehlt: Exit 0 statt 2:
+m26-verwaist	Werte verwaist	rot	FEHLT Werte verwaist: Exit 0 statt 2:
+m27-werte	Werte Port	rot	FEHLT Werte Port: gelaufen 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest ', erwartet 'DateiTest Ki
+m33-vereinigung	Vereinigung	rot	FEHLT Vereinigung: Ausgabe ohne 'EinsTest: 1 Methoden erreichte allein ein früherer bestandener Lauf'
+m34-vorgaenger	VORGAENGER	rot	FEHLT VORGAENGER: Exit 0 statt 1: NICHT-BESTANDEN: 1 Testklassen, 100 ms. Ein abgebrochener Fall führte nicht alles aus. nicht bestimmbar: 200 von 1200 ms BEFUND:
+m34-vorgaenger-faehrt-nicht	VORGAENGER	rot	FEHLT VORGAENGER: Exit 0 statt 1: KIND-UNVOLLSTAENDIG: 1 Testklassen, 100 ms. Der in der weiteren JVM ausgeführte Code ist unbekannt. NICHT-BESTA
+m44-aufraeumen	Zweige Stand	rot	FEHLT Zweige Stand: ein Stand ohne Eintrag steht noch
+m47-alles-schwankt	B4 allein umgekehrt	rot	FEHLT B4 allein umgekehrt: Exit 0 statt 1: schwankt io.github.pt9912.openiam.probe.WandertTest io.github.pt9912.openiam.probe.Merker.wert()I Reihenfolge: 1 Abweichung
+m48-grenze	A17 ohne Grenze	rot	FEHLT A17 ohne Grenze: Klassenauswahl: keine Freigabe für probe:
+m49-aussen	Aussen	rot	FEHLT Aussen: gelaufen 'DateiTest KindTest ', erwartet 'DateiTest KindTest ZweiTest '
+m50-ort	Aussen Ort	rot	FEHLT Aussen Ort: gelaufen 'DateiTest KindTest ', erwartet 'DateiTest KindTest ZweiTest '
+m51-archivnamen	Archivnamen	rot	FEHLT Archivnamen: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest Z
+m52-fremdklasse	Fremdklasse	rot	FEHLT Fremdklasse: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest Z
+m53-compose	A2-DIENST	rot	FEHLT A2-DIENST: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest Zwe
+m60-einrichtung-fehlt	Teilauswahl ohne StartTest	rot	FEHLT Teilauswahl ohne StartTest: gelaufen 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest StartTest UmgebungTest ZweiTest
+m61-variable-fehlt	Teilauswahl Variable	rot	FEHLT Teilauswahl Variable: gelaufen 'AufbauTest DateiTest DienstTest InnenTest InnenTest$EigeneTest KindTest RessourceTest StartTest UmgebungTest ZweiTest ', erwartet 'A
+m62-aufruf-neu	Teilauswahl mit StartTest	rot	FEHLT Teilauswahl mit StartTest: gelaufen 'DateiTest EinsTest KindTest StartTest ', erwartet 'DateiTest KindTest StartTest '
+m90-anders	Aussen anders	rot	FEHLT Aussen anders: gelaufen 'DateiTest KindTest ', erwartet 'DateiTest KindTest ZweiTest '
+m91-verzeichnis	Aussen Verzeichnis gleich	rot	FEHLT Aussen Verzeichnis gleich: gelaufen 'DateiTest KindTest ZweiTest ', erwartet 'DateiTest KindTest '
+m92-archivzeit	Aussen Archiv gleich	rot	FEHLT Aussen Archiv gleich: gelaufen 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest ', erwartet 'Da
+m93-ohneklassen	Aussen Klassenpfad Projekt	rot	FEHLT Aussen Klassenpfad Projekt: gelaufen 'DateiTest ZweiTest ', erwartet 'DateiTest '
+m94-zeilenform	Aussen Verzeichnis gleich	rot	FEHLT Aussen Verzeichnis gleich: gelaufen 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest ', erwarte
+m95-schluessel	Aussen gleich	rot	FEHLT Aussen gleich: gelaufen 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest ', erwartet 'DateiTest
+n01-docker	Lauf A1	rot	FEHLT Lauf A1: gefahren 'AufbauTest DienstTest EinsTest InnenTest InnenTest$EigeneTest RessourceTest UmgebungTest ZweiTest ', erwartet ''
+n02-abdeckung	Lauf OPENIAM_DURCHSTICH_ABDECKUNG=x	rot	FEHLT Lauf OPENIAM_DURCHSTICH_ABDECKUNG=x: Ausgabe ohne 'Uebernahme aus: '
+n03-freigabe	Lauf ohne Freigabe	rot	FEHLT Lauf ohne Freigabe: Ausgabe ohne 'keine Freigabe fuer integration-einheit'
+n04-dienst	Lauf A18 PROBE_ZUSTAND=a exited	rot	FEHLT Lauf A18 PROBE_ZUSTAND=a exited : Ausgabe ohne 'Ausfall der Testumgebung: a'
+n05-gesund	Lauf A18 PROBE_ZUSTAND=a running unhealthy	rot	FEHLT Lauf A18 PROBE_ZUSTAND=a running unhealthy: Ausgabe ohne 'Ausfall der Testumgebung: a'
+n06-einrichtung	Lauf A18 PROBE_ZUSTAND=	rot	FEHLT Lauf A18 PROBE_ZUSTAND=: Ausgabe ohne 'Ausfall der Testumgebung: Einrichtung ohne Dienst'
+n07-abbau	Lauf A8	rot	FEHLT Lauf A8: Ausgabe ohne 'Abbau gescheitert: docker ps -a nennt noch Teile'
+n08-aufzeichnung	Lauf A14	rot	FEHLT Lauf A14: Exit 1 statt 0: integration-einheit: 8 gelaufen, 0 uebernommen NEU: 8 Testklassen, 800 ms. Kein Lauf zeigt ihren Eingang. nicht bestimmbar: 0 von 800 ms integration-test:
+n09-vertrag	Lauf A1	rot	FEHLT Lauf A1: Exit 1 statt 0: uebernommen io.github.pt9912.openiam.probe.ZweiTest aus Lauf 20270101T230606Z-openiam-it-430026-15108, Commit 1b04bcaf453e20342a02d23baba
+n10-ablage	Lauf OPENIAM_KLASSENAUSWAHL_ABLAGE=/dev/null/x	rot	FEHLT Lauf OPENIAM_KLASSENAUSWAHL_ABLAGE=/dev/null/x: Exit 2 statt 0: at openiam.aufzeichnung.Geheimnis.lesen(Geheimnis.java:39) at openiam.aufzeichnung.Vorgabe.schreib
+n11-beigabe	Lauf A1	rot	FEHLT Lauf A1: Exit 1 statt 0: uebernommen io.github.pt9912.openiam.probe.ZweiTest aus Lauf 20270101T230802Z-openiam-it-567874-18457, Commit e1eb8647b380f26f8e4f8f595b1
+N5-woerter	B11 das Muster trifft	rot	FEHLT B11 das Muster trifft beliebigen Text: 'rot 1', gefunden ' 0'
+p01-ganzer	Nach anderen Lauf 39	rot	FEHLT Nach anderen Lauf 39: Ausgabe ohne 'NachTest: 1 Methoden erreichte allein ein früherer bestandener Lauf'
+p02-alle	Nach anderen Lauf 39	rot	FEHLT Nach anderen Lauf 39: Ausgabe ohne 'NachTest: 1 Methoden erreichte allein ein früherer bestandener Lauf'
+p03-ersetzt	Nach anderen Lauf 39	rot	FEHLT Nach anderen Lauf 39: Ausgabe ohne 'NachTest: 1 Methoden erreichte allein ein früherer bestandener Lauf'
+p04-wandernd	B4 wandert allein	rot	FEHLT B4 wandert allein: Ausgabe ohne 'ungeklaert io.github.pt9912.openiam.probe.WandertTest io.github.pt9912.openiam.probe.Merker.fuellen'
+p05-auchallein	B4 nach anderen auch allein	rot	FEHLT B4 nach anderen auch allein: Exit 0 statt 1: nach anderen io.github.pt9912.openiam.probe.NachTest io.github.pt9912.openiam.probe.Hilfe.ungenutzt()I Reihenfolge: 1
+p06-bericht	Freigabelauf gut	rot	FEHLT Freigabelauf gut: Exit 1 statt 0: aufzeichnung-freigabe: reihenfolge-1 Exit 0, 9 ms, rot: - cp: Aufruf von stat für '<kopie>/build/reports/contract-t
+p07-zuerst	Freigabelauf ohne Vorgaengerin	rot	FEHLT Freigabelauf ohne Vorgaengerin: x.B fuhr nicht zuerst
+q01-orte	Laufort gleich	rot	FEHLT Laufort gleich: gelaufen 'DateiTest KindTest ZweiTest ', erwartet 'DateiTest KindTest '
+q02-regel	Laufort gleich	rot	FEHLT Laufort gleich: gelaufen 'DateiTest KindTest ZweiTest ', erwartet 'DateiTest KindTest '
+q03-gruppe	Laufort bleibt verschieden	rot	FEHLT Laufort bleibt verschieden: gelaufen 'DateiTest KindTest ', erwartet 'DateiTest KindTest ZweiTest '
+q04-form	Laufort Form	rot	FEHLT Laufort Form: Exit 0 statt 2
+q05-liste	Erzeugt gelistet	rot	FEHLT Erzeugt gelistet: gelaufen 'DateiTest KindTest ZweiTest ', erwartet 'DateiTest KindTest '
+q06-eingang	Erzeugt ohne Image projekt/src/integration/compose.yaml fehlt	rot	FEHLT Erzeugt ohne Image projekt/src/integration/compose.yaml fehlt: gelaufen 'DateiTest KindTest ', erwartet 'DateiTest KindTest ZweiTest '
+q07-digest	Erzeugt ohne Digest	rot	FEHLT Erzeugt ohne Digest: ZweiTest ohne UNGUELTIG 'erzeugt ohne aufgezeichneten Eingang Image': klasse io.github.pt9912.openiam.probe.ZweiTest uebernommen lauf-20 000000
+q08-erste	Dienste zweite.yaml	rot	FEHLT Dienste zweite.yaml: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest Umgebu
+q09-skript	Dienste start.sh	rot	FEHLT Dienste start.sh: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungT
+q10-menge	Dienste fehlt	rot	FEHLT Dienste fehlt: Exit 0 statt 2
+q11-listen	A15 Liste zweite	rot	FEHLT A15 Liste zweite: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungT
+q12-erzeugt	A15 Liste erzeugt	rot	FEHLT A15 Liste erzeugt: Ausgabe ohne 'Liste erzeugter Dateien geändert'
+q13-eigenschaft	Werte Port	rot	FEHLT Werte Port: gelaufen 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest ', erwartet 'DateiTest Ki
+q14-gruppen	Gruppen	rot	FEHLT Gruppen: Exit 1 statt 0: NICHT-BESTANDEN: 1 Testklassen, 100 ms. Ein abgebrochener Fall führte nicht alles aus. VORGAENGER: 10 Testklassen, 1000 ms. Sie lief v
+q15-leer	Gruppen leer	rot	FEHLT Gruppen leer: Exit 0 statt 2
+q16-unbekannt	Gruppen unbekannt	rot	FEHLT Gruppen unbekannt: Exit 0 statt 2
+q17-felder	Erzeugt Felder	rot	FEHLT Erzeugt Felder: Exit 1 statt 2: <kopie>/tools/repo/aufzeichnung/listen-pruefen.sh: Zeile 108: feld[4] ist ni
+q18-grund	Erzeugt Grund	rot	FEHLT Erzeugt Grund: Exit 0 statt 2:
+q19-pfad	Erzeugt Pfad	rot	FEHLT Erzeugt Pfad: Exit 0 statt 2:
+q20-image	Erzeugt Digest	rot	FEHLT Erzeugt Digest: Exit 0 statt 2:
+q21-methode	Erzeugt Methode	rot	FEHLT Erzeugt Methode: Exit 0 statt 2:
+q22-ressource	Erzeugt Ressource	rot	FEHLT Erzeugt Ressource: Exit 0 statt 2:
+q23-doppelt	Erzeugt doppelt	rot	FEHLT Erzeugt doppelt: Exit 0 statt 2:
+q24-andere	Erzeugt von anderer	rot	FEHLT Erzeugt von anderer: gelaufen 'DateiTest KindTest ', erwartet 'DateiTest KindTest ZweiTest '
+r1-stumm	Lauf stumm voll danach	rot	FEHLT Lauf stumm voll danach: gefahren '', erwartet 'EinsTest '
+r2-rotesende	Lauf ohne rote voll danach	rot	FEHLT Lauf ohne rote voll danach: gefahren '', erwartet 'AufbauTest DienstTest EinsTest InnenTest InnenTest$EigeneTest RessourceTest UmgebungTest ZweiTest '
+s1-alles	Lauf wechselnd ohne Auswahl wieder	rot	FEHLT Lauf wechselnd ohne Auswahl wieder: gefahren '', erwartet 'EinsTest '
+s2-rotliste	Lauf voll rot geaendert	rot	FEHLT Lauf voll rot geaendert: die Meldung nennt keine rote Testklasse
+s3-alle	Lauf rote erklaert danach	rot	FEHLT Lauf rote erklaert danach: gefahren 'AufbauTest DienstTest EinsTest InnenTest InnenTest$EigeneTest RessourceTest UmgebungTest ZweiTest ', erwartet 'EinsTest '
+s4-verschieben	Lauf wechselnd ohne Auswahl wieder	rot	FEHLT Lauf wechselnd ohne Auswahl wieder: gefahren '', erwartet 'EinsTest '
+T-archivinhalt	A12 Eintragsinhalt	rot	FEHLT A12 Eintragsinhalt: 'BIBLIOTHEK selbst-1.0.jar: geändert ...', gefunden '- wäre übernommen'
+t01-docker	Freigabe, allein diese Einheit	rot	integration-probe: Freigabe, allein diese Einheit: docker gerufen: "ja", erwartet "nein"
+t02-angabe	welle-closure	rot	integration-probe: welle-closure: gefahren: "", erwartet "integration"
+t03-release	release	rot	integration-probe: release: gefahren: "integration", erwartet "ddl integration"
+t04-commit	check anderer Commit	rot	integration-probe: check anderer Commit: Exit: "0", erwartet "1"
+t05-nachweis	check Nachweis mit Aufzeichnung	rot	integration-probe: check Nachweis mit Aufzeichnung: Exit: "0", erwartet "1"
+t06-stichprobe	Stichprobe mit Eintraegen, mit Stempel	rot	integration-probe: Stichprobe mit Eintraegen, mit Stempel: Modus: "auswahl", erwartet "voll"
+t07-loeschen	voller Lauf rot	rot	integration-probe: voller Lauf rot: Stempel geloescht: "ddl-adapter
+t08-check	check welle-closure ohne Lauf	rot	integration-probe: check welle-closure ohne Lauf: Exit: "0", erwartet "1"
+t09-hash	Eingang Auswahl je Testklasse	rot	integration-probe: Eingang Auswahl je Testklasse: "gleich", erwartet "aendert"
+t10-freigabelauf	Vorbedingung Freigabelauf, ohne Stempel	rot	integration-probe: Vorbedingung Freigabelauf, ohne Stempel: Exit: "0", erwartet "2"
+t11-voll	Vorbedingung voller Lauf aus der Umgebung, ohne Stempel	rot	integration-probe: Vorbedingung voller Lauf aus der Umgebung, ohne Stempel: Exit: "0", erwartet "2"
+t12-fremd	Vorbedingung fremder Modus, ohne Stempel	rot	integration-probe: Vorbedingung fremder Modus, ohne Stempel: Exit: "0", erwartet "2"
+t13-ablage	Vorbedingung fremde Ablage, ohne Stempel	rot	integration-probe: Vorbedingung fremde Ablage, ohne Stempel: Exit: "0", erwartet "2"
+t14-messlauf	Vorbedingung Messlauf, ohne Stempel	rot	integration-probe: Vorbedingung Messlauf, ohne Stempel: Exit: "0", erwartet "2"
+t15-listen	Eingang Regel der Auswahl integration.regelsatz	rot	integration-probe: Eingang Regel der Auswahl integration.regelsatz: "gleich", erwartet "aendert"
+t16-fehlt	Vorbedingung Liste des Regelsatzes fehlt	rot	integration-probe: Vorbedingung Liste des Regelsatzes fehlt: Exit: "0", erwartet "2"
+u01-aus	A15 rot aus danach	rot	FEHLT A15 rot aus danach: Exit 0 statt 1: KIND-UNVOLLSTAENDIG: 1 Testklassen, 100 ms. Der in der weiteren JVM ausgeführte Code ist unbekannt. nicht bestimmbar: 200 von 1000 ms BEFUND:
+u02-dienst	A15 rot dienst danach	rot	FEHLT A15 rot dienst danach: Exit 0 statt 1: KIND-UNVOLLSTAENDIG: 1 Testklassen, 100 ms. Der in der weiteren JVM ausgeführte Code ist unbekannt. nicht bestimmbar: 200 von 1000 ms BEFU
+u03-laufaus	Lauf rot OPENIAM_KLASSENAUSWAHL_MODUS=aus	rot	FEHLT Lauf rot OPENIAM_KLASSENAUSWAHL_MODUS=aus: Ausgabe ohne 'Eintraege von integration-einheit verworfen'
+u04-abbruch	Lauf Abbruch auswahl danach	rot	FEHLT Lauf Abbruch auswahl danach: Exit 0 statt 1: uebernommen io.github.pt9912.openiam.probe.UmgebungTest aus Lauf 20270102T021129Z-openiam-it-3220037-13527, Commit 177de8a649d9a44fc3434d
+u05-fest	Lauf rot, Eintraege fest	rot	FEHLT Lauf rot, Eintraege fest: Exit 1 statt 2
+u06-unset	Lauf fremdes Verzeichnis	rot	FEHLT Lauf fremdes Verzeichnis: Exit 2 statt 0: Auswahl: integration-einheit faehrt jede Testklasse, Uebernahme aus: im Aufruf abgeschaltet integration-test.sh: Bericht <kopie>
+u07-klon	Freigabelauf aufzeichnung/integration.regelsatz	rot	FEHLT Freigabelauf aufzeichnung/integration.regelsatz: die Zeile nennt die Summe der geaenderten Datei
+u08-zone	Rechner Regeln	rot	FEHLT Rechner Regeln: EinsTest ohne JVM 'Zeitzone des Rechners': klasse io.github.pt9912.openiam.probe.EinsTest gelaufen - - 100 grund io.github.pt9912.openiam.probe.EinsTest UNGUELTIG Zeitz
+u09-zonenname	Rechner Name	rot	FEHLT Rechner Name: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest '
+u10-os	Rechner Betriebssystem	rot	FEHLT Rechner Betriebssystem: EinsTest ohne JVM 'Systemeigenschaft os.name': klasse io.github.pt9912.openiam.probe.EinsTest gelaufen - - 100 grund io.github.pt9912.openiam.probe.EinsTest UNG
+u11-arch	Rechner Architektur	rot	FEHLT Rechner Architektur: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest '
+u12-art	Fremd Art	rot	FEHLT Fremd Art: gelaufen 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest ', erwartet 'DateiTest KindTest ZweiTest '
+u13-jvm	Fremd JVM	rot	FEHLT Fremd JVM: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest '
+u14-variable	Fremd Variable	rot	FEHLT Fremd Variable: ZweiTest ohne UNGUELTIG 'Variable PATH: neu': klasse io.github.pt9912.openiam.probe.ZweiTest gelaufen - - 100 grund io.github.pt9912.openiam.probe.ZweiTest UNGUELTIG Ze
+u15-angabe	Fremd Angabe	rot	FEHLT Fremd Angabe: ZweiTest ohne UNGUELTIG 'neues: aufgezeichnet': klasse io.github.pt9912.openiam.probe.ZweiTest gelaufen - - 100 grund io.github.pt9912.openiam.probe.ZweiTest UNGUELTIG Ze
+u16-frage	Frage Abfrage gleich	rot	FEHLT Frage Abfrage gleich: gelaufen 'DateiTest DienstTest KindTest RessourceTest ', erwartet 'DateiTest KindTest '
+u17-groesse	Frage Größe gleich	rot	FEHLT Frage Größe gleich: gelaufen 'DateiTest KindTest ZweiTest ', erwartet 'DateiTest KindTest '
+u18-regeln	A15 tools/repo/aufzeichnung/einmalig.tsv	rot	FEHLT A15 tools/repo/aufzeichnung/einmalig.tsv: Ausgabe ohne 'Übernahme aus: Regeln und Skripte geändert seit der Freigabe'
+u19-skript	A15 tools/repo/klassenauswahl.sh	rot	FEHLT A15 tools/repo/klassenauswahl.sh: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest
+u20-plugin	A15 build-logic/src/main/kotlin/openiam.klassenauswahl.gradle.kts	rot	FEHLT A15 build-logic/src/main/kotlin/openiam.klassenauswahl.gradle.kts: gelaufen 'DateiTest KindTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest Kin
+u21-menge	A15 Aufzaehlung ohne zweite	rot	FEHLT A15 Aufzaehlung ohne zweite: Exit 0 statt 2
+u24-start	Ungesehen Programm zugleich	rot	FEHLT Ungesehen Programm zugleich: Exit 0 statt 1: METHODE: 1 Testklassen, 100 ms nicht bestimmbar: 200 von 1000 ms BEFUND: 20.0 % der Klassenzeit allein aus nicht bestimmbarem Eingang
+u25-wechsel	Ungesehen Strom ueberschrieben	rot	FEHLT Ungesehen Strom ueberschrieben: Exit 0 statt 1: METHODE: 1 Testklassen, 100 ms nicht bestimmbar: 200 von 1000 ms BEFUND: 20.0 % der Klassenzeit allein aus nicht bestimmbarem Eing
+u26-danach	Ungesehen Strom	rot	FEHLT Ungesehen Strom: Exit 0 statt 1: METHODE: 1 Testklassen, 100 ms nicht bestimmbar: 200 von 1000 ms BEFUND: 20.0 % der Klassenzeit allein aus nicht bestimmbarem Eingang, Grenze 2 %
+u27-kind	Ungesehen Kind	rot	FEHLT Ungesehen Kind: Exit 0 statt 1: METHODE: 1 Testklassen, 100 ms nicht bestimmbar: 200 von 1000 ms BEFUND: 20.0 % der Klassenzeit allein aus nicht bestimmbarem Eingang, Grenze 2 %:
+v01-fremder-rahmen	Vorbereitung Bibliothek-konstruktor-hin	rot	FEHLT Vorbereitung Bibliothek-konstruktor-hin: 'GegBibEins GegBibZwei VorbSchmal', gefunden 'GegBibEins'
+v02-starter	Vorbereitung Feld-hin	rot	FEHLT Vorbereitung Feld-hin: 'VorbBreit VorbBreitZwei', gefunden 'TrennungEins VorbBreit VorbBreitZwei VorbSchmal'

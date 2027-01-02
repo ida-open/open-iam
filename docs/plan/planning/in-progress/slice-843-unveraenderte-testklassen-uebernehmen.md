@@ -100,6 +100,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `freigabe.tsv` unter `tools/repo/aufzeichnung/` | create | A: Freigabe je Einheit mit Commit, Messwerten und Prüfsummen von Sonde, Auswertung und `einmalig.tsv` |
 | `tools/repo/aufzeichnung-freigabe.sh`, `repo.mk` | create, update | A, B: Freigabelauf |
 | Messbericht von `slice-842` | update | C: Werte mit Auswahl |
+| `build-logic/src/main/kotlin/openiam.integration.gradle.kts`, `tools/repo/gradle.sh`, `ArchiveTestumgebung.kt`, `PersistenzTestumgebung.kt`, `KeycloakTestumgebung.kt` | update | A: Vorgabe der Auswahl vor Docker; den Abbau macht allein das Laufskript |
+| `sonde/Sonde.java`, `sonde/Beobachter.java`, `Aufzeichnung.java`, `tools/repo/aufzeichnung-probe.sh` samt Testquellen | update | A: Zuordnung dessen, was JUnit vor einer Testklasse lädt, aus [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) übernommen und berichtigt |
+| `tools/repo/integration-probe.sh`, `tools/repo/stempel-probe.sh`, `tools/repo/lokaler-stempel-probe.sh` | update | A: Eingang des Stempels, voller Lauf, abgewiesene Läufe |
 | `docs/developer/bauen-und-testen.md`, `AGENTS.md` §3.8, `harness/README.md`, Sensor-Beschreibungen, `.claude/agents/`, `.claude/commands/` | update | Verhalten, Grenze, Pflichtläufe |
 
 **Schnitt: erst der Kern.** Auswahl, Einträge, Freigabe, Gegenprobe und Gate der Listen entstehen zuerst und ohne
@@ -450,14 +453,46 @@ fest.
 - Ausgewählte Klassen laufen in anderer Nachbarschaft als im vollen Lauf. Eine Klasse, die von einer früheren abhängt,
   fällt dann auf und gehört behoben. **Ausgang:** offen bis zur Closure.
 - Jede Änderung an Sonde, Auswertung, Regelsatz oder einer seiner Listen, auch der Ausnahmen, hebt
-  die Freigabe auf. `slice-845` plant keine; zeigt er einen
-  Fehler der Sonde, läuft die Integration bis zum neuen Beleg voll. **Ausgang:** offen bis zur Closure.
+  die Freigabe auf. Was `slice-844` und `slice-845` daran noch ändern,
+  etwa der Abschluss eines E2E-Laufs, verlangt einen neuen Freigabelauf; bis dahin läuft die Integration voll.
+  **Ausgang:** offen bis zur Closure.
 - Die Ausnahmeliste wächst, um die Auswahl zu umgehen. Die Obergrenze zählt ausgenommene Klassen mit.
   **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+**Mutationen.** 147 liefen in Wegwerfkopien committeter Stände dieses Zweigs, alle sind rot. Zelle und Meldung stehen in
+[`mutationen.tsv`](../../adr/belege/0249/mutationen.tsv). Ein Teil lief in Sammelläufen an verschiedenen Stellen; rot
+gilt dort allein, wenn eine Meldung zur Zelle der Mutation passt. Eine Mutation an einer seither unveränderten Stelle
+lief nicht erneut.
+
+Nicht gezählt sind drei, die keine eigene Zelle belegen:
+
+| Mutation | Ergebnis | Warum kein fehlender Fall |
+|---|---|---|
+| `skripte` fehlt in der Aufzählung, geprüft am Stempel der Einheit | grün | `build-logic/` und `integration-test.sh` stehen schon als Ganzes im Eingang des Stempels. Für die Freigabe zählt die Aufzählung, dort ist dieselbe Mutation rot (`k9-liste`). |
+| Ausnahme für das Anlegen eines Verweises entfernt | grün | §3 nennt es: Das Anlegen zählt schon als fremdes Schreiben. |
+| Fehlende Liste wird nicht gemeldet, geprüft an der Auswahl | nicht entschieden | Im Sammellauf war eine andere Meldung zuerst da. Am Stempel der Einheit ist sie rot (`t16-fehlt`). |
+
+### Freigabemessung
+
+Offen: Der Freigabelauf der Persistenz läuft am Commit `ecceda7c4`.
+
+Archiv und Keycloak bekommen in diesem Slice keine Freigabe. Beide haben genau eine Testklasse, für keine gibt es eine
+Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel je Projekt, wie DoD C es vorsieht.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Die Auswahl entstand ohne Bezug auf die Integration und lässt sich mit eigenem Regelsatz
+  benutzen. Die Proben fahren echte Testklassen ohne Docker.
+- **Was ging anders als geplant:** Das Review und seine Nachschauen fanden nacheinander Wege, auf denen nach einem roten
+  Lauf ein bestandenes Ergebnis stehen blieb oder ein Vermerk verloren ging: ein Lauf ohne Auswahl, ein hartes Ende,
+  eine Testklasse ohne Ergebnis, ein rotes Ende ohne rote Testklasse.
+- **Lerneintrag, geschärfte Regel:** Ein Lauf entwertet vor seinem Start, was er fährt, und nimmt das erst mit einem
+  Urteil zurück. Diese Umkehrung schließt die Klasse; die Aufzählung der Fehlerwege schloss je nur einen Fall. Die
+  Sensor-Beschreibung [`klassenauswahl.md`](../../../../harness/sensors/klassenauswahl.md) hält sie fest.
+
+Beobachtungs-Register, Ausgang je Risiko und E2E-Läufe trägt die Closure nach.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
