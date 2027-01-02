@@ -1538,7 +1538,7 @@ bauen a
 satz="$arbeit/a/tools/repo/aufzeichnung/probe.regelsatz"
 sed -i 's/^vorgaenger.*/vorgaenger\tja/' "$satz"
 q="$arbeit/a/projekt/src/java/$V"
-sed -e 's/class EinsTest/class VorTest/' -e 's/Schalter.pruefen("EinsTest");/new java.io.File(System.getProperty("probe.schalter"), "daten").createNewFile();/' \
+sed -e 's/class EinsTest/class VorTest/' -e 's/Schalter.pruefen("EinsTest");/System.setProperty("probe.gesetzt", ",daten,");/' \
 	"$q/EinsTest.java" >"$q/VorTest.java"
 sed -e 's/class EinsTest/class ZuletztTest/' -e 's/"EinsTest"/"daten"/' "$q/EinsTest.java" >"$q/ZuletztTest.java"
 bauen a
@@ -1568,7 +1568,7 @@ IM_LAUF=
 sagt "VORGAENGER andere Gruppe" "ZuletztTest: kein Eintrag, sie bestand ohne ihre Vorgängerinnen"
 lauf a
 erwarte "VORGAENGER bleibt" 1 "$vorher_alle"
-aendern a VorTest 's/.createNewFile()/.exists()/'
+aendern a VorTest 's/System.setProperty(/System.getProperty(/'
 lauf a
 erwarte "VORGAENGER behoben" 0 "$vorher_alle"
 grund "VORGAENGER behoben" VorTest METHODE "VorTest.fall"
@@ -1576,7 +1576,7 @@ lauf a
 erwarte "VORGAENGER danach" 0 "$IMMER"
 # Zwei Testprozesse eines Tasks: Die Folge je Gruppe steht in ihren Ereignissen. In der Gruppe der roten Testklasse lief
 # vor ihr allein EinsTest; VorTest lief in der anderen.
-aendern a VorTest 's/.exists()/.createNewFile()/'
+aendern a VorTest 's/System.getProperty(/System.setProperty(/'
 neu
 ereignisse() {
 	local klasse
