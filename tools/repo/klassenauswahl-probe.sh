@@ -253,6 +253,8 @@ while IFS= read -r klasse; do
 	klassen+=("$klasse")
 done <<<"$PROBE_KLASSEN"
 printf 'gefahren %s\n' "${klassen[@]}" >>"$PROBE_PROTOKOLL"
+# Wie openiam.klassenauswahl: die Folge der Testklassen dieses Tasks.
+[ -z "${OPENIAM_KLASSENAUSWAHL:-}" ] || printf 'task\t%s\n' "${klassen[@]}" >>"$OPENIAM_KLASSENAUSWAHL/reihenfolge"
 sed -s '1d; s/^/vermerkt /' "$OPENIAM_KLASSENAUSWAHL_ABLAGE"/*.offen/*-* >>"$PROBE_PROTOKOLL" 2>/dev/null || true
 [ -z "${PROBE_FEST:-}" ] || chmod 500 "$PROBE_FEST"
 # Waehrend des Laufs entfernt ein anderer den Eintrag von PROBE_ENTFAELLT; dann faehrt sie im Nachlauf.
