@@ -85,12 +85,14 @@ werkzeug_dateien() {
 	echo x >"$1/build-logic/src/main/kotlin/openiam.integration.gradle.kts"
 	echo x >"$1/tools/repo/integration-test.sh"
 }
+# JAVAC: weitere Argumente des Uebersetzers.
+JAVAC=()
 bauen() {
 	local p="$arbeit/$1/projekt" java
 	rm -rf "$p/build"
 	mkdir -p "$p/build/classes/java/test" "$p/build/resources/test"
 	mapfile -t java < <(find "$p/src/java" -name '*.java')
-	"$java_home/bin/javac" -encoding UTF-8 -cp "$junit" -d "$p/build/classes/java/test" "${java[@]}" ||
+	"$java_home/bin/javac" "${JAVAC[@]}" -encoding UTF-8 -cp "$junit" -d "$p/build/classes/java/test" "${java[@]}" ||
 		die "javac scheitert an den Testklassen"
 	cp -R "$p/src/ressourcen/." "$p/build/resources/test/"
 }
@@ -1865,6 +1867,106 @@ sagt "A6 ohne Ergebnis" "DateiTest: kein Ergebnis"
 mv "$arbeit/ZweiTest.java" "$q/"
 rm "$q/UmbenanntTest.java"
 bauen a
+
+# Form einer Klasse: Je Art aendert sich an einem Typ allein, was sein Test ueber die Spiegelung liest. Der erste Lauf ist
+# gruen; im zweiten ist jeder Test rot, weil er die alte Form erwartet, und faehrt deshalb nur mit genanntem Grund.
+baum f
+formen="$arbeit/f/projekt/src/java/$V"
+rm "$formen/"*Test.java
+ALLE=''
+declare -A form_nachher=() form_grund=()
+# form <Art> <AUFBAU oder METHODE> <Ausdruck, am alten Stand wahr> <Typ vorher> <Typ nachher>; X ist der Name des Typs.
+form() {
+	local typ="Form$1"
+	ALLE="$ALLE ${typ}Test"
+	form_grund[$1]="$2"
+	form_nachher[$1]="package $P; ${5//X/$typ}"
+	echo "package $P; ${4//X/$typ}" >"$formen/$typ.java"
+	printf '%s\n' "package $P;" "class ${typ}Test {" "	@org.junit.jupiter.api.Test" "	void fall() throws Exception {" \
+		"		if (!(${3//X/$typ})) { throw new AssertionError(); }" "	}" "}" >"$formen/${typ}Test.java"
+}
+marke='@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME) @java.lang.annotation.Target'
+T=java.lang.annotation.ElementType
+echo "package $P; $marke({$T.TYPE, $T.FIELD, $T.METHOD, $T.PARAMETER}) @interface MarkeA { }
+$marke({$T.TYPE, $T.FIELD, $T.METHOD, $T.PARAMETER}) @interface MarkeB { }
+$marke($T.TYPE_USE) @interface MarkeTypA { }
+$marke($T.TYPE_USE) @interface MarkeTypB { }
+$marke($T.RECORD_COMPONENT) @interface MarkeK { }
+$marke($T.RECORD_COMPONENT) @interface MarkeL { }
+$marke($T.TYPE) @interface MarkeWerte { String[] value(); }
+interface FlaecheA { }
+interface FlaecheB { }" >"$formen/Marken.java"
+erste='.getAnnotations()[0].annotationType() == MarkeA.class'
+form Felder AUFBAU 'X.class.getDeclaredFields()[0].getName().equals("a")' 'class X { int a; int b; }' 'class X { int b; int a; }'
+form Schnittstellen AUFBAU 'X.class.getInterfaces()[0] == FlaecheA.class' \
+	'class X implements FlaecheA, FlaecheB { }' 'class X implements FlaecheB, FlaecheA { }'
+form Komponenten AUFBAU 'X.class.getRecordComponents()[0].getName().equals("a")' \
+	'record X(String a, String b) { }' 'record X(String b, String a) { }'
+form Recordparameter AUFBAU 'X.class.getDeclaredConstructors()[0].getParameters()[0].getName().equals("a")' \
+	'record X(String a, String b) { X { } }' 'record X(String b, String a) { X { } }'
+form Annotationen AUFBAU "X.class$erste" '@MarkeA @MarkeB class X { }' '@MarkeB @MarkeA class X { }'
+form Feldannotationen AUFBAU "X.class.getDeclaredField(\"a\")$erste" \
+	'class X { @MarkeA @MarkeB int a; }' 'class X { @MarkeB @MarkeA int a; }'
+form Methodenannotationen AUFBAU "X.class.getDeclaredMethod(\"m\")$erste" \
+	'class X { @MarkeA @MarkeB void m() { } }' 'class X { @MarkeB @MarkeA void m() { } }'
+form Parameterannotationen AUFBAU "X.class.getDeclaredMethod(\"m\", int.class).getParameters()[0]$erste" \
+	'class X { void m(@MarkeA @MarkeB int p) { } }' 'class X { void m(@MarkeB @MarkeA int p) { } }'
+form Typannotationen AUFBAU \
+	'X.class.getDeclaredField("a").getAnnotatedType().getAnnotations()[0].annotationType() == MarkeTypA.class' \
+	'class X { @MarkeTypA @MarkeTypB String a; }' 'class X { @MarkeTypB @MarkeTypA String a; }'
+form Komponentenannotation AUFBAU 'X.class.getRecordComponents()[0].getAnnotations().length == 1' \
+	'record X(@MarkeK String a) { }' 'record X(String a) { }'
+form Komponentenfolge AUFBAU \
+	'X.class.getRecordComponents()[0].getAnnotations()[0].annotationType() == MarkeK.class' \
+	'record X(@MarkeK @MarkeL String a) { }' 'record X(@MarkeL @MarkeK String a) { }'
+form Annotationswert AUFBAU 'X.class.getAnnotation(MarkeWerte.class).value().length == 2' \
+	'@MarkeWerte({"a", "b"}) class X { }' '@MarkeWerte({"a null=String b"}) class X { }'
+form Annotationslaenge AUFBAU 'X.class.getAnnotation(MarkeWerte.class).value().length == 2' \
+	'@MarkeWerte({"a", "b"}) class X { }' '@MarkeWerte({"a null=String 1 b"}) class X { }'
+form Parametername AUFBAU 'X.class.getDeclaredMethod("m", int.class).getParameters()[0].getName().equals("a")' \
+	'class X { void m(int a) { } }' 'class X { void m(int b) { } }'
+form Unterklassen AUFBAU 'X.class.getPermittedSubclasses()[0] == X.A.class' \
+	'sealed interface X permits X.A, X.B { final class A implements X { } final class B implements X { } }' \
+	'sealed interface X permits X.B, X.A { final class A implements X { } final class B implements X { } }'
+form Innere AUFBAU 'X.class.getDeclaredClasses()[0] == Class.forName(X.class.getName() + "$B")' \
+	'class X { class A { } class B { } }' 'class X { class B { } class A { } }'
+form Ausnahmen AUFBAU 'X.class.getDeclaredMethod("m").getExceptionTypes()[0] == java.io.IOException.class' \
+	'class X { void m() throws java.io.IOException, InterruptedException { } }' \
+	'class X { void m() throws InterruptedException, java.io.IOException { } }'
+form Generisch AUFBAU 'X.class.getDeclaredField("a").getGenericType().toString().contains("String")' \
+	'class X { java.util.List<String> a; }' 'class X { java.util.List<Integer> a; }'
+form Konstante AUFBAU '"\ud800".equals(X.class.getDeclaredField("K").get(null))' \
+	'class X { static final String K = "\ud800"; }' 'class X { static final String K = "\ud801"; }'
+form Surrogat METHODE '"\ud800".equals(X.k())' \
+	'class X { static String k() { return "\ud800"; } }' 'class X { static String k() { return "\ud801"; } }'
+form Quelldatei AUFBAU 'X.class.getDeclaredMethod("m").invoke(null).equals("X.java")' \
+	'class X { static String m() { return new Throwable().getStackTrace()[0].getFileName(); } }' \
+	'class X { static String m() { return new Throwable().getStackTrace()[0].getFileName(); } }'
+JAVAC=(-parameters)
+bauen f
+erster Form f
+lauf f
+erwarte "Form unveraendert" 0 ''
+# Eine Leerzeile aendert allein Zeilennummern.
+for art in "${!form_nachher[@]}"; do sed -i '1s/^/\n/' "$formen/Form$art.java"; done
+bauen f
+lauf f
+erwarte "Form Zeilennummer" 0 ''
+for art in "${!form_nachher[@]}"; do echo "${form_nachher[$art]}" >"$formen/Form$art.java"; done
+mv "$formen/FormQuelldatei.java" "$formen/FormAndere.java"
+bauen f
+lauf f
+erwarte "Form geaendert" 1 "$ALLE"
+for art in "${!form_nachher[@]}"; do grund "Form $art" "Form${art}Test" "${form_grund[$art]}" "Form$art"; done
+ABLAGE="$arbeit/eintraege-form"
+mkdir "$ABLAGE"
+lauf f
+for art in "${!form_nachher[@]}"; do
+	grep -qF "Form${art}Test" "$w/rot" || fehlt "Form $art" "der Test ist nach der Aenderung nicht rot"
+done
+JAVAC=()
+zuruecksetzen
+ALLE="AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest\$EigeneTest KindTest RessourceTest UmgebungTest ZweiTest"
 
 # A13: zwei Arbeitsbaeume mit verschiedenen Staenden zugleich an einer Ablage.
 neu

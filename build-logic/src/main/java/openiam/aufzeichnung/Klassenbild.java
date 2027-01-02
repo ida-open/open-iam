@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import org.objectweb.asm.AnnotationVisitor;
+import org.objectweb.asm.Attribute;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ConstantDynamic;
@@ -17,14 +18,17 @@ import org.objectweb.asm.Handle;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.RecordComponentVisitor;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.TypePath;
 
 /**
- * Aufbau und Rümpfe einer übersetzten Klasse. Der Aufbau nennt Oberklasse, Schnittstellen, erlaubte Unterklassen, Felder
- * samt Konstante, Signaturen, Zugriff und Annotationen. Ein Rumpf nennt seine Anweisungen ohne Zeilennummern und Namen
- * lokaler Variablen. Annotationen, in die der Übersetzer Zeilennummern schreibt, zählen nicht; {@code kotlin.Metadata}
- * steht getrennt.
+ * Aufbau und Rümpfe einer übersetzten Klasse. Der Aufbau nennt Quelldatei, Oberklasse, Schnittstellen, erlaubte
+ * Unterklassen, innere Klassen, Nest, Felder samt Konstante, Record-Komponenten, Signaturen, Parameter, Zugriff und
+ * Annotationen. Was die Klassendatei davon mehrfach enthält, steht zusätzlich in ihrer Reihenfolge darin. Ein Rumpf nennt
+ * seine Anweisungen ohne Zeilennummern, Namen lokaler Variablen und Annotationen an Anweisungen; die Spiegelung liefert
+ * sie nicht. Annotationen, in die der Übersetzer Zeilennummern schreibt, zählen nicht; {@code kotlin.Metadata} steht
+ * getrennt. Ein Attribut, das ASM nicht kennt, lässt die ganze Klassendatei zählen.
  */
 final class Klassenbild {
     /** Steht unter den Nennungen eines Rumpfs, der {@code ClassLoader.loadClass} nennt. */
@@ -41,11 +45,12 @@ final class Klassenbild {
     final Set<String> verweise = new TreeSet<>();
     final Map<String, Rumpf> methoden = new TreeMap<>();
     String metadaten = "-";
+    private final Map<String, List<String>> folgen = new TreeMap<>();
     private final StringBuilder metadatenText = new StringBuilder();
 
     static Klassenbild lesen(byte[] bytes) {
         Klassenbild bild = new Klassenbild();
-        new ClassReader(bytes).accept(bild.new Leser(), ClassReader.SKIP_FRAMES);
+        new ClassReader(bytes).accept(bild.new Leser(bytes), ClassReader.SKIP_FRAMES);
         if (!bild.metadatenText.isEmpty()) {
             bild.metadaten = Text.summe(bild.metadatenText.toString());
         }
@@ -78,23 +83,92 @@ final class Klassenbild {
     }
 
     private final class Leser extends ClassVisitor {
-        Leser() {
+        private final byte[] bytes;
+
+        Leser(byte[] bytes) {
             super(Opcodes.ASM9);
+            this.bytes = bytes;
         }
 
         private void angabe(String text) {
             aufbau.add(Text.einzeilig(text));
         }
 
+        /** Merkt den Platz eines Eintrags unter den Einträgen seiner Art. */
+        private void folge(String art, String eintrag) {
+            folgen.computeIfAbsent(art, a -> new ArrayList<>()).add(eintrag);
+        }
+
+        private void unbekannt(Attribute attribut) {
+            angabe("Attribut " + attribut.type + " " + Text.summe(bytes));
+        }
+
+        @Override
+        public void visitEnd() {
+            folgen.forEach((art, eintraege) -> {
+                if (eintraege.size() > 1) {
+                    angabe("Reihenfolge " + art + ": " + String.join(" ", eintraege));
+                }
+            });
+        }
+
+        @Override
+        public void visitAttribute(Attribute attribut) {
+            unbekannt(attribut);
+        }
+
+        /** Den Namen der Quelldatei nennt ein Stacktrace; {@code zeilen} enthält Zeilennummern und zählt nicht. */
+        @Override
+        public void visitSource(String quelle, String zeilen) {
+            angabe("Quelldatei " + quelle);
+        }
+
+        @Override
+        public void visitNestHost(String klasse) {
+            angabe("Nest von " + klasse);
+        }
+
+        @Override
+        public void visitNestMember(String klasse) {
+            angabe("Nestmitglied " + klasse);
+            folge("Nest", klasse);
+        }
+
+        @Override
+        public RecordComponentVisitor visitRecordComponent(String komponente, String typ, String signatur) {
+            angabe("Komponente " + komponente + " " + typ + (signatur == null ? "" : " " + signatur));
+            folge("Komponenten", komponente);
+            nennen(verweise, typ);
+            nennen(verweise, signatur);
+            return new RecordComponentVisitor(Opcodes.ASM9) {
+                @Override
+                public AnnotationVisitor visitAnnotation(String annotation, boolean sichtbar) {
+                    return annotation("Komponente " + komponente, annotation, sichtbar);
+                }
+
+                @Override
+                public AnnotationVisitor visitTypeAnnotation(int art, TypePath pfad, String annotation, boolean b) {
+                    return annotation("Komponente " + komponente + " Typ " + art + " " + pfad, annotation, b);
+                }
+
+                @Override
+                public void visitAttribute(Attribute attribut) {
+                    unbekannt(attribut);
+                }
+            };
+        }
+
         @Override
         public void visit(int version, int zugriff, String klasse, String signatur, String ober, String[] schnittstellen) {
             name = klasse;
+            angabe("Fassung " + version);
             angabe("Zugriff " + zugriff);
             angabe("Oberklasse " + ober + (signatur == null ? "" : " " + signatur));
             nennen(verweise, ober);
             nennen(verweise, signatur);
             for (String schnittstelle : schnittstellen) {
                 angabe("Schnittstelle " + schnittstelle);
+                folge("Schnittstellen", schnittstelle);
                 nennen(verweise, schnittstelle);
             }
         }
@@ -102,6 +176,7 @@ final class Klassenbild {
         @Override
         public void visitPermittedSubclass(String unterklasse) {
             angabe("Unterklasse " + unterklasse);
+            folge("Unterklassen", unterklasse);
             nennen(verweise, unterklasse);
         }
 
@@ -109,10 +184,11 @@ final class Klassenbild {
         @Override
         public void visitInnerClass(String innere, String aeussere, String kurz, int zugriff) {
             if (name.equals(aeussere)) {
-                angabe("Innere Klasse " + innere + " " + zugriff);
+                angabe("Innere Klasse " + innere + " " + kurz + " " + zugriff);
+                folge("Innere Klassen", innere);
                 nennen(verweise, innere);
             } else if (name.equals(innere)) {
-                angabe("In Klasse " + aeussere + " " + zugriff);
+                angabe("In Klasse " + aeussere + " " + kurz + " " + zugriff);
                 nennen(verweise, aeussere);
             }
         }
@@ -125,16 +201,17 @@ final class Klassenbild {
 
         @Override
         public AnnotationVisitor visitAnnotation(String typ, boolean sichtbar) {
-            return annotation("Klasse", typ);
+            return annotation("Klasse", typ, sichtbar);
         }
 
         @Override
         public AnnotationVisitor visitTypeAnnotation(int art, TypePath pfad, String typ, boolean sichtbar) {
-            return annotation("Typ " + art + " " + pfad, typ);
+            return annotation("Typ " + art + " " + pfad, typ, sichtbar);
         }
 
         @Override
         public FieldVisitor visitField(int zugriff, String feld, String typ, String signatur, Object wert) {
+            folge("Felder", feld + " " + typ);
             angabe("Feld " + feld + " " + typ + " " + zugriff + (signatur == null ? "" : " " + signatur)
                 + (wert == null ? "" : " = " + konstante(wert, null)));
             nennen(verweise, typ);
@@ -142,18 +219,24 @@ final class Klassenbild {
             return new FieldVisitor(Opcodes.ASM9) {
                 @Override
                 public AnnotationVisitor visitAnnotation(String annotation, boolean sichtbar) {
-                    return annotation("Feld " + feld, annotation);
+                    return annotation("Feld " + feld, annotation, sichtbar);
                 }
 
                 @Override
                 public AnnotationVisitor visitTypeAnnotation(int art, TypePath pfad, String annotation, boolean b) {
-                    return annotation("Feld " + feld + " Typ " + art + " " + pfad, annotation);
+                    return annotation("Feld " + feld + " Typ " + art + " " + pfad, annotation, b);
+                }
+
+                @Override
+                public void visitAttribute(Attribute attribut) {
+                    unbekannt(attribut);
                 }
             };
         }
 
         @Override
         public MethodVisitor visitMethod(int zugriff, String m, String d, String signatur, String[] ausnahmen) {
+            folge("Methoden", m + d);
             angabe("Methode " + m + d + " " + zugriff + (signatur == null ? "" : " " + signatur)
                 + (ausnahmen == null ? "" : " throws " + liste(ausnahmen)));
             nennen(verweise, d);
@@ -163,12 +246,14 @@ final class Klassenbild {
         }
 
         /** Sammelt Typ und Werte; der Text wird mit dem Ende der äußersten Ebene eine Angabe des Aufbaus. */
-        private AnnotationVisitor annotation(String stelle, String typ) {
+        private AnnotationVisitor annotation(String stelle, String typ, boolean sichtbar) {
             if (MIT_ZEILEN.contains(typ)) {
                 return null;
             }
+            folge("Annotationen " + stelle, typ);
             boolean kotlin = typ.equals(METADATEN);
-            StringBuilder text = kotlin ? metadatenText : new StringBuilder("Annotation " + stelle + " " + typ);
+            StringBuilder text = kotlin ? metadatenText
+                : new StringBuilder("Annotation " + stelle + " " + typ + (sichtbar ? "" : " unsichtbar"));
             if (!kotlin) {
                 nennen(verweise, typ);
             }
@@ -252,17 +337,33 @@ final class Klassenbild {
 
             @Override
             public AnnotationVisitor visitAnnotation(String typ, boolean sichtbar) {
-                return annotation("Methode " + methode, typ);
+                return annotation("Methode " + methode, typ, sichtbar);
             }
 
             @Override
             public AnnotationVisitor visitTypeAnnotation(int art, TypePath pfad, String typ, boolean sichtbar) {
-                return annotation("Methode " + methode + " Typ " + art + " " + pfad, typ);
+                return annotation("Methode " + methode + " Typ " + art + " " + pfad, typ, sichtbar);
             }
 
             @Override
             public AnnotationVisitor visitParameterAnnotation(int parameter, String typ, boolean sichtbar) {
-                return annotation("Methode " + methode + " Parameter " + parameter, typ);
+                return annotation("Methode " + methode + " Parameter " + parameter, typ, sichtbar);
+            }
+
+            @Override
+            public void visitAnnotableParameterCount(int anzahl, boolean sichtbar) {
+                angabe("Parameter mit Annotation " + methode + " " + anzahl + " " + sichtbar);
+            }
+
+            @Override
+            public void visitParameter(String parameter, int zugriff) {
+                folge("Parameter " + methode, parameter + "/" + zugriff);
+                angabe("Parameter " + methode + " " + parameter + " " + zugriff);
+            }
+
+            @Override
+            public void visitAttribute(Attribute attribut) {
+                unbekannt(attribut);
             }
 
             @Override
@@ -407,6 +508,9 @@ final class Klassenbild {
             return "Handle " + handle.getTag() + " " + handle.getOwner() + "." + handle.getName() + handle.getDesc();
         }
         if (wert instanceof ConstantDynamic dynamisch) {
+            if (ziele != null) {
+                nennen(ziele, dynamisch.getDescriptor());
+            }
             StringBuilder text = new StringBuilder("Condy " + dynamisch.getName() + dynamisch.getDescriptor()
                 + konstante(dynamisch.getBootstrapMethod(), ziele));
             for (int i = 0; i < dynamisch.getBootstrapMethodArgumentCount(); i++) {
@@ -417,10 +521,21 @@ final class Klassenbild {
         if (wert.getClass().isArray()) {
             StringBuilder text = new StringBuilder();
             for (int i = 0; i < Array.getLength(wert); i++) {
-                text.append(Array.get(wert, i)).append(',');
+                text.append(konstante(Array.get(wert, i), null)).append(',');
             }
             return text.toString();
         }
-        return wert.getClass().getSimpleName() + " " + Text.einzeilig(wert.toString());
+        String text = wert.toString();
+        return wert.getClass().getSimpleName() + " " + (wert instanceof String ? text.length() + " " : "")
+            + surrogate(Text.einzeilig(text));
+    }
+
+    /** Ein Surrogat steht als Nummer da; ohne Partner hat es in UTF-8 keine eigene Form. */
+    private static String surrogate(String text) {
+        StringBuilder fertig = new StringBuilder();
+        for (char zeichen : text.toCharArray()) {
+            fertig.append(Character.isSurrogate(zeichen) ? "\\u" + Integer.toHexString(zeichen) : zeichen);
+        }
+        return fertig.toString();
     }
 }

@@ -54,6 +54,15 @@ nicht; einer, den sie nicht lesen kann, nennt jede Testklasse. Lässt er sich ni
 Den Stempel der Einheit schreibt allein ein Lauf mit Auswahl oder einer mit `OPENIAM_KLASSENAUSWAHL_MODUS=aus`.
 `stempel.sh` weist jeden anderen Modus, eine gesetzte Ablage und den Messlauf der Abdeckung mit Exit 2 ab.
 
+## Aufbau einer Klasse
+
+Zum Aufbau zählt, was die Spiegelung an einer Klasse liest, auch die Reihenfolge, in der die Klassendatei Felder,
+Methoden, Schnittstellen, Record-Komponenten, innere und erlaubte Klassen, Parameter und Annotationen führt. Werden
+zwei Felder getauscht, fährt jede Testklasse, die die Klasse benutzt. Ein umbenanntes `.java` oder `.kt` zählt
+ebenso, weil ein Stacktrace die Quelldatei nennt. Nicht zählen Zeilennummern, Namen lokaler Variablen und Annotationen
+an Anweisungen. Enthält eine Klassendatei ein Attribut, das die Auswertung nicht kennt, zählt die ganze Datei; dafür
+gibt es keinen Fall, weil die Übersetzer dieses Repos kein solches schreiben.
+
 ## Was vom Rechner zählt
 
 Betriebssystem, Architektur und Zeitzone mit ihren Regeln zählen für jede Testklasse (`JVM`). Jede Angabe, die die Sonde

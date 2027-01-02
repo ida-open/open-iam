@@ -33,6 +33,7 @@ final class Vorschau {
     private record Ausnahme(String klasse, Grund grund, String ursache, String slice) {
     }
 
+    private static final Pattern REIHENFOLGE = Pattern.compile("(?:ohne|mit) Reihenfolge ");
     private static final int GENANNTE_ANGABEN = 3;
     private static final int ANGABEN_JE_KLASSE = 3;
     private static final double JE_SEKUNDE = 1000.0;
@@ -172,6 +173,10 @@ final class Vorschau {
         List<String> texte = new ArrayList<>();
         a.stream().filter(x -> !b.contains(x)).forEach(x -> texte.add("ohne " + x));
         b.stream().filter(x -> !a.contains(x)).forEach(x -> texte.add("mit " + x));
+        // Eine geänderte Reihenfolge steht allein da, wenn kein Eintrag hinzukam oder wegfiel.
+        if (texte.stream().anyMatch(t -> !REIHENFOLGE.matcher(t).lookingAt())) {
+            texte.removeIf(t -> REIHENFOLGE.matcher(t).lookingAt());
+        }
         String text = String.join("; ", texte.subList(0, Math.min(GENANNTE_ANGABEN, texte.size())));
         return texte.size() > GENANNTE_ANGABEN ? text + "; und " + (texte.size() - GENANNTE_ANGABEN) + " weitere" : text;
     }
