@@ -514,6 +514,8 @@ for fall in "voll|${ALLE_I/ ZweiTest/}|OPENIAM_KLASSENAUSWAHL_MODUS=voll" "aus|$
 	# ZuletztTest aendert sich, damit ein voller Lauf den Eintraegen nicht widerspricht.
 	aendern i ZuletztTest 's/Schalter.pruefen/System.out.println("x"); Schalter.pruefen/'
 	touch "$arbeit/schalter/vor"
+	# Eine andere rote Testklasse erklaert das Ende des Laufs; dass ZuletztTest kein Ergebnis hat, zaehlt trotzdem.
+	[ "$fall" != stumm ] || touch "$arbeit/schalter/EinsTest"
 	read -r -a angaben <<<"$angaben"
 	einheit "${angaben[@]//@/ }"
 	fuhr "Lauf VORGAENGER $fall rot" 1 "$ALLE_I"
