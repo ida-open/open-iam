@@ -13952,10 +13952,11 @@ Anm. 10: Teststufen.
       einer Variablen und eine vergeblich gesuchte Klasse sind verzeichnet. Ein bestandener, ein roter und ein
       übersprungener Fall und ein Fall, der Felder und Methoden einer Klasse aufzählt, enden mit und ohne Aufzeichnung
       gleich. Scheitert die Vorbereitung einer Klasse, bleibt das Ergebnis, und die Aufzeichnung ist ungültig. Ein
-      Probelauf und ein Freigabelauf lassen `stempel/` und die Einträge des Benutzers byte-gleich. Ohne geltende
-      Freigabe ist die Aufzeichnung aus, und eine Einheit mit ungültigem Stempel bekommt ihn nach `PASS`. Ein Nachweis
-      mit Aufzeichnung ist an der Welle-Closure abgewiesen, ausgenommen nach Nr. 13 k) (7). Eine Datei, die eine
-      Bibliothek liest, ist verzeichnet, und eine Klasse am Ende einer Kette von Feldtypen zählt zum Aufbau.
+      Probelauf und ein Freigabelauf lassen `stempel/` und die Einträge des Benutzers byte-gleich, ausgenommen ein
+      Probelauf ohne Urteil nach Nr. 13 d). Ohne geltende Freigabe ist die Aufzeichnung aus, und eine Einheit mit
+      ungültigem Stempel bekommt ihn nach `PASS`. Ein Nachweis mit Aufzeichnung ist an der Welle-Closure abgewiesen,
+      ausgenommen nach Nr. 13 k) (7). Eine Datei, die eine Bibliothek liest, ist verzeichnet, und eine Klasse am Ende
+      einer Kette von Feldtypen zählt zum Aufbau.
     - i) **Grenze:** Fragt ein Test nur, ob es eine Datei des Arbeitsbaums gibt, oder liest sie ein Aufruf außerhalb der
       JVM, sieht die Aufzeichnung das nicht. Das begrenzt der volle Lauf nach Nr. 13 h) und k) (7).
 13. **Klasseneinträge:** Fährt eine freigegebene Integrationseinheit, übernimmt der Lauf das Ergebnis jeder Testklasse,
@@ -13981,11 +13982,15 @@ Anm. 10: Teststufen.
       dafür sind Freigabeläufe nach Nr. 12 f).
     - b) **Eigener Eingang** einer Testklasse nach ihrer Aufzeichnung (Nr. 12 c) und d)): der Rumpf jeder ausgeführten
       Methode, der Aufbau jeder Klasse, der für sie zählt, und jede Ressource und jeder Name, die sie las oder
-      vergeblich suchte. Aufbau sind Obertypen, Felder, Signaturen, Zugriff und Annotationen; die Metadaten von Kotlin
-      zählen nur, wenn die Test-JVM eine Klasse der Kotlin-Reflexion geladen hat. Dazu gehört auch, was davon allein ein
-      früherer bestandener Lauf der Testklasse benutzte, dessen Eintrag gespeichert ist, mit seinem Stand beim Schreiben
-      des neuen Eintrags; der übrige Eingang jenes Laufs muss nicht gleich sein. Ein Eintrag nennt solche Angaben
-      getrennt, und weitergegeben werden allein selbst beobachtete. Eine gelöschte Methode entfällt.
+      vergeblich suchte. Aufbau ist, was die Klassendatei außerhalb der Methodenrümpfe über die Klasse, ihre Obertypen,
+      inneren Klassen, Felder, Methoden und deren Annotationen angibt, auch die Reihenfolge, die Namen der Parameter und
+      der Quelldatei und die Version der Klassendatei. Zeilennummern zählen nicht, auch nicht Annotationen, in die der
+      Übersetzer sie schreibt. Die Metadaten von Kotlin zählen nur, wenn die Test-JVM eine Klasse der Kotlin-Reflexion
+      geladen hat. Enthält eine Klassendatei ein Attribut, das die Auswertung nicht kennt, zählt sie ganz. Zum eigenen
+      Eingang gehört auch, was davon allein ein früherer bestandener Lauf der Testklasse benutzte, dessen Eintrag
+      gespeichert ist, mit seinem Stand beim Schreiben des neuen Eintrags; der übrige Eingang jenes Laufs muss nicht
+      gleich sein. Ein Eintrag nennt solche Angaben getrennt, und weitergegeben werden allein selbst beobachtete. Eine
+      gelöschte Methode entfällt.
     - c) **Gemeinsamer Eingang:** jedes fremde JAR, aus dem die Test-JVM eine Klasse lud; JDK; Argumente, Umgebung und
       Systemeigenschaften der Test-JVM; die Compose-Datei mit den Dateien, auf die sie zeigt, und ihren Image-Digests;
       die Diensteinträge der Projekte; alles, was der Lauf vor der Test-JVM aus dem Stand erzeugt und in die
@@ -13999,27 +14004,35 @@ Anm. 10: Teststufen.
       vor und nach dem Lauf gleich ist. Er entsteht unter einem Zwischennamen und wird umbenannt; Schreiben, Lesen und
       Löschen sind gegeneinander gesperrt. Je Testklasse bleiben höchstens acht Einträge bestandener Läufe, dazu der
       jüngste eines Laufs, in dem alle Testklassen fuhren; sonst fällt der älteste weg. Ein roter Lauf schreibt Einträge
-      seiner bestandenen Klassen, ein Probelauf keinen, ein Freigabelauf allein in seiner eigenen Ablage.
+      seiner bestandenen Klassen, wenn jede gefahrene Klasse ein Ergebnis hat und eine rote das rote Ende erklärt; ein
+      Probelauf schreibt keinen, ein Freigabelauf allein in seiner eigenen Ablage. Endet ein roter Lauf anders, auch ein
+      Probelauf oder ein Messlauf nach Anm. 9, bricht ein Lauf ab oder ist eine Klasse rot und ein Dienst nach f) nicht
+      erreichbar, ist er ohne Urteil: Von keiner Klasse, die er fahren sollte, bleibt ein Eintrag eines bestandenen
+      Laufs, und jede fährt wieder, sobald das Target auswählt; solange ein Stempel der Einheit passt, tut es das nicht.
+      Dafür hält ein Lauf vor jedem Testprozess fest, welche Klassen er fährt, und löscht das mit seinem geordneten
+      Ende. Findet die nächste Auswahl eine solche Angabe eines Laufs, der nicht mehr läuft, etwa nach `SIGKILL`, gilt
+      er als abgebrochen; ist sie nicht lesbar, betrifft das jede Klasse.
     - e) **Gründe:** Eine Klasse fährt allein aus einem dieser Gründe, und der Bericht nennt jeden zutreffenden mit dem
       Gegenstand, beim gemeinsamen Eingang auch, warum er jede Testklasse der Einheit trifft. *Geändert* ist `METHODE`,
       `AUFBAU`, `RESSOURCE`, `SCHEMA`, `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM` oder `UMGEBUNG`. *Nicht bestimmbar*
-      ist der Eingang aus `NEU` (kein Eintrag), `NICHT-BESTANDEN` (letztes Ergebnis nicht `PASS`), `WECHSELND` (f)),
-      `UNGUELTIG` (Eintrag oder Aufzeichnung ungültig), `KIND-UNVOLLSTAENDIG` (die Testklasse startet eine weitere JVM,
-      deren Aufzeichnung fehlt) oder `DATEI` (gelesene Datei des Arbeitsbaums außerhalb des Klassenpfads). *Mitgefahren*
-      ist eine Klasse mit `VORGAENGER` (f)). Nennt ein anderer gespeicherter Eintrag eines bestandenen Laufs derselben
-      Klasse eine selbst beobachtete Methode, einen Aufbau oder eine Ressource, die der passende nicht führt, und hat
-      sich der Gegenstand seit dem Lauf des passenden geändert, fährt die Klasse mit dem Grund dieses Gegenstands. Dazu
-      nennt jeder Eintrag den übersetzten Stand seines Laufs. Fehlt dieser Stand, ist der Eintrag `UNGUELTIG`. Ein
-      Unterschied ohne Grund in dieser Liste ist Exit 2. Der Bericht nennt je Grund die Zahl der Klassen und ihre Zeit.
-      Eine dauerhafte Ausnahme steht mit Testklasse, Grund, Ursache und dem offenen Slice, der sie auflöst (SPEC-080),
-      in einer Liste im Repository. Ein Gate in `make gates` weist eine Zeile ohne diese Angaben, mit unbekannter Klasse
-      oder unbekanntem Grund, mit abgeschlossenem Slice und eine doppelte Zeile mit Exit 2 ab; `make docs-check-host`
-      hält den offenen Slice auch bei einem reinen Doku-Stand.
+      ist der Eingang aus `NEU` (kein Eintrag), `NICHT-BESTANDEN` (letztes Ergebnis nicht `PASS` oder letzter Lauf nach
+      d) ohne Urteil), `WECHSELND` (f)), `UNGUELTIG` (Eintrag oder Aufzeichnung ungültig), `KIND-UNVOLLSTAENDIG` (die
+      Testklasse startet eine weitere JVM, deren Aufzeichnung fehlt) oder `DATEI` (gelesene Datei des Arbeitsbaums
+      außerhalb des Klassenpfads). *Mitgefahren* ist eine Klasse mit `VORGAENGER` (f)). Nennt ein anderer gespeicherter
+      Eintrag eines bestandenen Laufs derselben Klasse eine selbst beobachtete Methode, einen Aufbau oder eine
+      Ressource, die der passende nicht führt, und hat sich der Gegenstand seit dem Lauf des passenden geändert, fährt
+      die Klasse mit dem Grund dieses Gegenstands. Dazu nennt jeder Eintrag den übersetzten Stand seines Laufs. Fehlt
+      dieser Stand, ist der Eintrag `UNGUELTIG`. Ein Unterschied ohne Grund in dieser Liste ist Exit 2. Der Bericht
+      nennt je Grund die Zahl der Klassen und ihre Zeit. Eine dauerhafte Ausnahme steht mit Testklasse, Grund, Ursache
+      und dem offenen Slice, der sie auflöst (SPEC-080), in einer Liste im Repository. Ein Gate in `make gates` weist
+      eine Zeile ohne diese Angaben, mit unbekannter Klasse oder unbekanntem Grund, mit abgeschlossenem Slice und eine
+      doppelte Zeile mit Exit 2 ab; `make docs-check-host` hält den offenen Slice auch bei einem reinen Doku-Stand.
     - f) **Wechselnde Klasse:** Ist eine Klasse nicht `PASS`, löscht der Lauf ihre Einträge mit diesem Eingang und
       vermerkt ihn. Besteht sie danach mit demselben Eingang, das heißt alles, was der rote Lauf aufzeichnete, ist
-      unverändert, ist sie `WECHSELND` und bekommt keinen Eintrag, bis sich ihr Eingang ändert. Hat sich der Eingang
-      eines nach k) (5) mitgefahrenen Vorgängers geändert, ist sie nicht `WECHSELND`. Scheitert die Einrichtung der
-      Testumgebung oder ist ein Dienst am Ende des Laufs nicht erreichbar, vermerkt der Lauf keine Klasse, schreibt
+      unverändert, ist sie `WECHSELND` und bekommt keinen Eintrag, bis sich ihr Eingang ändert. Zeichnete der rote Lauf
+      nicht auf, ist das der ganze Stand, und jeder Eintrag eines bestandenen Laufs der Klasse entfällt. Hat sich der
+      Eingang eines nach k) (5) mitgefahrenen Vorgängers geändert, ist sie nicht `WECHSELND`. Scheitert die Einrichtung
+      der Testumgebung oder ist ein Dienst am Ende des Laufs nicht erreichbar, vermerkt der Lauf keine Klasse, schreibt
       keinen Eintrag und nennt den Dienst. Ist eine Klasse nicht `PASS`, gilt k) (5) zu ihren Vorgängern auch in einer
       Integrationseinheit; deren Klassen laufen in einer Gruppe.
     - g) **Ergebnis der Einheit:** Sie ist `PASS` und bekommt ihren Stempel, wenn jede ihrer Klassen gelaufen oder
@@ -14041,7 +14054,9 @@ Anm. 10: Teststufen.
       wenn sie sich seit dem Lauf des passenden Eintrags geändert hat. Das gilt auch nach neun Läufen mit Auswahl für
       eine Methode, die allein der letzte Lauf mit allen Testklassen ausführte. Kein Eintrag entsteht bei rotem Fall,
       gescheitertem Abbau, geändertem Eingang während des Laufs, Abbruch, Probelauf und nicht erreichbarem Dienst; im
-      letzten Fall ist danach auch keine Klasse `WECHSELND`. Ein Freigabelauf ohne geltende Freigabe übernimmt aus
+      letzten Fall ist danach auch keine Klasse `WECHSELND`. Nach einem Lauf ohne Urteil (d)) fährt jede seiner Klassen
+      wieder, je Ursache ein Fall, auch nach `SIGKILL`. Zwei vertauschte Felder lassen die Klassen fahren, die ihre
+      Klasse benutzen, allein verschobene Zeilennummern keine. Ein Freigabelauf ohne geltende Freigabe übernimmt aus
       seiner eigenen Ablage. Scheitert eine Klasse an dem, was ein Vorgänger im Testdienst hinterließ, fahren im
       nächsten Lauf beide, er bleibt rot, und die Einheit bekommt keinen Stempel.
     - j) **Grenze:** Ein Wert, den die JVM beim ersten Zugriff bildet und danach behält, zählt allein bei der
@@ -39211,3 +39226,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-01 | Aufzeichnung und Klasseneinträge der Integration mit Freigabe je Einheit; Integration an der Welle-Closure voll (SPEC-542 Anm. 10 Nr. 4, 5, 6, 12 und 13, SPEC-540 Anm. 9, SPEC-513 Anm. 6) |
 | 2027-01-02 | Klasseneinträge für `make e2e-embedded` und `make keycloak-e2e-embedded` mit Freigabe je Target, Werten des Laufs, weiterer JVM, Vorgängern einer roten Klasse, Methoden früherer bestandener Läufe und Vorgängern auch in der Integration und Bedingungen für volle Läufe (SPEC-542 Anm. 10 Nr. 1, 6, 12 und 13, SPEC-513 Anm. 6 Nr. 7, SPEC-089) |
 | 2027-01-02 | E2E gegen Ausschnitte: Szenarien laufen gegen Ausschnitte der Komposition, je Komposition startet genau eine Testklasse das Ganze (SPEC-283 Nr. 2 c), d), Nr. 4 und Nr. 6 d), SPEC-086, SPEC-488, SPEC-542 Anm. 10 Nr. 1 c), SPEC-995 Nr. 7 a)); Regel `SOLID-E2E-01` mit Beispiel `ARCH-NEG-45` (SPEC-111, SPEC-080, SPEC-082) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
+| 2027-01-02 | Klasseneinträge: Aufbau einer Klasse mit Reihenfolge, Namen der Parameter und der Quelldatei und Version der Klassendatei; nach einem Lauf ohne Urteil, auch einem abgebrochenen, fährt jede seiner Klassen wieder (SPEC-542 Anm. 10 Nr. 12 h), Nr. 13 b), d), e), f) und i)) |
