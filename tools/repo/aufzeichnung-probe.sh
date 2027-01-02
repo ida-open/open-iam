@@ -1394,7 +1394,8 @@ ist B1 "$(wc -l <"$arbeit/v-ddl/vorschau.tsv")" 2
 # --- A11, A13: das Laufskript der Einheiten mit einem Stellvertreter von gradle.sh --------------------------------------
 t="$arbeit/baum"
 mkdir -p "$t"/{tools/repo/aufzeichnung,docs/plan/planning,projekt,einheit/src/integration,bin,build/reports/contract-test}
-cp "$root/tools/repo/integration-test.sh" "$t/tools/repo/"
+cp "$root/tools/repo/"{integration-test,klassenauswahl}.sh "$t/tools/repo/"
+export OPENIAM_KLASSENAUSWAHL_ABLAGE="$arbeit/eintraege"
 cp "$arbeit/einmalig.tsv" "$arbeit/keine.tsv" "$t/tools/repo/aufzeichnung/"
 mv "$t/tools/repo/aufzeichnung/keine.tsv" "$t/tools/repo/aufzeichnung/ausnahmen.tsv"
 printf 'services:\n  a:\n    image: x\n' >"$t/einheit/src/integration/compose.yaml"
