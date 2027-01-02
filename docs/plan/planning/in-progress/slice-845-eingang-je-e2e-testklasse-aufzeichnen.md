@@ -35,7 +35,7 @@ abhängt, auch im Kindprozess. Der Messbericht sagt danach, ob sich das Überspr
 [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) gebaut wird, entscheidet der Nutzer auf
 gemessenen
 Zahlen. Werkzeug, Gründe und Vorschau kommen aus
-[slice-842](../in-progress/slice-842-eingang-je-testklasse-aufzeichnen.md).
+[slice-842](../done/slice-842-eingang-je-testklasse-aufzeichnen.md).
 
 **Ausdrücklich NICHT in diesem Slice**
 
