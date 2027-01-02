@@ -311,8 +311,57 @@ und §7 hält den Lerneintrag fest.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure. Sie nennt je umgestellter Klasse die Zahl der Fälle vorher und nachher und beide
-Zahlen zu M1.
+**Mutationen der Unit-Zellen.** Jede lief für sich in einer Wegwerfkopie gegen alle Fälle von `:referenzanwendung:test`
+und wurde rot.
+
+| Zelle | Mutation | Roter Fall | Meldung |
+|---|---|---|---|
+| U2 | Aktivierungsport nicht an den Worker gebunden | `GeschuetzteBerechnungTest`, Objekt vor der Aktivierung | `Nicht neu berechnet` |
+| U2 | Aktivierungsport nicht an die Initialisierung gebunden | derselbe Fall | `PERSISTENCE_UNAVAILABLE` statt `NOT_INITIALIZED` |
+| U3 | Beitrag erhält eine neue Instanz der Regelstände | `AusschnittTest`, Regelstände | andere Instanz in `ProcessStepEvaluation` |
+| O1 | fehlende Formen als Fehler | `AusschnittTest`, ohne weitere Teile | `Required value was null.` |
+| O1 | fehlender Rechtevergleich als Fehler | derselbe Fall | `Required value was null.` |
+| O3 | volle Anwendung statt des Abbruchs | `AusschnittTest`, nicht gewählter Teil | keine Ausnahme |
+| O4 | `RecordDormancy` fest gebunden | `AusschnittTest`, geladene Klassen und Klassendateien | `RecordDormancy` und `iam/identity` statt `[]` |
+| O7 | Grants statt des Modells | `AusschnittTest`, Mandantenmodell | keine Ausnahme statt `ACCESS_DENIED` |
+
+**Fall je Eingang zu U1.** Die Mutation setzt die Vorgabe statt des übergebenen Werts ein.
+
+| Eingang | Roter Fall in der vollen Anwendung |
+|---|---|
+| Uhr, `commandRetentionDays` | `ObjektbeitraegeTest`, Befehlskennung |
+| `engineLimits`, `engineObservability` | `ObjektbeitraegeTest`, Grenzen |
+| `claimSize`, `leaseDuration`, Gruppengröße | `ObjektbeitraegeTest`, Gruppe und Lease |
+| Abstand des Nachholens | `ObjektbeitraegeTest`, Worker |
+| Aufbewahrung der Ereignisse | `ObjektbeitraegeTest`, Messaging |
+| Schlüsselport | `ObjektbeitraegeTest`, Pseudonymisierung |
+| Deklarationen, Quelle der Auswertung | `GeschuetzteBerechnungTest` |
+| Form der Korrelation | `BeispieleTest`, Korrelationskennung |
+| Katalog der Worker | `KompositionsStartTest`, lokale Basiskomposition |
+| `Objektspeicher` ohne Registry, Modellquelle | `BasiskompositionTest` |
+| Autorisierung mit Grants statt der übergebenen | `ObjektbeitraegeTest`, `BeispieleTest` |
+| Kennzeichen der Typen | `ObjektbeitraegeTest`, Wurzel und Person; Mutation im Baustein |
+| `WorkerBinding` | `WorkerErrorCompositionTest` |
+| Auftragsspeicher | kein Fall: Er trägt keinen Zustand und keine Angabe; `make process-proof-check` hält ihn |
+
+**Fall je Beitrag zu O2.** Die Mutation lässt den Beitrag weg oder vertauscht die Reihenfolge.
+
+| Beitrag | Roter Fall in der vollen Anwendung |
+|---|---|
+| Teilnehmer der Module; ihre Reihenfolge | `BasiskompositionTest`; `Identität … ohne Lebenszyklus` |
+| weitere Teilnehmer | `ArchivbetriebTest`, `BasiskompositionTest`; ihre Reihenfolge `ObjektbeitraegeTest` |
+| Rechtevergleich | `GeschuetzteBerechnungTest` |
+| Wächter der Identität | `ObjektbeitraegeTest`, Attribut der Quelle |
+| Modulanlagen für Wurzel und Person | `ObjektbeitraegeTest`, Wurzel und Person |
+| Formen pseudonymisierter Werte | `ObjektbeitraegeTest`, Pseudonymisierung |
+| Ruhenssicht | `ObjektbeitraegeTest`, ruhende Beziehung |
+| Auslöser der Prozesse | `ObjektbeitraegeTest`, Anlage startet den Prozess |
+| Fortsetzung wartender Instanzen | `ObjektbeitraegeTest`, Worker |
+| Planung durch den Broker | `ObjektbeitraegeTest`, Messaging |
+| Zielrechte | kein Fall: Die Quelle der Referenzanwendung nennt keine Attribute; `make process-proof-check` hält sie |
+
+Offen bis zur Closure: je umgestellter Klasse die Zahl der Fälle vorher und nachher, beide Zahlen zu M1 und die
+Mutationen der E2E-Zellen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -777,23 +777,10 @@ internal class MutationRightsFixture(
         "AND action = 'OBJECT_UPDATE'", context.correlationId)
 
     private fun <T> rows(sql: String, argument: String, read: (java.sql.ResultSet) -> T): List<T> =
-        connect().use { connection ->
-            connection.prepareStatement(sql).use { statement ->
-                statement.setString(1, tenant.value)
-                statement.setString(2, argument)
-                statement.executeQuery().use { result -> buildList { while (result.next()) add(read(result)) } }
-            }
-        }
+        connect().use { it.rows(sql, listOf(tenant.value, argument), read) }
 
-    private fun single(sql: String, argument: String) = connect().use { connection ->
-        connection.prepareStatement(sql).use { statement ->
-            statement.setString(1, tenant.value)
-            statement.setString(2, argument)
-            statement.executeQuery().use { result ->
-                if (!result.next()) null else result.getString(1).also { check(!result.next()) }
-            }
-        }
-    }
+    private fun single(sql: String, argument: String): String? =
+        rows(sql, argument) { it.getString(1) }.also { check(it.size <= 1) }.singleOrNull()
 
     override fun close() = app.close()
 
@@ -841,6 +828,12 @@ internal class MutationRightsFixture(
         fun schema() = Referenzschema.registry(registry)
     }
 }
+
+private fun <T> Connection.rows(sql: String, arguments: List<String>, read: (java.sql.ResultSet) -> T): List<T> =
+    prepareStatement(sql).use { statement ->
+        arguments.forEachIndexed { index, argument -> statement.setString(index + 1, argument) }
+        statement.executeQuery().use { result -> buildList { while (result.next()) add(read(result)) } }
+    }
 
 internal class MutationRightsLockProbe(
     private val statements: MutableList<String>? = null,
