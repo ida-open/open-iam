@@ -15,10 +15,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
-[ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md)
+[ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) ·
+[ADR-0249](../../adr/0249-ergebnisse-je-testklasse-uebernehmen.md) ·
+[ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md)
 
-**Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 1, 6 und 7 und `SPEC-540` Anm. 9 Nr. 1. Den Text schreibt der
-Architect mit der Folge-ADR zu E2E (§4).
+**Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 1, 6, 12 und 13, `SPEC-513` Anm. 6 Nr. 7 und `SPEC-089`, mit dem Text
+zur [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md).
 
 **Verantwortlich:** —
 
@@ -28,40 +30,49 @@ Architect mit der Folge-ADR zu E2E (§4).
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Jeder Lauf von `make e2e-embedded` zeichnet den Eingang je Testklasse auf, und eine Testklasse mit
-unverändertem Eingang und beobachtetem `PASS` läuft nicht erneut.
+**Ziel:** Ein serieller Lauf von `make e2e-embedded` fährt allein die Testklassen, deren Eingang sich geändert hat oder
+nicht bestimmbar ist, und übernimmt das beobachtete `PASS` der übrigen, auch in wiederholten Läufen desselben Slice.
 
-**Anlass.** [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) übernimmt Ergebnisse in der
-Integration.
-Bei E2E ist die Ersparnis je Lauf kleiner, hochgerechnet ein Drittel, weil fast jede Klasse die ganze Komposition
-aufbaut. Der Slice entfällt, wenn die Zahlen aus
-[slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) den
-Aufwand nicht tragen; das entscheidet der Nutzer.
+**Anlass.** `make e2e-embedded` ist der längste Pflichtlauf. Der Nutzer hat am 2027-01-01 angeordnet, die Stempel dafür
+sofort zu bauen. Hochgerechnet fahren im Mittel 65 % der Klassenzeit; in 7 von 24 Slices fahren höchstens 5 von 18
+Klassen, in 17 fast alle.
+
+**Aufteilung.** Auswahl, Einträge, `WECHSELND`, Gründe und Ausnahmeliste mit Gate sind der gemeinsame Kern. Ihn baut
+[slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) zuerst als eigenen Commit. Dieser Slice
+bindet das Target daran an und baut nichts davon ein zweites Mal. Braucht das Target eine Änderung am Kern, entsteht sie
+im Kern.
 
 **Ausdrücklich NICHT in diesem Slice**
 
-- Welle-Closure, Release-Kandidat, Release, Freigabe-, Kontroll- und Messläufe fahren jede Klasse.
-- Keine eigene Regel für den Start der Komposition, also kein Lauf weniger fester Startfälle anstelle aller betroffenen
-  Klassen. Sie kann einen Startfehler bis zur Welle-Closure verdecken; der Nutzer entscheidet sie getrennt.
-- `make keycloak-e2e-embedded` bleibt, wie es ist: zu wenige Klassen für eine Auswahl.
-- Keine Änderung an Ablageort und Regeln der Freigabe für zwei Gruppen; sie stammen aus
-  [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
+- Keine Übernahme mit zwei Gruppen, keine bei `make keycloak-e2e-embedded` und kein Entfallen des vollen Laufs an der
+  Welle-Closure: Das liefert [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md). Dieser Slice
+  überspringt schon ohne sie Klassen in jedem Lauf.
+- Kein Stempel der Integration und keine Änderung an `stempel.sh` oder `integration-test.sh`; sie gehören zu
+  `slice-843`.
+- Keine eigene Regel für den Start der Komposition; die
+  [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) verwirft sie (Option D).
+- Keine neue Aufteilung der Komposition und keine Liste der Klassen mit voller Anwendung. Diese Klassen laufen hier nur
+  bei geändertem Eingang, wie jede andere.
+- Keine Änderung an Ablageort und Regeln der Freigabe für zwei Gruppen und keine Wiederverwendung des erzeugten DDL; das
+  ist [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
 
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
 
-- [ ] **A. Auswahl mit Begründung.** `make e2e-embedded` zeichnet ohne weitere Angabe auf, fährt jede Klasse mit
-      geändertem Eingang oder einem Grund der Liste und übernimmt die übrigen, mit denselben Angaben, derselben Liste
-      und demselben Gate wie in `slice-843`. Ein Fehler der Aufzeichnung ändert weder Testergebnis noch Exit.
+- [ ] **A. Auswahl mit Begründung.** Gilt die Freigabe des Targets, zeichnet `make e2e-embedded` ohne weitere Angabe
+      auf, fährt jede Klasse mit geändertem Eingang oder Grund der Liste und übernimmt die übrigen, in einer Gruppe.
+      Jede Klasse des Bestands ist genau einmal gelaufen oder übernommen, und der Laufnachweis nennt bei einer
+      übernommenen die Herkunft. Alle Klassen fahren nur aus einem Anlass, den die
+      [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) mit seinem Fehler nennt, an der
+      Welle-Closure bis `slice-863` immer. Ohne Freigabe fährt der Lauf wie vorher.
 - [ ] **B. Sicherheitsnachweis.** Jeder gezielt eingebaute Fehler aus §3 wird im Lauf mit Auswahl von denselben Klassen
       rot gemeldet wie im vollen Lauf.
-- [ ] **C. Messbares Ziel.** Über die Slices des Messberichts, die E2E nach `SPEC-542` Anm. 10 Nr. 6 auslösten, ist die
-      Summe der Aufrufzeiten mit Aufzeichnung, Vergleich, Übersetzen, Auf- und Abbau höchstens 75 % der Summe der vollen
-      Läufe ohne Aufzeichnung. Klassen, die allein wegen `UNGUELTIG`, `KIND-UNVOLLSTAENDIG`, `DATEI`, `WECHSELND` oder
-      einer Ausnahme laufen, brauchen höchstens 2 % der Klassenlaufzeit des vollen Laufs. Ist eine Grenze überschritten,
-      ist der Slice nicht erfüllt.
+- [ ] **C. Ausgewiesene Ersparnis.** Jeder Lauf nennt die Klassenzeit der übernommenen Klassen, die Zeit für Vergleich
+      und Auswahl und die Summen je Grund; der Messbericht nennt dazu die Mehrzeit der Aufzeichnung. Eine Zeitgrenze
+      gibt es nicht. Klassen, die allein wegen `UNGUELTIG`, `KIND-UNVOLLSTAENDIG`, `DATEI`, `WECHSELND` oder einer
+      Ausnahme laufen, brauchen höchstens 2 % der Klassenlaufzeit des vollen Laufs, sonst bleibt die Übernahme aus.
 
 ### Pflichtläufe und Abschluss
 
@@ -70,8 +81,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
 - [ ] Vor dem Review läuft `make e2e-embedded` einmal zusätzlich und voll, weil der Slice den Start der Testprozesse
       ändert.
-- [ ] Ein Freigabelauf des Runners am Übernahmestand endet mit Exit 0 (`SPEC-542` Anm. 10 Nr. 1, „Freigabe für zwei
-      Gruppen“), nach dem letzten Merge von `main` und vor den Abschlussläufen.
 - [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
       Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
@@ -86,77 +95,143 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts` | update | A: Aufzeichnung ohne Schalter und Filter der Klassen an `durchstichTest` |
-| `tools/repo/durchstich.sh` | update | A: Auswahl vor dem Start der Umgebung |
-| `EmbeddedInventory.kt`, `EmbeddedResultCheck.kt`, Runner `embedded.py`, `tools/repo/e2e-lauf.sh`, `tools/repo/e2e-report.sh` | update | A: Aufteilung, Abgleich und Nachweis über die ausgewählten Klassen |
-| `tools/repo/aufzeichnung-probe.sh` | update | A: Proben |
+| `build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts` | update | A: Filter der Klassen an `durchstichTest` |
+| `tools/repo/durchstich.sh` | update | A: Übersetzen, Schema ableiten, auswählen, dann erst Testdienste starten |
+| `EmbeddedInventory.kt`, `EmbeddedResultCheck.kt`, `EmbeddedSession.kt`, Runner `embedded.py` | update | A: Bestand des Aufrufs; Soll ist gelaufen plus übernommen; eine Gruppe in jedem Lauf mit Aufzeichnung; Lauf ohne fahrende Klasse gültig |
+| `tools/repo/e2e-lauf.sh`, `tools/repo/e2e-report.sh`, `tools/repo/e2e-report-selbsttest.sh` | update | A: Nachweis mit gelaufenen und übernommenen Klassen, Angabe „voll“ |
+| `wechselnd-e2e.tsv` unter `tools/repo/aufzeichnung/` | update | A: geschlossene Liste der Werte des Laufs aus `slice-845`, je mit Grund; dazu Zeilen für `OPENIAM_EMBEDDED_LIMITS` und die Datei `groups` mit dem Grund unten |
+| `erzeugt-e2e.tsv` unter `tools/repo/aufzeichnung/`, `make klassenauswahl-listen` | create, update | A: geschlossene Liste der Dateien, die ein gestartetes Programm erzeugt, mit Programm, Aufruf, Quelle der Eingabe und Grund; das Gate prüft die Angaben gegen Skripte und Quelltexte |
+| `e2e.regelsatz` unter `tools/repo/aufzeichnung/` | create | C: `grenze-zeit` ist `keine` |
+| `Regelsatz`, `Freigabe` und `Auswahl` in `openiam.aufzeichnung` | update | C: Wert `keine`, Freigabe ohne Zeitangabe, Ersparnis im Bericht; die 50 der Integration bleibt |
+| `Auswahl`, `Eintrag` und `Eintraege` in `openiam.aufzeichnung` | update | A: übersetzter Stand je Eintrag, Vergleich mit Angaben anderer Einträge; gebaut vor dem Einschalten, weil er das Format der Einträge ändert |
+| `freigabe.tsv` unter `tools/repo/aufzeichnung/` | update | A, B: Zeile für `make e2e-embedded` mit der Angabe, dass sie für eine Gruppe gilt, erst nach Annahme der [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) |
+| `tools/repo/aufzeichnung-probe.sh`, `tools/repo/aufzeichnung-freigabe.sh` | update | A, B: Proben und Freigabelauf des Targets |
 | Messbericht von `slice-842` | update | C: Werte mit Auswahl bei E2E |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md`, Sensor-Beschreibungen, `.claude/agents/`, `.claude/commands/` | update | Verhalten, Grenze, Pflichtläufe |
 
-**Herkunft der Grenzen.** Es gilt allein die gesamte Zeit mit Übernahme; die Mehrzeit der Aufzeichnung zählt darin und
-hat keine eigene Grenze. Hochgerechnet bleiben 65 bis 67 % der Laufzeit, dazu Aufzeichnung und Einrichtung, daher
-75 %. Die 2 %: Die zwei Klassen mit eigener JVM brauchten am 2027-01-01 zusammen 22 von 1.858 s, also 1,2 %. Die Messung
-aus `slice-845` darf jede Grenze vor dem Start senken. Anheben kann sie nur der Nutzer.
+**Werte des Laufs.** Ohne diese Liste fährt jede Klasse in jedem Lauf wegen `JVM` oder `UMGEBUNG`. Gelesen aus
+`durchstich.sh`, `durchstich-schema.sh`, `embedded.py` und der Build-Datei der Referenzanwendung; vor dem Einschalten an
+zwei echten Läufen aus verschiedenen Arbeitsbäumen, einer davon über den Runner, mit Aufzeichnung abzugleichen. Die
+Messung aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) geht dem Lesen vor: Ein dort
+wechselnder Wert ohne Zeile bekommt eine mit Grund, eine Zeile, deren Wert an ihrem Target gleich bleibt, entfällt:
+
+| Name | Was zählt |
+|---|---|
+| `openiam.durchstich.jdbcUrl`, `OPENIAM_DURCHSTICH_JDBC_URL` | Adresse ohne Rechner und Port |
+| `openiam.embedded.run`, `OPENIAM_EMBEDDED_RUN`, `OPENIAM_EMBEDDED_PROJECT`, `OPENIAM_EMBEDDED_SLOT`, `OPENIAM_EMBEDDED_CONTROL`, `OPENIAM_EMBEDDED_LIMITS` | nichts |
+| `OPENIAM_EMBEDDED_GENERATORS`, `OPENIAM_EMBEDDED_ARCHIVES` | Pfad ab der Wurzel |
+| `OPENIAM_ARCHIVE_COMPOSE_PROJECT`, `OPENIAM_ARCHIVE_DIR` | nichts |
+| Dateien `url` und `project` im Laufverzeichnis | Inhalt ohne Port und Projektnamen; er steht ohne sie schon vor der Auswahl fest |
+| Datei `groups` im Laufverzeichnis | nichts; Grund in der Liste: Die Zahl bestimmt allein, welcher Testprozess welches Verzeichnis belegt; kein Testfall liest sie, und die Trennung der Gruppen prüft jeder Lauf |
+| Weitere JVM: `OPENIAM_ACTIVATION_PROBE_JDBC`, `OPENIAM_AUDIT_VERIFY_JDBC_URL` | Adresse ohne Rechner und Port |
+| Weitere JVM: `OPENIAM_START_ARCHIVE_CLIENT`, `OPENIAM_AUDIT_VERIFY_KEYS`, Argument mit dem Pfad der Markierungsdatei von `RuleActivationProcessTest` | nichts; der Inhalt entsteht aus Code, den die Testklasse ausführt |
+| `openiam.durchstich.childClasspath`, `openiam.audit.verify.classpath`, `openiam.manifest.runtimeClasspath`, `OPENIAM_ARCHIVE_COMPOSE_FILES` | Einträge in ihrer Reihenfolge, ab der Wurzel oder mit Archivnamen; ihr Inhalt zählt als Aufbau, Bibliothek oder Dienst |
+
+**Herkunft der 2 %.** Die zwei Klassen mit eigener JVM brauchten am 2027-01-01 zusammen 22 von 1.858 s, also 1,2 %. Die
+Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 
 | Fall | Probe und Erwartung | Rote Mutation | Teststufe |
 |---|---|---|---|
-| A1 Nichts geändert | Zweiter Lauf am selben Stand: keine Klasse läuft, Exit 0, jede übernommene mit Commit; Docker startet nicht | Auswahl ignoriert | Probe ohne Docker, E2E |
-| A2 Zellen aus `slice-843` | A2 bis A8 und A11 bis A16 von `slice-843` gelten am E2E-Target: gleiche Proben, gleiche Erwartung | wie dort | Probe |
-| A3 Auswahl und Abgleich | Auswahl von 0, 1 und mehreren Klassen, mit einer und mit zwei Gruppen, mit zweien gestellt und nach dem Freigabelauf echt: jede ausgewählte läuft genau einmal, Abgleich vollständig, Nachweis nennt übernommene, kein Speicherabbruch | Abgleich ausgelassen; Klasse in beiden Gruppen | Probe, E2E |
-| A4 Volle Läufe | Freigabe-, Kontroll- und Messlauf, Welle-Closure, Release: jede Klasse läuft trotz passender Einträge | Schalter des vollen Laufs wirkungslos | Probe |
-| A5 Laufnachweis | Der Lauf mit Aufzeichnung als Vorgabe schreibt den Laufnachweis; er nennt gelaufene und übernommene Klassen | Nachweis fehlt; übernommene als gelaufen genannt | Probe |
+| A1 Nichts geändert | Zweiter Lauf am selben Stand mit anderem Port, Projektnamen und Arbeitsbaum: keine Klasse läuft, Exit 0, jede übernommene mit `runId` und Commit; allein der Schemagenerator startet, kein Testdienst und kein Testprozess. Auch über den Runner ist dieser Lauf gültig: Exit 0 ohne Gruppe, Ereignisse und Messung der Dienste, mit Laufnachweis | Auswahl ignoriert; Testdienste vor der Auswahl gestartet; Runner verlangt mindestens eine Gruppe | Probe mit gestelltem `docker`, E2E |
+| A2 Werte des Laufs | Je Zeile der Liste ein anderer Wert: keine Klasse läuft. Zwei Läufe einer weiteren JVM mit anderem Port, Laufverzeichnis und anderer Markierungsdatei: die startende Klasse läuft nicht. Anderer Datenbankname, andere Reihenfolge im Klassenpfad des Kindprozesses, Variable `OPENIAM_X` außerhalb der Liste: jede läuft mit `JVM` oder `UMGEBUNG`. Erst seriell ohne `OPENIAM_EMBEDDED_SLOT` und `OPENIAM_EMBEDDED_LIMITS`, dann mit zwei Gruppen und beiden, und umgekehrt: keine läuft | Je Zeile der rohe Wert, auch der des Arguments; fehlende Variable gilt als anderer Wert; Muster `OPENIAM_*` ganz ausgenommen | Probe |
+| A3 Auswahl und Abgleich | Auswahl von 0, 1, 2 und mehr Klassen: jede ausgewählte läuft genau einmal. Nicht ausgewählte Klasse ohne Eintrag, Klasse in beiden Listen, Eintrag ohne eine Testmethode der Klasse: kein Erfolg. `EmbeddedInventory` schreibt den ganzen Bestand des Aufrufs, `EmbeddedResultCheck` hält gelaufen plus übernommen dagegen; eine neue Testklasse läuft | Soll aus der Auswahl statt aus dem Bestand; je Verstoß seine Prüfung entfernt | Probe, E2E |
+| A4 Eine Gruppe | Geltende Übernahme und zugleich eine Freigabe für zwei Gruppen: jeder Lauf mit Aufzeichnung außer einem Freigabelauf hat eine Gruppe, auch über den Runner, und der Nachweis nennt den Grund | Zwei Gruppen trotz Aufzeichnung | Probe |
+| A6 Kindprozess | Allein im Kind geändert: Methode, fremdes Archiv, Variable, Argument. Jedes Mal läuft die startende Klasse und keine andere. Fehlende oder unfertige Kinddatei: `KIND-UNVOLLSTAENDIG` | Je Art der Eingang des Kindes weggelassen; unfertige Datei gilt als fertig | Probe; Methode auch E2E |
+| A7 Wiederholter Lauf | Ein Fall rot, Abbau gelungen: Der nächste Lauf fährt die rote Klasse und übernimmt die bestandenen. Auch ihre Vorgänger fahren, mit `VORGAENGER`: A hinterlässt Daten, an denen B scheitert; der zweite und der dritte Lauf fahren A und B und bleiben rot. Ändert sich B, ohne dass der Fehler behoben ist, fahren A und B und bleiben rot; ändert sich A so, dass es aufräumt, fahren beide und sind grün, und B ist nicht `WECHSELND`. Abbruch oder gescheiterter Abbau: Jede Klasse, die in diesem Lauf fuhr, fährt erneut; früher übernommene bleiben übernommen | Kontrolle übernimmt die rote Klasse; allein B fährt; Änderung an B lässt die Vorgänger weg; die Vorgänger fehlen im dritten Lauf; nach Abbruch fahren alle; Einträge trotz Abbruch | Probe |
+| A8 Ohne Freigabe | Fehlende oder nicht passende Freigabedatei: keine Aufzeichnung, jede Klasse läuft, Nachweis wie vorher, Grund genannt. Die Freigabe der Integration genügt nicht | Übernahme ohne Freigabe; Freigabe einer Einheit gilt für das Target | Probe |
+| A9 Volle Läufe | Angabe „voll“, Freigabelauf für zwei Gruppen (`qualify` mit Abbruchprobe, zwei Gruppen und seriellem Lauf) und Messlauf der Abdeckung: jede Klasse läuft trotz passender Einträge. Auf einem frischen Klon ohne die Angabe übernimmt der Lauf, und `make e2e-report` mit ihr endet mit Exit 1, an der Welle-Closure auch dann, wenn keine Übernahme unbestätigt ist | Angabe wirkungslos; Abbruchprobe mit Auswahl; Nachweis mit Übernahme oder Aufzeichnung angenommen | Probe |
+| A10 Laufnachweis | Gelaufene und übernommene Klassen mit Herkunft; `make e2e-report` zählt jeden Fall genau einmal; die Fälle einer übernommenen Klasse liest es aus deren JUnit-Datei, die als Beigabe am Eintrag liegt. Übernommene ohne Herkunft oder ohne JUnit-Datei: kein Erfolg | Übernommene als gelaufen genannt; ihre Fälle fehlen im Bericht | Probe |
+| A11 Anrechnung | Ein Vorabtest mit übernommener Klasse stellt keinen Stempel zur Anrechnung aus; ein voller wie bisher | Stempel trotz Übernahme | Probe |
+| A12 Kern am Target | Je Grund der Liste eine gestellte Klasse am Target; Zellen des Kerns in `slice-843` (A2 bis A10, A12 bis A18) | Anbindung reicht einen Grund nicht weiter | Probe |
+| A14 Für alle oder nur für Benutzer | Geänderter Diensteintrag, den eine Testklasse außerhalb einer Initialisierung liest: allein sie läuft; einer, den eine Initialisierung oder der Testlauf vor der ersten Klasse liest: jede. Geänderte Methode aus `einmalig-e2e.tsv`: mit festgelegter engerer Zählung allein die Benutzer ihrer Klasse, ohne sie jede; eine Initialisierung, die einen Zustand außerhalb ihrer Klasse ändert, trifft auch die Klasse, die allein den Zustand liest | Diensteintrag aus der Initialisierung zählt nur für die auslösende Klasse; Zeile ohne Festlegung zählt enger; Festlegung wirkungslos | Probe |
+| A15 Volle Anwendung | Zwei gestellte Klassen, die die ganze Komposition starten, eine Methode allein im Ablauf der einen geändert: allein sie läuft; ohne Änderung keine | Start der Komposition gilt als Grund | Probe, E2E |
+| A17 Schwankende Klasse | Lauf 1 erreicht Methode m und n, Lauf 2 allein m, beide bestanden: Änderung an n lässt die Klasse fahren, auch wenn sich zwischen den Läufen anderes änderte. Passender Eintrag aus der Zeit vor Lauf 1 bei geändertem n: fährt; bei unverändertem n, das im Eintrag eines anderen Zweigs anders ist: übernommen. Zweig 2 ändert x und n und besteht, Zweig 3 übernimmt allein das neue n: fährt. Eintrag ohne seinen übersetzten Stand: `UNGUELTIG`. Eine von keinem gespeicherten Lauf erreichte geänderte Methode: übernommen, die benannte Grenze. Nach acht weiteren bestandenen Läufen ohne n zählt n nicht mehr, wenn Lauf 1 einer mit Auswahl war; fuhren in ihm alle Klassen, zählt n weiter | Allein der letzte Lauf zählt; Vergleich mit dem Stand des anderen Eintrags; Vereinigung nur bei gleichem Eingang; weitergegebene Angaben zählen unbegrenzt; der Eintrag des Laufs mit allen fällt weg | Probe |
+| A18 Angelegte Dateien | Anderer Port, Projektname und andere Zahl der Gruppen in `url`, `project` und `groups`: keine Klasse läuft, und die Auswahl liegt vor dem Start der Testdienste. Anderer Datenbankname in `url`: jede läuft | Datei des Laufverzeichnisses gilt als unbekannt; ihr Inhalt zählt gar nicht | Probe, E2E |
+| A19 Erzeugte Dateien | `schema.sql` des Generators bei gleichem Image-Digest, Aufruf und `schema.yaml`: Leser läuft nicht, auch wenn sie einmalige Arbeit las. Digest, Aufruf oder Eingabe geändert: Leser läuft. Erzeugte Datei ohne Zeile: Leser läuft mit `UNGUELTIG`. Gelistete Datei, deren Quelle allein im Eingang einer anderen Testklasse steht: Leser läuft mit `UNGUELTIG`. Zeile mit fehlendem Programm, Aufruf oder fehlender Quelle oder ohne Grund: Gate Exit 2 | Erzeugte Datei zählt nie; je Angabe ihr Eingang weggelassen; Gate prüft allein die Form; Zeile der Liste genügt ohne Blick in den Eingang | Probe |
+| A20 Aufzeichnung im gültigen Lauf | Mit Freigabe schreibt der Lauf seinen Laufnachweis und nennt Aufzeichnung und Übernahme als an; er gilt als Pflichtlauf, auch über den Runner mit `--closure`. Der Schalter von `slice-845` ohne Freigabe bleibt ein Probelauf ohne Nachweis | Kein Nachweis trotz Freigabe; Probelauf schreibt einen Nachweis | Probe |
 | B1 Spaltentyp | Falscher Spaltentyp in `PostgresSchema`: `PostgresSchemaDurchstichTest` läuft und ist rot | Schema nicht im Eingang | E2E |
-| B2 Weitere Fehler | Die Arten aus B2 von `slice-843`, dazu einer im Code des Kindprozesses: mit Auswahl dieselben roten Klassen wie im vollen Lauf, der für jeden Fehler mindestens eine meldet. Die Liste mit Datei und Zeile steht im Plan, bevor die Auswahl gebaut ist | Je Fehler der zugehörige Eingang entfernt | E2E |
-| B3 Gegenprobe | Ein voller Lauf widerspricht einem Eintrag mit gleichem Eingang: Exit 1, alle Einträge des Targets gelöscht, Klasse genannt | Widerspruch nur gemeldet | Probe |
-| C1 Gesamtzeit | Je Slice aus dem Messbericht gerechnet; drei davon als echte Läufe mit Auswahl und voll, in derselben Betriebsart | entfällt, Messung | E2E |
-| C2 Anteil der Gründe | Der Bericht rechnet den Anteil aus und endet über 2 % mit Exit 1 | Grenze nicht geprüft | Probe, Messung |
+| B2 Weitere Fehler | Die Arten aus B2 von `slice-843`, dazu einer im Code des Kindprozesses: mit Auswahl dieselben roten Klassen wie im vollen Lauf, der für jeden Fehler mindestens eine meldet. Die Liste mit Datei und Zeile steht hier, bevor der Freigabelauf beginnt | Je Fehler der zugehörige Eingang entfernt | E2E |
+| B3 Gegenprobe | Ein voller Lauf widerspricht einem Eintrag mit gleichem Eingang: Exit 1, alle Einträge des Targets gelöscht, die der Integration nicht, Klasse genannt | Widerspruch nur gemeldet; alle Einträge des Rechners gelöscht | Probe |
+| B4 Reihenfolge | Serieller Lauf, ein zweiter in gleicher und einer in umgekehrter Reihenfolge, dazu je Testklasse, die der Vergleich nennt, einer mit ihr an erster Stelle: je Testklasse dieselben Methoden samt einmaliger Arbeit; jede Abweichung ist nach Nr. 13 a) erklärt, und der Messbericht nennt je Abweichung Methode und Testklasse. Eine Methode, die zwischen zwei Testklassen einer JVM wandert, ist einmalige Arbeit, oder der Messbericht begründet, warum nicht | Ein Eintrag aus `einmalig-e2e.tsv` entfernt; eine wandernde einmalige Methode gilt als schwankend; eine fehlende Methode gilt ohne Lauf mit der Testklasse an erster Stelle als erklärt | E2E; die Regel der Erklärung zusätzlich als Probe |
+| B5 Wirkliche Änderung | Ein Freigabelauf fährt eine wirkliche Änderung mit Auswahl: Jede Klasse endet wie in einem vollen Lauf am selben Stand; als voller dient der vor dem Review | Eine rote Klasse zählt als übernommen | E2E |
+| C1 Ersparnis | Ein Lauf mit gelaufenen und übernommenen Klassen nennt die Klassenzeit der übernommenen nach ihren Einträgen, die Zeit für Vergleich und Auswahl und Summen je Grund. Belege ohne Zeile `zeit` ergeben eine Freigabe, wenn der Regelsatz `grenze-zeit` auf `keine` setzt; bei einem Regelsatz mit Zahl nicht | Übernommene zählen mit 0; `keine` gilt auch für die Integration; Freigabe verlangt die Zeitangabe trotz `keine` | Probe |
+| C2 Anteil der Gründe | Der Bericht rechnet den Anteil aus und nennt über 2 % einen Befund | Grenze nicht geprüft | Probe, Messung |
 
 **Satztabelle.**
 
 | Satz | Ausgang |
 |---|---|
-| DoD A | A1 bis A5 |
-| DoD B | B1, B2; B3 im vollen Lauf |
+| DoD A, erster Satz | A1 bis A4, A6, A7, A12, A18 bis A20 |
+| DoD A, zweiter bis vierter Satz | A3, A10; A9, A15; A8 |
+| DoD B | B1, B2, B4, B5; B3 im vollen Lauf |
 | DoD C | C1, C2 |
-| Fitness Function der [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) | A3 und der Freigabelauf |
-| Geänderte Sätze der Spezifikation und Fitness Function der Folge-ADR zu E2E | vor `next → in-progress` je Satz und Zeile eine Zelle mit der dort genannten Teststufe |
+| `SPEC-542` Anm. 10 Nr. 6 b), Übernahme im Abschlusslauf und danach; 6 b) (5) | A7, A10; A11 |
+| Nr. 6 c), Welle-Closure | A9: immer voll; das Entfallen liefert `slice-863` |
+| Nr. 12 a) und b), Geltung für das Target und Angabe im Nachweis | A8, A20 |
+| Nr. 13 a), Abweichungen; b), d), e), f), i) und j), andere Läufe, acht Einträge, übersetzter Stand und behobener Vorgänger | B4; A17, A7 |
+| Nr. 13 k) (1) Freigabe; letzte Sätze zu einer Gruppe | A8, B1, B2, B4, B5, C1, C2; A4 |
+| Nr. 13 k), Satz zur ganzen Anwendung; (2) weitere JVM, (3) Werte und Dateien des Laufs, Diensteintrag und Liste | A15; A6; A1, A2, A14, A18, A19 |
+| Nr. 13 k) (4) Soll und Ablauf, (5) Vorgänger | A1, A3; A7 |
+| Nr. 13 k) (6) Nachweis, (7) volle Läufe | A10; A9, B3 |
+| Nr. 13 k) (9) Proben | A1 bis A3, A6, A7, A9, A14, A18, A19 |
+| Nr. 13 k) (10) Grenze | Ausnahme: Sie nennt, was nicht gesehen wird; Sensor-Beschreibung und B3 |
+| `SPEC-089` und `SPEC-513` Anm. 6 Nr. 7, übernommenes Resultat | A9, A10 |
+| Nr. 1, 13 k) (5) und (8) zu zwei Gruppen, (7) zum Entfallen des vollen Laufs, beide Nummern an Keycloak | Ausnahme: `slice-863` |
+| Fitness Function und rote Mutationen der [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) | A1 bis A4, A6 bis A11, A17 bis A19, B2 bis B5; Nr. 14: A9 bis A12 von `slice-845`; übrige in `slice-863` |
 
 ## 4. Trigger
 
-**Freigabe:** Die Baufreigabe des Nutzers steht aus. Sie fällt auf den Messwerten aus `slice-845`.
+**Freigabe:** Der Nutzer hat am 2027-01-01 den sofortigen Bau angeordnet, auch den der Übernahme. Eingeschaltet wird sie
+erst mit angenommener [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md).
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- `slice-843`, `slice-841` und `slice-845` liegen in `done/`.
-- Eine Folge-ADR zu E2E, entschieden auf den Messwerten aus `slice-845`, ist angenommen, ihr Text der Spezifikation auf
-  `main`. Sie regelt auch, dass ein E2E-Lauf mit Aufzeichnung als Pflichtlauf gilt. Die ADR zur Integration schließt
-  Einträge für E2E aus.
-- Der Nutzer hat den Bau freigegeben, und ein unabhängiges Planreview ist ohne offenen blockierenden Befund.
-- Kein Slice in `in-progress/` ändert den Runner oder `tools/repo/durchstich.sh`.
+- Der Kern liegt als eigener Commit auf dem Zweig von `slice-843` und ist hier übernommen.
+- Die Aufzeichnung am Target aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) ist
+  gebaut. Beide Slices dürfen auf einem Zweig liegen.
+- Ein unabhängiges Planreview ist ohne offenen blockierenden Befund; es läuft neben dem Bau.
+- Kein Slice auf einem anderen Zweig ändert den Runner oder `tools/repo/durchstich.sh`.
 
-**Reihenfolge:** nach `slice-843`, `slice-841` und `slice-845`. Das ist Planung: Dieser Slice wartet auf Messwerte und
-eine eigene ADR, `slice-841` nicht. Fehlt danach die ADR oder die Baufreigabe, meldet der Planner es dem Nutzer, der
-über Warten oder Wegfall entscheidet.
+`slice-843` muss dafür nicht abgeschlossen sein, und `slice-841` ist keine Voraussetzung.
 
-**Betriebsart:** Der Slice ändert Eingänge der Freigabe für zwei Gruppen und fährt deshalb einen eigenen Freigabelauf.
-Bis dahin laufen die E2E-Läufe auf seinem Stand seriell; die Auswahl läuft damit nie ungeprüft in zwei Gruppen.
+**Vor dem Einschalten und dem Merge nach `main`:**
 
-- `open` oder `next` → `done`, ohne Lieferung, wenn der Nutzer ihn nach den Zahlen ablehnt. §7 nennt den Grund.
-- `in-progress` → `next`, wenn die Messung die Grenzen aus C verfehlt.
+- [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) ist angenommen, ihr Text der Spezifikation auf
+  `main` oder im selben Merge.
+- Der Kern und die Korrekturen aus dem Code-Review zu `slice-842` liegen auf `main` oder im selben Merge.
+- Der Freigabelauf nach B1, B2, B4, B5 und C2 ist bestanden; erst er schreibt die Zeile in `freigabe.tsv`. Vorher
+  übernimmt allein ein Freigabelauf in einer Kopie. Jeder Lauf darin startet über den Budget-Runner im Modus `serial`.
+
+**Reihenfolge:** `slice-842`, Kern aus `slice-843`, dann dieser Slice mit `slice-845` und der Rest von `slice-843`
+nebeneinander, danach [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md). Zuletzt kommt `slice-841`; die
+Folge ist 844, 863, 841, nie zwei davon zugleich, weil alle den Runner ändern. `slice-841` legt das erzeugte DDL ab und
+nimmt dessen Schlüssel in den Eingang auf.
+
+**Betriebsart:** Der Slice ändert Eingänge der Freigabe für zwei Gruppen; sie erlischt. Bis `slice-863` laufen alle
+E2E-Läufe seriell, auch solche, in denen fast jede Klasse fährt.
+
+- `in-progress` → `next`, wenn die Messung die 2 % aus C verfehlt. Die Übernahme bleibt aus, und der Nutzer
+  entscheidet auf den Messwerten.
 - `in-progress` → `open`, wenn ein eingebauter Fehler nur im vollen Lauf rot wird. Die Übernahme bleibt aus, und der
   Architect entscheidet über den fehlenden Eingang.
 
 ## 5. Closure-Trigger
 
-Alle eingebauten Fehler sind mit Auswahl rot, die Grenzen aus C gehalten und im Messbericht belegt. Ein voller Lauf
+Alle eingebauten Fehler sind mit Auswahl rot, die 2 % aus C gehalten und im Messbericht belegt. Ein voller Lauf
 widersprach keinem Eintrag. Review und Verifikation bestätigen §2, §7 hält den Lerneintrag fest.
 
 ## 6. Risiken und offene Punkte
 
 - Ein nicht erkannter Eingang lässt eine rote Klasse als bestanden gelten, bis der nächste volle Lauf sie findet.
   **Ausgang:** offen bis zur Closure.
-- Zwei Testprozesse mit Agent könnten mehr Speicher brauchen, als die Grenzen lassen. Das zeigt erst sein
-  Freigabelauf. **Ausgang:** offen bis zur Closure.
+- Fährt fast jede Klasse, dauert der serielle Lauf länger als einer mit zwei Gruppen. Das endet mit `slice-863`.
+  **Ausgang:** offen bis zur Closure.
+- Testklassen teilen eine Datenbank; läuft eine nicht, fehlen ihre Daten den übrigen. Eine Klasse, die darauf
+  angewiesen ist, wird mit Auswahl rot; eine, die daran scheitern würde, bleibt unbemerkt. **Ausgang:** offen bis zur
+  Closure.
+- Die Messung aus `slice-845` hielt fünf Testklassen in zwei Aufzeichnungen gegeneinander: keine müsste laufen. Für die
+  übrigen und für die Auswahl vor dem Lauf fehlt der Beleg; fehlt dort ein Name oder eine Datei, fahren Klassen ohne
+  Änderung. **Ausgang:** offen bis zur Closure.
 - Der Agent verschiebt Zeitabläufe und macht einen wackligen Fall rot. **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
@@ -172,6 +247,6 @@ Testwerkzeuge. Eine feinere Teilung trägt keine eigene Regel.
 Start zu wiederholen:
 
 - [messwert-nahe-an-seiner-grenze](../observations/BEO-ALL/messwert-nahe-an-seiner-grenze/observation.md), 1 Beleg,
-  offen: Der Freigabelauf mit Aufzeichnung misst die Speicherspitze.
+  offen: Der Freigabelauf hält den Anteil unbestimmter Eingänge gegen die 2 % aus C.
 
 **Modus-Begründungsblock:** Alle berührten Sub-Areas GF.
