@@ -221,7 +221,8 @@ entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor 
 | JUnit lädt selbst, gestartet vom Testprozess von Gradle oder vom Starter der Probe | Die Klasse zählt allein zur nächsten Testklasse | Starter nicht benannt |
 | Gefahrene Testklasse ohne Ergebnis: mit `voll`, mit Auswahl, als Ausnahme, die danach entfällt | Sie verliert ihr bestandenes Ergebnis und fährt wieder | Verwerfen ohne Ergebnis entfernt |
 | Testprozess endet rot, keine Testklasse ist rot: `voll`, Auswahl, Ausnahme | Alle gefahrenen Testklassen fahren wieder | Abfrage im Laufskript entfernt |
-| Testprozess endet rot, eine Testklasse ist rot | Allein sie fährt wieder | Jedes rote Ende verwirft alle |
+| Testprozess endet rot, eine Testklasse ist rot; mit `voll` bei geändertem Eingang | Allein sie fährt wieder | Jedes rote Ende verwirft alle; rote Testklassen nicht genannt |
+| Wechselnde Testklasse, danach ein roter Lauf ohne Auswahl oder ohne rote Testklasse | Sie fährt weiter in jedem Lauf | Verwerfen löscht jeden Eintrag |
 
 **Übernommen aus der Verifikation von slice-842.** Erwartung je Zelle:
 

@@ -88,3 +88,30 @@ Die Freigabemessung fährt ihre vollen Läufe mit `aus` und ist von R2-1 nicht v
 Datei, deren Prüfsumme in der Freigabe steht, und macht eine vorher gemessene Freigabe ungültig. Sie gehört davor.
 
 **Übergabe:** an den Implementer; es genügt, die beiden neuen Fälle zu R2-1 zu belegen. Die DoD prüft der Verifier.
+
+## Nachtrag: Nachschau der Korrektur
+
+**Gegenstand:** `b84f2d9b7`, allein die Korrektur zu R2-1 und R2-2. · **Datum:** 2027-01-02
+
+| ID | Ausgang | Beleg |
+|---|---|---|
+| R2-1 | behoben | `voll`, Auswahl und Ausnahme, die danach entfällt: Die Testklasse ohne Ergebnis fährt im nächsten Lauf (Fälle des Slice, selbst gefahren) |
+| R2-2 | behoben | Gradle rot ohne rote Testklasse: Alle gefahrenen fahren wieder, die nicht gefahrenen bleiben übernommen (ebenso) |
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| R2-3 | MEDIUM | `klassenauswahl_verwerfen` entfernt das ganze Verzeichnis der Testklasse, auch den Vermerk `WECHSELND`. Nach einem Gradle-Ende ohne rote Testklasse fährt eine wechselnde einmal als `NEU`, besteht und wird danach bei unverändertem Eingang übernommen. Jeder rote Lauf mit `aus` nimmt denselben Weg, schon vor dieser Korrektur (gelesen). | SPEC-542 Anm. 10 Nr. 13 f) „bekommt keinen Eintrag, bis sich ihr Eingang ändert“ | `klassenauswahl.sh` · `mv -T "$ort/$1${klasse:+/$klasse}"` | ja, unten; kein vorhandener Fall | Verwerfen nimmt mehr als das `PASS` |
+| R2-4 | LOW | Mit `voll` nennt der Bericht keine gelaufenen Testklassen. `klassenauswahl_erklaert` findet deshalb nie eine rote, meldet „keine Testklasse ist rot“, obwohl eine rot ist, und verwirft die Einträge aller. Das ist sicher, aber die Meldung ist falsch, und unbeteiligte Testklassen verlieren ihr `PASS`. | Sensor-Beschreibung „Roter Lauf und Stempel“ | `klassenauswahl.sh` · `grep -q '^  gelaufen  *[^ ]* FAIL$'`; `Auswahl.java` · `if (!an)` in `berichten` | ja, nachgestellt; kein vorhandener Fall | Verwerfen nimmt mehr als das `PASS` |
+
+Ablauf zu R2-3: `EinsTest` erst rot, dann grün, also `WECHSELND`, und fährt in jedem Lauf. Gradle-Exit 1 ohne rote
+Testklasse. Nächster Lauf: `EinsTest` fährt und besteht. Übernächster Lauf: keine Testklasse fährt.
+
+**Abdeckung der Klasse:** Verwerfen nimmt allein bestandene Einträge, wie es der Vermerk nach einem harten Ende schon
+tut; rote und wechselnde bleiben, ohne Auswahl ebenso. Dazu je ein Fall für `aus` und für das Ende ohne rote Testklasse
+sowie einer für `voll` mit einer roten Testklasse, deren Eingang sich geändert hat.
+
+**Nicht gefahrene Testklassen:** Mit Auswahl behalten sie ihre Einträge. Zu Unrecht behält keine ihr `PASS`.
+
+**Verdikt:** Merge-blockierend: ja, wegen R2-3. Die Messwerte verfälscht es nicht, aber die Korrektur ändert eine Datei,
+deren Prüfsumme in der Freigabe steht, und gehört deshalb vor die Messung. Sind die Fälle dazu grün, ist sie frei; eine
+weitere Nachschau braucht es nicht.

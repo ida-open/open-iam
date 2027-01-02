@@ -107,7 +107,7 @@ final class Auswahl {
             for (String klasse : klassen) {
                 eintraege.verwerfen(klasse);
                 gruende.computeIfAbsent(klasse, k -> new ArrayList<>()).add(new Ursache(Grund.NICHT_BESTANDEN,
-                    "ein Lauf brach ohne Ergebnis ab", "-"));
+                    "ein Lauf endete ohne Urteil je Testklasse", "-"));
             }
             Files.deleteIfExists(offen.datei());
         }
@@ -339,6 +339,8 @@ final class Auswahl {
                 }
             }
         }
+        Text.schreiben(arbeit.resolve("rot"),
+            ergebnisse.faelle.keySet().stream().filter(k -> ergebnisse.gesamt(k).equals("FAIL")).toList());
         berichten(ergebnisse, bericht);
         return gut;
     }

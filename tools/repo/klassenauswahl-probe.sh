@@ -251,7 +251,8 @@ while IFS= read -r klasse; do
 	klassen+=("$klasse")
 done <<<"$PROBE_KLASSEN"
 printf 'gefahren %s\n' "${klassen[@]}" >>"$PROBE_PROTOKOLL"
-sed '1d; s/^/vermerkt /' "$OPENIAM_KLASSENAUSWAHL_ABLAGE"/*.offen/*-* >>"$PROBE_PROTOKOLL" 2>/dev/null || true
+sed -s '1d; s/^/vermerkt /' "$OPENIAM_KLASSENAUSWAHL_ABLAGE"/*.offen/*-* >>"$PROBE_PROTOKOLL" 2>/dev/null || true
+[ -z "${PROBE_FEST:-}" ] || chmod 500 "$PROBE_FEST"
 # Waehrend des Laufs entfernt ein anderer den Eintrag von PROBE_ENTFAELLT; dann faehrt sie im Nachlauf.
 [ -z "${PROBE_ENTFAELLT:-}" ] || rm -rf "${OPENIAM_KLASSENAUSWAHL_ABLAGE:?}"/*/"$PROBE_ENTFAELLT"
 ablage="${OPENIAM_AUFZEICHNUNG_ABLAGE:-}" agent=()
@@ -454,6 +455,35 @@ touch "$arbeit/schalter/EinsTest"
 einheit
 fuhr "Lauf rote erklaert" 1 "$ALLE_I"
 rot_danach "Lauf rote erklaert" EinsTest
+# Verworfen ist allein ein bestandenes Ergebnis: Eine wechselnde Testklasse faehrt danach weiter in jedem Lauf.
+for fall in "ohne Auswahl|$ALLE_I|PROBE_ENDE=1 OPENIAM_KLASSENAUSWAHL_MODUS=aus" "ohne rote|EinsTest|PROBE_ENDE=1"; do
+	IFS='|' read -r fall soll angaben <<<"$fall"
+	neu_i
+	touch "$arbeit/schalter/EinsTest"
+	einheit
+	rm "$arbeit/schalter/EinsTest"
+	einheit
+	sagt "Lauf wechselnd $fall" "WECHSELND"
+	# shellcheck disable=SC2086
+	einheit $angaben
+	fuhr "Lauf wechselnd $fall" 1 "$soll"
+	einheit
+	fuhr "Lauf wechselnd $fall danach" 0 "$soll"
+	einheit
+	fuhr "Lauf wechselnd $fall wieder" 0 EinsTest
+done
+# Mit voll erklaert eine rote Testklasse das Ende ebenso; hat ihr Eingang sich geaendert, verliert allein sie ihr PASS.
+neu_i
+einheit
+sed -i 's/^        return 1;/        return 7;/' "$i/projekt/src/java/$V/Hilfe.java"
+bauen i
+touch "$arbeit/schalter/EinsTest"
+einheit OPENIAM_KLASSENAUSWAHL_MODUS=voll
+fuhr "Lauf voll rot geaendert" 1 "$ALLE_I"
+! grep -q "keine Testklasse ist rot" "$aus" || fehlt "Lauf voll rot geaendert" "die Meldung nennt keine rote Testklasse"
+sed -i 's/^        return 7;/        return 1;/' "$i/projekt/src/java/$V/Hilfe.java"
+bauen i
+rot_danach "Lauf voll rot geaendert" EinsTest
 # abbrechen <Signal> [<variable=wert>...]: ein Lauf, dem nach den Testklassen ein Signal an die ganze Gruppe das Ende setzt.
 abbrechen() {
 	local gruppe signal="$1"
@@ -469,7 +499,7 @@ abbrechen() {
 	wait "$gruppe" 2>/dev/null || true
 	# Nach TERM raeumt das Laufskript noch auf, nach KILL niemand.
 	for _ in $(seq 100); do
-		[ "$signal" = TERM ] && [ -e "$arbeit/eintraege-i/$ki.offen" ] || break
+		[ "$signal" = TERM ] && [ -n "$(find "$arbeit/eintraege-i/$ki.offen" -type f -name "*-*" 2>/dev/null)" ] || break
 		sleep 0.1
 	done
 }
@@ -482,12 +512,12 @@ for fall in TERM:aus TERM:auswahl KILL:aus KILL:auswahl; do
 	[ "$fall" = aus ] || printf '%s\tDATEI\tProbe\tslice-001\n' "$P.EinsTest" >"$i/tools/repo/aufzeichnung/ausnahmen.tsv"
 	[ "$fall" = aus ] || freigeben "$frei" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
 	abbrechen "$signal" "OPENIAM_KLASSENAUSWAHL_MODUS=$fall" "TMPDIR=$arbeit/abgebrochen"
-	[ "$signal" = KILL ] || [ ! -e "$arbeit/eintraege-i/$ki.offen" ] || fehlt "Lauf Abbruch $fall" "der Vermerk bleibt nach TERM"
+	[ "$signal" = KILL ] || [ -z "$(find "$arbeit/eintraege-i/$ki.offen" -type f -name "*-*" 2>/dev/null)" ] || fehlt "Lauf Abbruch $fall" "der Vermerk bleibt nach TERM"
 	: >"$i/tools/repo/aufzeichnung/ausnahmen.tsv"
 	freigeben "$frei" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
 	davor="Lauf Abbruch $signal $fall"
 	rot_danach "$davor" "$([ "$fall" = aus ] && echo "$ALLE_I" || echo EinsTest)"
-	[ "$signal" = TERM ] || grep -q "ein Lauf brach ohne Ergebnis ab" "$ie/auswahl.txt" || fehlt "$davor" "der Grund fehlt"
+	[ "$signal" = TERM ] || grep -q "ein Lauf endete ohne Urteil je Testklasse" "$ie/auswahl.txt" || fehlt "$davor" "der Grund fehlt"
 done
 neu_i
 einheit
@@ -524,14 +554,12 @@ done
 : >"$offen/p"
 einheit
 fuhr "Lauf Vermerk leer" 0 "$ALLE_I"
-# Lassen sich die Eintraege nicht entfernen, ist der Lauf kein Ergebnis.
+# Lassen sich die Eintraege nicht entwerten, ist der Lauf kein Ergebnis.
 neu_i
 einheit
 touch "$arbeit/schalter/EinsTest"
-mkdir -p "$offen"
-chmod 500 "$arbeit/eintraege-i"
-einheit OPENIAM_KLASSENAUSWAHL_MODUS=aus
-chmod 700 "$arbeit/eintraege-i"
+einheit OPENIAM_KLASSENAUSWAHL_MODUS=aus "PROBE_FEST=$offen"
+chmod 700 "$offen"
 [ "$rc" -eq 2 ] || fehlt "Lauf rot, Eintraege fest" "Exit $rc statt 2"
 sagt "Lauf rot, Eintraege fest" "stehen noch"
 rot_danach "Lauf rot, Eintraege fest" "$ALLE_I"

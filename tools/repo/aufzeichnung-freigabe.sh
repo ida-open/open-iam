@@ -65,14 +65,15 @@ zuruecksetzen() {
 	cp "$arbeit/contract-test.json" "$klon/build/reports/contract-test/"
 }
 
-# lauf <name> <modus> <eintraege|->: ein Lauf der Einheit im Klon. Ausgabe, ROT (rote Testklassen, mit Komma) und MS.
+# lauf <name> <modus> <eintraege|->: ein Lauf der Einheit im Klon; - ist eine eigene Ablage ohne Eintraege. Ausgabe,
+# ROT (rote Testklassen, mit Komma) und MS.
 lauf() {
 	local beginn rc=0 bericht="$klon/build/reports/integration-test/$kennung" junit
 	junit="$klon/$verz/build/test-results/integrationTest"
 	AUS="$arbeit/laeufe/$1.txt"
 	rm -rf "$bericht" "$junit" "$klon/build/aufzeichnung"
 	beginn="$(date +%s%3N)"
-	OPENIAM_KLASSENAUSWAHL_MODUS="$2" OPENIAM_KLASSENAUSWAHL_ABLAGE="$3" \
+	OPENIAM_KLASSENAUSWAHL_MODUS="$2" OPENIAM_KLASSENAUSWAHL_ABLAGE="${3/#-/$arbeit/eintraege-ohne}" \
 		bash "$klon/tools/repo/integration-test.sh" integration "$projekt" "$kennung" "$verz" >"$AUS" 2>&1 || rc=$?
 	MS=$(($(date +%s%3N) - beginn))
 	if [ "$2" = aus ]; then

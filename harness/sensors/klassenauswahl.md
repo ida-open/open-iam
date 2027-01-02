@@ -39,9 +39,11 @@ Auswahl mit Exit 2.
 Jeder rote Lauf löscht das bestandene Ergebnis seiner roten Testklassen, gleich ob Auswahl und Aufzeichnung an waren.
 Dasselbe gilt für jede gefahrene Testklasse ohne Ergebnis, etwa wenn der Testprozess in `@BeforeAll` stirbt. Endet der
 Testprozess rot und keine Testklasse ist es, gilt kein Ergebnis dieses Laufs: `klassenauswahl_erklaert` sagt es dem
-Laufskript, und es verwirft die Einträge aller Testklassen, die es gefahren hat.
+Laufskript, und es entwertet die Ergebnisse aller Testklassen, die es gefahren hat.
 Wer nicht je Testklasse urteilt, etwa ein Lauf ohne Auswahl, ein Messlauf der Abdeckung oder ein Lauf, der vor dem
 Urteil endet, ruft `klassenauswahl_verwerfen <ziel> [<Datei mit Testklassen>]`; ohne Datei gehen alle des Ziels.
+Das entwertet allein bestandene Ergebnisse: Was eine rote oder wechselnde Testklasse festhält, bleibt. Der Aufruf
+schreibt dazu einen Vermerk, den die nächste Auswahl einlöst wie den eines harten Endes.
 
 Vor jedem Testprozess schreibt `klassenauswahl_vormerken`, welche Testklassen in Arbeit sind, neben die Einträge des
 Ziels. `klassenauswahl_erledigt` löscht den Vermerk beim geordneten Ende, nach dem Urteil oder dem Verwerfen. Endet das

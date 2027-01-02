@@ -67,31 +67,32 @@ klassenauswahl_dateien() {
 	printf '%s\n' "${pfade[@]}"
 }
 
-# klassenauswahl_verwerfen <ziel> [<datei>]: entfernt die Eintraege des Ziels oder allein die der Testklassen, die <datei>
-# je Zeile nennt. Braucht weder Java noch Gradle. Ohne Ablage ist nichts zu tun; was nicht zu entfernen ist, ist 2.
-klassenauswahl_verwerfen() {
-	local ort="${OPENIAM_KLASSENAUSWAHL_ABLAGE:-${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen}" klasse weg
-	local -a teile=("")
-	[ -n "${1:-}" ] || { klassenauswahl_fehler "verwerfen: ohne Ziel"; return 2; }
-	[ -d "$ort/$1" ] || return 0
-	if [ -n "${2:-}" ]; then
-		mapfile -t teile <"$2" || return 2
-	fi
-	# Ein Name, den keine Auswahl liest, nimmt die Eintraege in einem Schritt auf; erst danach werden sie geloescht.
-	weg="$(mktemp -d "$ort/.verworfen.XXXXXX")" || { klassenauswahl_fehler "die Eintraege von $1 stehen noch"; return 2; }
-	for klasse in "${teile[@]}"; do
-		[ -e "$ort/$1${klasse:+/$klasse}" ] || continue
-		mv -T "$ort/$1${klasse:+/$klasse}" "$weg/${klasse:-alle}" ||
-			{ klassenauswahl_fehler "die Eintraege von $1 stehen noch"; return 2; }
-	done
-	rm -rf "$weg" || return 2
-	echo "klassenauswahl: Eintraege von $1 verworfen, der Lauf endete ohne Urteil je Testklasse" >&2
+# klassenauswahl_vermerken <ort> <ziel> <name> <kopf> [<datei>]: schreibt unter <ziel>.offen den Vermerk <name>: <kopf>,
+# danach die Testklassen aus <datei>, ohne sie jede des Ziels.
+klassenauswahl_vermerken() {
+	local ordner="$1/$2.offen" neu
+	mkdir -p "$ordner" 2>/dev/null && neu="$(mktemp "$ordner/.neu.XXXXXX" 2>/dev/null)" || return 2
+	{ echo "$4" && if [ -n "${5:-}" ]; then cat "$5"; else echo '*'; fi; } >"$neu" && mv -T "$neu" "$ordner/$3"
 }
 
-# klassenauswahl_erklaert <exit> <auswahl.txt>: wahr, wenn der Bericht nach klassenauswahl_abschliessen das Ende des
-# Testprozesses erklaert: Exit 0, oder eine Testklasse ist rot. Sonst verwirft das Laufskript, was es gefahren hat.
+# klassenauswahl_verwerfen <ziel> [<datei>]: entwertet jedes bestandene Ergebnis des Ziels oder allein die der
+# Testklassen, die <datei> je Zeile nennt. Es schreibt einen Vermerk ohne Prozess, und die naechste Auswahl loest ihn wie
+# den eines harten Endes ein; was eine rote oder wechselnde Testklasse festhaelt, bleibt. Braucht weder Java noch Gradle.
+# Ohne Eintraege des Ziels ist nichts zu tun; laesst sich der Vermerk nicht schreiben, ist das 2.
+klassenauswahl_verwerfen() {
+	local ort="${OPENIAM_KLASSENAUSWAHL_ABLAGE:-${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen}"
+	[ -n "${1:-}" ] || { klassenauswahl_fehler "verwerfen: ohne Ziel"; return 2; }
+	[ -d "$ort/$1" ] || return 0
+	[ -z "${2:-}" ] || [ ! -f "$2" ] || [ -s "$2" ] || return 0
+	klassenauswahl_vermerken "$ort" "$1" "verworfen.$$.$(date +%s%N)" "ohne Prozess" "${2:-}" ||
+		{ klassenauswahl_fehler "die Eintraege von $1 stehen noch"; return 2; }
+	echo "klassenauswahl: bestandene Eintraege von $1 verworfen, der Lauf endete ohne Urteil je Testklasse" >&2
+}
+
+# klassenauswahl_erklaert <exit>: wahr, wenn das Ergebnis von klassenauswahl_abschliessen das Ende des Testprozesses
+# erklaert: Exit 0, oder eine Testklasse ist rot. Sonst verwirft das Laufskript, was es gefahren hat.
 klassenauswahl_erklaert() {
-	[ "$1" -eq 0 ] || grep -q '^  gelaufen  *[^ ]* FAIL$' "$2" || {
+	[ "$1" -eq 0 ] || [ -s "$klassenauswahl_arbeit/rot" ] || {
 		echo "klassenauswahl: Exit $1 des Testprozesses, aber keine Testklasse ist rot; kein Ergebnis dieses Laufs gilt" >&2
 		return 1
 	}
@@ -101,17 +102,11 @@ klassenauswahl_erklaert() {
 # jede des Ziels. Ein neuer Aufruf ersetzt den Vermerk des Prozesses. Laesst er sich nicht schreiben, ist das 2; allein
 # ohne Eintraege des Ziels ist dann nichts zu schuetzen.
 klassenauswahl_vormerken() {
-	local ort="${OPENIAM_KLASSENAUSWAHL_ABLAGE:-${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen}" neu beginn
+	local ort="${OPENIAM_KLASSENAUSWAHL_ABLAGE:-${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen}" beginn
 	[ -n "${1:-}" ] || { klassenauswahl_fehler "vormerken: ohne Ziel"; return 2; }
 	beginn="$(sed 's/.*) //' "/proc/$$/stat" | cut -d' ' -f20)" || return 2
-	if ! mkdir -p "$ort/$1.offen" 2>/dev/null || ! neu="$(mktemp "$ort/$1.offen/.neu.XXXXXX" 2>/dev/null)"; then
+	klassenauswahl_vermerken "$ort" "$1" "$$-$beginn" "$$ $beginn $(cat /proc/sys/kernel/random/boot_id)" "${2:-}" || {
 		[ -d "$ort/$1" ] || return 0
-		klassenauswahl_fehler "der Vermerk zu $1 laesst sich nicht schreiben"
-		return 2
-	fi
-	{ printf '%s %s %s\n' "$$" "$beginn" "$(cat /proc/sys/kernel/random/boot_id)" &&
-		if [ -n "${2:-}" ]; then cat "$2"; else echo '*'; fi; } >"$neu" &&
-		mv -T "$neu" "$ort/$1.offen/$$-$beginn" || {
 		klassenauswahl_fehler "der Vermerk zu $1 laesst sich nicht schreiben"
 		return 2
 	}
