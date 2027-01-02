@@ -84,15 +84,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       `main`. `make e2e-embedded` startet über den Runner im Modus `auto` mit `--closure`. §7 nennt
       Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit, Laufzeit, Betriebsart und
       deren Grund.
-- [x] §7 nennt für `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
+- [ ] §7 nennt für `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
       `SchemaRestartDurchstichTest` den Eingang aus der Aufzeichnung von
       [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) und ob er eine Klasse
       der Teile enthält, die sie nicht starten. Liegt die Aufzeichnung bei der Closure noch nicht auf
       `main`, geht die Aufgabe an den nächsten Slice der Welle; sein Plan nimmt sie im selben Zug auf.
+      **Nicht erfüllt, weitergegeben an**
+      [slice-851](../open/slice-851-pseudonyme-der-basiskomposition-herausloesen.md): Die Aufzeichnung liegt noch
+      nicht auf `main`.
 - [x] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [x] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
-- [x] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste
-      Welle-Closure prüft die drei Paarungen.
+- [x] Unabhängiges [Review](../../../reviews/2027-01-02-slice-850-review.md) und
+      [Verifikation](../../../reviews/2027-01-02-slice-850-verifikation.md) der DoD liegen vor.
+- [x] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6.
+- [ ] Die nächste Welle-Closure prüft die drei Paarungen. **Offen** bis dahin.
 
 ## 3. Plan (vor Code)
 
@@ -285,8 +289,9 @@ ihn bindet, hält U2. `GanzerWegTest` zeigt es nicht: Dort liegt die Aktivierung
 
 **Nebeneinander.** Er läuft neben [slice-849](../open/slice-849-test-am-ganzen-als-regel-halten.md) und
 [slice-861](../in-progress/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) und wartet weder auf sie noch auf
-ADR 0253: Keine seiner zwölf Klassen trägt eine Szenariokennung. `slice-661` ändert den Bau von
-`resources` und die Artefakte; der spätere der beiden Zweige führt zusammen.
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md): Keine seiner zwölf Klassen trägt eine
+Szenariokennung. `slice-661` ändert den Bau von `resources` und die Artefakte; der spätere der beiden Zweige führt
+zusammen.
 
 Ausnahmen, Matrix, Stempel und `soll.tsv` sind allen Slices der Welle gemeinsam. Der spätere Zweig
 erzeugt Matrix, Stempel und `soll.tsv` aus dem zusammengeführten Stand neu.
@@ -312,7 +317,6 @@ und §7 hält den Lerneintrag fest.
   bekommt sie diesen Teil und wechselt in den Slice, der ihn liefert; die Zuordnung wird vorher
   geändert. **Ausgang:** eingetreten an einem Fall: Das Beispiel zur Hintergrundarbeit braucht die volle Anwendung. Er
   steht jetzt in einer eigenen Klasse (§3 „Fall → Ziel“); die zwölf Klassen starten schmal.
-
 - Aus slice-848: Die Messung M1 zählt geladene Klassen. Eine Klasse, die eine ausgeführte Methode nur
   nennt, lädt die JVM nicht immer; nach der Regel der Stempel je Testklasse zählt sie zum Eingang. Den
   Eingang der drei Klassen dort zeigt erst die Aufzeichnung aus `slice-845` (§2). **Ausgang:** weiter offen; die
@@ -396,9 +400,6 @@ Aufbau (`PORT_NOT_CONFIGURED`). Vier Klassen blieben unter einer gemeinsamen Mut
 waren drei weitere Anläufe nötig. Geänderte Zweige des Speichers für `23505` und `23P01` blieben ohne Wirkung: Der
 Objektport prüft die Eindeutigkeit vor dem Schreiben selbst (`requireUnique`) und weist mit derselben Meldung ab.
 
-Die Einzelläufe meldeten Exit 1, auch bei grünen Fällen: Im Klon ist die Prüfung des Fallbestands abgeschaltet, weil
-sie jede Auswahl einzelner Klassen abweist. Maßgeblich sind hier die JUnit-Berichte.
-
 **Fälle je umgestellter Klasse.** Vorher und nachher gleich: `EngineLimitsDurchstichTest` 4,
 `RecalculationPriorityPostgresTest` 2, `RecalculationStandUpgradePostgresTest` 1,
 `ObjectDeletionCauseLockDurchstichTest` 1, `ObjectDeletionCleanupDurchstichTest` 1, `ObjectMutationLockDurchstichTest`
@@ -438,7 +439,8 @@ sind `Basiskomposition` mit ihren inneren Klassen und die Pakete `blf.process`, 
 `iam`. Nachher bleiben davon `Identity`, `OrgUnit` und `IdentityTypeModule` aus dem
 Artefakt der Typen; das ist kein Teil der Anwendung.
 
-**Exit 1 der Einzelläufe.** Jeder Einzellauf endet mit Exit 1, auch ohne roten Fall. Im Klon ist die Prüfung des
+**Exit 1 der Einzelläufe.** Jeder Einzellauf zu Mutationen und M1 endet mit Exit 1, auch ohne roten Fall;
+maßgeblich ist der JUnit-Bericht. Im Klon ist die Prüfung des
 Fallbestands abgeschaltet, weil sie jede Auswahl einzelner Klassen abweist. Deshalb fehlt ihre Quittung `verified`;
 `tools/repo/durchstich.sh` meldet „Prüfung des Fallbestands fehlt“, setzt den Exit auf 2, und der Runner meldet
 „Embedded-Lauf fehlgeschlagen“. Die Messung berührt das nicht: Gradle und damit die Test-JVM sind vorher mit
@@ -455,11 +457,13 @@ vorgesehen im Hintergrund arbeitete; das ist ein Fehler des Tests, keiner des Pr
 das Protokoll, nicht auf die Zeile selbst. Der schmale Start lädt `ArchiveTransport` nicht, damit entfällt diese
 Ursache. Wiederholt lief der Fall fünfmal je Stand grün.
 
-### E2E-Läufe an der Closure
+### Läufe an der Closure
 
-Ausgelöst durch die geänderte Verdrahtung (§2). Beide Targets liefen nacheinander auf `395201f30`; der Stand enthält
-`main` bis `971c27a15` und den Code von slice-842. Danach änderte der Zweig allein Markdown-Dateien, auch mit dem
-letzten Merge von `main`.
+`make gates`: Exit 0 auf `c6b554ddc`, mit `main` bis `8c601e881`. Danach änderte der Zweig allein Markdown-Dateien.
+
+**E2E.** Ausgelöst durch die geänderte Verdrahtung (§2). Beide Targets liefen nacheinander auf `395201f30`; der Stand
+enthält `main` bis `971c27a15` und den Code von slice-842. Danach änderte der Zweig allein Markdown-Dateien, auch mit
+dem letzten Merge von `main`.
 
 | Target | Commit | Zeit am 2027-01-02 | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
@@ -496,6 +500,9 @@ letzten Merge von `main`.
   - Ändert ein Slice Start oder Verdrahtung, beginnt das Review erst nach dem grünen Zusatzlauf. Ab
     `slice-851` gilt das für jeden Slice der Welle.
     liegt in: `.claude/commands/implement-slice.md` `§Schritt 18` · seit slice-850
+  - Zählt ein Fall oder vergleicht er zwei Abbilder der Datenbank, nennt sein KDoc die Hintergrundfäden seines
+    Aufbaus und wie er sie ausschließt. Die Meldung des Vergleichs nennt die abweichende Zeile.
+    liegt in: `.claude/commands/implement-slice.md` `§Schritt 18` · seit slice-850
 - **Finding-Klassen des Code-Reviews:** Beschreibung eines Falls geht über seinen Beleg hinaus (behoben) · Kommentar
   beschreibt die verworfene Alternative (behoben) · weiterer Start ohne genannten Grund (Grund in §3) · Klasse an der
   Größenschwelle (Hinweis in `slice-857`).
@@ -507,10 +514,16 @@ letzten Merge von `main`.
   [Zusatzlauf nach dem Review](../observations/BEO-ALL/zusaetzlicher-e2e-lauf-nach-dem-review/observation.md)
   (mit `slice-848` Zähler 3, jetzt verkörpert),
   [Hintergrundlauf im Testaufbau](../observations/BEO-ALL/hintergrundlauf-aendert-den-testaufbau/observation.md)
-  (Zähler 4) und
+  (Zähler 4, jetzt verkörpert) und
   [kommentar-beschreibt-nicht-den-code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/observation.md).
 - **Eingang der drei Klassen aus slice-848:** Die Aufzeichnung liegt noch nicht auf `main`.
   [slice-851](../open/slice-851-pseudonyme-der-basiskomposition-herausloesen.md) nimmt die Aufgabe auf.
+- **Folge-Slices:**
+  - [slice-859](../open/slice-859-test-am-ganzen-abschliessen.md): `HintergrundarbeitDurchstichTest` geht in
+    `GanzerWegTest` auf.
+  - [slice-851](../open/slice-851-pseudonyme-der-basiskomposition-herausloesen.md): Eingang der drei Klassen aus
+    slice-848.
+  - [slice-857](../open/slice-857-prozess-und-zugriffsklassen-schmal-starten.md): Klasse an der Größengrenze.
 - **Risiken aus §6:** jedes mit Ausgang in §6. Die drei Paarungen prüft die nächste Welle-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
