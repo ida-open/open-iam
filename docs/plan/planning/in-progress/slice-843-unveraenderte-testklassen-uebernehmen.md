@@ -219,6 +219,9 @@ entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor 
 | Temporärer Ordner der Testprozesse mit Auswahl | Je Aufruf von Gradle neu, leer und im Arbeitsverzeichnis | Eigenschaft nicht gesetzt |
 | Fremde Erweiterung lädt über die Hilfsklassen von JUnit, im Konstruktor und in `beforeAll`, beide Reihenfolgen | Die geladene Klasse zählt zu jeder Testklasse | Fremder Rahmen auf dem Stapel nicht beachtet |
 | JUnit lädt selbst, gestartet vom Testprozess von Gradle oder vom Starter der Probe | Die Klasse zählt allein zur nächsten Testklasse | Starter nicht benannt |
+| Gefahrene Testklasse ohne Ergebnis: mit `voll`, mit Auswahl, als Ausnahme, die danach entfällt | Sie verliert ihr bestandenes Ergebnis und fährt wieder | Verwerfen ohne Ergebnis entfernt |
+| Testprozess endet rot, keine Testklasse ist rot: `voll`, Auswahl, Ausnahme | Alle gefahrenen Testklassen fahren wieder | Abfrage im Laufskript entfernt |
+| Testprozess endet rot, eine Testklasse ist rot | Allein sie fährt wieder | Jedes rote Ende verwirft alle |
 
 **Übernommen aus der Verifikation von slice-842.** Erwartung je Zelle:
 

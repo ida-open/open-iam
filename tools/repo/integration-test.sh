@@ -278,7 +278,7 @@ auswahl_fahren() {
 	ergebnisse="$(IFS=: && echo "${ERGEBNISSE[*]}")"
 	klassenauswahl_abschliessen "$(date -u +%Y%m%dT%H%M%SZ)-$name" "$(git -C "$root" rev-parse HEAD)" "$DIENSTE" \
 		"$ABGEBAUT" "$beigaben" "${ergebnisse:--}" "${AUFZEICHNUNGEN[@]}" >"$tmp/auswahl.txt" || rc=$?
-	[ "$rc" -gt 1 ] || OFFEN=0
+	[ "$rc" -gt 1 ] || ! klassenauswahl_erklaert "$GRADLE" "$tmp/auswahl.txt" || OFFEN=0
 	echo "Aufzeichnung $an" >"$bericht/aufzeichnung.txt"
 	{ echo "Auswahl: $kennung, Modus $MODUS, Aufzeichnung $an, Uebernahme $an" && cat "$tmp/auswahl.txt"; } |
 		tee "$bericht/auswahl.txt"

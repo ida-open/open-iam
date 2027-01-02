@@ -37,6 +37,9 @@ Auswahl mit Exit 2.
 ## Roter Lauf und Stempel
 
 Jeder rote Lauf löscht das bestandene Ergebnis seiner roten Testklassen, gleich ob Auswahl und Aufzeichnung an waren.
+Dasselbe gilt für jede gefahrene Testklasse ohne Ergebnis, etwa wenn der Testprozess in `@BeforeAll` stirbt. Endet der
+Testprozess rot und keine Testklasse ist es, gilt kein Ergebnis dieses Laufs: `klassenauswahl_erklaert` sagt es dem
+Laufskript, und es verwirft die Einträge aller Testklassen, die es gefahren hat.
 Wer nicht je Testklasse urteilt, etwa ein Lauf ohne Auswahl, ein Messlauf der Abdeckung oder ein Lauf, der vor dem
 Urteil endet, ruft `klassenauswahl_verwerfen <ziel> [<Datei mit Testklassen>]`; ohne Datei gehen alle des Ziels.
 

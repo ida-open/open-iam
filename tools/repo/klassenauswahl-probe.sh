@@ -270,6 +270,9 @@ mkdir -p "$ergebnisse"
 rc=0
 (cd "$PROBE_BAUM/projekt" && "$PROBE_JAVA/bin/java" "${agent[@]}" "${argumente[@]}" -cp "$pfad" probe.Faelle \
 	"$ergebnisse" "${klassen[@]}") || rc=$?
+# Der Testprozess stirbt, bevor PROBE_STUMM einen Fall meldet, oder er endet mit PROBE_ENDE.
+[ -z "${PROBE_STUMM:-}" ] || rm "$ergebnisse/TEST-$PROBE_STUMM.xml"
+rc="${PROBE_ENDE:-$rc}"
 if [ -n "${PROBE_HALT:-}" ]; then
 	: >"$PROBE_HALT"
 	sleep 60
@@ -411,6 +414,46 @@ for fall in OPENIAM_KLASSENAUSWAHL_MODUS=aus OPENIAM_DURCHSTICH_ABDECKUNG=x OPEN
 	sagt "Lauf rot $fall" "Eintraege von $ki verworfen"
 	rot_danach "Lauf rot $fall" "$ALLE_I"
 done
+# Eine gefahrene Testklasse ohne Ergebnis verliert ihr PASS, auch wenn sonst nichts den Lauf rot macht: mit voll, mit
+# Auswahl und als Ausnahme, die danach entfaellt. Endet der Testprozess rot und keine Testklasse ist es, verlieren es
+# alle gefahrenen; eine rote Testklasse erklaert das Ende, und die uebrigen behalten ihres.
+ausnahme() {
+	printf '%s' "${1:+$P.$1	DATEI	Probe	slice-001
+}" >"$i/tools/repo/aufzeichnung/ausnahmen.tsv"
+	freigeben "$frei" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
+}
+for fall in "stumm voll||EinsTest|PROBE_STUMM=$P.EinsTest PROBE_ENDE=0 OPENIAM_KLASSENAUSWAHL_MODUS=voll" \
+	"stumm Ausnahme|EinsTest|EinsTest|PROBE_STUMM=$P.EinsTest PROBE_ENDE=0" \
+	"stumm und rot voll||$ALLE_I|PROBE_STUMM=$P.EinsTest PROBE_ENDE=1 OPENIAM_KLASSENAUSWAHL_MODUS=voll" \
+	"ohne rote voll||$ALLE_I|PROBE_ENDE=1 OPENIAM_KLASSENAUSWAHL_MODUS=voll" \
+	"ohne rote Ausnahme|EinsTest|EinsTest|PROBE_ENDE=1"; do
+	IFS='|' read -r fall allein soll angaben <<<"$fall"
+	neu_i
+	einheit
+	ausnahme "$allein"
+	# shellcheck disable=SC2086
+	einheit $angaben
+	fuhr "Lauf $fall" 1 "${allein:-$ALLE_I}"
+	ausnahme ""
+	einheit
+	fuhr "Lauf $fall danach" 0 "$soll"
+done
+neu_i
+einheit "PROBE_STUMM=$P.EinsTest" PROBE_ENDE=0
+fuhr "Lauf stumm Auswahl" 1 "$ALLE_I"
+einheit
+fuhr "Lauf stumm Auswahl danach" 0 EinsTest
+neu_i
+einheit PROBE_ENDE=1
+fuhr "Lauf ohne rote Auswahl" 1 "$ALLE_I"
+sagt "Lauf ohne rote Auswahl" "keine Testklasse ist rot"
+einheit
+fuhr "Lauf ohne rote Auswahl danach" 0 "$ALLE_I"
+neu_i
+touch "$arbeit/schalter/EinsTest"
+einheit
+fuhr "Lauf rote erklaert" 1 "$ALLE_I"
+rot_danach "Lauf rote erklaert" EinsTest
 # abbrechen <Signal> [<variable=wert>...]: ein Lauf, dem nach den Testklassen ein Signal an die ganze Gruppe das Ende setzt.
 abbrechen() {
 	local gruppe signal="$1"

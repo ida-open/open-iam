@@ -88,6 +88,15 @@ klassenauswahl_verwerfen() {
 	echo "klassenauswahl: Eintraege von $1 verworfen, der Lauf endete ohne Urteil je Testklasse" >&2
 }
 
+# klassenauswahl_erklaert <exit> <auswahl.txt>: wahr, wenn der Bericht nach klassenauswahl_abschliessen das Ende des
+# Testprozesses erklaert: Exit 0, oder eine Testklasse ist rot. Sonst verwirft das Laufskript, was es gefahren hat.
+klassenauswahl_erklaert() {
+	[ "$1" -eq 0 ] || grep -q '^  gelaufen  *[^ ]* FAIL$' "$2" || {
+		echo "klassenauswahl: Exit $1 des Testprozesses, aber keine Testklasse ist rot; kein Ergebnis dieses Laufs gilt" >&2
+		return 1
+	}
+}
+
 # klassenauswahl_vormerken <ziel> [<datei>]: haelt fest, dass dieser Prozess die Testklassen aus <datei> faehrt, ohne sie
 # jede des Ziels. Ein neuer Aufruf ersetzt den Vermerk des Prozesses. Laesst er sich nicht schreiben, ist das 2; allein
 # ohne Eintraege des Ziels ist dann nichts zu schuetzen.

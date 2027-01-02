@@ -317,6 +317,7 @@ final class Auswahl {
             String klasse = stelle.getKey();
             if (!stelle.getValue().uebernommen && !ergebnisse.faelle.containsKey(klasse)) {
                 bericht.append("  ").append(klasse).append(": kein Ergebnis\n");
+                eintraege.verwerfen(klasse);
                 gut = false;
             } else if (!stelle.getValue().uebernommen) {
                 gut &= !ergebnisse.gesamt(klasse).equals("FAIL");
