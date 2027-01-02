@@ -1824,7 +1824,11 @@ for fall in aus ohne voll dienst; do
 	touch "$arbeit/schalter/EinsTest"
 	case "$fall" in
 	aus) MODUS=aus ;;
-	dienst) MODUS=voll DIENST=datenbank ;;
+	dienst)
+		# Mit Auswahl faehrt EinsTest allein nach einer Aenderung; der Stand davor steht danach wieder da.
+		aendern a EinsTest 's/Schalter.pruefen/System.out.println("Diagnose"); Schalter.pruefen/'
+		DIENST=datenbank
+		;;
 	*)
 		[ "$fall" = ohne ] || MODUS=voll
 		echo "# neu" >>"$satz"
@@ -1832,7 +1836,9 @@ for fall in aus ohne voll dienst; do
 	esac
 	lauf a
 	DIENST=-
-	erwarte "A15 rot $fall" 1 "$ALLE"
+	erwarte "A15 rot $fall" 1 "$([ "$fall" = dienst ] && echo "$IMMER EinsTest" || echo "$ALLE")"
+	cp "$probe/quelle/java/$V/EinsTest.java" "$arbeit/a/projekt/src/java/$V/"
+	bauen a
 	sed -i '/^# neu$/d' "$satz"
 	MODUS=auswahl
 	lauf a
