@@ -1541,6 +1541,8 @@ PATH="${PATH#*:}" exec mv "$@"
 M
 chmod +x "$t/bin/mv"
 PROBE_MV="/build/aufzeichnung/.integration-einheit.neu" verworfen Umbenennen "die Ablage laesst sich nicht umbenennen"
+# Der Vermerk schuetzt Eintraege des Ziels; ohne sie ist er entbehrlich.
+mkdir -p "$OPENIAM_KLASSENAUSWAHL_ABLAGE/integration-einheit"
 PROBE_MV=".offen/.neu" verworfen "Umbenennen des Vermerks" "der Vermerk zu integration-einheit laesst sich nicht schreiben"
 rm "$t/bin/mv"
 PROBE_ROH="$arbeit/roh-rot" PROBE_RC=1 einheit_lauf
