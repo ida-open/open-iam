@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-235` Nr. 1 · `SPEC-236` Nr. 4 und Nr. 6 · `SPEC-241` Nr. 2 ·
 `SPEC-495`. Der Slice ändert keinen dieser Texte.
@@ -67,6 +68,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       `main`. `make e2e-embedded` startet über den Runner im Modus `auto` mit `--closure`. §7 nennt
       Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit, Laufzeit, Betriebsart und
       deren Grund.
+- [ ] §7 nennt für `TenantAllowlistPostgresTest`, `TenantAllowlistInstallationPostgresTest` und
+      `SchemaRestartDurchstichTest` den Eingang aus der Aufzeichnung von
+      [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) und ob er eine Klasse
+      der Teile enthält, die sie nicht starten. Liegt die Aufzeichnung bei der Closure noch nicht auf
+      `main`, geht die Aufgabe an den nächsten Slice der Welle; sein Plan nimmt sie im selben Zug auf.
 - [ ] Die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
 - [ ] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste
@@ -145,6 +151,18 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 | Y4 Vorhandene Fälle | alle Fälle der acht Klassen | unverändert grün | Vergleich nur mit dem neuesten Schlüssel; Lauf ohne Siegelsperre | E2E |
 | M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung wie in slice-848 §3 |
 
+**Stempel je Testklasse**, für alle Klassen der Tabelle:
+
+| Angabe | Festlegung |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make e2e-embedded`, sobald es mit [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) Ergebnisse übernimmt; bis dahin fährt jede Klasse in jedem Lauf |
+| Eingang | Testklasse, ihre Fixtures und die Teile aus der Tabelle oben; neutrale Schemas und die übrigen gelesenen Ressourcen; PostgreSQL und Schemagenerator mit Digest; kein Code eines anderen Teils |
+| Wechselnde Werte | kein neuer. Port, Projektname und temporäre Ordner ersetzt `wechselnd-e2e.tsv` aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md); Uhrzeit und Zufallskennungen entstehen im Test und stehen nicht im Eingang. Zeigt die Aufzeichnung einen neuen Wert, bekommt er dort eine Zeile mit Grund |
+| Daten | eigene Datenbank je Klasse oder Fall |
+| Teile | Tabelle oben |
+| Beleg, gleicher Stand | Übernimmt das Target schon Ergebnisse je Klasse, nennt ein zweiter Aufruf am selben Stand jede Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) belegt es für jede Klasse |
+| Beleg, geänderter Eingang | Mutationen aus Y4: Die betroffene Klasse fährt und ist rot, ohne weiteren Lauf. M1 zeigt, dass kein anderer Teil im Eingang steht |
+
 **Satztabelle:**
 
 | Satz | Ausgang |
@@ -154,6 +172,7 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 | `SPEC-235` Nr. 1, `SPEC-241` Nr. 2 | Y4 |
 | DoD B | Y3, Y4, M1 |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: U2, Unit, je Ausschnitt ein Fall. Nr. 2, Nr. 4, Nr. 5 und Bericht: slice-849, slice-859, slice-861 |
 
 ## 4. Trigger
 
@@ -161,8 +180,10 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 
 **Start** (`next` → `in-progress`):
 
-- [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`.
-- ADR 0253 ist angenommen, und die Ergänzung von `SPEC-283` Nr. 2 liegt auf `main`.
+- [slice-850](../done/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`
+  (erfüllt).
+- [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) ist angenommen, und die
+  Ergänzung von `SPEC-283` Nr. 2 liegt auf `main` (erfüllt).
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund.
 

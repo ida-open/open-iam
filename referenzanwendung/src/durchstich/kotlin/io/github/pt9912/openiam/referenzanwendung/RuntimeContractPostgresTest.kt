@@ -11,7 +11,6 @@ import io.github.pt9912.openiam.blf.api.EffectKind
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EvaluationRequest
 import io.github.pt9912.openiam.blf.api.Indexed
-import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -40,6 +39,7 @@ import io.github.pt9912.openiam.blf.testing.RuntimeSubject
 import io.github.pt9912.openiam.blf.testing.RuntimeTypeReadFixture
 import io.github.pt9912.openiam.blf.testing.RuntimeWorld
 import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -47,13 +47,11 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 
-@ExtendWith(ReferenzStartarchiv::class)
 internal class RuntimeContractPostgresTest {
     /**
-     * @spec LH-FA-09 Happy lokaler Port in der Basiskomposition
+     * @spec LH-FA-09 Happy lokaler Port einer gestarteten Anwendung
      * @spec LH-FA-09 Boundary vor READY
      * @spec SPEC-428 Nr. 2 Vor dem Start, nach fehlgeschlagenem Start und nach dem Schließen
      * @spec SPEC-033 die vier Operationen im selben PostgreSQL-Aufbau
@@ -62,7 +60,10 @@ internal class RuntimeContractPostgresTest {
     @Test
     fun `der ganze Laufzeitvertrag gilt mit dem produktiven Katalog und PostgreSQL`(@TempDir work: Path) {
         val failed = RuntimeBinding()
-        assertThrows<InitializationFailed> { Basiskomposition({ error("kein Zugriff") }, runtime = failed) }
+        val start = assertThrows<IllegalStateException> {
+            objektausschnitt(Grundlage({ error("kein Zugriff") }), Objektteil(runtime = failed))
+        }
+        assertEquals("kein Zugriff", start.message)
         assertInactive(failed)
         val template = "runtime_base"
         val registry = TypeRegistry.register("referenzanwendung", listOf(ArticleTypes))
@@ -95,7 +96,7 @@ internal class RuntimeContractPostgresTest {
     private fun assertInactive(port: RuntimeBinding) {
         assertNotReady(port)
         assertThrows<IllegalStateException> {
-            Basiskomposition({ throw AssertionError("Datenzugriff") }, runtime = port)
+            objektausschnitt(Grundlage({ throw AssertionError("Datenzugriff") }), Objektteil(runtime = port))
         }
     }
 
@@ -136,11 +137,11 @@ internal class RuntimeContractPostgresTest {
     private class Subject(private val url: String, private val registry: TypeRegistry, pending: Boolean) :
         RuntimeTypeReadFixture, AutoCloseable {
         private val now = Instant.parse("2099-01-01T00:00:00Z")
-        private val signing = Freigabe()
+        private val signing = ausschnittFreigabe()
         private val store = PostgresRegisteredObjectStore(registry.snapshots)
         private val seeds = mutableMapOf<TenantId, Long>()
         private val seed = start(RuntimeBinding())
-        private var attached: Basiskomposition? = null
+        private var attached: Aufbau? = null
         val port = if (pending) RuntimeBinding() else seed.runtime
 
         init {
@@ -152,10 +153,12 @@ internal class RuntimeContractPostgresTest {
             }
         }
 
-        private fun start(binding: RuntimeBinding) = Basiskomposition(
-            { DriverManager.getConnection(url) }, registry = registry, clock = Clock { now },
-            customPolicy = ArticlePolicy, runtime = binding, identityLookupKeys = ReferenzStartarchiv.keys,
-            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        private fun start(binding: RuntimeBinding) = objektausschnitt(
+            Grundlage(
+                { DriverManager.getConnection(url) }, registry = registry, clock = Clock { now },
+                policy = ArticlePolicy,
+            ),
+            Objektteil(runtime = binding),
         )
 
         override fun setReady(ready: Boolean) {
@@ -231,7 +234,7 @@ internal class RuntimeContractPostgresTest {
         }
     }
 
-    private object ArticlePolicy : PolicyPort by GrantPolicy(Basiskomposition.GRANTS) {
+    private object ArticlePolicy : PolicyPort by GrantPolicy(Referenzwerte.GRANTS) {
         override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>) =
             requests.map { decide(view, it) }
 

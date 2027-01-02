@@ -67,6 +67,7 @@ internal class ProzessRechteFixture(
     private val rolePermissions: List<String> = listOf(Basiskomposition.REPORTS_READ),
     private val independentlyCreatedIdentity: Boolean = false,
     private val wrap: (Connection) -> Connection = { it },
+    private val aufbau: Bauart? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -101,17 +102,23 @@ internal class ProzessRechteFixture(
     /** Eine weitere Komposition auf demselben Bestand mit derselben Uhr und der Gruppe [groupSize]. */
     fun replica(groupSize: Int) = composition(groupSize)
 
-    private fun composition(groupSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE) = Basiskomposition(
-        { wrap(connect()) }, Basiskomposition.GRANTS, clock = Clock { now }, eventCausesCleanupBatchSize = groupSize,
-        registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
-        assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ ->
-            if (failNext) {
-                failNext = false
-                error("Sollzustand nicht erreichbar")
-            }
-            reported += identityIds
-        },
-    )
+    private fun composition(groupSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE): Aufbau {
+        val basis = Grundlage({ wrap(connect()) }, registry, clock = Clock { now }, tenantModel = true)
+        return aufbau.start(basis) {
+            Basiskomposition(
+                basis.connections, basis.grants, basis.clock, eventCausesCleanupBatchSize = groupSize,
+                registry = basis.registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
+                identityMarkArchive = archive,
+                assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ ->
+                    if (failNext) {
+                        failNext = false
+                        error("Sollzustand nicht erreichbar")
+                    }
+                    reported += identityIds
+                },
+            )
+        }
+    }
 
     private fun connect() = DriverManager.getConnection(url)
 
@@ -168,7 +175,7 @@ internal class ProzessRechteFixture(
         query("SELECT status, step_attempts FROM blf_process_instance WHERE tenant_id = ? " +
             "AND instance_id = '$instance'") { it.getString(1) to it.getLong(2) }.single()
 
-    private fun submit(app: Basiskomposition, bytes: ByteArray) {
+    private fun submit(app: Aufbau, bytes: ByteArray) {
         val stand = app.rules.submit(operatorContext, bytes, signing.nachweis(tenant, bytes)).stand
         app.rules.activate(operatorContext, stand.packageId, stand.version, stand.digest)
     }

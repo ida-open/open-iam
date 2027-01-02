@@ -8,7 +8,6 @@ import io.github.pt9912.openiam.referenzanwendung.RecalculationPriorityFixture.C
 import java.nio.file.Path
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,9 +16,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 
-/** E2E-053: konkurrierende Rückschreibvorgänge am PostgreSQL-Auftragsspeicher der Basiskomposition. */
+/** E2E-053: konkurrierende Rückschreibvorgänge am PostgreSQL-Auftragsspeicher. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@ExtendWith(ReferenzStartarchiv::class)
 class RecalculationPriorityPostgresTest {
     private lateinit var url: String
 

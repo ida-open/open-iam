@@ -31,22 +31,25 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
-import io.github.pt9912.openiam.iam.types.access.Role
+import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
-import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Basiskomposition mit den Typen [ITEM] und [TARGET] und dem Mandanten [tenant]: mit [own] und ohne den Typ `role`
+ * Anwendung nach [aufbau] mit den Typen [ITEM] und [TARGET] und dem Mandanten [tenant]: mit [own] und ohne den Typ `role`
  * gilt die eigene Umsetzung [policy], sonst das Mandantenmodell, das ein Fall mit [activate] einspielt.
  * [statements] nennt den Haltepunkt eines Falls an den Anweisungen der Komposition, [onLease] läuft vor jeder geliehenen
  * Verbindung im Faden, der sie leiht.
  */
-internal class ReadRightsFixture(database: String, work: Path, val own: Boolean) : AutoCloseable {
-    private val registry = if (own) OWN_REGISTRY else MODEL_REGISTRY
+internal class ReadRightsFixture(
+    database: String, work: Path, val own: Boolean, aufbau: Bauart = VollerAufbau(),
+) : AutoCloseable {
+    private val registry =
+        if (own) TypeRegistry.register("referenzanwendung", listOf(ReadRightsTypes(emptyList())))
+        else Referenzwerte.registry(listOf(ReadRightsTypes(aufbau.types)), "referenzanwendung")
     private val url = installDerivedSchema(database, Referenzschema.registry(registry), work)
     private val signing = Freigabe()
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
@@ -59,11 +62,9 @@ internal class ReadRightsFixture(database: String, work: Path, val own: Boolean)
     val policy = RecordingPolicy(PostgresPolicyDataSource(registry.snapshots))
     val tenant = TenantId("leserecht")
     val scope = TransactionScope.Tenant(tenant)
-    val app = Basiskomposition(
-        ::connect, clock = Clock { NOW }, registry = registry, customPolicy = policy.takeIf { own }, lease = ::lease,
-        identityLookupKeys = ReferenzStartarchiv.keys,
-        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-    )
+    val app = aufbau.start(Grundlage(
+        ::connect, registry, clock = Clock { NOW }, policy = policy.takeIf { own }, tenantModel = !own, lease = ::lease,
+    ))
 
     init {
         prepare(tenant)
@@ -174,8 +175,6 @@ internal class ReadRightsFixture(database: String, work: Path, val own: Boolean)
             "holding ON holding.pid = ANY (pg_blocking_pids(waiting.pid)) WHERE waiting.datname = current_database() " +
             "AND holding.state = 'idle in transaction'"
         private val NOW = TenantIsolationFixture.NOW
-        private val OWN_REGISTRY = TypeRegistry.register("referenzanwendung", listOf(OwnReadRightsTypes))
-        private val MODEL_REGISTRY = Basiskomposition.registry(listOf(ModelReadRightsTypes), "referenzanwendung")
 
         fun text(value: String): ObjectValue = TypedValue.Text(value)
 
@@ -225,10 +224,6 @@ private data class ReadRightsItem(
 @Relation(id = ReadRightsFixture.BACK, target = ReadRightsFixture.ITEM)
 private data class ReadRightsTarget(val title: String?, val status: String?, val mark: String?)
 
-private object OwnReadRightsTypes : TypeModuleProvider {
-    override val types = listOf(ReadRightsItem::class.java, ReadRightsTarget::class.java)
-}
-
-private object ModelReadRightsTypes : TypeModuleProvider {
-    override val types = OwnReadRightsTypes.types + Role::class.java
+private class ReadRightsTypes(additional: List<Class<*>>) : TypeModuleProvider {
+    override val types = listOf(ReadRightsItem::class.java, ReadRightsTarget::class.java) + additional
 }

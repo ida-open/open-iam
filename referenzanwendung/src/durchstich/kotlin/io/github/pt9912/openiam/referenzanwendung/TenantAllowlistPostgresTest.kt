@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.LockMode
-import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -23,7 +22,6 @@ import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
-import io.github.pt9912.openiam.referenzanwendung.komposition.KatalogAusschnitt
 import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
@@ -302,15 +300,15 @@ class TenantAllowlistPostgresTest {
     private fun app(
         legacyKeys: List<AllowlistEntry> = emptyList(),
         lease: (() -> Connection) -> () -> Connection = { it },
-    ) = KatalogAusschnitt(
+    ) = Ausschnitt(Grundlage(
         { DriverManager.getConnection(url) }, clock = Clock { NOW }, legacyKeys = { legacyKeys }, lease = lease,
-    ).start()
+    )).start()
 
-    private fun freigabe() = Freigabe(Basiskomposition.INSTALLATION_ID, ProcessDeclarations(emptyList()))
+    private fun freigabe() = ausschnittFreigabe()
 
     private fun scope() = TransactionScope.Tenant(TenantId("allowlist-" + UUID.randomUUID().toString().take(12)))
 
-    private fun tenant(application: KatalogAusschnitt, state: TenantState = TenantState.ACTIVE): TransactionScope.Tenant {
+    private fun tenant(application: Ausschnitt, state: TenantState = TenantState.ACTIVE): TransactionScope.Tenant {
         val scope = scope()
         application.unitOfWork.execute(TransactionScope.Installation) { tx ->
             application.tenants.insert(tx, Tenant(scope.tenantId, state, 1, Instant.EPOCH))
@@ -332,21 +330,21 @@ class TenantAllowlistPostgresTest {
         )
     }
 
-    private fun submit(application: KatalogAusschnitt, scope: TransactionScope.Tenant, version: String): RuleStand {
+    private fun submit(application: Ausschnitt, scope: TransactionScope.Tenant, version: String): RuleStand {
         val file = Referenzwerte.anzeigename().decodeToString().replace("1.0.0", version).encodeToByteArray()
         return application.rules.submit(context(scope), file, freigabe.nachweis(scope.tenantId, file)).stand
     }
 
-    private fun activate(application: KatalogAusschnitt, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
+    private fun activate(application: Ausschnitt, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
         application.rules.activate(context(scope), stand.packageId, stand.version, stand.digest)
 
-    private fun load(application: KatalogAusschnitt, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
+    private fun load(application: Ausschnitt, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
         application.unitOfWork.execute(scope) { tx ->
             val catalog = application.rules as CatalogView
             checkNotNull(catalog.standContent(tx, scope.tenantId, stand.packageId, stand.version)).stand
         }
 
-    private fun allowlistEvents(application: KatalogAusschnitt, scope: TransactionScope.Tenant): List<AuditEventDraft> =
+    private fun allowlistEvents(application: Ausschnitt, scope: TransactionScope.Tenant): List<AuditEventDraft> =
         application.unitOfWork.execute(scope) { tx ->
             application.auditChain.records(tx, scope, null, 100).map { it.event.draft }
                 .filter { it.action == "ALLOWLIST_CHANGE" }
@@ -387,7 +385,7 @@ class TenantAllowlistPostgresTest {
     }
 
     private fun receiptVersions(
-        application: KatalogAusschnitt,
+        application: Ausschnitt,
         scope: TransactionScope.Tenant,
         stand: RuleStand,
         stripVersion: Boolean = false,

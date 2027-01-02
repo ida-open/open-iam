@@ -81,6 +81,7 @@ internal class ProzessPseudonymFixture(
     private val url: String, name: String, private val archive: PostgresArchive, paket: String = SETZEN,
     transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
     declaredEventTypes: List<String> = emptyList(),
+    private val aufbau: Bauart? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     val db = PseudonymVergleichSpeicher(url, tenant)
@@ -114,19 +115,31 @@ internal class ProzessPseudonymFixture(
         }
     }
 
-    val app = Basiskomposition(
-        { DriverManager.getConnection(url.substringBefore('?'), runtimeRole(url), "") }, Basiskomposition.GRANTS,
-        clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
-        identityMarkArchive = archive, pseudonymKeys = keys, assignmentParticipant = { _, _, _, _, _ -> },
-        processTransactionAttempts = transactionAttempts, archiveObservability = events,
-        declaredEventTypes = declaredEventTypes,
-    )
+    private val basis = grundlage(events) { it }
+    val app = aufbau.start(basis) {
+        Basiskomposition(
+            basis.connections, basis.grants, basis.clock, registry = basis.registry, identityLookupKeys = lookup,
+            identityDeletionArchive = archive, identityMarkArchive = archive, pseudonymKeys = basis.pseudonymKeys,
+            assignmentParticipant = { _, _, _, _, _ -> }, processTransactionAttempts = transactionAttempts,
+            archiveObservability = basis.observability, declaredEventTypes = declaredEventTypes,
+        )
+    }
 
     /** Neuer Prozesskern mit eigenen Verbindungen über dem gespeicherten Stand des Mandanten. */
-    fun replica(wrap: (Connection) -> Connection = { it }) = Basiskomposition(
-        { wrap(DriverManager.getConnection(url.substringBefore('?'), runtimeRole(url), "")) }, Basiskomposition.GRANTS,
-        clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
-        identityMarkArchive = archive, pseudonymKeys = keys, assignmentParticipant = { _, _, _, _, _ -> },
+    fun replica(wrap: (Connection) -> Connection = { it }): Aufbau {
+        val basis = grundlage(null, wrap)
+        return aufbau.start(basis) {
+            Basiskomposition(
+                basis.connections, basis.grants, basis.clock, registry = basis.registry, identityLookupKeys = lookup,
+                identityDeletionArchive = archive, identityMarkArchive = archive, pseudonymKeys = basis.pseudonymKeys,
+                assignmentParticipant = { _, _, _, _, _ -> },
+            )
+        }
+    }
+
+    private fun grundlage(observability: ObservabilityPort?, wrap: (Connection) -> Connection) = Grundlage(
+        { wrap(DriverManager.getConnection(url.substringBefore('?'), runtimeRole(url), "")) }, registry,
+        clock = Clock { now }, tenantModel = true, observability = observability, pseudonymKeys = keys,
     )
 
     init {

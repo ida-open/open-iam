@@ -7,12 +7,12 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 
 /** Aktiviert die gepinnte Berechnung von `summary` aus `name` für die Löschproben. */
 internal fun activateDeletionRule(
-    app: Basiskomposition,
+    app: Aufbau,
     tenant: TenantId,
     caller: SecurityContext,
     typeId: String,
 ): RuleVersion {
-    val keys = Freigabe()
+    val keys = ausschnittFreigabe()
     app.allowlistPort.apply(TransactionScope.Tenant(tenant), keys.eintraege)
     val file = """
         {"formatVersion":"1","packageId":"cause_probe","version":"1","schemaRefs":["$typeId"],

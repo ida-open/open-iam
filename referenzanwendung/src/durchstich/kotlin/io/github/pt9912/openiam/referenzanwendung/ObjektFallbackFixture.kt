@@ -71,6 +71,7 @@ internal class ObjektFallbackFixture(
     name: String,
     private val archive: PostgresArchive,
     paket: String? = PACKAGE,
+    aufbau: Bauart? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -88,11 +89,16 @@ internal class ObjektFallbackFixture(
     /** Ein Principal ohne Zuordnung zu einer Identität. */
     val otherContext = context(Actor("https://idp.example", "zweiter"))
 
-    val app = Basiskomposition(
-        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
-        clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
-        identityMarkArchive = archive, pseudonymKeys = keys,
+    private val basis = Grundlage(
+        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, registry,
+        clock = Clock { now }, tenantModel = true, pseudonymKeys = keys,
     )
+    val app = aufbau.start(basis) {
+        Basiskomposition(
+            basis.connections, basis.grants, basis.clock, registry = basis.registry, identityLookupKeys = lookup,
+            identityDeletionArchive = archive, identityMarkArchive = archive, pseudonymKeys = basis.pseudonymKeys,
+        )
+    }
     val own: UUID
     val delegate: UUID
     val subject: UUID

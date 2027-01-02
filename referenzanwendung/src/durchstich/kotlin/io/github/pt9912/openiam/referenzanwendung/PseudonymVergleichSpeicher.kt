@@ -55,7 +55,7 @@ internal class PseudonymVergleichSpeicher(private val url: String, private val t
         query("SELECT key_id FROM $table WHERE tenant_id = ? AND id = '$id' ORDER BY key_id")
 
     /** Lässt die Arbeit für den Mandanten laufen und prüft beide Ablagen am Ende des Löschlaufs. */
-    fun purge(app: Basiskomposition, type: String, attribute: String) {
+    fun purge(app: Aufbau, type: String, attribute: String) {
         val work = checkNotNull(app.pseudonymizationWork)
         val tables = tables(type, attribute)
         rememberForms(tables)

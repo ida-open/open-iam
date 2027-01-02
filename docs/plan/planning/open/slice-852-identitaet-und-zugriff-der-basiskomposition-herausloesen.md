@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
-[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md)
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-341` Nr. 1 · `SPEC-386` · `SPEC-388` Nr. 1 · `SPEC-402` Nr. 7. Der
 Slice ändert keinen dieser Texte.
@@ -160,6 +161,18 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 | I5 Vorhandene Fälle | alle Fälle der sieben Klassen | unverändert grün | eigenen Vorteil nicht abweisen; Ruhen der Rollenverantwortung nicht lesen | E2E |
 | M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung wie in slice-848 §3 |
 
+**Stempel je Testklasse**, für alle Klassen der Tabelle:
+
+| Angabe | Festlegung |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make e2e-embedded`, sobald es mit [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) Ergebnisse übernimmt; bis dahin fährt jede Klasse in jedem Lauf |
+| Eingang | Testklasse, ihre Fixtures und die Teile aus der Tabelle oben; neutrale Schemas und die übrigen gelesenen Ressourcen; PostgreSQL und Schemagenerator mit Digest; kein Code eines anderen Teils |
+| Wechselnde Werte | kein neuer. Port, Projektname und temporäre Ordner ersetzt `wechselnd-e2e.tsv` aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md); Uhrzeit und Zufallskennungen entstehen im Test und stehen nicht im Eingang. Zeigt die Aufzeichnung einen neuen Wert, bekommt er dort eine Zeile mit Grund |
+| Daten | eigene Datenbank je Klasse oder Fall; `DurchstichTest` eigene Mandanten in der gemeinsamen Datenbank je Fall |
+| Teile | Tabelle oben |
+| Beleg, gleicher Stand | Übernimmt das Target schon Ergebnisse je Klasse, nennt ein zweiter Aufruf am selben Stand jede Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) belegt es für jede Klasse |
+| Beleg, geänderter Eingang | Mutationen aus I2 und I5: Die betroffene Klasse fährt und ist rot, ohne weiteren Lauf. M1 zeigt, dass kein anderer Teil im Eingang steht |
+
 **Satztabelle:**
 
 | Satz | Ausgang |
@@ -169,6 +182,7 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 | DoD B; `SPEC-386`, `SPEC-388` Nr. 1, `SPEC-402` Nr. 7 | I3, I4, I5 |
 | DoD C | I5, M1 |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: U2, Unit, je Ausschnitt ein Fall. Nr. 2, Nr. 4, Nr. 5 und Bericht: slice-849, slice-859, slice-861 |
 | Fitness Function der [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) | `make process-proof-check` mit vollständiger Sollform |
 
 ## 4. Trigger
@@ -177,8 +191,10 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 
 **Start** (`next` → `in-progress`):
 
-- [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`.
-- ADR 0253 ist angenommen, und die Ergänzung von `SPEC-283` Nr. 2 liegt auf `main`.
+- [slice-850](../done/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`
+  (erfüllt).
+- [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) ist angenommen, und die
+  Ergänzung von `SPEC-283` Nr. 2 liegt auf `main` (erfüllt).
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund.
 

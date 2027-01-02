@@ -253,7 +253,8 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     **In diesem Repo:** Die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help` nennt sie) fährt
     der Implementer nicht, mit einer Ausnahme: Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt er
     `make e2e-embedded` einmal vor der Übergabe an das Review, nennt Exit und Commit im Bericht und behebt einen roten
-    Lauf vorher (seit slice-315). Er startet ihn über den Runner nach „Läufe und Speicher“, ohne `--closure`, und nennt
+    Lauf vorher (seit slice-315). Das Review beginnt erst nach dem grünen Lauf, auch wenn der Auftrag beides parallel
+    vorsieht (seit slice-850). Er startet ihn über den Runner nach „Läufe und Speicher“, ohne `--closure`, und nennt
     auch Betriebsart und Grund aus dessen Ausgabe (seit slice-567).
     Der Lauf ersetzt keinen an der Closure. Ändert der Diff
     einen Auslöser nach Nr. 7 dort, laufen die E2E-Targets je Slice einmal an der Closure auf dem Stand, der nach
@@ -314,6 +315,12 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     ein eigener Fake eines solchen Ports fährt die Vertragsfälle des Testkits. · seit wave-012-teststufen —
     Durchsetzung: Review; Auflösungs-Trigger: Ein Gate weist einen eigenen Fake eines Ports mit Vertragsfällen im
     Testquellsatz ab.
+    Zählt ein Fall Zeilen, Verbindungen, Transaktionen oder Fäden oder vergleicht er zwei Abbilder der Datenbank, nennt
+    sein KDoc die Hintergrundfäden seines Aufbaus, die das Gezählte ändern können. Für jeden gilt eines: Der Aufbau
+    startet ihn nicht; der Fall hält ihn an oder wartet auf einen beobachtbaren Zustand, nach dem er nichts mehr
+    ändert; oder der Fall zählt allein, was er selbst erzeugt hat (Kennung, Mandant, Faden), und nimmt die Tabellen
+    des Fadens aus dem Vergleich. Eine feste Wartezeit genügt nicht. Ein Vergleich zweier Abbilder nennt in seiner
+    Meldung die abweichende Zeile. · seit slice-850 — Durchsetzung: Review; permanent.
     **Ein Satz in Doku, Kommentar oder Anleitung mit „allein“, „nur“, „immer“ oder „ohne“ wird gegen die tragende Stelle
     (Spec-Nummer, Code) auf jede Bedingung, jeden verbleibenden Vergleich und jede Abbruchbedingung gelesen und nennt die
     Bedingung im Satz:** wahr für den Fall vor Augen heißt nicht wahr für den anderen; steht derselbe Satz auf
@@ -374,7 +381,9 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     permanent.
     Deckt eine Mutation mehrere Testklassen ab, nennt der Bericht je Klasse den roten Fall und seine Meldung. Belegt ist
     eine Klasse nur, wenn der Fall an der Prüfung scheitert, die den Bruch benennen soll, nicht schon am Aufbau; bleibt
-    sie grün, bekommt sie eine eigene Mutation. · seit slice-848 — Durchsetzung: Review und Verifikation; permanent.
+    sie grün, bekommt sie eine eigene Mutation. Die Mutation setzt dafür einen falschen Wert ein, statt einen Port
+    wegzulassen: Fehlt er, scheitert oft schon der Aufbau. · seit slice-848, Wahl des Werts seit slice-850 —
+    Durchsetzung: Review und Verifikation; permanent.
 20. **Jeden in diesem Lauf neu geschriebenen oder geänderten Kommentar gegen `AGENTS.md` §3.7
     prüfen** (Code, Konfiguration, Skripte). Die Probe: beschreibt der Satz den **Ist-Zustand**
     (indikativ, auflösbar), oder trägt er eine Slice-Nummer als Begründung, ein „(… , entschieden)"

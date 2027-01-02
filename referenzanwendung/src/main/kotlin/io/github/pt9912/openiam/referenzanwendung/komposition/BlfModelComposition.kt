@@ -211,9 +211,9 @@ class BlfModelComposition(
     private val workerBinding = WorkerBinding(engineObservability, clock, endJvm)
 
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
-    fun worker(): RecalculationWorker = workerBinding.bind(
-        RecalculationWorker(recalculation.admittedWhen(::ready), activation = ruleActivation, events = eventProcessing),
-    )
+    fun worker(): RecalculationWorker = RecalculationWorker(
+        recalculation.admittedWhen(::ready), activation = ruleActivation, events = eventProcessing,
+    ).also { workerBinding.bind(it.errors) }
 
     @Synchronized
     override fun close() {

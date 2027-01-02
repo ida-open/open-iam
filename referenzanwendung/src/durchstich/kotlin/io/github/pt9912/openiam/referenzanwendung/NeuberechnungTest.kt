@@ -34,7 +34,7 @@ import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
-import io.github.pt9912.openiam.referenzanwendung.beispiele.Hintergrundarbeit
+import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 import java.sql.Connection
@@ -74,11 +74,8 @@ class NeuberechnungTest {
         check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val freigabe = Freigabe()
-    private val app = Basiskomposition(connections,
-        identityLookupKeys = LegacyIdentityFixture.keys,
-        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-    )
+    private val freigabe = ausschnittFreigabe()
+    private val app = objektausschnitt(Grundlage(connections))
 
     private val catalogTables = listOf(
         "blf_rule_package_receipt", "blf_rule_package_lifecycle", "blf_rule_package_state", "blf_rule_package_sequence",
@@ -91,13 +88,13 @@ class NeuberechnungTest {
 
     @BeforeAll
     fun schema() {
-        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+        connections().use { it.createStatement().use { statement -> statement.execute(Referenzwerte.schema()) } }
     }
 
     private fun tenant(): String {
         val id = "t-" + UUID.randomUUID().toString().take(8)
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(TenantId(id)), TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(TenantId(id), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         app.allowlistPort.apply(TransactionScope.Tenant(TenantId(id)), freigabe.eintraege)
         return id
@@ -116,13 +113,12 @@ class NeuberechnungTest {
     fun `Neuberechnung speichert den Monatstag als typisiertes Datum`(@TempDir work: Path) {
         val registry = TypeRegistry.register("referenzanwendung", listOf(DateCalculationTypes))
         val url = installDerivedSchema("calculation_date", Referenzschema.registry(registry), work)
-        val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read").map {
+        val grants = Referenzwerte.GRANTS + listOf("object.create", "object.read").map {
             Grant("iam-admin", it, "date_calculation")
         }
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        ).use { installed ->
+        objektausschnitt(Grundlage(
+            { DriverManager.getConnection(url) }, grants = grants, registry = registry,
+        )).use { installed ->
             val tenant = "date-calculation"
             installed.unitOfWork.execute(TransactionScope.Installation) { tx ->
                 installed.tenants.insert(tx, Tenant(TenantId(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
@@ -147,55 +143,8 @@ class NeuberechnungTest {
         }
     }
 
-    /**
-     * Beispiel der Anleitung in einer eigenen Datenbank: Die gestarteten Worker schließen die Aktivierung ab und
-     * rechnen den Anzeigenamen. Das Beispiel beendet die Neuberechnung, die Komposition danach die Prozesse; dann läuft
-     * keiner ihrer Fäden.
-     *
-     * @spec SPEC-026
-     * @spec SPEC-279 Nr. 2 d)
-     */
-    @Test
-    fun `das Beispiel zur Hintergrundarbeit rechnet einen Auftrag und beendet seine Faeden`(@TempDir work: Path) {
-        val registry = Basiskomposition.registry()
-        val url = installDerivedSchema("beispiel_hintergrundarbeit", Referenzschema.registry(registry), work)
-        val before = Thread.getAllStackTraces().keys.toSet()
-        fun started() = (Thread.getAllStackTraces().keys - before).map { it.name }
-            .filter { it.startsWith("recalculation-") || it.startsWith("process-step-") }.sorted()
-        Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive,
-            identityMarkArchive = LegacyIdentityFixture.archive,
-        ).use { installed ->
-            val tenant = "beispiel-hintergrundarbeit"
-            installed.unitOfWork.execute(TransactionScope.Installation) { tx ->
-                installed.tenants.insert(tx, Tenant(TenantId(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
-            }
-            installed.allowlistPort.apply(TransactionScope.Tenant(TenantId(tenant)), freigabe.eintraege)
-            install(installed, tenant)
-            val created = create(installed, tenant)
-            fun displayName() =
-                installed.queries.get(context(tenant), "identity", created.objectId).properties["x_display_name"]
-            assertNull(displayName())
-
-            Hintergrundarbeit(installed).use { arbeit ->
-                arbeit.starten()
-                assertEquals(listOf("process-step-0", "process-step-1", "recalculation-0"), started())
-                val deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos()
-                while (displayName() == null) {
-                    check(System.nanoTime() < deadline) { "Kein Anzeigename; Fehler: ${arbeit.letzteFehler()}" }
-                    Thread.sleep(20)
-                }
-                assertEquals(emptyList<Throwable>(), arbeit.letzteFehler())
-            }
-            assertEquals(TypedValue.Text("Ada Lovelace"), displayName())
-            assertEquals(listOf("process-step-0", "process-step-1"), started())
-        }
-        assertEquals(emptyList<String>(), started())
-    }
-
     /** Schließt die Aktivierung im leeren Mandanten für Fälle ab, die spätere Objektänderungen beobachten. */
-    private fun finishEmptyActivation(app: Basiskomposition, tenant: String) {
+    private fun finishEmptyActivation(app: Aufbau, tenant: String) {
         val scope = WorkScope.Tenant(TenantId(tenant))
         assertEquals(WorkResult(0, false), app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope))
     }
@@ -203,16 +152,16 @@ class NeuberechnungTest {
     private fun names(given: String, family: String) =
         mapOf("x_given_name" to TypedValue.Text(given), "x_family_name" to TypedValue.Text(family))
 
-    private fun submit(app: Basiskomposition, tenant: String, file: ByteArray, approval: ByteArray = file) =
+    private fun submit(app: Aufbau, tenant: String, file: ByteArray, approval: ByteArray = file) =
         app.rules.submit(context(tenant), file, freigabe.nachweis(TenantId(tenant), approval)).stand
 
-    private fun install(app: Basiskomposition, tenant: String) {
-        val stand = submit(app, tenant, Basiskomposition.anzeigename())
+    private fun install(app: Aufbau, tenant: String) {
+        val stand = submit(app, tenant, Referenzwerte.anzeigename())
         app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
     }
 
     private fun create(
-        app: Basiskomposition, tenant: String, given: String = "Ada", family: String = "Lovelace",
+        app: Aufbau, tenant: String, given: String = "Ada", family: String = "Lovelace",
         commandId: String = "anlage-1",
     ): ObjectWriteResult = app.commands.create(context(tenant), ObjectCreation(commandId, "identity", names(given, family)))
 
@@ -360,10 +309,10 @@ class NeuberechnungTest {
     @Test
     fun `ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette`() {
         val tenant = tenant()
-        val cycle = Basiskomposition.anzeigename().decodeToString().replace("\"name\": \"x_given_name\"", "\"name\": \"x_display_name\"")
-        val number = Basiskomposition.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": 1")
+        val cycle = Referenzwerte.anzeigename().decodeToString().replace("\"name\": \"x_given_name\"", "\"name\": \"x_display_name\"")
+        val number = Referenzwerte.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": 1")
         val codes = listOf(cycle, number).map { file ->
-            assertThrows<BlfException> { submit(app, tenant, file.toByteArray(), Basiskomposition.anzeigename()) }.code
+            assertThrows<BlfException> { submit(app, tenant, file.toByteArray(), Referenzwerte.anzeigename()) }.code
         }
         assertEquals(listOf(ErrorCode.RULE_CYCLE_DETECTED, ErrorCode.RULE_PACKAGE_REJECTED), codes)
         catalogTables.forEach { assertEquals(0, count(it, tenant), it) }
@@ -382,8 +331,8 @@ class NeuberechnungTest {
     @Test
     fun `ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette`() {
         val tenant = tenant()
-        val file = Basiskomposition.anzeigename()
-        val foreign = Freigabe().nachweis(TenantId(tenant), file)
+        val file = Referenzwerte.anzeigename()
+        val foreign = ausschnittFreigabe().nachweis(TenantId(tenant), file)
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, assertThrows<BlfException> { app.rules.submit(context(tenant), file, foreign) }.code)
         val stand = app.rules.submit(context(tenant), file, freigabe.nachweis(TenantId(tenant), file, freigabe = false)).stand
         val code = assertThrows<BlfException> { app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest) }.code
@@ -404,13 +353,7 @@ class NeuberechnungTest {
     @Test
     fun `zwei Replikate auf einer Datenbank - jede Identitaet genau einmal zurueckgeschrieben`() {
         val tenant = tenant()
-        val replicas = listOf(Basiskomposition(connections, claimSize = 4,
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        ), Basiskomposition(connections, claimSize = 4,
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        ))
+        val replicas = List(2) { objektausschnitt(Grundlage(connections), Objektteil(claimSize = 4)) }
         install(replicas[0], tenant)
         finishEmptyActivation(replicas[0], tenant)
         val created = (1..40).map { create(replicas[it % 2], tenant, "Ada$it", "Lovelace", commandId = "anlage-$it") }
@@ -437,7 +380,7 @@ class NeuberechnungTest {
     fun `PostgreSQL laesst geteilte Worker parallel laufen und die wartende Aktivierung hat Vorrang`() {
         val tenant = tenant()
         install(app, tenant)
-        val replacementFile = Basiskomposition.anzeigename().decodeToString()
+        val replacementFile = Referenzwerte.anzeigename().decodeToString()
             .replace("\"version\": \"1.0.0\"", "\"version\": \"1.0.1\"").encodeToByteArray()
         val replacement = submit(app, tenant, replacementFile)
         val previous = listOf("Ada", "Grace", "Katherine").mapIndexed { index, given ->
@@ -454,13 +397,10 @@ class NeuberechnungTest {
         }
         val label = "recalc-$tenant"
         val rollbacks = AtomicInteger()
-        Basiskomposition(connections, furtherParticipants = listOf(participant),
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        ).use { holder ->
+        objektausschnitt(Grundlage(connections), Objektteil(participants = listOf(participant))).use { holder ->
             namedReplica("$label-activate").use { activator ->
                 namedReplica("$label-stale", rollbacks).use { stale ->
-                    // Der Start wendet Vermerke der gemeinsamen Ablage an; ein schon wirksamer rollt zurück und zählt nicht mit.
+                    // Der Start zählt nicht mit.
                     rollbacks.set(0)
                     Executors.newVirtualThreadPerTaskExecutor().use { threads ->
                         val held = threads.submit(Callable { holder.recalculation.process(jobs.getValue(previous[0].objectId)) })
@@ -508,12 +448,8 @@ class NeuberechnungTest {
         }
     }
 
-    private fun namedReplica(name: String, rollbacks: AtomicInteger? = null) = Basiskomposition(
-        { namedConnection(name, rollbacks) },
-        identityLookupKeys = LegacyIdentityFixture.keys,
-        identityDeletionArchive = LegacyIdentityFixture.archive,
-        identityMarkArchive = LegacyIdentityFixture.archive,
-    )
+    private fun namedReplica(name: String, rollbacks: AtomicInteger? = null) =
+        objektausschnitt(Grundlage({ namedConnection(name, rollbacks) }))
 
     private fun namedConnection(name: String, rollbacks: AtomicInteger? = null): Connection {
         val connection = DriverManager.getConnection(jdbcUrl, Properties().apply { setProperty("ApplicationName", name) })
@@ -544,14 +480,8 @@ class NeuberechnungTest {
     fun `nach Ablauf der Lease rechnet das zweite Replikat, das erste verwirft sein Ergebnis`() {
         val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
         val clock = Clock { now.get() }
-        val first = Basiskomposition(connections, clock = clock,
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        )
-        val second = Basiskomposition(connections, clock = clock,
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        )
+        val first = objektausschnitt(Grundlage(connections, clock = clock))
+        val second = objektausschnitt(Grundlage(connections, clock = clock))
         val tenant = tenant()
         install(first, tenant)
         val created = create(first, tenant)
@@ -579,14 +509,8 @@ class NeuberechnungTest {
     fun `wer die Lease verloren hat, schreibt nicht zurueck, auch bevor der neue Halter verarbeitet`() {
         val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
         val clock = Clock { now.get() }
-        val first = Basiskomposition(connections, clock = clock,
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        )
-        val second = Basiskomposition(connections, clock = clock,
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        )
+        val first = objektausschnitt(Grundlage(connections, clock = clock))
+        val second = objektausschnitt(Grundlage(connections, clock = clock))
         val tenant = tenant()
         install(first, tenant)
         val created = create(first, tenant)
@@ -625,7 +549,7 @@ class NeuberechnungTest {
         val pool = Executors.newFixedThreadPool(2)
         try {
             val results = listOf("1.0.0", "1.0.1").map { version ->
-                val file = Basiskomposition.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": \"$version\"")
+                val file = Referenzwerte.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": \"$version\"")
                 pool.submit(
                     Callable {
                         barrier.await()
@@ -646,10 +570,7 @@ class NeuberechnungTest {
         val tenant = tenant()
         install(app, tenant)
         val failing = MutationParticipant { _: Transaction, _: TenantId, _: List<ObjectChange> -> error("Ausfall nach der Anlage") }
-        Basiskomposition(connections, furtherParticipants = listOf(failing),
-            identityLookupKeys = LegacyIdentityFixture.keys,
-            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-        ).use { broken ->
+        objektausschnitt(Grundlage(connections), Objektteil(participants = listOf(failing))).use { broken ->
             assertThrows<IllegalStateException> { create(broken, tenant) }
         }
         assertEquals(0, count("obj_identity", tenant))

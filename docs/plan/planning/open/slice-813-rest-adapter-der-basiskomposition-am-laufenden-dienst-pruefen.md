@@ -23,7 +23,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Negative),
 [LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) (Happy, Boundary),
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz),
-[LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler).
+[LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md).
 
 **Berührte Spec-Stellen:** `SPEC-129`, `SPEC-283`, `SPEC-300`, `SPEC-309`, `SPEC-310`, `SPEC-329`,
 `SPEC-388`, `SPEC-454`, `SPEC-480`, `ARC-007`, `ARC-008` — gelesen. Eine Vertragslücke geht vor dem Bau an 811.
@@ -53,8 +54,9 @@ und nimmt die Entscheidung dazu an. Die weitere Komposition nutzt in 512 denselb
 - [ ] Die vier Operationen aus §3 gehen durch denselben REST-Adapter an die IAM-Ports und liefern
       die Vertragsantworten einschließlich Versionsbezug. Die Basiskomposition bindet den Adapter aus der
       von 811 festgelegten Grenze. Die weitere Komposition kann ihn ohne Abhängigkeit vom Startmodul verwenden.
-- [ ] Die Sicherheits- und Fehlerfälle aus §3 belegen am laufenden Dienst den Kontext, die Wirkung und das Audit.
-- [ ] Die Dienstprobe aus §3 läuft reproduzierbar am Artefakt aus 812 mit echtem HTTP und PostgreSQL.
+- [ ] Die Sicherheits- und Fehlerfälle aus §3 belegen über HTTP den Kontext, die Wirkung und das Audit.
+- [ ] Die Dienstprobe aus §3 läuft reproduzierbar mit echtem HTTP und PostgreSQL: R1, R2 und R6 in `GanzerWegTest` am
+      Artefakt aus 812, R3 bis R5 gegen einen Ausschnitt mit REST-Adapter. Keine weitere Testklasse startet das Ganze.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
@@ -84,7 +86,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 |---|---|---|
 | REST-Driving-Adapter der Referenzanwendung nach 811 | neu | Anfragen, Ressourcenlimits, Tokenprüfung, Transportabbildung und Kontext für den öffentlichen Port |
 | Basiskomposition aus 812 | update | Adapter einmal binden, keine Transporttypen in Anwendung oder IAM |
-| Dienstprobe R1 bis R6 und Sensorbeschreibung | neu / update | Gleicher HTTP-Fallsatz mit austauschbarer Dienstadresse, Pflichten zu den Läufen gemäß SPEC-542 Anm. 10 Nr. 7 |
+| `GanzerWegTest` mit R1, R2 und R6, Testklasse mit R3 bis R5 am Ausschnitt, Sensorbeschreibung | neu / update | HTTP-Fälle mit austauschbarer Dienstadresse, Pflichten zu den Läufen gemäß SPEC-542 Anm. 10 Nr. 7 |
 
 **Zuständigkeit:** Die im Betrieb geladene Policy entscheidet. Eine zu breite Realm-Rolle oder eine feste
 Zuteilung darf einen Zugriff ohne die fachliche Berechtigung nicht ermöglichen. An der Genehmigung prüfen
@@ -99,10 +101,17 @@ Es geht um eine Zugriffsanfrage nach `SPEC-310`, nicht um Rollenänderung oder d
 Die Ausführung ist keine HTTP-Operation. Der Adapter importiert weder Store noch Connector noch
 `ProcessStepPort`. Startcode liefert Ports und Bindungen. Der Client braucht nur Dienstadresse und Testdaten.
 
-**Prüfplan:** Dienst aus 812 als eigenen Prozess starten, Bereitschaft abwarten, über den echten Listener
-mit gültigen und absichtlich ungültigen Tokens sprechen. Das vorbereitete Rollenangebot, zwei Mandanten und
+**Ort der Fälle.** Nach [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
+startet allein `GanzerWegTest` das Ganze. R1, R2 und R6 sind Schritte seines Wegs und belegen, dass die Wurzel den
+Adapter an Ports, Tokenprüfung und Mandant bindet. R3 bis R5 laufen in einer eigenen Klasse gegen einen Ausschnitt mit
+REST-Adapter; er braucht Datenhaltung, Katalog, Objekte, Identität, Zugriff und den Listener. Der Laufzeitfehler in R5
+kommt allein dort vor.
+
+**Prüfplan:** In `GanzerWegTest` den Dienst aus 812 als eigenen Prozess starten und die Bereitschaft abwarten, im
+Ausschnitt den Listener im Testprozess öffnen. Beide sprechen über den echten Listener mit gültigen und absichtlich
+ungültigen Tokens. Das vorbereitete Rollenangebot, zwei Mandanten und
 getrennte Identitäten für Antrag und Entscheidung stammen aus dem Fixture. Nur Einrichtung und unabhängige
-Kontrolle dürfen die Dienstgrenze umgehen. Je Fall frische Daten und Abschluss des gestarteten Prozesses.
+Kontrolle dürfen die Dienstgrenze umgehen. Je Fall eigene Daten; was er startet, beendet er.
 
 | Fall | Eingabe über HTTP | Beobachtung und rote Gegenprobe |
 |---|---|---|
@@ -113,9 +122,29 @@ Kontrolle dürfen die Dienstgrenze umgehen. Je Fall frische Daten und Abschluss 
 | R5 Negative | Markierte Geheimwerte in Token und fehlerhafter Eingabe; Laufzeitfehler am Testport | Fehlercode und Korrelation nach `SPEC-129`; weder Token noch interne Ausnahme in Antwort oder Telemetrie. Offenlegung des Ausnahmetextes färbt rot. |
 | R6 Lesen | `GET /v1/identities/{id}/role-assignments` nach `SPEC-328` mit eigener und mandantenfremder Identität | Die berechtigte Abfrage liefert die erwartete Zuweisung. Die zweite legt keine fremden Daten offen. Ein fest verdrahteter Identitätsbezug fällt auf. |
 
-R1 bis R4 und R6 fahren gegen den echten IAM-Bestand. Nur für den internen Fehler in R5 darf die Probe den
+R1 bis R4 und R6 fahren gegen den echten IAM-Bestand, im Ausschnitt gegen dieselben Bausteine.
+Nur für den internen Fehler in R5 darf die Probe den
 Driving Port gezielt scheitern lassen. Die Sicherheitsgrenze und das HTTP-Protokoll bleiben echt.
 Auf einem weiteren offenen Antrag belegt eine erlaubte Ablehnung mit `REJECT` den zweiten Vertragsausgang.
+
+**Stempel je Testklasse:**
+
+| Angabe | `GanzerWegTest` |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make keycloak-e2e-embedded`, sobald es mit [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) Ergebnisse übernimmt; bis dahin fährt die Klasse in jedem Lauf |
+| Eingang | wie nach [slice-812](slice-812-basiskomposition-als-eigenstaendigen-dienst-starten.md), dazu der REST-Adapter |
+| Wechselnde Werte | wie nach 812; Tokens entstehen im Test und stehen in keiner Datei |
+| Daten | zwei eigene Mandanten, je Fall eigene Anträge |
+| Teile | das Ganze |
+| Beleg, gleicher Stand | Übernimmt das Target schon, nennt ein zweiter Aufruf am selben Stand die Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) belegt es |
+| Beleg, geänderter Eingang | rote Mutationen zu R1, R2 und R6: Die Klasse fährt und ist rot, ohne weiteren Lauf |
+
+Für die Klasse mit R3 bis R5 gilt: Eingang sind Ausschnitt mit Datenhaltung, Katalog, Objekten, Identität und Zugriff,
+REST-Adapter, Fixture, Schemas und Dienste mit Digest. Den Port des Listeners vergibt das System; die Klasse liest ihn
+vom Listener, nicht aus Datei oder Umgebung. Sie hat eine eigene Datenbank. Die roten Mutationen zu R3 bis R5 lassen sie
+fahren. **Offen vor `next`:** ihr Name und ihr Target. Prüft sie Tokens gegen Keycloak, ist es
+`make keycloak-e2e-embedded`, sonst `make e2e-embedded`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

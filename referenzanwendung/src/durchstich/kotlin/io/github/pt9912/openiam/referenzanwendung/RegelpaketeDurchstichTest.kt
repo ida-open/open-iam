@@ -75,7 +75,7 @@ class RegelpaketeDurchstichTest {
         }
     }
 
-    private fun attempt(fixture: AusdruckFixture, stand: RuleStand, instance: Basiskomposition) = try {
+    private fun attempt(fixture: AusdruckFixture, stand: RuleStand, instance: Aufbau) = try {
         fixture.activate(stand, instance).packageId to null
     } catch (error: BlfException) {
         stand.packageId to error.code

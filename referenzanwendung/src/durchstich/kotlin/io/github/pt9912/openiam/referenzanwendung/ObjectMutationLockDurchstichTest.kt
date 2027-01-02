@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandCaller
@@ -30,7 +31,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -41,12 +41,11 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** Reale Befehls- und Objektzeilensperren zweier produktiver Objektbefehle (SPEC-386 Nr. 6). */
-@ExtendWith(ReferenzStartarchiv::class)
 class ObjectMutationLockDurchstichTest {
     @TempDir
     lateinit var work: Path
     private lateinit var url: String
-    private lateinit var setup: Basiskomposition
+    private lateinit var setup: Aufbau
     private val tenant = TenantId("mutation-lock")
     private val scope = TransactionScope.Tenant(tenant)
     private val registry = TypeRegistry.register("referenzanwendung", listOf(RegistryStoreTestTypes))
@@ -177,10 +176,10 @@ class ObjectMutationLockDurchstichTest {
     private fun create(commandId: String): UUID = setup.commands.create(context,
         ObjectCreation(commandId, TYPE, values)).objectId
 
-    private fun delete(app: Basiskomposition, id: UUID): Long =
+    private fun delete(app: Aufbau, id: UUID): Long =
         app.commands.delete(context, ObjectDeletion("delete", TYPE, id, 1)).version
 
-    private fun link(app: Basiskomposition, source: UUID, target: UUID, commandId: String): Long =
+    private fun link(app: Aufbau, source: UUID, target: UUID, commandId: String): Long =
         app.commands.createRelation(context, RelationCreation(commandId, "contract_relation", source, target)).version
 
     private fun recordDigest(id: String): String? = setup.unitOfWork.execute(scope) { tx ->
@@ -195,17 +194,13 @@ class ObjectMutationLockDurchstichTest {
         }.code)
     }
 
-    private fun app(name: String, probe: Probe? = null) = Basiskomposition(
-        { DriverManager.getConnection("$url&ApplicationName=$name") },
-        grants = grants, registry = registry,
-            identityLookupKeys = ReferenzStartarchiv.keys,
-            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-            pseudonymKeys = MemoryPseudonymKeys(null),
-            clock = { now },
+    private fun app(name: String, probe: Probe? = null) = objektausschnitt(Grundlage(
+        { DriverManager.getConnection("$url&ApplicationName=$name") }, grants = grants, registry = registry,
+        pseudonymKeys = MemoryPseudonymKeys(null), clock = Clock { now },
         lease = { take -> { take().let { probe?.observe(it) ?: it } } },
-    )
+    ))
 
-    private fun addTenant(app: Basiskomposition, id: TenantId) = app.unitOfWork.execute(TransactionScope.Installation) {
+    private fun addTenant(app: Aufbau, id: TenantId) = app.unitOfWork.execute(TransactionScope.Installation) {
         app.tenants.insert(it, Tenant(id, TenantState.ACTIVE, 1, Instant.EPOCH))
     }
 

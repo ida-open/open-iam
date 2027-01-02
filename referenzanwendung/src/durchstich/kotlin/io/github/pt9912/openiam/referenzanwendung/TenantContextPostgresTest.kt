@@ -43,7 +43,9 @@ class TenantContextPostgresTest {
 
     @BeforeAll
     fun prepare(@TempDir work: Path) {
-        test = TenantIsolationFixture("tenant_context", work, CalculationMessaging(ProbeBrokerPublisher(), signals))
+        test = TenantIsolationFixture(
+            "tenant_context", work, VollerAufbau(CalculationMessaging(ProbeBrokerPublisher(), signals)),
+        )
     }
 
     @AfterAll

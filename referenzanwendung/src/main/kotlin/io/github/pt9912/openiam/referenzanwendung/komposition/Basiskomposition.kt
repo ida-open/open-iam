@@ -81,48 +81,33 @@ import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
 import io.github.pt9912.openiam.blf.engine.ArchiveSettings
 import io.github.pt9912.openiam.blf.engine.ArchiveState
-import io.github.pt9912.openiam.blf.engine.AttributeSelection
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
-import io.github.pt9912.openiam.blf.engine.DependencyAnalysis
 import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
 import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EventProcessing
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
-import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
-import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
-import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
-import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.QueryForms
-import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
-import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
-import io.github.pt9912.openiam.blf.engine.RuleRuntime
-import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.policy.ModelRightsChangeGuard
@@ -201,15 +186,21 @@ import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import io.github.pt9912.openiam.referenzanwendung.komposition.ArchiveTransport
 import io.github.pt9912.openiam.referenzanwendung.komposition.Datenhaltung
+import io.github.pt9912.openiam.referenzanwendung.komposition.Mutationsbeitraege
+import io.github.pt9912.openiam.referenzanwendung.komposition.Objektbeitraege
+import io.github.pt9912.openiam.referenzanwendung.komposition.Objekte
+import io.github.pt9912.openiam.referenzanwendung.komposition.Objekteinstellungen
+import io.github.pt9912.openiam.referenzanwendung.komposition.Objektspeicher
+import io.github.pt9912.openiam.referenzanwendung.komposition.Pseudonymformen
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
 import io.github.pt9912.openiam.referenzanwendung.komposition.MarkReplay
-import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPersistence
 import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPseudonymForms
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import io.github.pt9912.openiam.referenzanwendung.komposition.Regelkatalog
+import io.github.pt9912.openiam.referenzanwendung.komposition.Regelstufe
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
 import io.github.pt9912.openiam.referenzanwendung.komposition.WorkerBinding
@@ -295,7 +286,7 @@ class Basiskomposition(
     pseudonymKeyCheckInterval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
     pseudonymRekeyBatchSize: Int = 500,
     typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
-    moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
+    private val moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
     provisioningEnabled: Boolean = true,
     archiveObservability: ObservabilityPort? = calculationMessaging?.observability,
     processTransactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
@@ -331,7 +322,12 @@ class Basiskomposition(
 
     private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
 
-    private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
+    private val objektangaben = Objekteinstellungen(
+        clock, prozessDeklarationen, engineLimits, engineObservability, correlationIds, commandRetentionDays,
+        claimSize, leaseDuration, eventCausesCleanupBatchSize, eventCausesCleanupInterval,
+        Duration.ofDays(eventRetentionDays.toLong()), workerCatalog, pseudonymKeys,
+    )
+    private val ledger = objektangaben.ledger
     private val configuredTargets = binden(targets, secrets, provisioningEnabled)
     private val archiveSettings = ArchiveSettings(archiveConfiguration, archivePolicy)
     private val effectiveId = installationId ?: INSTALLATION_ID
@@ -361,9 +357,10 @@ class Basiskomposition(
     val unitOfWork: UnitOfWork = data.writes
     private val rightsReads = data.rightsReads
     val tenants: TenantRegistry = data.tenants
-    val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
+    private val objektspeicher = Objektspeicher(registry)
+    val relations: RelationStore = objektspeicher.relations
     val auditChain: AuditChainStore = data.auditChain
-    val pseudonymVault: PseudonymVault = PostgresPseudonymVault()
+    val pseudonymVault: PseudonymVault = objektspeicher.vault
 
     /** Jede Abfrage verlangt die Bereitschaft der Komposition und die des aufrufenden OIDC-Adapters. */
     fun issuerKeyRecord(
@@ -387,12 +384,11 @@ class Basiskomposition(
     /** Ein Speicher je gebundener Modulressource. Gemeinsam erreichen sie alle zugehörigen Mandantentabellen. */
     val recordStores: List<RecordStore> = resources.values.toList()
 
-    private val objectPersistence = ObjectPersistence.of(registry)
-    private val objectStore = objectPersistence.store
-    private val standCauses = PostgresStandCauseStore(objectStore)
+    private val objectStore = objektspeicher.objects
+    private val standCauses = objektspeicher.standCauses
 
     private val jobs = PostgresRecalculationStore()
-    private val outbox = PostgresOutboxStore()
+    private val outbox = objektspeicher.outbox
     private val boundIdentity = identityBindings(checkNotNull(identityLookupKeys))
     private val identity = boundIdentity.takeIf { identityRegistered }
     private val tenantPolicy: TenantModelPolicy? by lazy {
@@ -429,7 +425,7 @@ class Basiskomposition(
     )
 
     /** Der Aufrufer startet den Worker nach dem Aufbau und schließt ihn vor der Komposition. */
-    fun issuerRejectionWorker() = workerBinding.bind(IssuerRejectionWorker(issuerRejections))
+    fun issuerRejectionWorker() = IssuerRejectionWorker(issuerRejections).also { workerBinding.bind(it.errors) }
 
     /** Gibt Aktivierungen an den Prozesskern weiter; [processes] entsteht erst beim Aufruf. */
     private val processActivation = object : ActivationParticipant {
@@ -447,36 +443,12 @@ class Basiskomposition(
     val allowlistPort: AllowlistPort = ruleCatalog.allowlistPort
     private val catalog: RulePackageCatalog = ruleCatalog.catalog
     val schemaQueries: SchemaQueryPort = ruleCatalog.schemaQueries
-    val ruleActivation = RuleActivationWork(
-        unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized, audit,
-        groupSize = eventCausesCleanupBatchSize,
-        observability = engineObservability,
-    )
-    private val stands = RuleStands(
-        workerCatalog(catalog), prozessDeklarationen, engineLimits, engineObservability, clock,
-    )
-
     /** Identitätsverzeichnis des Profils, ohne Identity-Profil über den Lebenszyklus der Objektports. */
     private val directory: IdentityDirectory =
         identity?.directory ?: RecordIdentityDirectory(identityRecords, relations)
 
-    /** Rechtevergleich der ausgelieferten Policy (SPEC-388 Nr. 1), allein mit registriertem Typ `role`. */
-    private val rightsGuard: ModelRightsChangeGuard? by lazy {
-        val policy = tenantPolicy ?: return@lazy null
-        val data = checkNotNull(policySources.comparison)
-        val identity = checkNotNull(identity)
-        val access = configuredAccess
-        val preview = RuleGraphCalculationPreview(
-            stands, catalog, objectStore, relations, jobs, checkNotNull(policySources.preview), identity.dormancy,
-        )
-        ModelRightsChangeGuard(
-            policy, data, identity.principals, preview, access.roles, access.planned, identity.dormancy,
-            lockAssignments = identity.principals::lockAssignments,
-        )
-    }
-
     /** Der Rechtevergleich, den Objektbefehle und Zuweisungsschranke binden; ohne registrierten Typ `role` fehlt er. */
-    val rightsChangeGuard: RightsChangeGuard? get() = rightsGuard
+    val rightsChangeGuard: RightsChangeGuard? get() = zugriff.rightsGuard
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
     val desiredState: DesiredStateParticipant get() = provisioningDesiredState ?: missingProvisioning()
@@ -486,37 +458,118 @@ class Basiskomposition(
             assignsRoles = readsRoleAssignments(registry))
     }
     private val assignmentUpdates = assignmentParticipant ?: provisioningDesiredState
-
-    /**
-     * Hängt für alle Module an die Outbox an. Ohne Messaging-Adapter entstehen die ausgelösten Instanzen im selben
-     * Commit; wartende setzt [eventProcessing] danach fort. Mit Adapter legt allein die Rolle `process` an (SPEC-440
-     * Nr. 6 h)). Der gebundene [ProcessStarter] greift beim Aufruf auf [processes] zu.
-     */
-    private val events = OutboxEventWriter(outbox, if (calculationMessaging != null) null else
-        ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
-
-    /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
     private val assignmentRevision = identity?.assignmentRevision ?: RecordAssignmentRevision(identityRecords)
-    val access = AssignmentGate(
-        objectStore, relations, accessRecords, events, processAudit, assignmentUpdates, clock,
-        directory = directory,
-        revision = assignmentRevision,
-        people = identity?.let { AssignmentPeople.linked(it.principals, it.principals::lockAssignments) }
-            ?: AssignmentPeople.recorded(directory),
-        rights = rightsGuard,
-        accountRegistered = typeRegistry.snapshot("account") != null,
-        standCauses = standCauses,
-    )
 
     private val equalityForms = pseudonymKeys?.let {
         PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))
     }
-    private val queryForms = equalityForms?.let { QueryForms(it::forms) }
-    private val evaluation = ProcessStepEvaluation(
-        stands, objectStore, relations, standCauses, policySources.evaluation,
-        clearForms = equalityForms?.let { QueryForms(it::ruleForms) },
-        restricted = identity?.dormancy,
+    private val targetRights = ReferenceRecalculationRights(targetBindings)
+    private val identityGuard = IdentityMutationGuard(boundIdentity.records, catalog::sourceTypeOf)
+    private val identityPerson = identity?.let { PersonCreation() }
+    private val organisationRoot = identity?.let {
+        typeRegistry.snapshot("org_unit")?.let { OrganisationRootCreation() }
+    }
+    private val identityParticipant = IdentityMutationParticipant(
+        boundIdentity.records, boundIdentity.directory,
+        DormantRelationWriter(boundIdentity.records, standCauses, catalog),
+        boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock, standCauses,
     )
+    private val provisioningParticipant = provisioningRecords?.let { records ->
+        ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock,
+            audit)
+    }
+
+    /** Fortsetzung wartender Prozessinstanzen nach dem Commit; mit Messaging-Adapter ohne Wirkung (SPEC-492 Nr. 6). */
+    val eventProcessing: BackgroundWorkPort = EventProcessing(
+        unitOfWork, tenants, counters, outbox, audit, clock, initialized, brokerBound = calculationMessaging != null,
+        waiting = { tx, tenantId, entry -> processes.process(tx, tenantId, entry) }, groupSize = eventCausesCleanupBatchSize,
+        observability = engineObservability,
+    )
+
+    /** Entsteht, wenn [objekte] seine Beiträge auswertet. */
+    private lateinit var zugriff: Zugriff
+
+    /**
+     * Objekte und Regeln. Ohne Messaging-Adapter entstehen die ausgelösten Prozessinstanzen im Commit der Änderung;
+     * wartende setzt [eventProcessing] danach fort. Mit Adapter legt allein die Rolle `process` an (SPEC-440 Nr. 6 h)).
+     * Der gebundene [ProcessStarter] greift beim Aufruf auf [processes] zu.
+     */
+    private val objekte = Objekte(
+        data, objektspeicher, jobs, ruleCatalog, authorization, typeRegistry, objektangaben, workerBinding,
+        policySources.evaluation,
+        model = if (modelPolicyBound) {
+            ObjectMutationModelSource { tx, tenant -> tenantPolicy?.mutationModel(tx, tenant) }
+        } else null,
+        Objektbeitraege(
+            guards = listOf(identityGuard),
+            moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
+            forms = equalityForms?.let { pseudonymformen(it, checkNotNull(pseudonymKeys)) },
+            restricted = identity?.dormancy,
+            processes = if (calculationMessaging != null) null else
+                ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) },
+            waiting = eventProcessing,
+            brokerScheduling = calculationMessaging != null,
+            targetRights = targetRights,
+            mutation = { stufe ->
+                zugriff = Zugriff(stufe)
+                Mutationsbeitraege(zugriff.participants.values.filterNotNull() + furtherParticipants, zugriff.rightsGuard)
+            },
+        ),
+    )
+    val access: AssignmentGate = zugriff.gate
+    private val mutationParticipants = zugriff.participants.values.filterNotNull() + furtherParticipants
+    private val evaluation = objekte.evaluation
+    private val events = objekte.events
+    private val objects = objekte.component
+    val ruleActivation = objekte.ruleActivation
+
+    /** Rechtevergleich, Zuweisungsschranke und Teilnehmer der Module; sie brauchen Regelstände und Ereignisschreiber. */
+    private inner class Zugriff(stufe: Regelstufe) {
+        /** Rechtevergleich der ausgelieferten Policy (SPEC-388 Nr. 1), allein mit registriertem Typ `role`. */
+        val rightsGuard: ModelRightsChangeGuard? = tenantPolicy?.let { policy ->
+            val identity = checkNotNull(identity)
+            val preview = RuleGraphCalculationPreview(
+                stufe.stands, catalog, objectStore, relations, jobs, checkNotNull(policySources.preview),
+                identity.dormancy,
+            )
+            ModelRightsChangeGuard(
+                policy, checkNotNull(policySources.comparison), identity.principals, preview, configuredAccess.roles,
+                configuredAccess.planned, identity.dormancy, lockAssignments = identity.principals::lockAssignments,
+            )
+        }
+
+        /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
+        val gate = AssignmentGate(
+            objectStore, relations, accessRecords, stufe.events, processAudit, assignmentUpdates, clock,
+            directory = directory,
+            revision = assignmentRevision,
+            people = identity?.let { AssignmentPeople.linked(it.principals, it.principals::lockAssignments) }
+                ?: AssignmentPeople.recorded(directory),
+            rights = rightsGuard,
+            accountRegistered = typeRegistry.snapshot("account") != null,
+            standCauses = standCauses,
+        )
+        val participants: Map<String, MutationParticipant?> = buildMap {
+            put("open-iam-access", AccessMutationParticipant(
+                gate, accessRecords, catalog, objectStore, standCauses, stufe.events, clock,
+            ))
+            put("open-iam-identity", identityParticipant)
+            if (provisioningParticipant != null) put("open-iam-provisioning", provisioningParticipant)
+            putAll(moduleParticipants)
+            put("open-iam-identity", identityParticipant)
+        }
+    }
+
+    /** Formen aus denselben Trägern wie Vergleich und Löschung, für Objektport, Prozessbefehl, Regel und Abfrage. */
+    private fun pseudonymformen(forms: PseudonymEqualityForms, keys: PseudonymKeyProvider) = Pseudonymformen(
+        rules = QueryForms(forms::ruleForms),
+        queries = QueryForms(forms::forms),
+        equality = forms.forSourceManagedValues(identityGuard),
+        writes = ObjectPseudonymForms(PseudonymWriteForms(
+            keys, pseudonymVault, RecordPseudonymKeyStore(securityRecords),
+        )),
+    )
+
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
      * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)) und mit der Standwahl über die Versionsherkunft
@@ -536,7 +589,7 @@ class Basiskomposition(
             },
             standwahl = StandwahlPorts(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
-                objectPersistence.versionProvenance, evaluation, evaluation::samePseudonym,
+                objektspeicher.versionProvenance, evaluation, evaluation::samePseudonym,
             ),
             observability = archiveObservability, state = { data.state },
         )
@@ -571,35 +624,11 @@ class Basiskomposition(
             }
         }
 
-    private val targetRights = ReferenceRecalculationRights(targetBindings)
-    private val modelRights = modelAndTargetRecalculationRights(
-        ObjectMutationModelSource { tx, tenant -> tenantPolicy?.mutationModel(tx, tenant) },
-        targetRights,
-    )
-    private val scheduler = RecalculationScheduler(
-        stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
-        commandRights = modelRights.takeIf { modelPolicyBound },
-    )
     /** Fälliges Nachholen offener Eingaben über dieselbe Planung wie beim Broker. */
-    val recalculationCatchup: BackgroundWorkPort = RecalculationCatchup(
-        unitOfWork, tenants, counters, jobs, outbox, objectStore, scheduler, clock, initialized,
-        Duration.ofDays(eventRetentionDays.toLong()),
-        eventCausesCleanupBatchSize,
-        observability = engineObservability,
-        objectType = { tx, tenantId, objectId ->
-            if (registry != null) objectStore.typeOf(tx, tenantId, objectId)
-            else objectStore.find(tx, tenantId, IDENTITY.typeId, objectId, forUpdate = false)?.typeId
-        },
-    )
-    /** Fortsetzung wartender Prozessinstanzen nach dem Commit; mit Messaging-Adapter ohne Wirkung (SPEC-492 Nr. 6). */
-    val eventProcessing: BackgroundWorkPort = EventProcessing(
-        unitOfWork, tenants, counters, outbox, audit, clock, initialized, brokerBound = calculationMessaging != null,
-        waiting = { tx, tenantId, entry -> processes.process(tx, tenantId, entry) }, groupSize = eventCausesCleanupBatchSize,
-        observability = engineObservability,
-    )
+    val recalculationCatchup: BackgroundWorkPort = objekte.catchup
     private val brokerReception = calculationMessaging?.let { messaging ->
         val roles = buildMap {
-            put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
+            put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, objekte.scheduler))
             processBrokerHandler?.let { put(BrokerKernelRole.PROCESS, it) }
         }
         ReferenceBrokerReception(messaging, effectiveId, prozessDeklarationen, roles, unitOfWork, outbox, clock, initialized)
@@ -610,21 +639,6 @@ class Basiskomposition(
 
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
-
-    private val identityGuard = IdentityMutationGuard(boundIdentity.records, catalog::sourceTypeOf)
-    private val pseudonymEquality = equalityForms?.forSourceManagedValues(identityGuard)
-    private val identityPerson = identity?.let { PersonCreation() }
-    private val organisationRoot = identity?.let {
-        typeRegistry.snapshot("org_unit")?.let { OrganisationRootCreation() }
-    }
-
-    /** Formbildung für Objektport und Prozessbefehl aus denselben Trägern wie Vergleich und Löschung. */
-    private fun bindPseudonymForms(): PseudonymVersionForms? {
-        val writes = PseudonymWriteForms(
-            pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(securityRecords),
-        )
-        return ObjectPseudonymForms(writes)
-    }
 
     private fun policyWithRoles(): PolicyPort = object : PolicyPort {
         override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
@@ -642,71 +656,12 @@ class Basiskomposition(
         override fun deleteTenant(tenantId: TenantId) = checkNotNull(tenantPolicy).deleteTenant(tenantId)
     }
 
-    private fun objectMutationRights(): ObjectMutationRights? {
-        val policy = tenantPolicy ?: return null
-        val guard = checkNotNull(rightsGuard)
-        return ObjectMutationRights(stands, policy::mutationModel, targetRights, guard, checkNotNull(identity).dormancy)
-    }
-
-    private val protectedMutations = objectMutationRights()
-
-    private val identityParticipant = IdentityMutationParticipant(
-        boundIdentity.records, boundIdentity.directory,
-        DormantRelationWriter(boundIdentity.records, standCauses, catalog),
-        boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock, standCauses,
-    )
-    private val accessParticipant =
-        AccessMutationParticipant(access, accessRecords, catalog, objectStore, standCauses, events, clock)
-    private val provisioningParticipant = provisioningRecords?.let { records ->
-        ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock,
-            audit)
-    }
-    private val participantsByModule = buildMap<String, MutationParticipant?> {
-        put("open-iam-access", accessParticipant)
-        put("open-iam-identity", identityParticipant)
-        if (provisioningParticipant != null) put("open-iam-provisioning", provisioningParticipant)
-        putAll(moduleParticipants)
-        put("open-iam-identity", identityParticipant)
-    }
     private val initializers = initializers(typeRegistry, resources.keys, enginePorts, archiveSettings.disabled)
     val moduleRegistry = referenceModuleRegistry(
-        data.writes, typeRegistry, resources.keys, typeArtifacts, IAM_PARTICIPANT_TYPES, participantsByModule,
+        data.writes, typeRegistry, resources.keys, typeArtifacts, IAM_PARTICIPANT_TYPES, zugriff.participants,
         initializationParticipants = initializers,
     )
-    private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
-
-    private val objects = ObjectComponent(
-        unitOfWork = unitOfWork,
-        objects = objectStore,
-        events = events,
-        authorization = authorization,
-        audit = audit,
-        catalog = catalog,
-        participants = mutationParticipants,
-        guards = listOf(identityGuard),
-        clock = clock,
-        recalculation = scheduler,
-        ledger = ledger,
-        counters = counters,
-        isManagedType = typeRegistry.markings::isManaged,
-        relations = relations,
-        relationAccess = typeRegistry.markings::portAccess,
-        initialized = initialized,
-        deletionVault = pseudonymVault,
-        pseudonymKeys = pseudonymKeys,
-        pseudonymEquality = pseudonymEquality,
-        pseudonymForms = bindPseudonymForms(),
-        correlationIds = correlationIds,
-        versionProvenance = objectPersistence.versionProvenance,
-        standCauses = standCauses,
-        moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
-        readUnitOfWork = rightsReads,
-        rightsMutation = protectedMutations,
-        tenants = tenants,
-        validations = evaluation.validations(),
-    )
-
-    val commands: ObjectCommandPort = object : ObjectCommandPort by objects {}
+    val commands: ObjectCommandPort = objekte.commands
 
     /** Führender Anlagefall des registrierten Organisationsmoduls. */
     val organisationRootCreation: OrganisationRootCommands? =
@@ -725,28 +680,14 @@ class Basiskomposition(
         unitOfWork, authorization, counters, audit, clock, ledger, securityRecords, initialized, correlationIds,
     )
 
-    val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
+    val queries: ObjectQueryPort = objekte.queries
     val rules: RuleCatalogPort = catalog
 
-    private val runtimeStands = RuleStands(catalog, prozessDeklarationen, engineLimits, engineObservability, clock)
-
     /** Liest die Regelabhängigkeiten im Mandanten des Aufrufs (SPEC-456 Nr. 7). */
-    val dependencies = DependencyAnalysis(
-        unitOfWork, authorization, runtimeStands,
-        audit, counters, clock, initialized, rightsReads, correlationIds,
-    )
+    val dependencies = objekte.dependencies
 
     /** Wertauswahl mit derselben Rechte- und Katalogsicht wie die Objektabfrage. */
-    val selection = AttributeSelection(
-        unitOfWork, objectStore, catalog, authorization, audit, counters, clock, initialized, rightsReads,
-        correlationIds, queryForms,
-    )
-
-    private val logic = RuleRuntime(
-        unitOfWork, catalog, runtimeStands, objectStore, relations, authorization, audit, counters, clock,
-        initialized, dependencies, selection, rightsReads, correlationIds,
-        identity?.dormancy, policySources.evaluation, equalityForms?.let { QueryForms(it::ruleForms) },
-    )
+    val selection = objekte.selection
 
     /** Liest über die beim Start gebundene Principal- und Ruhenssicht des Identity-Profils. */
     fun identityReads(): ReferenceIdentityReads {
@@ -794,13 +735,7 @@ class Basiskomposition(
     )
 
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */
-    val recalculation = RecalculationRunner(
-        unitOfWork, tenants, jobs, objectStore, stands, objects, clock, counters,
-        modelRights, claimSize, leaseDuration, relations = relations,
-        guard = protectedMutations?.guardForRecalculation,
-        evaluation = policySources.evaluation,
-        observability = engineObservability,
-    )
+    val recalculation = objekte.recalculation
 
     /** [close] mit der Frist [ProcessWorker.SHUTDOWN_TIMEOUT]. */
     override fun close() {
@@ -847,17 +782,17 @@ class Basiskomposition(
     fun worker(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
-    ): RecalculationWorker = workerBinding.bind(RecalculationWorker(
-        recalculation.admittedWhen(initialized), threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
-        eventProcessing,
-    ))
+    ): RecalculationWorker = objekte.worker(threads, idleWait)
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer, beendet spätestens von [close]. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker =
-        workerBinding.bind(ProcessWorker(
+        ProcessWorker(
             processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
             threads = processWorkerThreads,
-        )).also { processWorkers += it }
+        ).also {
+            workerBinding.bind(it.errors)
+            processWorkers += it
+        }
 
     /** Abgleich und Ausführung der Läufe mit [pseudonymKeys] (SPEC-236 Nr. 4 und SPEC-241 Nr. 2). */
     val pseudonymizationWork: BackgroundWorkPort? = pseudonymKeys?.let { keys ->
@@ -870,7 +805,9 @@ class Basiskomposition(
 
     /** Worker von [pseudonymizationWork] für dieses Replikat; gestartet wird er vom Aufrufer. */
     fun pseudonymizationWorker(idleWait: Duration = Duration.ofSeconds(1)): PseudonymizationRunWorker? =
-        pseudonymizationWork?.let { workerBinding.bind(PseudonymizationRunWorker(it, idleWait)) }
+        pseudonymizationWork?.let { work ->
+            PseudonymizationRunWorker(work, idleWait).also { workerBinding.bind(it.errors) }
+        }
 
     private val markLedger = RecordDurableMarkLedger(identityRecords)
     val durableMarkLedger: DurableMarkLedger = markLedger
@@ -918,7 +855,8 @@ class Basiskomposition(
         orderProcessor?.admittedWhen(initialized) ?: missingProvisioning()
 
     /** Worker der Provisionierungsaufträge für alle Mandanten (`ALL_TENANTS`). */
-    fun provisioningWorker() = workerBinding.bind(ProvisioningWorker(provisioningWork))
+    fun provisioningWorker() =
+        ProvisioningWorker(provisioningWork).also { workerBinding.bind(it.errors, "open-iam.provisioning") }
 
     init {
         try {
@@ -965,7 +903,7 @@ class Basiskomposition(
                 data.release()
                 activeArchive?.transport?.start()
             }
-            publishRuntime(logic)
+            publishRuntime(objekte.runtime)
         } catch (failure: RuntimeException) {
             val result = data.startFailure(failure)
             close()
@@ -1006,8 +944,7 @@ class Basiskomposition(
         val IDENTITY: SchemaSnapshot = checkNotNull(LEGACY_REGISTRY.snapshot("identity"))
 
         /** Berechtigung `iam-admin` legt Identitäten an, ändert und liest sie und übergibt und aktiviert Regelpakete. */
-        val GRANTS = listOf("object.create", "object.update", "object.read").map { Grant("iam-admin", it, "identity") } +
-            listOf("rulepackage.submit", "rulepackage.activate").map { Grant("iam-admin", it, typeId = null) }
+        val GRANTS = Referenzwerte.GRANTS
 
         /** Beispielmodell zur Signatur durch den Betreiber. Start und Aktivierung sind getrennt (SPEC-384 Nr. 7). */
         fun zugangsmodell(): ByteArray =
@@ -1159,7 +1096,7 @@ class Basiskomposition(
         private const val KEYCLOAK_TARGET_ID = "keycloak-ziel"
 
         /** Grundbestand des Durchstichs; der Schemaaufbau ergänzt Adapter- und Modultabellen vor dem Start. */
-        fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()
+        fun schema(): String = Referenzwerte.schema()
     }
 }
 

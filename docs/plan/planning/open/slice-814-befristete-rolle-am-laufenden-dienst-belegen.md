@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) ·
 [LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) ·
 [LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) ·
-[LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)
+[LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-283`, `SPEC-315`, `SPEC-328`, `SPEC-329`, `SPEC-482`,
  `SPEC-308`, `SPEC-309`, `SPEC-310`, `SPEC-317`, `SPEC-344` gelesen, unverändert.
@@ -59,7 +60,11 @@ REST-Schnittstelle der separat gestarteten JVM. Der Dienst läuft mit regulärem
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/user/` | ergänzen | Start, Eingaben, Antworten, Nachweise und Bereinigung |
-| Dienstprüfung aus slice-813 | ergänzen | dieselbe Startfolge und öffentliche Adresse, eigener Betreiberfall |
+| `GanzerWegTest`, Teil aus slice-813 | ergänzen | dieselbe Startfolge und öffentliche Adresse; A1 bis A4 als Fälle oder Schritte dieser Klasse |
+
+**Ort der Fälle.** A1 bis A4 brauchen Dienst, Worker, Neustart und Keycloak zugleich. Nach
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) kommen sie deshalb in `GanzerWegTest`; eine
+eigene Testklasse mit vollem Start gibt es nicht. A5 ist ein Lauf des Betreibers nach der Anleitung ohne Testklasse.
 
 1. Eine befristete Rolle mit einer offenen Genehmigungsstufe wählen. Vorbereitet sind zwei Mandanten,
    die Zielzuordnung und getrennte Identitäten bei Keycloak. U ist Antragsteller und Begünstigter. U und G
@@ -94,6 +99,18 @@ REST-Schnittstelle der separat gestarteten JVM. Der Dienst läuft mit regulärem
 | A3 | Neustart vor der Wirkung setzt den Auftrag fort. Nach wirksamer Vergabe bleibt die Zahl der Vergaben beim zweiten Neustart eins. | Der Wiederanlauf übergeht den Auftrag oder vergibt ein zweites Mal. |
 | A4 | Vor Ablauf besteht das Recht, ab Ablauf wirkt es auch ohne Fristlauf nicht mehr. Die Zielwirkung wird danach nachweisbar entzogen. | Die Prüfung wartet mit der fachlichen Sperre bis zum Lauf oder der Connector lässt die Rolle stehen. |
 | A5 | Ein Betreiber wiederholt den Fall allein mit dem ausgelieferten Paket, der Anleitung und dem regulären Client. | Die Anleitung setzt eine laufende Testklasse voraus. |
+
+**Stempel je Testklasse:**
+
+| Angabe | `GanzerWegTest` |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make keycloak-e2e-embedded`, sobald es mit [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) Ergebnisse übernimmt; bis dahin fährt die Klasse in jedem Lauf |
+| Eingang | wie nach [slice-813](slice-813-rest-adapter-der-basiskomposition-am-laufenden-dienst-pruefen.md); kein neuer Dienst |
+| Wechselnde Werte | wie nach 813; `validFrom` und `validTo` berechnet der Test aus der Uhr, sie stehen nicht im Eingang |
+| Daten | zwei eigene Mandanten und eigene Identitäten bei Keycloak |
+| Teile | das Ganze |
+| Beleg, gleicher Stand | Übernimmt das Target schon, nennt ein zweiter Aufruf am selben Stand die Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) belegt es |
+| Beleg, geänderter Eingang | Gegenproben zu A1 bis A4: Die Klasse fährt und ist rot, ohne weiteren Lauf |
 
 ## 4. Trigger
 
@@ -137,7 +154,7 @@ Die Closure nennt Commit, Exit je Pflichtlauf und den gezielt ausgeführten Betr
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Der Betreiberfall erweitert die Dienstprüfung aus slice-813.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Der Betreiberfall erweitert `GanzerWegTest` nach slice-813.
 Die Anleitung folgt MR-002. Beide Pfade nutzen vorhandene Konventionen, eine eigene Sub-Area entfällt.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register gesichtet. Die Beobachtung zum nur übersetzten
