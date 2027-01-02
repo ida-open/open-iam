@@ -72,6 +72,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 ### Pflichtläufe und Abschluss
 
+- [ ] `make aufzeichnung-probe` weist ein Muster ab, das allein ein Stück eines üblichen Werts trifft, und zählt ein
+      Archiv mit gleichen Eintragsnamen und anderem Inhalt als geändert. Beide Mutationen sind rot. Ohne beides
+      bekommt keine Einheit eine Freigabe.
 - [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
@@ -201,6 +204,15 @@ entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor 
 | F-5 | Liste oder Regelsatz im Arbeitsbaum während des Freigabelaufs geändert | Die Zeile nennt die Prüfsummen des Klons | Aus dem Arbeitsbaum gelesen |
 | F-6 | Regelsatz, Liste, Skript oder Auswertung nach dem Stempel geändert | Die Einheit fährt | Datei fehlt im Eingang des Stempels |
 | F-7 | Fremder Wert von `OPENIAM_KLASSENAUSWAHL` beim Lauf ohne Auswahl | Gradle bekommt ihn nicht | Wert bleibt stehen |
+
+**Übernommen aus der Verifikation von slice-842.** Erwartung je Zelle:
+
+| Zelle | Erwartung | Rote Mutation |
+|---|---|---|
+| Ein Programm oder eine weitere JVM überschreibt eine Datei aus einmaliger Arbeit an Ort und Stelle, auch zugleich mit einer Testklasse | die lesende, `UNGUELTIG` | Programmstart oder weitere JVM zählt nicht |
+| Ein offener Strom überschreibt sie vor oder nach dem Lesen | die lesende, `UNGUELTIG` | Prüfung beim Wechsel der Testklasse oder danach entfernt |
+| Muster trifft allein ein Stück eines üblichen Werts („ech“ in „rechner“) | Der Testprozess endet vor dem ersten Test | Das Muster muss den ganzen Wert treffen |
+| Archiv mit gleichen Eintragsnamen und anderem Inhalt | `BIBLIOTHEK` und `RESSOURCE`, das Archiv genannt | Allein die Namen zählen |
 
 **Nachgezogen im Kern: Methoden, die allein nach Vorgängerinnen laufen.** In den E2E führt eine Testklasse eine Methode
 aus, wenn frühere Testklassen Daten hinterließen, und allein nicht. Erwartung je Zelle:

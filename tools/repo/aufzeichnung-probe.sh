@@ -699,6 +699,14 @@ vorschau "$arbeit/v-ar-inhalt" "$arbeit/ar-alt" "$basis.stand" "$basis.stand" "$
 ist "A12 Archivinhalt" "$(cut -f2,3 "$arbeit/v-ar-inhalt/vorschau.tsv" | sort -u)" "BIBLIOTHEK	selbst-1.0.jar: geändert
 RESSOURCE	Archiv $arbeit/aussen/selbst-1.0.jar geändert
 UMGEBUNG	JAVA_HOME: geändert"
+# Dieselben Eintragsnamen mit anderem Inhalt sind ein geaendertes Archiv.
+echo anders >"$arbeit/fremd-text/fremd/text"
+"$java_home/bin/jar" cf "$arbeit/aussen/selbst-1.0.jar" -C "$arbeit/fremd-text" .
+echo text >"$arbeit/fremd-text/fremd/text"
+JAVA_HOME="$arbeit/aussen" archivlauf eintrag
+vorschau "$arbeit/v-ar-eintrag" "$arbeit/ar-inhalt" "$basis.stand" "$basis.stand" "$arbeit/ar-eintrag"
+ist "A12 Eintragsinhalt" "$(cut -f2,3 "$arbeit/v-ar-eintrag/vorschau.tsv" | sort -u)" "BIBLIOTHEK	selbst-1.0.jar: geändert
+RESSOURCE	Archiv $arbeit/aussen/selbst-1.0.jar geändert"
 
 # Der PostgreSQL-Treiber ruft System.getenv() ohne Namen; es zaehlt allein, was er daraus liest. Die Liste der Sonde
 # stimmt mit dem gepinnten Treiber ueberein.
@@ -1193,6 +1201,8 @@ werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	.+	<a>	x"
 werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	[0-9]*	<a>	x"
 werteliste_falsch "das Muster trifft beliebigen Text" "*	teil	[a-z]+	<a>	x"
 werteliste_falsch "das Muster trifft beliebigen Text" "a	wert	[0-9]+	<a>	x"
+# "ech" ist allein ein Stueck von "rechner" in der Adresse unter UEBLICH.
+werteliste_falsch "das Muster trifft beliebigen Text" "a	teil	ech	<a>	x"
 werteliste_falsch "das Muster ist ungültig" "a	teil	[	<a>	x"
 werteliste_falsch "unbekannte Regel 'nichts'" "a	nichts	ab	<a>	x"
 werteliste_falsch "die Regel gesetzt hat als Muster allein -" "a	gesetzt	ab	<a>	x"
