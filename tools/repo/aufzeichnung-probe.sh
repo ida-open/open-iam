@@ -828,6 +828,7 @@ schreiblauf "kind schrieb" LeseEins "" kind-schreibt
 schreiblauf "kind einer anderen schrieb" "LeseEins LeseZwei" "$geteilt" kind-schreibt geteilt
 schreiblauf "Programm schrieb" LeseEins \
 	"RESSOURCE Datei aussen/neu geändert;RESSOURCE Datei aussen/neu/eins entfallen" programm-schreibt
+schreiblauf "Programm ersetzte" LeseEins "RESSOURCE Datei aussen/ziel geändert" programm-ersetzt
 schreiblauf "vorher gelesen" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-lesen
 schreiblauf "vorher da" LeseEins "RESSOURCE Datei aussen/vorher geändert" vorher-anhaengen
 schreiblauf "umbenannt vorher da" LeseEins "RESSOURCE Datei aussen/neu/datei geändert" vorher-umbenennen
@@ -1456,7 +1457,8 @@ rm "$t/bin/mv"
 PROBE_ROH="$arbeit/roh-rot" PROBE_RC=1 einheit_lauf
 ist "A11 rot" "$rc $(grep -c '^ergebnis	FAIL$' "$einheit/kopf")" "1 1"
 einheit_lauf
-ist "A11 nach rot" "$rc $(gruende "$bericht/vorschau" RotTest) $(gruende "$bericht/vorschau" TrennungEinsTest)" "0 NICHT-BESTANDEN -"
+# RotTest fragt, ob es die Datei gibt, die ihn rot macht; auch das ist ein Grund.
+ist "A11 nach rot" "$rc $(gruende "$bericht/vorschau" RotTest) $(gruende "$bericht/vorschau" TrennungEinsTest)" "0 NICHT-BESTANDEN RESSOURCE -"
 OPENIAM_DURCHSTICH_ABDECKUNG=x einheit_lauf
 ist "A13 beide" "$rc $(grep -c "schliessen sich aus" <<<"$AUS") $(wc -l <"$PROBE_PROTOKOLL")" "2 1 0"
 OPENIAM_AUFZEICHNUNG=ja einheit_lauf

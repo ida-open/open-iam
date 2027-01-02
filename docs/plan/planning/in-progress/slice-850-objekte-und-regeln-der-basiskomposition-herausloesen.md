@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-283` Nr. 2 · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-428` Nr. 3
 und Nr. 7. Der Slice ändert keinen dieser Texte.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-850`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -37,7 +37,7 @@ Provisionierung und Ablage.
 
 **Anlass.** Jede Objektänderung ruft heute alle gebundenen Teile, weil sie immer gebunden sind. Von
 diesem Baustein hängen alle folgenden ab, und mit
-[slice-860](slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md) befreit
+[slice-860](../open/slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md) befreit
 er 20 Klassen; deshalb steht er vorn.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -45,11 +45,11 @@ er 20 Klassen; deshalb steht er vorn.
 - Die Teile, die sich anschließen: Sie folgen in eigenen Slices und werden hier nur als Beiträge
   entgegengenommen.
 - `BlfModelComposition` bleibt bis auf den Aufruf von `WorkerBinding` unverändert:
-  [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
+  [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
   verschiebt sie.
 - Acht Klassen mit Szenariokennung, darunter die vier mit Mandantenmodell: `SPEC-283` Nr. 2 verlangt für
   Szenarien heute die Basiskomposition. Sie stehen in
-  [slice-860](slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md); nur
+  [slice-860](../open/slice-860-aussteller-abweisungen-herausloesen-und-szenarioklassen-schmal-starten.md); nur
   dafür ist die Regeländerung nötig.
 - Kein geänderter Parameter am Konstruktor der Basiskomposition.
 
@@ -245,8 +245,8 @@ ihn bindet, hält U2. `GanzerWegTest` zeigt es nicht: Dort liegt die Aktivierung
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund.
 
-**Nebeneinander.** Er läuft neben [slice-849](slice-849-test-am-ganzen-als-regel-halten.md) und
-[slice-861](slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) und wartet weder auf sie noch auf
+**Nebeneinander.** Er läuft neben [slice-849](../open/slice-849-test-am-ganzen-als-regel-halten.md) und
+[slice-861](../open/slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) und wartet weder auf sie noch auf
 ADR 0253: Keine seiner zwölf Klassen trägt eine Szenariokennung. `slice-661` ändert den Bau von
 `resources` und die Artefakte; der spätere der beiden Zweige führt zusammen.
 

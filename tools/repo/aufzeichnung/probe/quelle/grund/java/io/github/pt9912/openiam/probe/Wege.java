@@ -64,6 +64,9 @@ final class Wege {
         }
         Files.writeString(Files.createLink(ort.resolve("weg-link"), ort.resolve("link/datei")), "anders");
         Files.writeString(Files.createSymbolicLink(ort.resolve("weg-symlink"), ort.resolve("symlink/datei")), "anders");
+        // Diese beiden schreibt danach niemand: Den Namen in der Liste erklärt allein das Anlegen.
+        Files.createLink(ort.resolve("weg-zweiter"), ort.resolve("link/datei"));
+        Files.createSymbolicLink(ort.resolve("weg-verweis"), ort.resolve("symlink/datei"));
         Files.setPosixFilePermissions(ort.resolve("chmod/datei"), Set.of());
         Files.getFileAttributeView(ort.resolve("fchmod/datei"), PosixFileAttributeView.class, LinkOption.NOFOLLOW_LINKS)
             .setPermissions(Set.of());
