@@ -64,7 +64,8 @@ baum() {
 	cp "$root/tools/repo/klassenauswahl.sh" "$b/tools/repo/"
 	cp -R "$probe/quelle/." "$b/projekt/src/"
 	printf '%s\t%s\n' diensteintraege alle vorgaenger nein einmalig einmalig.tsv wechselnd wechselnd.tsv ausnahmen ausnahmen.tsv \
-		erzeugt keine grenze-zeit 50 >"$b/tools/repo/aufzeichnung/probe.regelsatz"
+		erzeugt keine skripte "tools/repo/integration-test.sh,build-logic/src/main/kotlin/openiam.integration.gradle.kts" \
+		grenze-zeit 50 >"$b/tools/repo/aufzeichnung/probe.regelsatz"
 	: >"$b/tools/repo/aufzeichnung/einmalig.tsv"
 	: >"$b/tools/repo/aufzeichnung/ausnahmen.tsv"
 	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' \
@@ -81,6 +82,8 @@ werkzeug_dateien() {
 	echo x >"$1/build-logic/src/main/java/openiam/aufzeichnung/Quelle.java"
 	echo x >"$1/build-logic/src/main/kotlin/openiam.klassenauswahl.gradle.kts"
 	echo x >"$1/build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts"
+	echo x >"$1/build-logic/src/main/kotlin/openiam.integration.gradle.kts"
+	echo x >"$1/tools/repo/integration-test.sh"
 }
 bauen() {
 	local p="$arbeit/$1/projekt" java
@@ -248,6 +251,9 @@ while IFS= read -r klasse; do
 	klassen+=("$klasse")
 done <<<"$PROBE_KLASSEN"
 printf 'gefahren %s\n' "${klassen[@]}" >>"$PROBE_PROTOKOLL"
+sed '1d; s/^/vermerkt /' "$OPENIAM_KLASSENAUSWAHL_ABLAGE"/*.offen/*-* >>"$PROBE_PROTOKOLL" 2>/dev/null || true
+# Waehrend des Laufs entfernt ein anderer den Eintrag von PROBE_ENTFAELLT; dann faehrt sie im Nachlauf.
+[ -z "${PROBE_ENTFAELLT:-}" ] || rm -rf "${OPENIAM_KLASSENAUSWAHL_ABLAGE:?}"/*/"$PROBE_ENTFAELLT"
 ablage="${OPENIAM_AUFZEICHNUNG_ABLAGE:-}" agent=()
 if [ -n "$ablage" ] && [ -z "${PROBE_OHNE_AGENT:-}" ]; then
 	printf '%s\n' "kern=$PROBE_KERN" "werkzeug=$PROBE_WERKZEUG" "ablage=$ablage" "wurzel=$PROBE_BAUM" \
@@ -309,6 +315,7 @@ git_i init -q && git_i add -A && git_i commit -qm probe
 
 # einheit [<variable=wert>...]: ein Lauf der Einheit; Ausgabe in $aus, Exit in $rc, Protokoll in $protokoll.
 protokoll="$arbeit/protokoll"
+mkdir "$arbeit/abgebrochen"
 einheit() {
 	zaehler=$((zaehler + 1)) rc=0 aus="$arbeit/einheit-$zaehler.aus"
 	: >"$protokoll"
@@ -327,6 +334,10 @@ fuhr() {
 	soll="$(tr ' ' '\n' <<<"$3" | sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')"
 	ist="$(sed -n "s/^gefahren $P\.//p" "$protokoll" | LC_ALL=C sort | tr '\n' ' ')"
 	[ "$ist" = "$soll" ] || fehlt "$1" "gefahren '$ist', erwartet '$soll'"
+	# Jede gefahrene Testklasse war beim Start ihres Testprozesses vorgemerkt.
+	grep -qxF "vermerkt *" "$protokoll" || grep -q "nicht beschreibbar" "$aus" ||
+		[ -z "$(comm -23 <(sed -n 's/^gefahren //p' "$protokoll" | sort -u) <(sed -n 's/^vermerkt //p' "$protokoll" | sort -u))" ] ||
+		fehlt "$1" "eine gefahrene Testklasse war nicht vorgemerkt"
 }
 neu_i() {
 	rm -rf "$arbeit/eintraege-i" "$arbeit/schalter"
@@ -400,9 +411,10 @@ for fall in OPENIAM_KLASSENAUSWAHL_MODUS=aus OPENIAM_DURCHSTICH_ABDECKUNG=x OPEN
 	sagt "Lauf rot $fall" "Eintraege von $ki verworfen"
 	rot_danach "Lauf rot $fall" "$ALLE_I"
 done
-# abbrechen [<variable=wert>...]: ein Lauf, dem nach den Testklassen ein Signal an die ganze Gruppe das Ende setzt.
+# abbrechen <Signal> [<variable=wert>...]: ein Lauf, dem nach den Testklassen ein Signal an die ganze Gruppe das Ende setzt.
 abbrechen() {
-	local gruppe
+	local gruppe signal="$1"
+	shift
 	rm -f "$arbeit/haelt"
 	set -m
 	einheit "PROBE_HALT=$arbeit/haelt" "$@" &
@@ -410,30 +422,85 @@ abbrechen() {
 	set +m
 	for _ in $(seq 600); do [ ! -e "$arbeit/haelt" ] || break; sleep 0.1; done
 	[ -e "$arbeit/haelt" ] || fehlt "Lauf Abbruch" "der Lauf erreicht die Testklassen nicht"
-	kill -TERM -- "-$gruppe"
-	wait "$gruppe" || true
+	kill "-$signal" -- "-$gruppe"
+	wait "$gruppe" 2>/dev/null || true
+	# Nach TERM raeumt das Laufskript noch auf, nach KILL niemand.
+	for _ in $(seq 100); do
+		[ "$signal" = TERM ] && [ -e "$arbeit/eintraege-i/$ki.offen" ] || break
+		sleep 0.1
+	done
 }
-for fall in aus auswahl; do
+for fall in TERM:aus TERM:auswahl KILL:aus KILL:auswahl; do
+	signal="${fall%%:*}" fall="${fall#*:}"
 	neu_i
 	einheit
 	touch "$arbeit/schalter/EinsTest"
 	# Mit Auswahl faehrt allein EinsTest, als Ausnahme: Ihr PASS hat den gleichen Eingang.
 	[ "$fall" = aus ] || printf '%s\tDATEI\tProbe\tslice-001\n' "$P.EinsTest" >"$i/tools/repo/aufzeichnung/ausnahmen.tsv"
 	[ "$fall" = aus ] || freigeben "$frei" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
-	abbrechen "OPENIAM_KLASSENAUSWAHL_MODUS=$fall"
+	abbrechen "$signal" "OPENIAM_KLASSENAUSWAHL_MODUS=$fall" "TMPDIR=$arbeit/abgebrochen"
+	[ "$signal" = KILL ] || [ ! -e "$arbeit/eintraege-i/$ki.offen" ] || fehlt "Lauf Abbruch $fall" "der Vermerk bleibt nach TERM"
 	: >"$i/tools/repo/aufzeichnung/ausnahmen.tsv"
 	freigeben "$frei" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
-	rot_danach "Lauf Abbruch $fall" "$([ "$fall" = aus ] && echo "$ALLE_I" || echo EinsTest)"
+	davor="Lauf Abbruch $signal $fall"
+	rot_danach "$davor" "$([ "$fall" = aus ] && echo "$ALLE_I" || echo EinsTest)"
+	[ "$signal" = TERM ] || grep -q "ein Lauf brach ohne Ergebnis ab" "$ie/auswahl.txt" || fehlt "$davor" "der Grund fehlt"
 done
+neu_i
+einheit
+sed -i 's/^        return 1;/        return 7;/' "$i/projekt/src/java/$V/Hilfe.java"
+bauen i
+einheit "PROBE_ENTFAELLT=$P.ZweiTest"
+fuhr "Lauf Nachlauf" 0 "EinsTest ZweiTest"
+sagt "Lauf Nachlauf" "Auswahl: Nachlauf, 1 Eintraege"
+sed -i 's/^        return 7;/        return 1;/' "$i/projekt/src/java/$V/Hilfe.java"
+bauen i
+neu_i
+einheit
+abbrechen KILL OPENIAM_KLASSENAUSWAHL_MODUS=aus "TMPDIR=$arbeit/abgebrochen"
+einheit
+fuhr "Lauf Abbruch KILL ohne Fehler danach" 0 "$ALLE_I"
+einheit
+fuhr "Lauf Abbruch KILL ohne Fehler erledigt" 0 ""
+# Ein Vermerk eines laufenden Prozesses bleibt und waehlt nichts aus; einer aus einem frueheren Rechnerstart, mit anderer
+# Startzeit oder ohne lesbaren Kopf gilt als abgebrochen.
+offen="$arbeit/eintraege-i/$ki.offen"
+beginn="$(sed 's/.*) //' "/proc/$$/stat" | cut -d' ' -f20)" start="$(cat /proc/sys/kernel/random/boot_id)"
+mkdir "$offen"
+printf '%s\n' "$$ $beginn $start" "$P.EinsTest" >"$offen/p"
+einheit
+fuhr "Lauf Vermerk laufend" 0 ""
+[ -e "$offen/p" ] || fehlt "Lauf Vermerk laufend" "der Vermerk ist weg"
+for kopf in "$$ $beginn anderer-start" "$$ 1$beginn $start" "unlesbar"; do
+	printf '%s\n' "$kopf" "$P.EinsTest" >"$offen/p"
+	einheit
+	fuhr "Lauf Vermerk $kopf" 0 EinsTest
+	[ ! -e "$offen/p" ] || fehlt "Lauf Vermerk $kopf" "der Vermerk bleibt"
+	mkdir -p "$offen"
+done
+: >"$offen/p"
+einheit
+fuhr "Lauf Vermerk leer" 0 "$ALLE_I"
 # Lassen sich die Eintraege nicht entfernen, ist der Lauf kein Ergebnis.
 neu_i
 einheit
 touch "$arbeit/schalter/EinsTest"
+mkdir -p "$offen"
 chmod 500 "$arbeit/eintraege-i"
 einheit OPENIAM_KLASSENAUSWAHL_MODUS=aus
 chmod 700 "$arbeit/eintraege-i"
 [ "$rc" -eq 2 ] || fehlt "Lauf rot, Eintraege fest" "Exit $rc statt 2"
 sagt "Lauf rot, Eintraege fest" "stehen noch"
+rot_danach "Lauf rot, Eintraege fest" "$ALLE_I"
+# Laesst sich der Vermerk nicht schreiben, faehrt keine Testklasse.
+neu_i
+einheit
+rm -rf "$offen"
+chmod 500 "$arbeit/eintraege-i"
+einheit OPENIAM_KLASSENAUSWAHL_MODUS=aus
+chmod 700 "$arbeit/eintraege-i"
+fuhr "Lauf Vermerk fest" 2 ""
+sagt "Lauf Vermerk fest" "der Vermerk zu $ki laesst sich nicht schreiben"
 
 # A14: Ein Fehler der Aufzeichnung aendert das Ergebnis nicht.
 neu_i
@@ -573,7 +640,8 @@ git_j checkout -q -- . && git_j clean -fdq
 erneut
 [ "$rc" -eq 0 ] && [ ! -s "$protokoll" ] || fehlt "Freigabelauf erneut" "Exit $rc, $(wc -l <"$protokoll") Laeufe"
 # Die Freigabe nennt die Regeln der geprueften Kopie, auch wenn der Arbeitsbaum inzwischen andere hat.
-for datei in aufzeichnung/integration.regelsatz aufzeichnung/einmalig.tsv aufzeichnung/wechselnd.tsv klassenauswahl.sh; do
+for datei in aufzeichnung/integration.regelsatz aufzeichnung/einmalig.tsv aufzeichnung/wechselnd.tsv klassenauswahl.sh \
+	../../build-logic/src/main/kotlin/openiam.integration.gradle.kts; do
 	freigabelauf "Freigabelauf $datei" 0 boese "PROBE_AENDERN=$j/tools/repo/$datei"
 	[ "$(cut -f5 "$j/tools/repo/aufzeichnung/freigabe.tsv")" = "$summe" ] ||
 		fehlt "Freigabelauf $datei" "die Zeile nennt die Summe der geaenderten Datei"
@@ -1793,6 +1861,7 @@ lauf a
 lauf a
 erwarte "A15 zwei Listen" 0 "$IMMER"
 for fall in tools/repo/aufzeichnung/{einmalig,zweite,erzeugt,wechselnd,ausnahmen}.tsv tools/repo/klassenauswahl.sh \
+	tools/repo/integration-test.sh build-logic/src/main/kotlin/openiam.integration.gradle.kts \
 	tools/repo/aufzeichnung/probe.regelsatz build-logic/src/main/java/openiam/aufzeichnung/Quelle.java \
 	build-logic/src/main/kotlin/openiam.{klassenauswahl,aufzeichnung}.gradle.kts; do
 	cp "$arbeit/a/$fall" "$arbeit/vorige"
@@ -1802,10 +1871,10 @@ for fall in tools/repo/aufzeichnung/{einmalig,zweite,erzeugt,wechselnd,ausnahmen
 	sagt "A15 $fall" "Übernahme aus: Regeln und Skripte geändert seit der Freigabe"
 	cat "$arbeit/vorige" >"$arbeit/a/$fall"
 done
-for fall in zweite ausnahmen erzeugt wechselnd; do
-	OHNE_DATEI="/$fall.tsv\$" freigeben "$arbeit/abgelehnt.tsv" "$satz" probe
+for fall in zweite.tsv ausnahmen.tsv erzeugt.tsv wechselnd.tsv integration-test.sh openiam.integration.gradle.kts; do
+	OHNE_DATEI="/$fall\$" freigeben "$arbeit/abgelehnt.tsv" "$satz" probe
 	abbruch "A15 Aufzaehlung ohne $fall"
-	sagt "A15 Aufzaehlung ohne $fall" "dateien nennt $fall.tsv nicht"
+	sagt "A15 Aufzaehlung ohne $fall" "dateien nennt $fall nicht"
 done
 mv "$arbeit/a/tools/repo/aufzeichnung/zweite.tsv" "$arbeit/vorige"
 lauf a

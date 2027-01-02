@@ -6,4 +6,5 @@ einmalig	einmalig.tsv
 wechselnd	wechselnd-integration.tsv
 ausnahmen	ausnahmen.tsv
 erzeugt	keine
+skripte	tools/repo/integration-test.sh,build-logic/src/main/kotlin/openiam.integration.gradle.kts
 grenze-zeit	50

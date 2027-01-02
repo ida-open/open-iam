@@ -205,6 +205,19 @@ entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor 
 | F-6 | Regelsatz, Liste, Skript oder Auswertung nach dem Stempel geändert | Die Einheit fährt | Datei fehlt im Eingang des Stempels |
 | F-7 | Fremder Wert von `OPENIAM_KLASSENAUSWAHL` beim Lauf ohne Auswahl | Gradle bekommt ihn nicht | Wert bleibt stehen |
 
+**Nachgezogen nach der Nachschau.** Erwartung je Zelle:
+
+| Zelle | Erwartung | Rote Mutation |
+|---|---|---|
+| `SIGKILL` während der Testklassen, mit und ohne Auswahl, mit Fehler | Der nächste Lauf fährt sie und ist rot, der Grund nennt den Abbruch | Vermerk nicht geschrieben; nicht gelesen |
+| `SIGKILL` ohne Fehler | Der nächste Lauf fährt sie, der übernächste nicht | Vermerk bleibt nach dem Lesen |
+| Geordnetes Ende, auch nach `SIGTERM` | Kein Vermerk bleibt | Vermerk nicht gelöscht |
+| Nachlauf | Auch dessen Testklassen sind vorgemerkt | Zweites Vormerken entfernt |
+| Vermerk eines laufenden Prozesses; eines früheren Rechnerstarts, anderer Startzeit, nicht lesbar, leer | Der erste wirkt nicht, jeder andere wie ein Abbruch | Prüfung des Prozesses entfernt |
+| Vermerk nicht schreibbar | Exit 2 vor dem ersten Testprozess | Fehler nicht beachtet |
+| N-1: Laufskript oder Build-Skript der Integration nach der Freigabe geändert | Freigabe gilt nicht; jede Testklasse fährt | Datei fehlt in der Aufzählung |
+| Temporärer Ordner der Testprozesse mit Auswahl | Je Aufruf von Gradle neu, leer und im Arbeitsverzeichnis | Eigenschaft nicht gesetzt |
+
 **Übernommen aus der Verifikation von slice-842.** Erwartung je Zelle:
 
 | Zelle | Erwartung | Rote Mutation |

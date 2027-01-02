@@ -107,10 +107,11 @@ baum() {
 	mkdir -p "$t/tools/repo/aufzeichnung" "$t/build-logic/src/main/java/openiam/aufzeichnung" \
 		"$t/build-logic/src/main/kotlin"
 	printf '%s\t%s\n' einmalig eins.tsv,zwei.tsv wechselnd wechselnd.tsv ausnahmen ausnahmen.tsv erzeugt erzeugt.tsv \
+		skripte tools/repo/integration-test.sh,build-logic/src/main/kotlin/openiam.integration.gradle.kts \
 		>"$t/tools/repo/aufzeichnung/integration.regelsatz"
 	for datei in tools/repo/aufzeichnung/{eins,zwei,wechselnd,ausnahmen,erzeugt,daneben}.tsv \
 		build-logic/src/main/java/openiam/aufzeichnung/Quelle.java \
-		build-logic/src/main/kotlin/openiam.{klassenauswahl,aufzeichnung}.gradle.kts; do
+		build-logic/src/main/kotlin/openiam.{klassenauswahl,aufzeichnung,integration}.gradle.kts; do
 		echo x >"$t/$datei"
 	done
 	cat >"$t/tools/repo/integration-test.sh" <<'EOF'
@@ -244,6 +245,7 @@ for datei in integration.regelsatz {eins,zwei,wechselnd,ausnahmen,erzeugt}.tsv; 
 	eingang "Regel der Auswahl $datei" "$ki" "tools/repo/aufzeichnung/$datei" aendert
 done
 eingang "Werkzeug der Auswahl" "$ki" build-logic/src/main/java/openiam/aufzeichnung/Quelle.java aendert
+eingang "Plugin der Integration" "$ki" build-logic/src/main/kotlin/openiam.integration.gradle.kts aendert
 eingang "Liste ohne Regelsatz" "$ki" tools/repo/aufzeichnung/daneben.tsv gleich
 eingang "ausserhalb" "$ki" anderes/Datei.kt gleich
 eingang "Generator: Schema" "$kd" adapter/src/integration/fixtures/ddl/schema.yaml aendert
@@ -945,6 +947,26 @@ agenten() {
 }
 ist "Aufzeichnung: Agent ohne Schalter" "$(agenten "")" 0
 ist "Aufzeichnung: Agent mit Schalter" "$(agenten 1)" 1
+
+# --- Temporaerer Ordner der Testprozesse (openiam.klassenauswahl): je Aufruf neu und leer, allein mit Auswahl ---
+
+mkdir "$tmp/wahl" "$tmp/wahl-eintraege"
+: >"$tmp/wahl-werte"
+# ordner [<variable=wert>...]: java.io.tmpdir, das der Task bekaeme; `-`, wenn er keins setzt.
+ordner() {
+	local aus
+	aus="$(env "$@" bash "$wurzel/tools/repo/gradle.sh" gestellt "$g" 2>&1)" || { printf '%s\n' "$aus" | tail -20 >&2; }
+	aus="$(sed -n 's/^ARGUMENTE //p' <<<"$aus" | grep -o -- '-Djava.io.tmpdir=[^ ]*' || echo -)"
+	echo "${aus#*=}"
+}
+mit=("OPENIAM_KLASSENAUSWAHL=$tmp/wahl" OPENIAM_KLASSENAUSWAHL_TASK=integrationTest
+	"OPENIAM_KLASSENAUSWAHL_EINTRAEGE=$tmp/wahl-eintraege" "OPENIAM_KLASSENAUSWAHL_WECHSELND=$tmp/wahl-werte")
+eins="$(ordner "${mit[@]}")"
+zwei="$(ordner "${mit[@]}")"
+ist "Temporaerer Ordner: ohne Auswahl" "$(ordner)" -
+ist "Temporaerer Ordner: im Arbeitsverzeichnis" "${eins%/*} ${zwei%/*}" "$tmp/wahl $tmp/wahl"
+ist "Temporaerer Ordner: je Aufruf ein anderer" "$([ "$eins" != "$zwei" ] && echo ja || echo nein)" ja
+ist "Temporaerer Ordner: leer" "$(ls -A "$eins" "$zwei" | grep -v ':$' | tr -d '\n')" ""
 
 echo "integration-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

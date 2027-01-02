@@ -23,6 +23,9 @@
 # anderer Runner als Gradle, schreibt er reihenfolge: je Testklasse <gruppe>\t<Testklasse> in der Folge des Laufs.
 # Jeder Lauf einer Testklasse wirkt auf ihre Eintraege, auch einer ohne Auswahl: Endet er rot, bricht er ab oder gibt es kein
 # Urteil je Testklasse, ruft das Laufskript klassenauswahl_verwerfen <ziel> [<datei mit Testklassen>].
+# Vor dem ersten Testprozess und vor jedem weiteren mit anderen Testklassen ruft es klassenauswahl_vormerken <ziel>
+# [<datei mit Testklassen>], beim geordneten Ende klassenauswahl_erledigt. Endet der Lauf hart, bleibt der Vermerk, und die
+# naechste Auswahl des Ziels faehrt die genannten Testklassen.
 # klassenauswahl_dateien <regelsatz> nennt alles, was ueber den Vergleich entscheidet; Freigabe, Freigabelauf und der
 # Stempel der Einheit benutzen allein diese Aufzaehlung.
 # Zusage: Jede Funktion endet mit 0; klassenauswahl_abschliessen mit 1, wenn das Ziel nicht bestanden hat; alles andere
@@ -36,21 +39,22 @@ klassenauswahl_fehler() {
 	return 2
 }
 
-# klassenauswahl_dateien <regelsatz>: je Zeile ein Pfad: der Regelsatz, jede Liste, die er nennt, dieses Skript und das
-# Werkzeug. Der Regelsatz steht relativ zur Wurzel oder absolut; so stehen auch die Listen da. Eine Datei, die fehlt, ist 2.
+# klassenauswahl_dateien <regelsatz>: je Zeile ein Pfad: der Regelsatz, jede Liste und jede Datei unter skripte, die er
+# nennt, dieses Skript und das Werkzeug. Der Regelsatz steht relativ zur Wurzel oder absolut; so stehen auch die Listen da. Eine Datei, die fehlt, ist 2.
 klassenauswahl_dateien() {
-	local satz="$1" vorn="" davor="$klassenauswahl_wurzel/" name wert
+	local satz="$1" vorn="" davor="$klassenauswahl_wurzel/" name wert ort
 	local -a namen=() pfade=("$1")
 	# Absolut stehen die Pfade der Wurzel voran, relativ beginnen sie an ihr.
 	case "$satz" in /*) vorn="$davor" davor="" ;; esac
 	while IFS=$'\t' read -r name wert; do
 		case "$name" in
-		einmalig | wechselnd | ausnahmen | erzeugt) ;;
+		einmalig | wechselnd | ausnahmen | erzeugt) ort="${satz%/*}/" ;;
+		skripte) ort="$vorn" ;;
 		*) continue ;;
 		esac
 		[ "$wert" != keine ] || continue
 		IFS=, read -r -a namen <<<"$wert"
-		for name in "${namen[@]}"; do pfade+=("${satz%/*}/$name"); done
+		for name in "${namen[@]}"; do pfade+=("$ort$name"); done
 	done < <(cat "$davor$satz")
 	for name in tools/repo/klassenauswahl.sh build-logic/src/main/java/openiam/aufzeichnung \
 		build-logic/src/main/kotlin/openiam.klassenauswahl.gradle.kts \
@@ -82,6 +86,32 @@ klassenauswahl_verwerfen() {
 	done
 	rm -rf "$weg" || return 2
 	echo "klassenauswahl: Eintraege von $1 verworfen, der Lauf endete ohne Urteil je Testklasse" >&2
+}
+
+# klassenauswahl_vormerken <ziel> [<datei>]: haelt fest, dass dieser Prozess die Testklassen aus <datei> faehrt, ohne sie
+# jede des Ziels. Ein neuer Aufruf ersetzt den Vermerk des Prozesses. Laesst er sich nicht schreiben, ist das 2; allein
+# ohne Eintraege des Ziels ist dann nichts zu schuetzen.
+klassenauswahl_vormerken() {
+	local ort="${OPENIAM_KLASSENAUSWAHL_ABLAGE:-${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen}" neu beginn
+	[ -n "${1:-}" ] || { klassenauswahl_fehler "vormerken: ohne Ziel"; return 2; }
+	beginn="$(sed 's/.*) //' "/proc/$$/stat" | cut -d' ' -f20)" || return 2
+	if ! mkdir -p "$ort/$1.offen" 2>/dev/null || ! neu="$(mktemp "$ort/$1.offen/.neu.XXXXXX" 2>/dev/null)"; then
+		[ -d "$ort/$1" ] || return 0
+		klassenauswahl_fehler "der Vermerk zu $1 laesst sich nicht schreiben"
+		return 2
+	fi
+	{ printf '%s %s %s\n' "$$" "$beginn" "$(cat /proc/sys/kernel/random/boot_id)" &&
+		if [ -n "${2:-}" ]; then cat "$2"; else echo '*'; fi; } >"$neu" || return 2
+	klassenauswahl_vermerk="$ort/$1.offen/$$-$beginn"
+	mv -T "$neu" "$klassenauswahl_vermerk" || return 2
+}
+
+# klassenauswahl_erledigt: entfernt den Vermerk dieses Prozesses; ohne Vermerk ist nichts zu tun.
+klassenauswahl_erledigt() {
+	[ -n "${klassenauswahl_vermerk:-}" ] || return 0
+	rm -f "$klassenauswahl_vermerk" || return 2
+	rmdir "${klassenauswahl_vermerk%/*}" 2>/dev/null || true
+	klassenauswahl_vermerk=""
 }
 
 # klassenauswahl_ablage: wahr, wenn sich die Ablage der Eintraege anlegen und beschreiben laesst; sonst faehrt das

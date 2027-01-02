@@ -33,6 +33,8 @@ final class Eintraege implements AutoCloseable {
      * Allein er zeigt, was eine Testklasse nur nach ihren Vorgängerinnen ausführt.
      */
     static final int JE_KLASSE = 8;
+    /** Feld der Startzeit in {@code /proc/<pid>/stat}, gezählt nach dem Namen des Programms. */
+    private static final int STARTZEIT = 19;
 
     private final String ziel;
     private final Path ort;
@@ -215,6 +217,56 @@ final class Eintraege implements AutoCloseable {
     /** Löscht jeden bestandenen Eintrag der Testklasse, gleich zu welchem Eingang. */
     void verwerfen(String klasse) {
         List.copyOf(zu(klasse)).stream().filter(e -> e.zustand() == Eintrag.Zustand.PASS).forEach(this::loeschen);
+    }
+
+    /** Ein Lauf, der begann und kein Ende vermerkte; {@code klassen} ist leer, wenn er jede Testklasse des Ziels fuhr. */
+    record Offen(Path datei, Set<String> klassen) {
+        boolean nennt(String klasse) {
+            return klassen.isEmpty() || klassen.contains(klasse);
+        }
+    }
+
+    /**
+     * Die Vermerke unter {@code <ziel>.offen}, deren Prozess nicht mehr läuft. Ein nicht lesbarer Vermerk nennt jede
+     * Testklasse. Einen Vermerk eines laufenden Prozesses entfernt dieser selbst.
+     */
+    List<Offen> offene() throws IOException {
+        Path ordner = ort.resolveSibling(ort.getFileName() + ".offen");
+        List<Offen> offene = new ArrayList<>();
+        if (!Files.isDirectory(ordner, LinkOption.NOFOLLOW_LINKS)) {
+            return offene;
+        }
+        for (Path datei : liste(ordner)) {
+            if (datei.getFileName().toString().startsWith(".")) {
+                continue;
+            }
+            List<String> zeilen;
+            try {
+                zeilen = Files.readAllLines(datei);
+            } catch (java.nio.file.NoSuchFileException e) {
+                continue;
+            } catch (IOException e) {
+                zeilen = List.of();
+            }
+            if (!zeilen.isEmpty() && laeuft(zeilen.get(0).split(" "))) {
+                continue;
+            }
+            Set<String> klassen = new TreeSet<>(zeilen.subList(Math.min(1, zeilen.size()), zeilen.size()));
+            offene.add(new Offen(datei, klassen.contains("*") ? Set.of() : klassen));
+        }
+        return offene;
+    }
+
+    /** Ob der Prozess mit Nummer, Startzeit und Kennung des Rechnerstarts noch läuft. */
+    private static boolean laeuft(String[] prozess) {
+        try {
+            String stat = Files.readString(Path.of("/proc", prozess[0], "stat"));
+            String[] feld = stat.substring(stat.lastIndexOf(')') + 2).split(" ");
+            return prozess.length == 3 && feld[STARTZEIT].equals(prozess[1])
+                && Files.readString(Path.of("/proc/sys/kernel/random/boot_id")).strip().equals(prozess[2]);
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     /** Löscht jeden Eintrag des Ziels. */

@@ -73,6 +73,7 @@ final class Auswahl {
             throw new Befund("der Bestand der Testklassen ist leer oder nennt eine doppelt");
         }
         Map<String, List<Ursache>> ausgenommen = ausnahmen(ausnahmen);
+        abgebrochene(bestand, ausgenommen, eintraege);
         for (String klasse : bestand) {
             Wahl w = new Wahl();
             wahl.put(klasse, w);
@@ -91,6 +92,25 @@ final class Auswahl {
         Text.schreiben(arbeit.resolve("zusammen"), zusammen);
         Text.schreiben(arbeit.resolve("stand-vorher"), jetzt.stand.zeilen());
         schreiben();
+    }
+
+    /**
+     * Ein Lauf ohne vermerktes Ende kann rot gewesen sein: Das bestandene Ergebnis seiner Testklassen gilt nicht mehr, und
+     * sie fahren. Der Vermerk fällt weg, wenn nichts Bestandenes mehr da ist, das er entwertet.
+     */
+    private static void abgebrochene(List<String> bestand, Map<String, List<Ursache>> gruende, Eintraege eintraege)
+        throws IOException {
+        for (Eintraege.Offen offen : eintraege.offene()) {
+            Set<String> klassen = new TreeSet<>(bestand);
+            klassen.addAll(eintraege.klassen());
+            klassen.removeIf(k -> !offen.nennt(k));
+            for (String klasse : klassen) {
+                eintraege.verwerfen(klasse);
+                gruende.computeIfAbsent(klasse, k -> new ArrayList<>()).add(new Ursache(Grund.NICHT_BESTANDEN,
+                    "ein Lauf brach ohne Ergebnis ab", "-"));
+            }
+            Files.deleteIfExists(offen.datei());
+        }
     }
 
     /** Die roten Einträge, deren Fehler an diesem Stand noch offen ist. */

@@ -253,6 +253,7 @@ auswahl_fahren() {
 	! klassenauswahl_an || an=an
 	if klassenauswahl_offen; then
 		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
+		klassenauswahl_vormerken "$kennung" "$tmp/auswahl/laufen" || exit 2
 		OFFEN=1 GEFAHREN="$tmp/auswahl/laufen"
 		runde "$kennung" "$projekt" "$verz" 1
 		while [ "$an" = an ]; do
@@ -261,6 +262,7 @@ auswahl_fahren() {
 			nummer=$((nummer + 1))
 			[ "$nummer" -le 2 ] || die "$kennung: nach dem Nachlauf ist noch eine Testklasse offen"
 			echo "Auswahl: Nachlauf, $(wc -l <"$tmp/auswahl/nachlauf") Eintraege passen nicht zur Einrichtung dieses Laufs"
+			klassenauswahl_vormerken "$kennung" "$tmp/auswahl/laufen" || exit 2
 			runde "$kennung" "$projekt" "$verz" "$nummer"
 		done
 	else
@@ -285,11 +287,16 @@ auswahl_fahren() {
 	[ "$rc" -eq 0 ] && [ "$GRADLE" -eq 0 ]
 }
 
-# beenden: Abbau und, wenn der Lauf ohne Urteil je Testklasse endet, das Verwerfen ihrer Eintraege; laeuft bei jedem Ende.
+# beenden: Abbau und, wenn der Lauf ohne Urteil je Testklasse endet, das Verwerfen ihrer Eintraege, danach das Loeschen des
+# Vermerks; laeuft bei jedem Ende ausser SIGKILL. Dann haelt der Vermerk die Testklassen fuer die naechste Auswahl fest.
 beenden() {
 	local rc=$?
 	docker compose -p "$name" -f "$compose" down -v --remove-orphans >/dev/null 2>&1 || true
-	[ "$OFFEN" -eq 0 ] || klassenauswahl_verwerfen "$kennung" "$GEFAHREN" || rc=2
+	if [ "$OFFEN" -eq 0 ] || klassenauswahl_verwerfen "$kennung" "$GEFAHREN"; then
+		klassenauswahl_erledigt || rc=2
+	else
+		rc=2
+	fi
 	rm -rf "$tmp"
 	exit "$rc"
 }
@@ -384,6 +391,7 @@ integration)
 	else
 		echo "Auswahl: $kennung faehrt jede Testklasse, Uebernahme aus: $OHNE" | tee "$bericht/auswahl.txt"
 		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
+		klassenauswahl_vormerken "$kennung" || exit 2
 		OFFEN=1
 		bash "$root/tools/repo/gradle.sh" integration "$projekt" "$name" "$bericht" || rc=$?
 	fi

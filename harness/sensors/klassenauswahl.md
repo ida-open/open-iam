@@ -9,9 +9,11 @@ Gründe es gibt und wann ein Eintrag entsteht, legt `SPEC-542` Anm. 10 Nr. 13 fe
 
 Übernommen wird allein, was eine Freigabezeile in [`freigabe.tsv`](../../tools/repo/aufzeichnung/freigabe.tsv) nennt.
 Ohne sie fährt jede Testklasse, und der Lauf nennt den Grund. Ebenso mit geänderter Sonde, Auswertung oder Datei, die
-über den Vergleich entscheidet: Regelsatz, jede darin genannte Liste, `klassenauswahl.sh`, Auswertung und beide
-Gradle-Plugins. `klassenauswahl_dateien` zählt sie auf; Freigabe, Freigabelauf und Stempel der Einheit benutzen diese
-eine Aufzählung. Nennt der Regelsatz eine Liste, die in ihr fehlt, endet die Auswahl mit Exit 2.
+über den Vergleich entscheidet: Regelsatz, jede darin genannte Liste, das Laufskript und was der Regelsatz sonst unter
+`skripte` nennt, `klassenauswahl.sh`, Auswertung und beide Gradle-Plugins. `klassenauswahl_dateien` zählt sie auf;
+Freigabe, Freigabelauf und Stempel der Einheit benutzen diese eine Aufzählung. Nennt der Regelsatz eine Datei, die in
+ihr fehlt, endet die Auswahl mit Exit 2. `gradle.sh` und `stempel.sh` stehen nicht darin: Sie übergeben der Auswahl
+keinen Eingang. Gibt `gradle.sh` dem Testprozess anderes, als die Vorgabe nennt, fährt die Testklasse, die es benutzt.
 
 Der Kern kennt weder Integration noch E2E. Ein Laufskript bindet
 [`klassenauswahl.sh`](../../tools/repo/klassenauswahl.sh) ein; die Reihenfolge der Aufrufe steht in seinem Kopf. Ein
@@ -24,6 +26,7 @@ Ziel bringt mit:
 | Werte, die je Lauf wechseln: Name, Regel, Grund | vom Regelsatz genannt |
 | Testklassen, die immer fahren: Testklasse, Kennung, Ursache, offener Slice | vom Regelsatz genannt |
 | Dateien, die ein gestartetes Programm im Test erzeugt: Pfad, Image, Aufruf, Quelle, Grund | vom Regelsatz genannt, oder `keine` |
+| Laufskript und Build-Skript, die der Auswahl Angaben übergeben | vom Regelsatz unter `skripte` genannt |
 | Jede Compose-Datei und jedes Skript, das Dienste startet | erstes Argument von `klassenauswahl_waehlen` |
 | Ort des Laufverzeichnisses | `orte` im Arbeitsverzeichnis, vor der Auswahl |
 | Arbeitsverzeichnis des Laufs mit `klassenpfad`, `testklassen`, `werkzeug` und `vorgabe` | Gradle-Task `klassenauswahlVorgabe` |
@@ -36,6 +39,12 @@ Auswahl mit Exit 2.
 Jeder rote Lauf löscht das bestandene Ergebnis seiner roten Testklassen, gleich ob Auswahl und Aufzeichnung an waren.
 Wer nicht je Testklasse urteilt, etwa ein Lauf ohne Auswahl, ein Messlauf der Abdeckung oder ein Lauf, der vor dem
 Urteil endet, ruft `klassenauswahl_verwerfen <ziel> [<Datei mit Testklassen>]`; ohne Datei gehen alle des Ziels.
+
+Vor jedem Testprozess schreibt `klassenauswahl_vormerken`, welche Testklassen in Arbeit sind, neben die Einträge des
+Ziels. `klassenauswahl_erledigt` löscht den Vermerk beim geordneten Ende, nach dem Urteil oder dem Verwerfen. Endet das
+Laufskript durch `SIGKILL` oder mit dem Rechner, bleibt er. Die nächste Auswahl des Ziels fährt diese Testklassen mit
+`NICHT-BESTANDEN`, verwirft ihr bestandenes Ergebnis und löscht den Vermerk. Der Vermerk eines laufenden Prozesses wirkt
+nicht; einer, den sie nicht lesen kann, nennt jede Testklasse. Lässt er sich nicht schreiben, startet kein Testprozess.
 
 Den Stempel der Einheit schreibt allein ein Lauf mit Auswahl oder einer mit `OPENIAM_KLASSENAUSWAHL_MODUS=aus`.
 `stempel.sh` weist jeden anderen Modus, eine gesetzte Ablage und den Messlauf der Abdeckung mit Exit 2 ab.
@@ -142,8 +151,10 @@ nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenf
 - Schreibt eine Testklasse durch einen Strom, den eine andere geöffnet hat, findet die Auswahl eine Änderung des
   Geschriebenen nicht und übernimmt eine dritte, die die Datei liest. Hat einmalige Arbeit die Datei angelegt, zählt ihr
   Inhalt.
-- Endet das Laufskript durch `SIGKILL` oder mit dem Rechner, räumt es nicht auf. Ein roter Testfall dieses Laufs lässt
-  ein früheres Ergebnis mit gleichem Eingang dann stehen.
+- Endet das Laufskript durch `SIGKILL`, während ein eingecheckter Stempel mit gleichem Eingang vorliegt, bleibt dieser
+  stehen; der Vermerk wirkt erst, wenn die Einheit wieder auswählt.
+- Mit Auswahl ist der temporäre Ordner der Testprozesse je Aufruf von Gradle neu und leer. Liest eine Testklasse darin,
+  was eine andere desselben Laufs schrieb, zählt es nicht, ebenso wenig der temporäre Ordner einer weiteren JVM.
 - Die Version des Betriebssystemkerns zählt nicht.
 - Ob Image, Aufruf und Quelle einer Zeile den Inhalt der erzeugten Datei ganz bestimmen, hält das Review; die Auswahl
   prüft, dass sie zählen.

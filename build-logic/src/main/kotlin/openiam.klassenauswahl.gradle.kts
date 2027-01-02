@@ -7,7 +7,10 @@
 // Task klassenauswahlVorgabe uebersetzt, was der Test-Task faehrt, und schreibt in das Arbeitsverzeichnis klassenpfad,
 // testklassen, werkzeug und vorgabe; er faehrt keinen Fall. Der Test-Task laesst jede Testklasse aus, die
 // <Arbeitsverzeichnis>/uebernehmen nennt, und faehrt jede andere, auch eine unbekannte.
+// java.io.tmpdir der Testprozesse ist je Aufruf von Gradle ein neues leeres Verzeichnis im Arbeitsverzeichnis: Die Sonde
+// zaehlt Dateien darin nicht, und keine stammt aus einem frueheren Lauf oder einem anderen Programm.
 // Kopplung: tools/repo/klassenauswahl.sh ruft beide und liest die Dateien.
+import java.nio.file.Files
 import java.util.concurrent.Callable
 import openiam.aufzeichnung.Vorgabe
 
@@ -54,6 +57,7 @@ tasks.register("klassenauswahlVorgabe") {
 }
 
 lauf.configure {
+    systemProperty("java.io.tmpdir", Files.createTempDirectory(arbeit.toPath(), "temp").toString())
     val liste = arbeit.resolve("uebernehmen")
     val bestand = arbeit.resolve("bestand")
     val uebernommen = if (liste.isFile) liste.readLines().toSet() else emptySet()
