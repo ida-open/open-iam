@@ -897,8 +897,30 @@ cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
 aendern a EinsTest 's|Schalter.pruefen|var los = new java.util.concurrent.CountDownLatch(1); Thread t = new Thread(() -> { try { los.await(); Strom.programm("eins"); } catch (Exception e) { throw new IllegalStateException(e); } }); t.start(); Strom.zugleich(t, los); Schalter.pruefen|'
 ungesehen "Programm zugleich" 's|programm("eins")|programm("zwei")|'
 cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
-aendern a EinsTest 's|Schalter.pruefen|Strom.kind(); Strom.programm("eins"); Schalter.pruefen|'
-ungesehen "Kind" 's|programm("eins")|programm("zwei")|'
+aendern a EinsTest 's|Schalter.pruefen|Strom.programm("eins"); Schalter.pruefen|'
+# Die weitere JVM schreibt vor der ersten Testklasse; sonst zaehlt sie auch zu der laufenden.
+cat >"$q/Zuhoerer.java" <<'JAVA'
+package io.github.pt9912.openiam.probe;
+
+import org.junit.platform.launcher.TestExecutionListener;
+import org.junit.platform.launcher.TestPlan;
+
+public final class Zuhoerer implements TestExecutionListener {
+    @Override
+    public void testPlanExecutionStarted(TestPlan plan) {
+        try {
+            Strom.kind();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}
+JAVA
+dienste="$arbeit/a/projekt/src/ressourcen/META-INF/services/org.junit.platform.launcher.TestExecutionListener"
+echo "$P.Zuhoerer" >"$dienste"
+bauen a
+ungesehen Kind 's|programm("eins")|programm("zwei")|'
+rm "$q/Zuhoerer.java" "$dienste"
 cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
 aendern a EinsTest 's|Schalter.pruefen|Strom.programm("eins"); Schalter.pruefen|'
 aendern a AufbauTest 's|void fall() *\(throws Exception *\)\?{|void fall() throws Exception { Strom.anlegen();|'
