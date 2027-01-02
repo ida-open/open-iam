@@ -74,7 +74,8 @@ Lauf wiederholt, der Slice geht nicht zurück. `make keycloak-e2e-embedded` läu
 Jede Slice-Closure belegt, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel
 nennt; nennt es eine, fährt sie `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 · seit slice-384 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder
-`Deprecated`.
+`Deprecated`. Ein Stempel zählt auch, wenn der Lauf unveränderte Testklassen übernommen hat
+([ADR-0249](../../docs/plan/adr/0249-ergebnisse-je-testklasse-uebernehmen.md)).
 
 §3 eines Slice-Plans trägt vor `next → in-progress` die Datei-Tabelle; „der Implementer ergänzt“ ist kein Plan.
 · seit wave-012-teststufen — Durchsetzung: Review und Verifikation; permanent.

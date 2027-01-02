@@ -1,4 +1,4 @@
 format 1
 einheit test-open-iam-access-types-jdk21
-hash b79751a141eea96376ae1a78a51421e7765716ed9f3211351cd828df33ee834e
+hash 898b81bef33664d93e9179472ecfb34a64e3d713caa180939264773318dd9880
 klasse 07f0ab4df9d9f0be io/github/pt9912/openiam/iam/types/access/AccessTypeModule 111

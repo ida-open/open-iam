@@ -266,6 +266,10 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     Markdown-Datei); `make stempel-check` nennt dann keine Einheit ohne gültigen Stempel. Fehlt einer, fährt der Lauf
     `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Durchsetzung: Review und
     Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder `Deprecated`. · seit slice-384
+    Der Lauf fährt die Testklassen, deren Eingang sich geändert hat oder unklar ist, und übernimmt die übrigen
+    ([ADR-0249](../../docs/plan/adr/0249-ergebnisse-je-testklasse-uebernehmen.md));
+    `auswahl.txt` im Bericht der Einheit nennt beide mit Grund. Durchsetzung: `make stempel-check`; permanent.
+    · seit slice-843
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.
