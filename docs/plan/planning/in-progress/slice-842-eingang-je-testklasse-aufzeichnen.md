@@ -66,31 +66,36 @@ Schwelle sinkt. Aufgezeichnet wird in zusätzlichen Läufen.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
 
-- [ ] **A. Aufzeichnung.** Mit Schalter liegt nach dem Lauf je Testklasse ihr Eingang nach §3 vor, dazu der gemeinsame
+- [x] **A. Aufzeichnung.** Mit Schalter liegt nach dem Lauf je Testklasse ihr Eingang nach §3 vor, dazu der gemeinsame
       Eingang mit allem, was vor den Testprozessen aus dem Stand entsteht. Fälle, Ergebnisse und Exit sind dieselben wie
       ohne Schalter. Ohne Schalter läuft kein Agent, und nichts wird abgelegt. Der Bericht jeder Einheit nennt, ob die
       Aufzeichnung an war.
-- [ ] **B. Vorschau mit Gründen.** Sie nennt je betroffener Klasse die konkrete Methode, Klasse, Ressource oder Tabelle,
+- [x] **B. Vorschau mit Gründen.** Sie nennt je betroffener Klasse die konkrete Methode, Klasse, Ressource oder Tabelle,
       den Aufruf oder den Wert, bei gemeinsamen Eingängen die auslösende Datei, sonst den Grund der Liste. Summen je
       Grund nennen Klassenzahl und Laufzeit. Eine betroffene Klasse ohne Angabe beendet sie mit Exit 2.
-- [ ] **C. Messung.** `make integration-test` ist vollständig mit Schalter gefahren, je einmal in gewohnter und in
+- [x] **C. Messung.** `make integration-test` ist vollständig mit Schalter gefahren, je einmal in gewohnter und in
       umgekehrter Reihenfolge der Testklassen, und ausgewertet. Der Messbericht ersetzt die Hochrechnung: Rest der
       Laufzeit je Slice, Anteil jedes Grunds, Mehrkosten an Zeit und Speicher.
 
 ### Pflichtläufe und Abschluss
 
 - [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
-      Vermerk: Vier Mutationen sind grün, weil der Probe je ein Fall fehlt; Träger `slice-843`, Gründe in §7.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
+      **Nicht ganz erfüllt:** `make gates` ist grün, 153 von 157 Mutationen sind rot. Vier sind grün: Der Code ist
+      richtig, der Probe fehlt je ein Fall. Träger sind `slice-843` und `slice-845` mit je zwei Fällen, siehe §7.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
+- [x] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
       Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
       Targets, Wartezeit, Laufzeit, Betriebsart und deren Grund.
-- [ ] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor.
-- [ ] Bauanleitung, Sensor-Beschreibung und die Zeilen in `harness/README.md` §Sensors sind nachgezogen.
-- [ ] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6. Die nächste Welle-Closure prüft die
-      drei Paarungen.
+- [x] Unabhängiges Review unter `docs/reviews/` und Verifikation der DoD liegen vor:
+      [Code-Review](../../../reviews/2027-01-01-slice-842-review.md),
+      [Verifikation](../../../reviews/2027-01-02-slice-842-verifikation.md),
+      [Teil 2](../../../reviews/2027-01-02-slice-842-verifikation-teil-2.md),
+      [Nachtrag](../../../reviews/2027-01-02-slice-842-verifikation-nachtrag.md).
+- [x] Bauanleitung, Sensor-Beschreibung und die Zeilen in `harness/README.md` §Sensors sind nachgezogen.
+- [x] §7 mit Lerneintrag, Beobachtungs-Register und einem Ausgang je Risiko aus §6.
+- [ ] Die nächste Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
 
@@ -485,16 +490,18 @@ Mutation stehen in [`mutationen.tsv`](../../adr/belege/0070/eingang-je-testklass
 rot, wenn ihre Zelle mit einer Meldung rot wird, die zu keiner anderen der Gruppe passt. Wo sich zwei verdeckten oder
 die Zuordnung offen blieb, lief die Mutation noch einmal allein.
 
-**Grün, Fall fehlt, Träger [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md).** Die vier
-Fälle entstehen dort vor der ersten Übernahme. Alle vier Mutationen blieben auch allein grün. Der Code ist in allen vier
-richtig, die Probe unterscheidet ihn nur nicht vom mutierten.
+**Grün, Fall fehlt.** Alle vier Mutationen blieben auch allein grün. Der Code ist in allen vier richtig, die Probe
+unterscheidet ihn nur nicht vom mutierten. Je zwei Fälle liefern
+[slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) und
+[slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md); beide führen sie in §2. Die Tabelle hier
+ersetzt für `N3-kind` und `N3-adresse` Träger und Grund aus `mutationen.tsv`.
 
-| Mutation | Zelle | Was sie entfernt | Warum die Probe grün bleibt | Fehlender Fall |
-|---|---|---|---|---|
-| `N5-woerter` | B11 das Muster trifft | Ein Muster ist auch zu weit, wenn es nur einen Teil eines üblichen Werts trifft | jedes geprüfte Muster trifft auch einen ganzen Wert | ein Muster, das nur einen Teil trifft, etwa `ech` in `rechner` |
-| `T-archivinhalt` | A12 Archivinhalt | Von einem Archiv zählt der Inhalt der Einträge | das geänderte Archiv hat einen Eintrag mehr, schon die Namen unterscheiden sich | ein Archiv mit gleichen Namen und anderem Inhalt |
-| `N3-kind` | B12 kind | Ein Archiv auf dem Klassenpfad einer weiteren JVM zählt, das schon vor dem Agenten offen ist | das Archiv der Probe wird erst danach geöffnet und zählt auf dem zweiten Weg | ein Archiv, das vor dem Agenten offen ist |
-| `N3-adresse` | B12 adresse | Ein Archiv außerhalb des Klassenpfads zählt schon bei seiner `jar:`-Adresse | die Probe öffnet das Archiv beim Lesen neu, und das Öffnen zählt auch | ein Archiv, das beim Lesen über die Adresse schon offen ist |
+| Mutation | Zelle | Was sie entfernt | Warum die Probe grün bleibt | Fehlender Fall | Träger |
+|---|---|---|---|---|---|
+| `N5-woerter` | B11 das Muster trifft | Ein Muster ist auch zu weit, wenn es nur einen Teil eines üblichen Werts trifft | jedes geprüfte Muster trifft auch einen ganzen Wert | ein Muster, das nur einen Teil trifft, etwa `ech` in `rechner` | `slice-843` |
+| `T-archivinhalt` | A12 Archivinhalt | Von einem Archiv zählt der Inhalt der Einträge | das geänderte Archiv hat einen Eintrag mehr, schon die Namen unterscheiden sich | ein Archiv mit gleichen Namen und anderem Inhalt | `slice-843` |
+| `N3-kind` | B12 kind | Ein Archiv auf dem Klassenpfad einer weiteren JVM zählt, das schon vor dem Agenten offen ist | das Kind liest aus dem Archiv der Probe eine Ressource über die `jar:`-Adresse, deshalb zählt es auch ohne die entfernte Stelle | ein Archiv auf dem Klassenpfad des Kindes, aus dem es keine Ressource liest | `slice-845` |
+| `N3-adresse` | B12 adresse | Ein Archiv außerhalb des Klassenpfads zählt schon bei seiner `jar:`-Adresse | die Probe öffnet das Archiv beim Lesen neu, und das Öffnen zählt auch | ein Archiv, das beim Lesen über die Adresse schon offen ist | `slice-845` |
 
 **Zu N-10** (weitere JVM und fremde Fäden) sind es vier Mutationen, alle rot:
 
@@ -519,7 +526,8 @@ der Fälle und der beiden Reihenfolgen. Eine Wiederholung gibt es in diesem Slic
 
 Beide Targets liefen nacheinander auf `7cb90dd2c` in einem eigenen Arbeitsbaum; der Stand enthält `main` bis
 `971c27a15`. Danach änderte der Zweig allein Dateien unter `docs/` und `harness/sensors/`, kein Testergebnis hängt an
-ihnen.
+ihnen. `make gates` ist auf `1959effd2` grün; danach kamen allein
+Markdown-Dateien unter `docs/` hinzu.
 
 | Target | Zeit am 2027-01-02 | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|
@@ -544,7 +552,9 @@ ihnen.
 - **Lerneintrag, neuer Sensor:** Statt Fall für Fall steht jetzt in §3 eine Tabelle aller Dateioperationen des JDK,
   jede erfasst mit Fall oder nicht gezählt mit Grund. Die Probe liest die nativen Aufrufe des gepinnten JDK und wird
   rot, sobald einer fehlt. liegt in: `tools/repo/aufzeichnung-probe.sh` `B12 Dateioperationen` · seit slice-842
-- **Hinweise für `slice-843` und `slice-845`:** Die vier fehlenden Fälle der Probe (oben) entstehen in `slice-843`.
+- **Folge-Slices:** `slice-843` ergänzt die Fälle zu `N5-woerter` und `T-archivinhalt`, `slice-845` die zu `N3-kind`
+  und `N3-adresse`.
+- **Hinweise für `slice-843` und `slice-845`:**
   Aufzeichnungen älterer Fassungen der Sonde nicht mit neuen vergleichen.
   Die Grenzen „Programm als Schreiber“ und offener Strom eines anderen (§3) vor der ersten Übernahme entscheiden.
   `PersistenzVertragsfaelleTest` hängt am ganzen Archiv `blf-testing.jar`; Ursache und Vorschlag stehen im Messbericht.
