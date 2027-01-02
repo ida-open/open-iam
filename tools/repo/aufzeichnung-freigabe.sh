@@ -32,8 +32,7 @@ verz="$(git -C "$root" ls-files | sed -n "s#^\(\(.*/\)\?$projekt\)/src/integrati
 [ -n "$verz" ] && [ "$(wc -l <<<"$verz")" -eq 1 ] || die "$projekt ist keine Integrationseinheit"
 ziel="$(realpath -m "${2:-${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/freigabe/$projekt}")"
 case "$ziel/" in "$root"/*) die "die Ablage $ziel liegt im Arbeitsbaum" ;; esac
-fehlerliste="$root/tools/repo/aufzeichnung/fehler-$projekt.tsv"
-[ -f "$fehlerliste" ] || die "$fehlerliste fehlt"
+[ -f "$root/tools/repo/aufzeichnung/fehler-$projekt.tsv" ] || die "tools/repo/aufzeichnung/fehler-$projekt.tsv fehlt"
 [ -z "$(git -C "$root" status --porcelain)" ] || die "der Arbeitsbaum ist geaendert"
 commit="$(git -C "$root" rev-parse HEAD)"
 jdk="$(sed -n 's/^default=//p' "$root/gradle/jvm-targets.properties")"
@@ -120,6 +119,10 @@ KT
 }
 
 aufsetzen
+# Ab hier kommt alles, was die Freigabe belegt, aus dem Klon: Der Arbeitsbaum darf sich waehrend der Laeufe aendern.
+zuruecksetzen
+fehlerliste="$arbeit/fehler.tsv"
+cp "$klon/tools/repo/aufzeichnung/fehler-$projekt.tsv" "$fehlerliste"
 
 # aufnehmen <name> <folge> [<Testklasse>]: ein voller Lauf in dieser Folge; seine Aufzeichnung liegt unter <name>.
 aufnehmen() {
@@ -189,7 +192,7 @@ beide() {
 	rm -rf "$arbeit/eintraege-$1"
 }
 
-image="$(sed -n 's/^ *image: *//p' "$root/tools/repo/integration/compose-generator.yaml")"
+image="$(sed -n 's/^ *image: *//p' "$klon/tools/repo/integration/compose-generator.yaml")"
 while IFS=$'\t' read -r name art datei alt neu ddl rest; do
 	case "$name" in '' | '#'*) continue ;; esac
 	[[ "$name" =~ ^[a-z0-9-]+$ ]] && [ -n "$neu" ] && [ -z "$rest" ] && [[ "$ddl" =~ ^(ja|nein)$ ]] ||
@@ -232,10 +235,15 @@ done
 cat "$belege"/* >"$arbeit/belege.tsv"
 [ ! -f "$ziel/gerechnet.tsv" ] || cat "$ziel/gerechnet.tsv" >>"$arbeit/belege.tsv"
 werkzeug="$arbeit/reihenfolge-1/werkzeug"
+zuruecksetzen
+regelsatz="$klon/tools/repo/aufzeichnung/integration.regelsatz"
+# shellcheck source=tools/repo/klassenauswahl.sh
+dateien="$(. "$klon/tools/repo/klassenauswahl.sh" && klassenauswahl_dateien "$regelsatz" | paste -sd:)" ||
+	die "die Regeln der Auswahl sind nicht lesbar"
 rc=0
 "$(sed -n 's/^java\t//p' "$werkzeug")/bin/java" -cp "$(sed -n 's/^klassenpfad\t//p' "$werkzeug")" \
 	openiam.aufzeichnung.Klassenauswahl freigeben "ziel=$kennung" "commit=$commit" "belege=$arbeit/belege.tsv" \
-	"regelsatz=$root/tools/repo/aufzeichnung/integration.regelsatz" \
+	"regelsatz=$regelsatz" "dateien=$dateien" \
 	"freigabe=$root/tools/repo/aufzeichnung/freigabe.tsv" || rc=$?
 [ "$rc" -eq 0 ] || exit 1
 echo "aufzeichnung-freigabe: $kennung freigegeben"

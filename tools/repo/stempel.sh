@@ -113,6 +113,7 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	[fixtures-stempel-probe]="tools/repo/stempel-probe.sh tools/repo/stempel-kernprobe.sh tools/repo/gradle.sh
 	tools/repo/stempel.sh"
 	[fixtures-integration-probe]="tools/repo/integration-probe.sh tools/repo/integration-test.sh tools/repo/stempel.sh
+	tools/repo/klassenauswahl.sh
 	tools/repo/gradle.sh build-logic gradlew gradle.properties gradle/wrapper gradle/jvm-targets.properties
 	gradle/libs.versions.toml gradle/verification-metadata.xml tools/repo/tool-pins.txt"
 	[fixtures-lokaler-stempel-probe]="tools/repo/lokaler-stempel-probe.sh tools/repo/lokaler-stempel.sh
@@ -123,6 +124,7 @@ declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 INTEGRATION="$root/build/stempel/integration"
 INTEGRATION_LAUF=tools/repo/integration-test.sh
 AUSWAHL_LAUF=tools/repo/klassenauswahl.sh
+REGELSATZ=tools/repo/aufzeichnung/integration.regelsatz
 FREIGABE=tools/repo/aufzeichnung/freigabe.tsv
 VOLLER_BERICHT="$root/build/reports/integration-test/voller-lauf.tsv"
 GENERATOR_COMPOSE=tools/repo/integration/compose-generator.yaml
@@ -578,6 +580,14 @@ integration_einheiten() {
 	I_KENNUNGEN=("${ddl[@]}" "${integ[@]}")
 }
 
+# entscheidend: setzt ENTSCHEIDEND auf alles, was ueber den Vergleich je Testklasse entscheidet, aus der einen Aufzaehlung
+# in klassenauswahl.sh.
+entscheidend() {
+	local namen
+	namen="$(. "$root/$AUSWAHL_LAUF" && klassenauswahl_dateien "$REGELSATZ")" || die "die Regeln der Auswahl sind nicht lesbar"
+	mapfile -t ENTSCHEIDEND <<<"$namen"
+}
+
 # integration_hash <kennung> <os> <arch>: Form der Compose-Datei nach FORM; ohne Befund HASH oder GRUND der Einheit.
 integration_hash() {
 	local kennung="$1" verz="${I_VERZ[$1]}" q compose
@@ -593,7 +603,8 @@ integration_hash() {
 	else
 		compose="$verz/src/integration/compose.yaml"
 		compose_form "$compose"
-		pfade=("${RAHMEN[@]}" "$INTEGRATION_LAUF" "$AUSWAHL_LAUF")
+		entscheidend
+		pfade=("${RAHMEN[@]}" "$INTEGRATION_LAUF" "${ENTSCHEIDEND[@]}")
 		[ -z "${I_AUSSEN[$kennung]:-}" ] || GRUND="Quellverzeichnis ausserhalb von $verz: ${I_AUSSEN[$kennung]}"
 		while IFS= read -r q; do
 			[ -z "$q" ] || pfade+=("$q")
@@ -698,6 +709,15 @@ integration() {
 		commit="$(git -C "$root" rev-parse HEAD)" || die "git scheitert"
 		baum="$(git -C "$root" status --porcelain)" || die "git scheitert"
 	fi
+	# Einen Stempel schreibt allein der Lauf mit Freigabe und der volle ohne Auswahl, mit den Eintraegen des Benutzers.
+	case "${OPENIAM_KLASSENAUSWAHL_MODUS:-auswahl}" in
+	auswahl | aus) ;;
+	freigabelauf) die "ein Freigabelauf schreibt keinen Stempel — make klassenauswahl-freigabe" ;;
+	voll) die "den vollen Lauf gegen die Eintraege nennt VOLLER_LAUF oder STICHPROBE_INTEGRATION" ;;
+	*) die "OPENIAM_KLASSENAUSWAHL_MODUS=$OPENIAM_KLASSENAUSWAHL_MODUS, erwartet auswahl, aus oder leer" ;;
+	esac
+	[ -z "${OPENIAM_KLASSENAUSWAHL_ABLAGE:-}" ] || die "OPENIAM_KLASSENAUSWAHL_ABLAGE gilt nicht fuer make integration-test"
+	[ -z "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ] || die "ein Messlauf schreibt keinen Stempel — make durchstich-abdeckung"
 	selbstprobe
 	[ -d "$INTEGRATION" ] || die "Vorbedingung: $INTEGRATION fehlt — make test"
 	integration_einheiten

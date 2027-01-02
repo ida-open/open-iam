@@ -15,13 +15,14 @@ import openiam.aufzeichnung.sonde.Wechselnd;
  * Umgebung. Der Build schreibt die Vorgabe, bevor die Auswahl sie mit den Einträgen vergleicht; ein Wert steht allein
  * als Prüfsumme darin.
  *
- * <p>Werte, die je Lauf anders sind, nennt die Liste des Ziels ({@link Wechselnd}), dieselbe wie für die Sonde. Jeder andere Name zählt mit seinem Wert;
- * der Pfad des Arbeitsbaums steht darin als {@code <wurzel>}.
+ * <p>Betriebssystem, Architektur und Zeitzone des Rechners stehen unter dem Namen darin, den die Sonde benutzt. Werte,
+ * die je Lauf anders sind, nennt die Liste des Ziels ({@link Wechselnd}), dieselbe wie für die Sonde. Jeder andere Name
+ * zählt mit seinem Wert; der Pfad des Arbeitsbaums steht darin als {@code <wurzel>}.
  */
 public final class Vorgabe {
     /** Umgebung, die das JDK, die C-Bibliothek, Docker oder PostgreSQL liest, ohne dass die Sonde es sieht. */
     private static final Pattern MUSTER = Pattern.compile(
-        "JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|LANG|LC_.*|TZ|DOCKER_.*|COMPOSE_.*|PG[A-Z]+|OPENIAM_.*");
+        "JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|LANG|LC_.*|LD_.*|TZ|DOCKER_.*|COMPOSE_.*|PG[A-Z]+|OPENIAM_.*");
     /** Variablen der Aufzeichnung und der Auswahl selbst. */
     private static final Pattern EIGENE = Pattern.compile("OPENIAM_(AUFZEICHNUNG|KLASSENAUSWAHL).*");
 
@@ -42,6 +43,12 @@ public final class Vorgabe {
      */
     public static void schreiben(Path ziel, Path eintraege, Path wurzel, Path regeln, Map<String, String> fest,
         List<String> argumente, Map<String, String> umgebung) throws IOException {
+        schreiben(ziel, eintraege, wurzel, regeln, fest, argumente, umgebung, Path.of("/etc"));
+    }
+
+    /** {@code etc} ist das Verzeichnis, aus dem JDK und C-Bibliothek die Zeitzone des Rechners lesen. */
+    public static void schreiben(Path ziel, Path eintraege, Path wurzel, Path regeln, Map<String, String> fest,
+        List<String> argumente, Map<String, String> umgebung, Path etc) throws IOException {
         Geheimnis geheimnis = Geheimnis.lesen(eintraege);
         Wechselnd werte = Wechselnd.lesen(regeln, wurzel);
         Map<String, String> eigenschaften = new TreeMap<>();
@@ -62,6 +69,10 @@ public final class Vorgabe {
             // Ein Argument darf mehrfach stehen, und seine Folge zählt.
             zeilen.merge("JVM\t" + Text.einzeilig(name), geheimnis.summe(gezaehlt), (a, b) -> a + "," + b);
         }
+        for (String name : List.of("os.name", "os.arch")) {
+            zeilen.putIfAbsent("JVM\tSystemeigenschaft " + name, Text.einzeilig(System.getProperty(name)));
+        }
+        zeilen.put("JVM\tZeitzone des Rechners", geheimnis.summe(zeitzone(etc)));
         umgebung.forEach((name, wert) -> {
             if (!EIGENE.matcher(name).matches()) {
                 zeilen.put("VARIABLE\t" + Text.einzeilig(name), geheimnis.summe(gezaehlt(werte, name, wert, wurzel)) + "\t"
@@ -71,6 +82,17 @@ public final class Vorgabe {
         List<String> ausgabe = new ArrayList<>();
         zeilen.forEach((name, wert) -> ausgabe.add(name + "\t" + wert));
         Text.schreiben(ziel, ausgabe);
+    }
+
+    /** Die Regeln der Zeitzone und ihr Name, den das JDK in {@code timezone} oder am Ziel des Verweises liest. */
+    private static String zeitzone(Path etc) throws IOException {
+        StringBuilder text = new StringBuilder();
+        for (String name : List.of("localtime", "timezone")) {
+            Path datei = etc.resolve(name);
+            text.append(name).append(' ').append(Files.isRegularFile(datei)
+                ? datei.toRealPath() + " " + Text.summe(Files.readAllBytes(datei)) : "-").append('\n');
+        }
+        return text.toString();
     }
 
     private static String gezaehlt(Wechselnd werte, String name, String wert, Path wurzel) {

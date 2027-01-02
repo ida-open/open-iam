@@ -15,6 +15,7 @@ import java.util.stream.Stream;
  * Auswertung und, allein zur Nachschau nach einem Lauf, seine Aufrufe zur Einrichtung.
  */
 final class Gegenwart {
+    static final String REGELN = "Regeln und Skripte";
     final Stand stand;
     final Vorgabe vorgabe;
     final Geheimnis geheimnis;
@@ -44,8 +45,9 @@ final class Gegenwart {
     /**
      * Die Prüfsummen von Sonde, Auswertung, den Listen einmaliger Arbeit und der Liste erzeugter Dateien. Die Auswertung
      * sind alle Einträge des eigenen Klassenpfads außer der Sonde, auch die Bibliothek, mit der sie Klassen umbaut.
+     * {@code Regeln und Skripte} fasst jede Datei aus {@code entscheidend} zusammen.
      */
-    static Map<String, String> teile(Regelsatz regeln) throws IOException {
+    static Map<String, String> teile(Regelsatz regeln, List<Path> entscheidend) throws IOException {
         StringBuilder einmalig = new StringBuilder();
         for (Path liste : regeln.einmalig()) {
             einmalig.append(liste.getFileName()).append(' ').append(Text.summe(Files.readAllBytes(liste))).append('\n');
@@ -72,11 +74,36 @@ final class Gegenwart {
         }
         return Map.of("Sonde", Text.summe(sonde.toString()), "Auswertung", Text.summe(auswertung.toString()),
             "Liste einmaliger Arbeit", Text.summe(einmalig.toString()),
-            "Liste erzeugter Dateien", regeln.erzeugt() == null ? "-" : Text.summe(Files.readAllBytes(regeln.erzeugt())));
+            "Liste erzeugter Dateien", regeln.erzeugt() == null ? "-" : Text.summe(Files.readAllBytes(regeln.erzeugt())),
+            REGELN, entscheidend(regeln, entscheidend));
     }
 
+    private static String entscheidend(Regelsatz regeln, List<Path> dateien) throws IOException {
+        for (Path liste : regeln.dateien()) {
+            if (!dateien.contains(liste)) {
+                throw new Befund("dateien nennt " + liste.getFileName() + " nicht");
+            }
+        }
+        StringBuilder text = new StringBuilder();
+        for (Path eintrag : dateien) {
+            try (Stream<Path> alle = Files.walk(eintrag)) {
+                for (Path datei : alle.filter(Files::isRegularFile).sorted().toList()) {
+                    text.append(eintrag.getFileName()).append('/').append(eintrag.relativize(datei)).append(' ')
+                        .append(Text.summe(Files.readAllBytes(datei))).append('\n');
+                }
+            }
+        }
+        return Text.summe(text.toString());
+    }
+
+    /**
+     * Was jeden Eintrag verfallen lässt. Eine andere Regel oder ein anderer Ersatz zeigt sich je Angabe des Eingangs,
+     * deshalb zählt {@code Regeln und Skripte} allein für die Freigabe.
+     */
     static String fassung(Map<String, String> teile) {
-        return Text.summe(String.join("\n", new TreeMap<>(teile).values()));
+        Map<String, String> zaehlt = new TreeMap<>(teile);
+        zaehlt.remove(REGELN);
+        return Text.summe(String.join("\n", zaehlt.values()));
     }
 
     /**

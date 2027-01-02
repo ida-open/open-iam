@@ -1,4 +1,4 @@
 # freigabe.tsv — Ziele, deren Testklassen Ergebnisse uebernehmen (ADR-0249). Ohne Zeile ist die Uebernahme aus.
-# Je Zeile, durch Tabulator getrennt: Ziel, Commit, Pruefsummen von Sonde, Auswertung, Listen einmaliger Arbeit und Liste
-# erzeugter Dateien, Zeit mit Uebernahme in Prozent, Anteil nicht bestimmbarer Gruende in Prozent. Allein der Freigabelauf
-# schreibt Zeilen.
+# Je Zeile, durch Tabulator getrennt: Ziel, Commit, Pruefsummen von Sonde, Auswertung sowie Regeln und Skripten (Regelsatz,
+# seine Listen, Auswahlskript, Plugins), Zeit mit Uebernahme in Prozent, Anteil nicht bestimmbarer Gruende in Prozent.
+# Allein der Freigabelauf schreibt Zeilen.

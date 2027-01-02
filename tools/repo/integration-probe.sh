@@ -103,7 +103,16 @@ baum() {
 	rm -rf "$t" "$p" "$d"
 	mkdir -p "$t/tools/repo/integration" "$a/fixtures/ddl" "$t/gemeinsam/verzeichnis" "$t/stempel" "$t/spec" "$t/anderes" \
 		"$t/build/stempel/integration" "$t/build/reports/contract-test"
-	cp "$wurzel/tools/repo/stempel.sh" "$t/tools/repo/stempel.sh"
+	cp "$wurzel/tools/repo/"{stempel.sh,klassenauswahl.sh} "$t/tools/repo/"
+	mkdir -p "$t/tools/repo/aufzeichnung" "$t/build-logic/src/main/java/openiam/aufzeichnung" \
+		"$t/build-logic/src/main/kotlin"
+	printf '%s\t%s\n' einmalig eins.tsv,zwei.tsv wechselnd wechselnd.tsv ausnahmen ausnahmen.tsv erzeugt erzeugt.tsv \
+		>"$t/tools/repo/aufzeichnung/integration.regelsatz"
+	for datei in tools/repo/aufzeichnung/{eins,zwei,wechselnd,ausnahmen,erzeugt,daneben}.tsv \
+		build-logic/src/main/java/openiam/aufzeichnung/Quelle.java \
+		build-logic/src/main/kotlin/openiam.{klassenauswahl,aufzeichnung}.gradle.kts; do
+		echo x >"$t/$datei"
+	done
 	cat >"$t/tools/repo/integration-test.sh" <<'EOF'
 printf '%s\n' "$*" >>"$PROBE_PROTOKOLL"
 exit "${PROBE_RC:-0}"
@@ -231,6 +240,11 @@ eingang "Compose-Datei" "$ki" adapter/src/integration/compose.yaml aendert
 eingang "Huelle" "$ki" adapter/Quelle.kt aendert
 eingang "Laufskript" "$ki" tools/repo/integration-test.sh aendert
 eingang "Auswahl je Testklasse" "$ki" tools/repo/klassenauswahl.sh aendert
+for datei in integration.regelsatz {eins,zwei,wechselnd,ausnahmen,erzeugt}.tsv; do
+	eingang "Regel der Auswahl $datei" "$ki" "tools/repo/aufzeichnung/$datei" aendert
+done
+eingang "Werkzeug der Auswahl" "$ki" build-logic/src/main/java/openiam/aufzeichnung/Quelle.java aendert
+eingang "Liste ohne Regelsatz" "$ki" tools/repo/aufzeichnung/daneben.tsv gleich
 eingang "ausserhalb" "$ki" anderes/Datei.kt gleich
 eingang "Generator: Schema" "$kd" adapter/src/integration/fixtures/ddl/schema.yaml aendert
 eingang "Generator: DDL" "$kd" adapter/src/integration/fixtures/ddl/schema.sql aendert
@@ -455,6 +469,25 @@ ist "Aufzeichnung: ungueltiger Stempel bleibt ungueltig" \
 baum
 OPENIAM_AUFZEICHNUNG=ja vorbedingung "Aufzeichnung mit fremdem Wert" "OPENIAM_AUFZEICHNUNG=ja"
 OPENIAM_AUFZEICHNUNG=1 OPENIAM_DURCHSTICH_ABDECKUNG=x vorbedingung "Aufzeichnung und Abdeckung" "schliessen sich aus"
+
+# --- Stempel schreibt allein der Lauf mit Freigabe oder der volle ohne Auswahl ---
+
+for zustand in ohne mit; do
+	baum
+	[ "$zustand" = ohne ] || lauf
+	rm -f "$p" "$d"
+	OPENIAM_KLASSENAUSWAHL_MODUS=freigabelauf vorbedingung "Freigabelauf, $zustand Stempel" "make klassenauswahl-freigabe"
+	OPENIAM_KLASSENAUSWAHL_MODUS=voll vorbedingung "voller Lauf aus der Umgebung, $zustand Stempel" "nennt VOLLER_LAUF"
+	OPENIAM_KLASSENAUSWAHL_MODUS=anders vorbedingung "fremder Modus, $zustand Stempel" "erwartet auswahl, aus oder leer"
+	OPENIAM_KLASSENAUSWAHL_ABLAGE=/x vorbedingung "fremde Ablage, $zustand Stempel" "gilt nicht fuer make integration-test"
+	OPENIAM_DURCHSTICH_ABDECKUNG=x vorbedingung "Messlauf, $zustand Stempel" "make durchstich-abdeckung"
+done
+baum
+OPENIAM_KLASSENAUSWAHL_MODUS=aus lauf
+ist "voller Lauf ohne Auswahl: Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$ki")" "$(hash "$ki")"
+baum
+rm "$t/tools/repo/aufzeichnung/zwei.tsv"
+vorbedingung "Liste des Regelsatzes fehlt" "Regeln der Auswahl sind nicht lesbar"
 
 # --- Klasseneintraege und voller Lauf (Nr. 13 g) und h)) ---
 

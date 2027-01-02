@@ -21,6 +21,10 @@
 # Gruppe einmal. Das Verzeichnis besteht bis nach klassenauswahl_abschliessen.
 # zusammen nennt je Zeile Vorgaengerinnen und rote Testklasse in der Folge, in der sie in einer Gruppe fahren. Faehrt ein
 # anderer Runner als Gradle, schreibt er reihenfolge: je Testklasse <gruppe>\t<Testklasse> in der Folge des Laufs.
+# Jeder Lauf einer Testklasse wirkt auf ihre Eintraege, auch einer ohne Auswahl: Endet er rot, bricht er ab oder gibt es kein
+# Urteil je Testklasse, ruft das Laufskript klassenauswahl_verwerfen <ziel> [<datei mit Testklassen>].
+# klassenauswahl_dateien <regelsatz> nennt alles, was ueber den Vergleich entscheidet; Freigabe, Freigabelauf und der
+# Stempel der Einheit benutzen allein diese Aufzaehlung.
 # Zusage: Jede Funktion endet mit 0; klassenauswahl_abschliessen mit 1, wenn das Ziel nicht bestanden hat; alles andere
 # ist 2, dann gilt kein Ergebnis und entsteht kein Eintrag. klassenauswahl_offen, _an und _nachlauf antworten mit 0 oder 1.
 # Kopplung: build-logic openiam.klassenauswahl und openiam.aufzeichnung.Klassenauswahl.
@@ -30,6 +34,54 @@ klassenauswahl_wurzel="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 klassenauswahl_fehler() {
 	echo "klassenauswahl: $*" >&2
 	return 2
+}
+
+# klassenauswahl_dateien <regelsatz>: je Zeile ein Pfad: der Regelsatz, jede Liste, die er nennt, dieses Skript und das
+# Werkzeug. Der Regelsatz steht relativ zur Wurzel oder absolut; so stehen auch die Listen da. Eine Datei, die fehlt, ist 2.
+klassenauswahl_dateien() {
+	local satz="$1" vorn="" davor="$klassenauswahl_wurzel/" name wert
+	local -a namen=() pfade=("$1")
+	# Absolut stehen die Pfade der Wurzel voran, relativ beginnen sie an ihr.
+	case "$satz" in /*) vorn="$davor" davor="" ;; esac
+	while IFS=$'\t' read -r name wert; do
+		case "$name" in
+		einmalig | wechselnd | ausnahmen | erzeugt) ;;
+		*) continue ;;
+		esac
+		[ "$wert" != keine ] || continue
+		IFS=, read -r -a namen <<<"$wert"
+		for name in "${namen[@]}"; do pfade+=("${satz%/*}/$name"); done
+	done < <(cat "$davor$satz")
+	for name in tools/repo/klassenauswahl.sh build-logic/src/main/java/openiam/aufzeichnung \
+		build-logic/src/main/kotlin/openiam.klassenauswahl.gradle.kts \
+		build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts; do
+		pfade+=("$vorn$name")
+	done
+	for name in "${pfade[@]}"; do
+		[ -e "$davor$name" ] || { klassenauswahl_fehler "${name##*/} fehlt, entscheidet aber ueber den Vergleich"; return 2; }
+	done
+	printf '%s\n' "${pfade[@]}"
+}
+
+# klassenauswahl_verwerfen <ziel> [<datei>]: entfernt die Eintraege des Ziels oder allein die der Testklassen, die <datei>
+# je Zeile nennt. Braucht weder Java noch Gradle. Ohne Ablage ist nichts zu tun; was nicht zu entfernen ist, ist 2.
+klassenauswahl_verwerfen() {
+	local ort="${OPENIAM_KLASSENAUSWAHL_ABLAGE:-${XDG_STATE_HOME:-$HOME/.local/state}/open-iam/klassen}" klasse weg
+	local -a teile=("")
+	[ -n "${1:-}" ] || { klassenauswahl_fehler "verwerfen: ohne Ziel"; return 2; }
+	[ -d "$ort/$1" ] || return 0
+	if [ -n "${2:-}" ]; then
+		mapfile -t teile <"$2" || return 2
+	fi
+	# Ein Name, den keine Auswahl liest, nimmt die Eintraege in einem Schritt auf; erst danach werden sie geloescht.
+	weg="$(mktemp -d "$ort/.verworfen.XXXXXX")" || { klassenauswahl_fehler "die Eintraege von $1 stehen noch"; return 2; }
+	for klasse in "${teile[@]}"; do
+		[ -e "$ort/$1${klasse:+/$klasse}" ] || continue
+		mv -T "$ort/$1${klasse:+/$klasse}" "$weg/${klasse:-alle}" ||
+			{ klassenauswahl_fehler "die Eintraege von $1 stehen noch"; return 2; }
+	done
+	rm -rf "$weg" || return 2
+	echo "klassenauswahl: Eintraege von $1 verworfen, der Lauf endete ohne Urteil je Testklasse" >&2
 }
 
 # klassenauswahl_ablage: wahr, wenn sich die Ablage der Eintraege anlegen und beschreiben laesst; sonst faehrt das
@@ -56,6 +108,7 @@ klassenauswahl_beginnen() {
 	mkdir -p "$2" || return 2
 	[ -z "$(ls -A "$2")" ] || { klassenauswahl_fehler "$2 ist nicht leer"; return 2; }
 	wechselnd="$(sed -n 's/^wechselnd\t//p' "$3")" || return 2
+	klassenauswahl_entscheidend="$(klassenauswahl_dateien "$3" | paste -sd:)" && [ -n "$klassenauswahl_entscheidend" ] || return 2
 	export OPENIAM_KLASSENAUSWAHL="$2" OPENIAM_KLASSENAUSWAHL_EINTRAEGE="$klassenauswahl_eintraege"
 	export OPENIAM_KLASSENAUSWAHL_WECHSELND="${3%/*}/$wechselnd"
 }
@@ -75,6 +128,7 @@ klassenauswahl_ruf() {
 	shift
 	klassenauswahl_java Klassenauswahl - "$befehl" "ziel=$klassenauswahl_ziel" "wurzel=$klassenauswahl_wurzel" \
 		"arbeit=$klassenauswahl_arbeit" "eintraege=$klassenauswahl_eintraege" "regelsatz=$klassenauswahl_regelsatz" \
+		"dateien=$klassenauswahl_entscheidend" \
 		"compose=$klassenauswahl_compose" "schemata=${klassenauswahl_schemata[*]:--}" "$@"
 }
 

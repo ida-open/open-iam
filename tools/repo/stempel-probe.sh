@@ -914,7 +914,8 @@ ZELLEN_DATEIEN=(build-logic/Plugin.kt gradle/jvm-targets.properties gradle/libs.
 	tools/repo/coverage-check.sh tools/repo/coverage-fixtures.sh tools/repo/coverage/fixtures/beispiel.txt
 	blf-testing/Quelle.kt docs/Seite.md referenzanwendung/build.gradle.kts repo.mk tools/repo/e2e-report/laeufe.tsv
 	tools/repo/umzugsbilanz.sh Makefile a-check.mk harness/mk/doc-gate.mk tools/repo/build-tools-verify.sh
-	tools/repo/d-check-gestempelt.sh tools/repo/lokaler-stempel.sh tools/repo/lokaler-stempel-probe.sh)
+	tools/repo/d-check-gestempelt.sh tools/repo/lokaler-stempel.sh tools/repo/lokaler-stempel-probe.sh
+	tools/repo/klassenauswahl.sh)
 # ZELLEN_START: Eingaenge jedes Satzes, dessen Lauf gradlew der Wurzel startet.
 ZELLEN_START=(tools/repo/gradle.sh gradlew gradle/wrapper/gradle-wrapper.properties gradle.properties
 	gradle/jvm-targets.properties tools/repo/tool-pins.txt)
@@ -926,7 +927,7 @@ zellen_eingaenge() {
 		;;
 	fixtures-stempel-probe) printf 'tools/repo/%s\n' stempel-probe.sh stempel-kernprobe.sh gradle.sh stempel.sh ;;
 	fixtures-integration-probe)
-		printf 'tools/repo/%s\n' integration-probe.sh integration-test.sh stempel.sh
+		printf 'tools/repo/%s\n' integration-probe.sh integration-test.sh klassenauswahl.sh stempel.sh
 		printf '%s\n' "${ZELLEN_START[@]}" build-logic/Plugin.kt gradle/libs.versions.toml gradle/verification-metadata.xml
 		;;
 	fixtures-lokaler-stempel-probe)

@@ -27,7 +27,7 @@ import java.util.TreeMap;
  * die Freigabe auch keine gefahrenen Änderungen
  * </ul>
  */
-record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, List<Path> einmalig, Path wechselnd, Path ausnahmen,
+record Regelsatz(Path datei, boolean diensteFuerAlle, boolean vorgaenger, List<Path> einmalig, Path wechselnd, Path ausnahmen,
     Path erzeugt, double grenzeZeit) {
     private static final Set<String> NAMEN =
         Set.of("diensteintraege", "vorgaenger", "einmalig", "wechselnd", "ausnahmen", "erzeugt", "grenze-zeit");
@@ -61,10 +61,20 @@ record Regelsatz(boolean diensteFuerAlle, boolean vorgaenger, List<Path> einmali
         }
         String erzeugt = werte.get("erzeugt");
         String grenze = werte.get("grenze-zeit");
-        return new Regelsatz(dienste.equals("alle"), vorgaenger.equals("ja"), List.copyOf(einmalig),
+        return new Regelsatz(datei.toAbsolutePath(), dienste.equals("alle"), vorgaenger.equals("ja"), List.copyOf(einmalig),
             neben(datei, werte.get("wechselnd")), neben(datei, werte.get("ausnahmen")),
             erzeugt.equals("keine") ? null : neben(datei, erzeugt),
             grenze.equals("keine") ? Double.POSITIVE_INFINITY : Double.parseDouble(grenze));
+    }
+
+    /** Der Regelsatz und jede Liste, die er nennt. */
+    List<Path> dateien() {
+        List<Path> alle = new ArrayList<>(List.of(datei, wechselnd, ausnahmen));
+        alle.addAll(einmalig);
+        if (erzeugt != null) {
+            alle.add(erzeugt);
+        }
+        return alle;
     }
 
     private static Path neben(Path datei, String name) {

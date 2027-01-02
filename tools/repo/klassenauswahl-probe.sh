@@ -67,11 +67,20 @@ baum() {
 		erzeugt keine grenze-zeit 50 >"$b/tools/repo/aufzeichnung/probe.regelsatz"
 	: >"$b/tools/repo/aufzeichnung/einmalig.tsv"
 	: >"$b/tools/repo/aufzeichnung/ausnahmen.tsv"
-	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' $'PROBE_ADRESSE\tteil\t//probehost:[0-9]+\t<adresse>\tProbe' \
+	printf '%s\n' $'probe.schalter\twert\t/.*/schalter\t<schalter>\tProbe' \
+		$'probe.gesetzt\tgesetzt\t-\t<gesetzt>\tProbe' $'PROBE_ADRESSE\tteil\t//probehost:[0-9]+\t<adresse>\tProbe' \
 		$'probe.adresse\tteil\t//probehost:[0-9]+\t<adresse>\tProbe' >"$b/tools/repo/aufzeichnung/wechselnd.tsv"
+	werkzeug_dateien "$b"
 	printf 'eins\n' >"$b/liste.txt"
 	: >"$b/projekt/build.gradle.kts"
 	bauen "$1"
+}
+# werkzeug_dateien <baum>: Stellvertreter der Quellen, die klassenauswahl_dateien nennt; ihr Inhalt zaehlt allein als Summe.
+werkzeug_dateien() {
+	mkdir -p "$1/build-logic/src/main/java/openiam/aufzeichnung" "$1/build-logic/src/main/kotlin"
+	echo x >"$1/build-logic/src/main/java/openiam/aufzeichnung/Quelle.java"
+	echo x >"$1/build-logic/src/main/kotlin/openiam.klassenauswahl.gradle.kts"
+	echo x >"$1/build-logic/src/main/kotlin/openiam.aufzeichnung.gradle.kts"
 }
 bauen() {
 	local p="$arbeit/$1/projekt" java
@@ -92,14 +101,15 @@ aendern() {
 }
 
 # lauf <baum>: ein Lauf nach klassenauswahl.sh. Einstellbar: MODUS, ABLAGE, ARGUMENTE, UMGEBUNG, JDK, DIENST, ABBAU,
-# VOR_AUSWAHL und IM_LAUF (Befehle vor der Auswahl und vor dem Abschluss), OHNE_AGENT, COMPOSE, COMPOSE_LAUF (was die
+# VOR_AUSWAHL und IM_LAUF (Befehle vor der Auswahl und vor dem Abschluss), OHNE_AGENT,
+# NACH_JVM (Befehl zwischen Testprozess und Abschluss der Aufzeichnung), COMPOSE, COMPOSE_LAUF (was die
 # Aufzeichnung als Dienste kennt, sonst COMPOSE), ARCHIV (fremdes Archiv im Klassenpfad), UMGEKEHRT.
 # Ausgabe in $aus, Exit in $rc, Arbeitsverzeichnis in $w.
 zaehler=0
 FREIGABE="$arbeit/freigabe.tsv"
 zuruecksetzen() {
 	MODUS=freigabelauf ABLAGE="$arbeit/eintraege" DIENST=- ABBAU=- IM_LAUF='' ARGUMENTE=() UMGEBUNG=() JDK=jdk
-	OHNE_AGENT=0 COMPOSE=- COMPOSE_LAUF='' ARCHIV='' UMGEKEHRT=0 VOR_AUSWAHL=''
+	OHNE_AGENT=0 NACH_JVM='' COMPOSE=- COMPOSE_LAUF='' ARCHIV='' UMGEKEHRT=0 VOR_AUSWAHL=''
 }
 zuruecksetzen
 lauf() {
@@ -114,7 +124,7 @@ einlauf() {
 	. "$b/tools/repo/klassenauswahl.sh"
 	klassenauswahl_beginnen probe "$w" "$b/tools/repo/aufzeichnung/probe.regelsatz" "$FREIGABE" "$MODUS" || exit 2
 	pfad="$p/build/classes/java/test:$p/build/resources/test:$arbeit/laufklasse:$junit${ARCHIV:+:$ARCHIV}"
-	argumente=("-Dprobe.schalter=$arbeit/schalter" "-Dprobe.baum=$b" "${ARGUMENTE[@]}")
+	argumente=("-Dprobe.schalter=$arbeit/schalter" "-Dprobe.gesetzt=,$(ls "$arbeit/schalter" | paste -sd,)," "-Dprobe.baum=$b" "${ARGUMENTE[@]}")
 	printf '%s' "$pfad" >"$w/klassenpfad"
 	printf '%s' "$p/build/classes/java/test" >"$w/testklassen"
 	printf 'java\t%s\nklassenpfad\t%s\n' "$java_home" "$arbeit/werkzeug:$asm" >"$w/werkzeug"
@@ -144,6 +154,7 @@ einlauf() {
 		sed 's/^/g\t/' "$w/fahren" >>"$w/reihenfolge"
 		(cd "$p" && env "${UMGEBUNG[@]}" "$java_home/bin/java" "${agent[@]}" "${argumente[@]}" -cp "$pfad" \
 			probe.Faelle "$w/ergebnisse" "${klassen[@]}") || [ "$?" -eq 1 ] || exit 2
+		[ -z "$NACH_JVM" ] || eval "$NACH_JVM"
 		if klassenauswahl_an && [ "$OHNE_AGENT" -eq 0 ]; then
 			"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Hauptprogramm abschliessen \
 				"$w/aufzeichnung-$runde" "$b" "${COMPOSE_LAUF:-$COMPOSE}" "$b/tools/repo/aufzeichnung/einmalig.tsv" "lauf-$zaehler" probe sauber \
@@ -221,7 +232,7 @@ cat >"$i/tools/repo/gradle.sh" <<'G'
 # Stellvertreter von gradle.sh: klassenauswahl schreibt die Vorgaben, integration faehrt die Testklassen.
 set -euo pipefail
 echo "gradle $1" >>"$PROBE_PROTOKOLL"
-pfad="$PROBE_PFAD" argumente=("-Dprobe.schalter=$PROBE_SCHALTER" "-Dprobe.baum=$PROBE_BAUM")
+pfad="$PROBE_PFAD" argumente=("-Dprobe.schalter=$PROBE_SCHALTER" "-Dprobe.gesetzt=,$(ls "$PROBE_SCHALTER" | paste -sd,)," "-Dprobe.baum=$PROBE_BAUM")
 werkzeug() { printf 'java\t%s\nklassenpfad\t%s\n' "$PROBE_JAVA" "$PROBE_WERKZEUG" >"$1"; }
 if [ "$1" = klassenauswahl ]; then
 	w="$OPENIAM_KLASSENAUSWAHL"
@@ -241,7 +252,7 @@ ablage="${OPENIAM_AUFZEICHNUNG_ABLAGE:-}" agent=()
 if [ -n "$ablage" ] && [ -z "${PROBE_OHNE_AGENT:-}" ]; then
 	printf '%s\n' "kern=$PROBE_KERN" "werkzeug=$PROBE_WERKZEUG" "ablage=$ablage" "wurzel=$PROBE_BAUM" \
 		"einmalig=$PROBE_BAUM/tools/repo/aufzeichnung/einmalig.tsv" "klassenpfad=$pfad" \
-		"wechselnd=$OPENIAM_KLASSENAUSWAHL_WECHSELND" >"$ablage/konfiguration"
+		"wechselnd=${OPENIAM_KLASSENAUSWAHL_WECHSELND:-$PROBE_BAUM/tools/repo/aufzeichnung/wechselnd.tsv}" >"$ablage/konfiguration"
 	printf '%s' "$pfad" >"$ablage/klassenpfad"
 	werkzeug "$ablage/werkzeug"
 	agent=(-Xshare:off "-javaagent:$PROBE_AGENT=$ablage/konfiguration")
@@ -253,6 +264,10 @@ mkdir -p "$ergebnisse"
 rc=0
 (cd "$PROBE_BAUM/projekt" && "$PROBE_JAVA/bin/java" "${agent[@]}" "${argumente[@]}" -cp "$pfad" probe.Faelle \
 	"$ergebnisse" "${klassen[@]}") || rc=$?
+if [ -n "${PROBE_HALT:-}" ]; then
+	: >"$PROBE_HALT"
+	sleep 60
+fi
 exit "$rc"
 G
 cat >"$arbeit/docker" <<'D'
@@ -280,10 +295,12 @@ belege() {
 	printf 'anteil\t2\t100\n'
 }
 freigeben() {
+	local dateien
 	rc=0
 	aus="$arbeit/freigeben.aus"
+	dateien="$(. "${2%/aufzeichnung/*}/klassenauswahl.sh" && klassenauswahl_dateien "$2" | grep -v "${OHNE_DATEI:-^$}" | paste -sd:)"
 	"$java_home/bin/java" -cp "$arbeit/werkzeug:$asm" openiam.aufzeichnung.Klassenauswahl freigeben "ziel=$3" \
-		"regelsatz=$2" "freigabe=$1" "belege=$arbeit/belege" "commit=$(printf '%040d' 1)" >"$aus" 2>&1 || rc=$?
+		"dateien=$dateien" "regelsatz=$2" "freigabe=$1" "belege=$arbeit/belege" "commit=$(printf '%040d' 1)" >"$aus" 2>&1 || rc=$?
 }
 belege >"$arbeit/belege"
 freigeben "$i/tools/repo/aufzeichnung/freigabe.tsv" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
@@ -341,6 +358,13 @@ for fall in "OPENIAM_KLASSENAUSWAHL_MODUS=aus|im Aufruf abgeschaltet" "OPENIAM_D
 	sagt "Lauf ${fall%%|*}" "${fall#*|}"
 	grep -qx "Aufzeichnung aus" "$ie/aufzeichnung.txt" || fehlt "Lauf ${fall%%|*}" "Aufzeichnung nicht aus"
 done
+# Ein fremdes Arbeitsverzeichnis aus der Umgebung waehlt nichts aus.
+mkdir "$arbeit/fremd"
+echo "$P.EinsTest" >"$arbeit/fremd/uebernehmen"
+einheit OPENIAM_KLASSENAUSWAHL_MODUS=aus "OPENIAM_KLASSENAUSWAHL=$arbeit/fremd"
+fuhr "Lauf fremdes Verzeichnis" 0 "$ALLE_I"
+einheit
+fuhr "Lauf gruen ohne Auswahl behaelt Eintraege" 0 ""
 einheit OPENIAM_KLASSENAUSWAHL_MODUS=voll
 fuhr "Lauf voll" 0 "$ALLE_I"
 head -n 1 "$ie/auswahl.txt" | grep -q "Uebernahme aus" || fehlt "Lauf voll" "$(head -n 1 "$ie/auswahl.txt")"
@@ -353,6 +377,63 @@ einheit
 fuhr "Lauf ohne Freigabe" 0 "$ALLE_I"
 sagt "Lauf ohne Freigabe" "keine Freigabe fuer $ki"
 mv "$arbeit/freigabe-i" "$frei"
+
+# Ein roter oder abgebrochener Lauf ohne Auswahl entwertet das fruehere PASS: Der Fehler bleibt im naechsten Lauf rot.
+rot_danach() {
+	einheit
+	fuhr "$1 danach" 1 "$2"
+	rm "$arbeit/schalter/EinsTest"
+}
+for fall in OPENIAM_KLASSENAUSWAHL_MODUS=aus OPENIAM_DURCHSTICH_ABDECKUNG=x OPENIAM_AUFZEICHNUNG=1 ohne voll; do
+	neu_i
+	einheit
+	touch "$arbeit/schalter/EinsTest"
+	case "$fall" in
+	ohne | voll)
+		mv "$frei" "$arbeit/freigabe-i"
+		einheit "OPENIAM_KLASSENAUSWAHL_MODUS=$([ "$fall" = voll ] && echo voll || echo auswahl)"
+		mv "$arbeit/freigabe-i" "$frei"
+		;;
+	*) einheit "$fall" ;;
+	esac
+	fuhr "Lauf rot $fall" 1 "$ALLE_I"
+	sagt "Lauf rot $fall" "Eintraege von $ki verworfen"
+	rot_danach "Lauf rot $fall" "$ALLE_I"
+done
+# abbrechen [<variable=wert>...]: ein Lauf, dem nach den Testklassen ein Signal an die ganze Gruppe das Ende setzt.
+abbrechen() {
+	local gruppe
+	rm -f "$arbeit/haelt"
+	set -m
+	einheit "PROBE_HALT=$arbeit/haelt" "$@" &
+	gruppe=$!
+	set +m
+	for _ in $(seq 600); do [ ! -e "$arbeit/haelt" ] || break; sleep 0.1; done
+	[ -e "$arbeit/haelt" ] || fehlt "Lauf Abbruch" "der Lauf erreicht die Testklassen nicht"
+	kill -TERM -- "-$gruppe"
+	wait "$gruppe" || true
+}
+for fall in aus auswahl; do
+	neu_i
+	einheit
+	touch "$arbeit/schalter/EinsTest"
+	# Mit Auswahl faehrt allein EinsTest, als Ausnahme: Ihr PASS hat den gleichen Eingang.
+	[ "$fall" = aus ] || printf '%s\tDATEI\tProbe\tslice-001\n' "$P.EinsTest" >"$i/tools/repo/aufzeichnung/ausnahmen.tsv"
+	[ "$fall" = aus ] || freigeben "$frei" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
+	abbrechen "OPENIAM_KLASSENAUSWAHL_MODUS=$fall"
+	: >"$i/tools/repo/aufzeichnung/ausnahmen.tsv"
+	freigeben "$frei" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
+	rot_danach "Lauf Abbruch $fall" "$([ "$fall" = aus ] && echo "$ALLE_I" || echo EinsTest)"
+done
+# Lassen sich die Eintraege nicht entfernen, ist der Lauf kein Ergebnis.
+neu_i
+einheit
+touch "$arbeit/schalter/EinsTest"
+chmod 500 "$arbeit/eintraege-i"
+einheit OPENIAM_KLASSENAUSWAHL_MODUS=aus
+chmod 700 "$arbeit/eintraege-i"
+[ "$rc" -eq 2 ] || fehlt "Lauf rot, Eintraege fest" "Exit $rc statt 2"
+sagt "Lauf rot, Eintraege fest" "stehen noch"
 
 # A14: Ein Fehler der Aufzeichnung aendert das Ergebnis nicht.
 neu_i
@@ -398,7 +479,8 @@ done
 j="$arbeit/j"
 mkdir -p "$j/tools/repo/aufzeichnung" "$j/tools/repo/integration" "$j/gradle" "$j/einheit/src/integration" "$j/stempel" \
 	"$j/build/reports/contract-test" "$j/.harness/state/tools" "$j/.cache-gradle" "$arbeit/fakejava/bin" "$arbeit/heim"
-cp "$root/tools/repo/aufzeichnung-freigabe.sh" "$j/tools/repo/"
+cp "$root/tools/repo/"{aufzeichnung-freigabe.sh,klassenauswahl.sh} "$j/tools/repo/"
+werkzeug_dateien "$j"
 cp "$i/tools/repo/aufzeichnung/"{integration.regelsatz,einmalig.tsv,ausnahmen.tsv,wechselnd.tsv} "$j/tools/repo/aufzeichnung/"
 echo 'default=21' >"$j/gradle/jvm-targets.properties"
 echo '    image: x' >"$j/tools/repo/integration/compose-generator.yaml"
@@ -426,6 +508,8 @@ if grep -q 'Zuerst$' "$baum/$4/src/integration/resources/junit-platform.properti
 	sed -n 's/.*testClass.name != "\(.*\)" .*/zuerst \1/p' \
 		"$baum/$4/src/integration/kotlin/io/github/pt9912/openiam/folge/Folge.kt" >>"$PROBE_PROTOKOLL"
 fi
+# Auch der Arbeitsbaum darf sich aendern.
+[ -z "${PROBE_AENDERN:-}" ] || echo "# neu" >>"$PROBE_AENDERN"
 # Der Bericht im Arbeitsbaum darf waehrend des Freigabelaufs wegfallen.
 rm -f "$PROBE_BERICHT"
 rot=0 wort=PASS
@@ -484,9 +568,17 @@ freigabelauf "Freigabelauf gut" 0 boese
 [ "$(grep -c '^lauf freigabelauf gut junit-platform.properties' "$protokoll")" -eq 3 ] ||
 	fehlt "Freigabelauf gut" "nicht drei Laeufe mit Folge: $(tr '\n' ' ' <"$protokoll")"
 [ "$(grep -c '^ddl einheit ableitung:einheit' "$protokoll")" -eq 1 ] || fehlt "Freigabelauf gut" "DDL nicht abgeleitet"
+summe="$(cut -f5 "$j/tools/repo/aufzeichnung/freigabe.tsv")"
 git_j checkout -q -- . && git_j clean -fdq
 erneut
 [ "$rc" -eq 0 ] && [ ! -s "$protokoll" ] || fehlt "Freigabelauf erneut" "Exit $rc, $(wc -l <"$protokoll") Laeufe"
+# Die Freigabe nennt die Regeln der geprueften Kopie, auch wenn der Arbeitsbaum inzwischen andere hat.
+for datei in aufzeichnung/integration.regelsatz aufzeichnung/einmalig.tsv aufzeichnung/wechselnd.tsv klassenauswahl.sh; do
+	freigabelauf "Freigabelauf $datei" 0 boese "PROBE_AENDERN=$j/tools/repo/$datei"
+	[ "$(cut -f5 "$j/tools/repo/aufzeichnung/freigabe.tsv")" = "$summe" ] ||
+		fehlt "Freigabelauf $datei" "die Zeile nennt die Summe der geaenderten Datei"
+	git_j checkout -q -- . && git_j clean -fdq
+done
 freigabelauf "Freigabelauf still" 1 still
 sagt "Freigabelauf still" "f-methode: x.A ist mit"
 freigabelauf "Freigabelauf ungeeignet" 1 harmlos
@@ -602,6 +694,73 @@ lauf a
 erwarte "Aussen anders" 0 "$IMMER ZweiTest"
 grund "Aussen anders" ZweiTest UNGUELTIG "extern.txt: gelesener Inhalt nicht mehr da"
 cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+# Fragen nach einem Pfad: ob es ihn gibt, wie gross er ist, wohin er fuehrt. Es zaehlt allein die Antwort.
+ort='java.nio.file.Path.of(System.getProperty("probe.baum")).resolveSibling("frage")'
+frage() {
+	cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+	aendern a ZweiTest "s|Schalter.pruefen|java.nio.file.Files.$2; Schalter.pruefen|"
+	rm -rf "$arbeit/frage"
+	eval "$3"
+	erster "Frage $1" a
+	lauf a
+	erwarte "Frage $1 gleich" 0 "$IMMER"
+	eval "$4"
+	lauf a
+	erwarte "Frage $1 andere Antwort" 0 "$IMMER ZweiTest"
+	grund "Frage $1" ZweiTest RESSOURCE "/frage"
+	eval "$5"
+	lauf a
+	erwarte "Frage $1 dieselbe Antwort" 0 "$IMMER"
+}
+echo 12 >"$arbeit/ziel1"
+echo 34 >"$arbeit/ziel2"
+frage Abfrage "exists($ort)" : 'echo 12 >"$arbeit/frage"' 'echo 345 >"$arbeit/frage"'
+frage Größe "size($ort)" 'echo 12 >"$arbeit/frage"' 'echo 123 >"$arbeit/frage"' 'echo 456 >"$arbeit/frage"'
+frage Ort "exists($ort.toRealPath())" 'ln -s ziel1 "$arbeit/frage"' 'ln -sfn ziel2 "$arbeit/frage"' 'echo 56 >"$arbeit/ziel2"'
+rm -rf "$arbeit/frage"
+# Was die Aufzeichnung nennt und der Vergleich nicht kennt, faehrt die Testklasse.
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+aendern a ZweiTest "s|Schalter.pruefen|java.nio.file.Files.exists($ort); Schalter.pruefen|"
+fremd() {
+	NACH_JVM="find \"\$w/aufzeichnung-\$runde\" -name '*.tsv' -exec sed -i '$3' {} +"
+	erster "Fremd $1" a
+	NACH_JVM=''
+	lauf a
+	erwarte "Fremd $1" 0 "$2"
+	grund "Fremd $1" ZweiTest UNGUELTIG "$4"
+}
+fremd Art "$IMMER ZweiTest" 's/^o\tAbfrage \(.*frage\t\)/o\tNeuart \1/' "Art der Aufzeichnung Neuart"
+fremd JVM "$ALLE" 's/^JVM\tSystemeigenschaft java.vendor\t/JVM\tSystemeigenschaft java.neu\t/' "java.neu: aufgezeichnet, aber ohne Vergleich"
+fremd Argument "$ALLE" 's/^JVM\tArgument -Xshare:off\t/JVM\tArgument -Xneu\t/' "Argument -Xneu: aufgezeichnet"
+fremd Variable "$ALLE" 's/^\(VARIABLE\tPATH\t.*\)\tfrei$/\1\tneu/' "Variable PATH: neu"
+fremd Angabe "$ALLE" 's/^metadaten\t.*/&\nneues\tx/' "neues: aufgezeichnet"
+cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
+bauen a
+# Rechner: Betriebssystem, Architektur und Zeitzone zaehlen fuer jede Testklasse, die Zone mit Regeln und Namen.
+mkdir -p "$arbeit/zonen" "$arbeit/etc"
+echo regeln1 | tee "$arbeit/zonen/Berlin" >"$arbeit/zonen/Wien"
+echo regeln2 >"$arbeit/zonen/Tokio"
+ln -s ../zonen/Berlin "$arbeit/etc/localtime"
+echo Berlin >"$arbeit/etc/timezone"
+UMGEBUNG=("PROBE_ETC=$arbeit/etc")
+erster Rechner a
+lauf a
+erwarte "Rechner gleich" 0 "$IMMER"
+rechner() {
+	eval "$3"
+	lauf a
+	erwarte "Rechner $1" 0 "$ALLE"
+	grund "Rechner $1" EinsTest JVM "$2"
+}
+rechner Regeln "Zeitzone des Rechners" 'echo regeln3 >"$arbeit/zonen/Berlin"'
+rechner Tokio "Zeitzone des Rechners" 'ln -sfn ../zonen/Tokio "$arbeit/etc/localtime"'
+echo regeln2 >"$arbeit/zonen/Wien"
+rechner Name "Zeitzone des Rechners" 'ln -sfn ../zonen/Wien "$arbeit/etc/localtime"'
+rechner timezone "Zeitzone des Rechners" 'echo Wien >"$arbeit/etc/timezone"'
+rechner Betriebssystem "Systemeigenschaft os.name" 'UMGEBUNG+=(PROBE_OS_NAME=Anders)'
+rechner Architektur "Systemeigenschaft os.arch" 'UMGEBUNG+=(PROBE_OS_ARCH=anders)'
+ARGUMENTE=("-Djava.io.tmpdir=$arbeit/temp") UMGEBUNG=()
+
 # Verzeichnis: Es zaehlen die Namen darin.
 mkdir "$arbeit/ordner"
 echo eins >"$arbeit/ordner/a"
@@ -656,8 +815,10 @@ cp "$probe/quelle/java/$V/ZweiTest.java" "$arbeit/a/projekt/src/java/$V/"
 bauen a
 zuruecksetzen
 
-# Grenze: EinsTest schreibt durch einen Strom, den einmalige Arbeit oeffnet, und ZweiTest liest die Datei. Die Sonde
-# nennt EinsTest nicht als Schreiberin. Die Auswahl uebernimmt ZweiTest nach der Aenderung, der volle Lauf ist rot.
+# Einmalige Arbeit legt eine Datei an, EinsTest aendert sie, ohne dass die Sonde das Schreiben sieht: durch den Strom, den
+# einmalige Arbeit oeffnete, oder durch ein Programm, das sie an Ort und Stelle ueberschreibt. ZweiTest liest sie und
+# faehrt nach einer Aenderung an EinsTest mit Grund; ohne die Aenderung durch EinsTest zaehlt die Datei nicht.
+ARGUMENTE=("-Djava.io.tmpdir=$arbeit/temp")
 q="$arbeit/a/projekt/src/java/$V"
 cat >"$q/Strom.java" <<'JAVA'
 package io.github.pt9912.openiam.probe;
@@ -679,22 +840,78 @@ final class Strom {
         }
         return strom;
     }
+
+    static synchronized void anlegen() throws Exception {
+        if (strom == null) {
+            strom = Files.newOutputStream(DATEI);
+            strom.write("eins".getBytes());
+        }
+    }
+
+    static void programm(String wert) throws Exception {
+        new ProcessBuilder("/bin/sh", "-c", "printf %s \"$0\" >\"$1\"", wert, DATEI.toString()).start().waitFor();
+    }
+
+    static synchronized void zugleich(Thread programm) throws Exception {
+        Files.writeString(DATEI, "drei");
+        programm.start();
+        programm.join();
+    }
+
+    static synchronized void kind() throws Exception {
+        new ProcessBuilder(System.getProperty("java.home") + "/bin/java", "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"),
+            "-cp", System.getProperty("java.class.path"), "io.github.pt9912.openiam.probe.Kindstrom", DATEI.toString())
+            .start().waitFor();
+    }
+}
+
+final class Kindstrom {
+    private Kindstrom() {
+    }
+
+    public static void main(String[] argumente) throws Exception {
+        Files.writeString(Path.of(argumente[0]), "drei");
+    }
 }
 JAVA
-printf '%s\tstrom\teinmalig\tprojekt\tProbe\n' "$P.Strom" >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
+printf '%s\t%s\teinmalig\tprojekt\tProbe\n' "$P.Strom" strom "$P.Strom" anlegen "$P.Strom" zugleich "$P.Strom" kind >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
 sed -i 's|Schalter.pruefen|if (!java.nio.file.Files.readString(Strom.DATEI).equals("eins")) { throw new AssertionError("strom"); } Schalter.pruefen|' "$q/ZweiTest.java"
 aendern a EinsTest 's|Schalter.pruefen|Strom.strom().write("eins".getBytes()); Schalter.pruefen|'
+ungesehen() {
+	rm -f "$arbeit/schalter/strom.txt"
+	neu
+	lauf a
+	erwarte "Ungesehen $1 erster Lauf" 0 "$ALLE"
+	aendern a EinsTest "$2"
+	lauf a
+	erwarte "Ungesehen $1" 1 "$IMMER EinsTest ZweiTest"
+	grund "Ungesehen $1" ZweiTest UNGUELTIG "strom.txt"
+}
+ungesehen Strom 's|"eins".getBytes|"zwei".getBytes|'
+# Die einmalige Arbeit laeuft in EinsTest unmittelbar vor dem Programm oder zugleich mit ihm, in einer weiteren JVM oder
+# schon in der Testklasse davor.
+cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
+aendern a EinsTest 's|Schalter.pruefen|Strom.anlegen(); Strom.programm("eins"); Schalter.pruefen|'
+ungesehen Programm 's|programm("eins")|programm("zwei")|'
+cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
+aendern a EinsTest 's|Schalter.pruefen|Strom.zugleich(new Thread(() -> { try { Strom.programm("eins"); } catch (Exception e) { throw new IllegalStateException(e); } })); Schalter.pruefen|'
+ungesehen "Programm zugleich" 's|programm("eins")|programm("zwei")|'
+cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
+aendern a EinsTest 's|Schalter.pruefen|Strom.kind(); Strom.programm("eins"); Schalter.pruefen|'
+ungesehen "Kind" 's|programm("eins")|programm("zwei")|'
+cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
+aendern a EinsTest 's|Schalter.pruefen|Strom.programm("eins"); Schalter.pruefen|'
+aendern a AufbauTest 's|void fall() *\(throws Exception *\)\?{|void fall() throws Exception { Strom.anlegen();|'
+ungesehen "Programm spaeter" 's|programm("eins")|programm("zwei")|'
+cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
+bauen a
+rm -f "$arbeit/schalter/strom.txt"
 neu
 lauf a
-erwarte "Grenze Strom erster Lauf" 0 "$ALLE"
-aendern a EinsTest 's|"eins".getBytes|"zwei".getBytes|'
 lauf a
-erwarte "Grenze Strom" 0 "$IMMER EinsTest"
-neu
-lauf a
-erwarte "Grenze Strom voll" 1 "$ALLE"
-sagt "Grenze Strom voll" "ZweiTest"
-rm "$q/Strom.java" "$arbeit/schalter/strom.txt"
+erwarte "Ungesehen ohne Aenderung" 0 "$IMMER"
+cp "$probe/quelle/java/$V/AufbauTest.java" "$q/"
+rm -f "$q/Strom.java" "$arbeit/schalter/strom.txt"
 cp "$probe/quelle/java/$V/"{EinsTest,ZweiTest}.java "$q/"
 : >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
 bauen a
@@ -1536,12 +1753,7 @@ for feld in 3:Sonde 4:Auswertung; do
 	sagt "A15 ${feld#*:}" "Übernahme aus: ${feld#*:} geändert seit der Freigabe"
 done
 cp "$arbeit/frei" "$FREIGABE"
-echo "# neu" >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
-lauf a
-erwarte "A15 Liste" 0 "$ALLE"
-sagt "A15 Liste" "Liste einmaliger Arbeit geändert"
-: >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"
-# Zwei Listen einmaliger Arbeit und die Liste erzeugter Dateien: Jede traegt die Freigabe.
+# Jede Datei, die ueber den Vergleich entscheidet, traegt die Freigabe; dazu zwei Listen einmaliger Arbeit.
 : >"$arbeit/a/tools/repo/aufzeichnung/zweite.tsv"
 : >"$arbeit/a/tools/repo/aufzeichnung/erzeugt.tsv"
 sed -i -e 's/^einmalig.*/einmalig\teinmalig.tsv,zweite.tsv/' -e 's/^erzeugt.*/erzeugt\terzeugt.tsv/' "$satz"
@@ -1549,19 +1761,60 @@ freigeben "$FREIGABE" "$satz" probe
 lauf a
 lauf a
 erwarte "A15 zwei Listen" 0 "$IMMER"
-for fall in "einmalig:einmaliger Arbeit" "zweite:einmaliger Arbeit" "erzeugt:erzeugter Dateien"; do
-	echo "# neu" >"$arbeit/a/tools/repo/aufzeichnung/${fall%%:*}.tsv"
+for fall in tools/repo/aufzeichnung/{einmalig,zweite,erzeugt,wechselnd,ausnahmen}.tsv tools/repo/klassenauswahl.sh \
+	tools/repo/aufzeichnung/probe.regelsatz build-logic/src/main/java/openiam/aufzeichnung/Quelle.java \
+	build-logic/src/main/kotlin/openiam.{klassenauswahl,aufzeichnung}.gradle.kts; do
+	cp "$arbeit/a/$fall" "$arbeit/vorige"
+	echo "# neu" >>"$arbeit/a/$fall"
 	lauf a
-	erwarte "A15 Liste ${fall%%:*}" 0 "$ALLE"
-	sagt "A15 Liste ${fall%%:*}" "Liste ${fall#*:} geändert"
-	: >"$arbeit/a/tools/repo/aufzeichnung/${fall%%:*}.tsv"
+	erwarte "A15 $fall" 0 "$ALLE"
+	sagt "A15 $fall" "Übernahme aus: Regeln und Skripte geändert seit der Freigabe"
+	cat "$arbeit/vorige" >"$arbeit/a/$fall"
 done
+for fall in zweite ausnahmen erzeugt wechselnd; do
+	OHNE_DATEI="/$fall.tsv\$" freigeben "$arbeit/abgelehnt.tsv" "$satz" probe
+	abbruch "A15 Aufzaehlung ohne $fall"
+	sagt "A15 Aufzaehlung ohne $fall" "dateien nennt $fall.tsv nicht"
+done
+mv "$arbeit/a/tools/repo/aufzeichnung/zweite.tsv" "$arbeit/vorige"
+lauf a
+abbruch "A15 Liste fehlt"
+sagt "A15 Liste fehlt" "zweite.tsv fehlt"
+mv "$arbeit/vorige" "$arbeit/a/tools/repo/aufzeichnung/zweite.tsv"
 sed -i -e 's/^einmalig.*/einmalig\teinmalig.tsv/' -e 's/^erzeugt.*/erzeugt\tkeine/' "$satz"
 cp "$arbeit/frei" "$FREIGABE"
 MODUS=aus
 lauf a
 erwarte "A15 abgeschaltet" 0 "$ALLE"
 sagt "A15 abgeschaltet" "im Aufruf abgeschaltet"
+# Ein roter Lauf ohne Uebernahme, im vollen Lauf oder bei Ausfall eines Diensts entwertet das PASS der roten Testklasse
+# und laesst das der anderen.
+for fall in aus ohne voll dienst; do
+	MODUS=auswahl
+	neu
+	lauf a
+	lauf a
+	erwarte "A15 rot $fall vorher" 0 "$IMMER"
+	touch "$arbeit/schalter/EinsTest"
+	case "$fall" in
+	aus) MODUS=aus ;;
+	dienst) MODUS=voll DIENST=datenbank ;;
+	*)
+		[ "$fall" = ohne ] || MODUS=voll
+		echo "# neu" >>"$satz"
+		;;
+	esac
+	lauf a
+	DIENST=-
+	erwarte "A15 rot $fall" 1 "$ALLE"
+	sed -i '/^# neu$/d' "$satz"
+	MODUS=auswahl
+	lauf a
+	# Der volle Lauf findet den Widerspruch zum Eintrag und loescht alle.
+	erwarte "A15 rot $fall danach" 1 "$([ "$fall" = voll ] && echo "$ALLE" || echo "$IMMER EinsTest")"
+done
+neu
+lauf a
 
 # A17: Ein Freigabelauf weist die Ablage des Benutzers ab.
 MODUS=freigabelauf ABLAGE="$arbeit/benutzer/open-iam/klassen"

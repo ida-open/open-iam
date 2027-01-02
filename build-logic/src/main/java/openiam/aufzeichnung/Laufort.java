@@ -63,6 +63,19 @@ record Laufort(Map<String, List<String>> werte, Map<String, String[]> erzeugte, 
         return wechselnd == null ? text : wechselnd.inhalt("Datei " + genannt, text);
     }
 
+    /** Eine Antwort über den Pfad, mit dem Ersatz statt der Werte dieses Laufs und dieses Arbeitsbaums. */
+    String genannt(String pfad, String antwort, java.nio.file.Path wurzel) {
+        String text = antwort;
+        for (Map.Entry<String, List<String>> ersatz : werte.entrySet()) {
+            for (String wert : ersatz.getValue()) {
+                text = text.replace(wert, ersatz.getKey());
+            }
+        }
+        text = wechselnd == null ? text : wechselnd.anwenden("Datei " + pfad, text);
+        return text.replace(System.getProperty("java.home"), "<jdk>").replace(wurzel.toString(), "<wurzel>")
+            .replace(System.getProperty("user.home"), "<home>");
+    }
+
     boolean erzeugt(String genannt) {
         return erzeugte.containsKey(genannt);
     }

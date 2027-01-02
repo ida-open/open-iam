@@ -24,10 +24,28 @@ final class Eingang {
     private static final String ERZEUGT = "erzeugt";
     private static final String ANDERS = "gelesener Inhalt nicht mehr da";
     private static final String OHNE = "erzeugt ohne aufgezeichneten Eingang ";
+    private static final String FREMD = "unbekannte Art der Aufzeichnung ";
     /** Kennzeichnet, was allein ein früherer bestandener Lauf benutzte. */
     private static final String FRUEHER = "FRUEHER" + TAB;
     private static final Set<String> SCHWANKEND = Set.of("METHODE", "AUFBAU", "METADATEN", "RESSOURCE", "AUSSEN",
         "VARIABLE", "UMGEBUNG", "BIBLIOTHEK", "ARCHIV", "EINRICHTUNG");
+    /**
+     * Angaben der JVM, die die Vorgabe nicht nennt, weil eine andere Angabe sie bestimmt: Name als Muster, dann welche.
+     * Jede weitere, die weder hier noch in der Vorgabe steht, lässt die Testklasse fahren.
+     */
+    private static final Map<String, String> BESTIMMT = Map.of(
+        "Systemeigenschaft java\\.(class\\.version|home|runtime\\.(name|version)|specification\\.(name|vendor|version"
+            + "|maintenance\\.version)|vendor(\\.(url(\\.bug)?|version))?|version(\\.date)?"
+            + "|vm\\.(name|info|vendor|version|specification\\.(name|vendor|version)))", "JDK",
+        "Systemeigenschaft (jdk\\.debug|sun\\.(boot\\.library\\.path|io\\.unicode\\.encoding|java\\.launcher))", "JDK",
+        "Systemeigenschaft (sun\\.(arch\\.data\\.model|cpu\\.endian)|(file|line|path)\\.separator)",
+            "Betriebssystem und Architektur",
+        "Systemeigenschaft ((native|stdin|stdout|stderr|sun\\.jnu|file)\\.encoding|user\\.(language|country|variant|script))",
+            "JDK und Variablen LANG und LC_*",
+        "Systemeigenschaft java\\.library\\.path", "JDK und Variablen LD_*",
+        "Systemeigenschaft org\\.gradle\\.(internal\\.worker\\.tmpdir|native)", "Gradle",
+        "Systemeigenschaft os\\.version", "keine: Die Version des Betriebssystemkerns zählt nicht",
+        "Argument -Xshare:off", "keine: Es gehört zur Aufzeichnung");
     /** Setzt jede Shell je Aufruf anders; zählt allein, wenn der Testprozess sie beim Namen las. */
     private static final Set<String> SHELL = Set.of("PWD", "OLDPWD", "SHLVL", "_");
 
@@ -113,7 +131,9 @@ final class Eingang {
                 case "Datei", "Programm" -> schluessel.inhalt(ort, text -> jetzt.laufort.zaehlt(pfad(genannt), text));
                 case "Archiv" -> schluessel.archiv(ort);
                 case "Klassenpfad" -> schluessel.archiv(ort, true);
-                default -> throw new Befund("unbekannte Art einer gelesenen Datei: " + art);
+                case "Abfrage", "Größe", "Ort" ->
+                    schluessel.antwort(art, ort, text -> jetzt.laufort.genannt(pfad(genannt), text, wurzel));
+                default -> FREMD + art;
             });
         }
         return inhalte.size() == 1 ? inhalte.iterator().next() : VERSCHIEDEN;
@@ -125,7 +145,8 @@ final class Eingang {
 
     /** Ob der Wert einer Datei sagt, dass ihr Inhalt nicht feststeht; eine solche Testklasse fährt immer. */
     private static boolean unbekannt(String wert) {
-        return wert.equals(LAUF) || wert.equals(VERSCHIEDEN) || wert.equals(ANDERS) || wert.startsWith(OHNE);
+        return wert.equals(LAUF) || wert.equals(VERSCHIEDEN) || wert.equals(ANDERS) || wert.startsWith(OHNE)
+            || wert.startsWith(FREMD);
     }
 
     /**
@@ -276,8 +297,11 @@ final class Eingang {
                     }
                 }
                 case "VARIABLE" -> {
-                    if (feld[3].equals("gelesen")) {
-                        variable(a, feld[1], jetzt);
+                    switch (feld[3]) {
+                        case "gelesen", "muster" -> variable(a, feld[1], jetzt);
+                        // Niemand las sie, und weder JDK noch C-Bibliothek noch ein Dienst kennt den Namen.
+                        case "frei" -> { }
+                        default -> a.put("FREMD" + TAB + "Variable " + feld[1] + ": " + feld[3], "aufgezeichnet");
                     }
                 }
                 case "UMGEBUNG" -> {
@@ -288,9 +312,15 @@ final class Eingang {
                 }
                 case "EINRICHTUNG" -> a.put(String.join(TAB, feld[0], feld[1], feld[2]), "aufgerufen");
                 case "umgebung" -> ganz = feld[1].equals("ganz");
-                // Was beim Testprozess ankam, steht schon in der Vorgabe; Fehler machen die Aufzeichnung ungültig.
-                case "JVM", "metadaten", "fehler", "schluessel" -> { }
-                default -> throw new Befund("gemeinsam.tsv: unbekannte Angabe " + feld[0]);
+                case "JVM" -> {
+                    if (!jetzt.vorgabe.jvm.containsKey(feld[1]) && BESTIMMT.keySet().stream().noneMatch(feld[1]::matches)) {
+                        a.put("FREMD" + TAB + feld[1], "aufgezeichnet");
+                    }
+                }
+                // metadaten: schaltet METADATEN je benutzter Klasse; fehler: macht die Aufzeichnung ungültig;
+                // schluessel: nennt den Schlüssel der Prüfsummen, keinen Eingang.
+                case "metadaten", "fehler", "schluessel" -> { }
+                default -> a.put("FREMD" + TAB + feld[0], "aufgezeichnet");
             }
         }
         if (ganz) {
@@ -344,6 +374,8 @@ final class Eingang {
                 case "DATEI" -> ursachen.add(new Ursache(Grund.DATEI, "liest " + gegenstand, gegenstand));
                 case "KIND" -> ursachen.add(new Ursache(Grund.KIND_UNVOLLSTAENDIG,
                     "Trefferdatei einer weiteren JVM fehlt", "-"));
+                case "FREMD" -> ursachen.add(new Ursache(Grund.UNGUELTIG,
+                    gegenstand + ": aufgezeichnet, aber ohne Vergleich", "-"));
                 case "STAND" -> melden(ursachen, Grund.METHODE, "übersetzter Stand", wert, standsumme(jetzt), "-");
                 case "FASSUNG" -> melden(ursachen, Grund.UNGUELTIG, gegenstand, wert, jetzt.fassung, "-");
                 case "BIBLIOTHEK" -> {

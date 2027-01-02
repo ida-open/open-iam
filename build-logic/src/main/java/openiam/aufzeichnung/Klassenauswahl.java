@@ -16,6 +16,7 @@ import openiam.aufzeichnung.sonde.Wechselnd;
 /**
  * Einstieg der Auswahl je Testklasse. Aufruf: ein Befehl, dann Angaben {@code name=wert}; {@code -} steht für keinen
  * Wert, {@code :} trennt mehrere Pfade. {@code compose} nennt die Compose-Dateien und die Skripte, die Dienste starten.
+ * {@code dateien} nennt jede Datei und jedes Verzeichnis, die über den Vergleich entscheiden.
  * Kopplung: tools/repo/klassenauswahl.sh.
  *
  * <ul>
@@ -34,7 +35,7 @@ import openiam.aufzeichnung.sonde.Wechselnd;
 public final class Klassenauswahl {
     private static final Set<String> NAMEN = Set.of("ziel", "wurzel", "arbeit", "eintraege", "regelsatz", "compose",
         "schemata", "modus", "freigabe", "aufzeichnungen", "ergebnisse", "beigaben", "lauf", "commit", "dienst", "abbau",
-        "belege", "allein");
+        "belege", "allein", "dateien");
 
     private final Map<String, String> angaben = new TreeMap<>();
 
@@ -81,7 +82,7 @@ public final class Klassenauswahl {
             return Reihenfolge.vergleichen(laeufe, allein, bericht);
         }
         Regelsatz regeln = Regelsatz.lesen(pfad("regelsatz"));
-        Map<String, String> teile = Gegenwart.teile(regeln);
+        Map<String, String> teile = Gegenwart.teile(regeln, pfade("dateien"));
         String ziel = angabe("ziel");
         if (befehl.equals("freigeben")) {
             Freigabe.schreiben(pfad("freigabe"), ziel, angabe("commit"), teile, regeln.grenzeZeit(), pfad("belege"));

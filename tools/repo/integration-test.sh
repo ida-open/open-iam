@@ -39,7 +39,8 @@
 # und im Messlauf der Abdeckung faehrt jede Testklasse ohne Auswahl. Der Bericht der Einheit nennt Auswahl, Grund und
 # je Testklasse gelaufen oder uebernommen in auswahl.txt. Faehrt keine, startet Docker nicht. Den Bericht der
 # Vertragsfaelle liefert die eine Testklasse, deren Quelltext openiam.integration.bericht nennt; ist sie uebernommen,
-# gilt der gespeicherte. Schnittstelle: tools/repo/klassenauswahl.sh.
+# gilt der gespeicherte. Endet der Lauf rot oder bricht er ab, ohne dass je Testklasse ein Urteil steht, verwirft er die
+# Eintraege der gefahrenen Testklassen, ohne Auswahl die der Einheit. Schnittstelle: tools/repo/klassenauswahl.sh.
 # Exit 0 PASS, 1 FAIL (Vertragsfaelle weichen ab, Faelle rot, DDL weicht ab), 2 ERROR (Aufruf, Docker, Image, Werkzeug,
 # Bericht fehlt, Gegenprobe des Vergleichs greift nicht).
 set -euo pipefail
@@ -252,6 +253,7 @@ auswahl_fahren() {
 	! klassenauswahl_an || an=an
 	if klassenauswahl_offen; then
 		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
+		OFFEN=1 GEFAHREN="$tmp/auswahl/laufen"
 		runde "$kennung" "$projekt" "$verz" 1
 		while [ "$an" = an ]; do
 			klassenauswahl_nachschau "${AUFZEICHNUNGEN[@]}" || exit 2
@@ -274,12 +276,22 @@ auswahl_fahren() {
 	ergebnisse="$(IFS=: && echo "${ERGEBNISSE[*]}")"
 	klassenauswahl_abschliessen "$(date -u +%Y%m%dT%H%M%SZ)-$name" "$(git -C "$root" rev-parse HEAD)" "$DIENSTE" \
 		"$ABGEBAUT" "$beigaben" "${ergebnisse:--}" "${AUFZEICHNUNGEN[@]}" >"$tmp/auswahl.txt" || rc=$?
+	[ "$rc" -gt 1 ] || OFFEN=0
 	echo "Aufzeichnung $an" >"$bericht/aufzeichnung.txt"
 	{ echo "Auswahl: $kennung, Modus $MODUS, Aufzeichnung $an, Uebernahme $an" && cat "$tmp/auswahl.txt"; } |
 		tee "$bericht/auswahl.txt"
 	[ "$rc" -le 1 ] || exit 2
 	[ "$GRADLE" -eq 0 ] || echo "integration-test: $kennung Gradle-Exit $GRADLE" >&2
 	[ "$rc" -eq 0 ] && [ "$GRADLE" -eq 0 ]
+}
+
+# beenden: Abbau und, wenn der Lauf ohne Urteil je Testklasse endet, das Verwerfen ihrer Eintraege; laeuft bei jedem Ende.
+beenden() {
+	local rc=$?
+	docker compose -p "$name" -f "$compose" down -v --remove-orphans >/dev/null 2>&1 || true
+	[ "$OFFEN" -eq 0 ] || klassenauswahl_verwerfen "$kennung" "$GEFAHREN" || rc=2
+	rm -rf "$tmp"
+	exit "$rc"
 }
 
 # arbeitsbaum <ziel>: je Datei des Arbeitsbaums, versioniert oder nicht ignoriert, Pruefsumme und Pfad.
@@ -341,7 +353,11 @@ integration)
 	compose="$root/$verz/src/integration/compose.yaml"
 	bericht="$root/build/reports/integration-test/$kennung"
 	name="openiam-it-$$-$RANDOM"
-	unset COMPOSE_FILE COMPOSE_PROJECT_NAME OPENIAM_AUFZEICHNUNG_ABLAGE
+	unset COMPOSE_FILE COMPOSE_PROJECT_NAME OPENIAM_AUFZEICHNUNG_ABLAGE OPENIAM_KLASSENAUSWAHL \
+		OPENIAM_KLASSENAUSWAHL_TASK OPENIAM_KLASSENAUSWAHL_EINTRAEGE OPENIAM_KLASSENAUSWAHL_WECHSELND
+	# shellcheck source=tools/repo/klassenauswahl.sh
+	. "$root/tools/repo/klassenauswahl.sh"
+	OFFEN=0 GEFAHREN=""
 	aufzeichnung_schalter "$bericht"
 	auswahl_entscheiden "$kennung"
 	abschluss=0
@@ -351,11 +367,11 @@ integration)
 		mkdir -p "$OPENIAM_AUFZEICHNUNG_ABLAGE"
 		arbeitsbaum "$tmp/baum-vorher"
 	fi
-	trap 'docker compose -p "$name" -f "$compose" down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+	trap beenden EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
 	rc=0
 	if [ -z "$OHNE" ]; then
-		# shellcheck source=tools/repo/klassenauswahl.sh
-		. "$root/tools/repo/klassenauswahl.sh"
 		if ! klassenauswahl_ablage; then
 			[ "$MODUS" != freigabelauf ] || die "die Ablage der Eintraege ist nicht beschreibbar"
 			OHNE="die Ablage der Eintraege ist nicht beschreibbar"
@@ -368,6 +384,7 @@ integration)
 	else
 		echo "Auswahl: $kennung faehrt jede Testklasse, Uebernahme aus: $OHNE" | tee "$bericht/auswahl.txt"
 		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
+		OFFEN=1
 		bash "$root/tools/repo/gradle.sh" integration "$projekt" "$name" "$bericht" || rc=$?
 	fi
 	if [ "$AUFZEICHNUNG" = an ]; then
@@ -379,6 +396,7 @@ integration)
 	head -n 1 "$json" | grep -q '^{"gate":"contract-test","status":"PASS"' ||
 		{ echo "integration-test: $json traegt keinen Status PASS" >&2 && exit 1; }
 	vergleich "$json" "$root/build/reports/contract-test/contract-test.json" "$root/$verz/src/integration/ports" || exit 1
+	OFFEN=0
 	[ "$abschluss" -eq 0 ] || die "$kennung: Faelle PASS, Aufzeichnung oder Vorschau gescheitert"
 	;;
 ddl)

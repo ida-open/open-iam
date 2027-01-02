@@ -212,6 +212,11 @@ final class Eintraege implements AutoCloseable {
         jeKlasse.put(eintrag.klasse(), uebrige);
     }
 
+    /** Löscht jeden bestandenen Eintrag der Testklasse, gleich zu welchem Eingang. */
+    void verwerfen(String klasse) {
+        List.copyOf(zu(klasse)).stream().filter(e -> e.zustand() == Eintrag.Zustand.PASS).forEach(this::loeschen);
+    }
+
     /** Löscht jeden Eintrag des Ziels. */
     void leeren() throws IOException {
         for (Path ordner : liste(ort)) {

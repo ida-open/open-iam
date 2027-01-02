@@ -102,6 +102,28 @@ final class Geheimnis {
         }
     }
 
+    /**
+     * Was eine Frage nach dem Pfad erfährt, gebildet wie in der Sonde: {@code Ort} den wirklichen Pfad, sonst ob es ihn
+     * gibt, was er ist und wohin er verweist, bei {@code Größe} auch wie groß. {@code genannt} ersetzt die Werte, die je
+     * Lauf oder Arbeitsbaum anders sind.
+     */
+    String antwort(String art, Path pfad, UnaryOperator<String> genannt) {
+        String antwort;
+        try {
+            if (art.equals("Ort")) {
+                antwort = pfad.toRealPath().toString();
+            } else {
+                antwort = (Files.isSymbolicLink(pfad) ? "Verweis auf " + Files.readSymbolicLink(pfad) + "\n" : "")
+                    + (Files.isDirectory(pfad) ? "Verzeichnis" : !Files.exists(pfad) ? "fehlt"
+                        : (Files.isExecutable(pfad) ? "ausführbare Datei" : "Datei")
+                            + (art.equals("Größe") ? " " + Files.size(pfad) : ""));
+            }
+        } catch (IOException e) {
+            antwort = "fehlt";
+        }
+        return summe(Text.einzeilig(genannt.apply(antwort)));
+    }
+
     /** Die Einträge eines Archivs ohne Zeiten und Reihenfolge, oder jede Datei eines Verzeichnisses mit Klassen. */
     String archiv(Path ort) {
         return archiv(ort, false);

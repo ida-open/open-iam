@@ -310,6 +310,14 @@ final class Auswahl {
         } else if (an) {
             eintragen(lauf, ergebnisse, aufzeichnungen, eintraege, bericht);
         }
+        if (!an || voll || !lauf.dienst().equals("-")) {
+            // Ohne Eintrag dieses Laufs bleibt von einem roten allein, dass das frühere PASS nicht mehr gilt.
+            for (String klasse : ergebnisse.faelle.keySet()) {
+                if (!ergebnisse.gesamt(klasse).equals("PASS")) {
+                    eintraege.verwerfen(klasse);
+                }
+            }
+        }
         berichten(ergebnisse, bericht);
         return gut;
     }
@@ -413,7 +421,8 @@ final class Auswahl {
     /**
      * Die Testklassen, die in derselben Gruppe vor dieser liefen, nach {@code gruppen}, sonst nach {@code reihenfolge}
      * (Gruppe, Testklasse, in der Folge des Laufs). {@code gruppen} entsteht aus den Ereignissen der Testprozesse; der
-     * Build kennt allein den Task, und zwei Testprozesse eines Tasks sind zwei Gruppen. Nennt die Datei die Testklasse nicht, gilt jede gelaufene als Vorgängerin.
+     * Build kennt allein den Task, und zwei Testprozesse eines Tasks sind zwei Gruppen. Nennt die Datei die Testklasse
+     * nicht, gilt jede gelaufene als Vorgängerin.
      */
     private List<String> vorher(String klasse, Ergebnisse ergebnisse) throws IOException {
         Path gruppiert = arbeit.resolve("gruppen");
