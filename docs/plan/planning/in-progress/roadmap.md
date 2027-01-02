@@ -223,7 +223,9 @@ Parallele Sessions:
   [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) folgt auf einem Platz, der dort frei
   ist,
   nie zugleich mit `slice-841`, weil beide den Runner ändern.
-  [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) folgt zuletzt, soweit er nicht entfällt.
+  [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) folgt auf `slice-843`, soweit er nicht
+  entfällt, danach [slice-863](../open/slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md), sobald der Nutzer
+  zugestimmt hat.
   Danach gilt die Aufteilung wieder.
 - Jede Session beansprucht einen Slice durch den `git mv` auf `main` und nennt in `Verantwortlich:` ihren Zweig.
 - Eine Änderung an einem Port nach M2 ist ein eigener Slice, der den Signaturstand und die betroffenen Adapter nennt.
