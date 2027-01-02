@@ -185,3 +185,48 @@ Register.
 | A | sicherheitskritisch | Ein vergessener Beitrag ließe Wächter, Rechtevergleich oder Ruhenssicht still wegfallen |
 | A, Neuberechnung | korrektheitskritisch | Eine falsche Bindung ließe berechnete Werte veralten |
 | B, C, Matrix, Sensortexte | unkritisch | Umfang der Tests und Darstellung, ohne Wirkung auf eine Entscheidung |
+
+## Nachtrag vom 2027-01-02: Stand `aaf919485`
+
+**Verdikt: bestanden. Die Closure ist frei, sobald N-1 berichtigt ist.** N-1 ist eine Textkorrektur im Register. Sie
+verlangt weder `make gates` noch einen E2E-Lauf. V-1 und V-3 bis V-5 sind erledigt, V-2 bis auf N-1.
+
+**Code unverändert.** Zwischen `395201f30` und `aaf919485` ändern sich allein Dateien unter `docs/`, `spec/` und
+`.claude/`. Keine davon löst nach `SPEC-542` Anm. 10 Nr. 6 und Nr. 7 einen neuen E2E-Lauf aus. `main` ist bis
+`d541f5c47` enthalten.
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| V-1 | erledigt | M1 liegt für alle zwölf Klassen vor und nach der Umstellung vor; roter Einzellauf in §7 mit Ursache, Regel und Registereintrag |
+| V-2 | bis auf N-1 erledigt | §7 nennt Mutationen, Fallzahlen, Läufe, Lerneintrag, die Abfrageformen und `requireUnique`; jedes Risiko in §6 hat einen Ausgang |
+| V-3 | erledigt | Zeile offen mit „Nicht erfüllt“; Register um slice-848 und slice-850 ergänzt; Regel in Schritt 18: Das Review beginnt erst nach dem grünen Lauf |
+| V-4 | erledigt | §2 von slice-851 führt die Aufgabe |
+| V-5 | erledigt | `make gates` Exit 0 auf `b8424af25`, Tree des Nachweises gleich dem des Commits; danach allein der Slice-Plan geändert |
+
+**Stichprobe M1.** Aus den Klassenladeprotokollen neu gezählt, nachher, gesamt und beim Ausführen:
+`RegistryObjectPortDurchstichTest` 842 und 537, `RuleActivationProcessTest` 850 und 545, `RuntimeContractPostgresTest`
+1018 und 713. Fremd sind je drei Klassen: `Identity`, `OrgUnit` und `IdentityTypeModule`. Alle Werte stimmen mit §7
+überein. Die JUnit-Berichte der sechs nachgeholten Läufe nennen keinen Fehler. Exit 1 der Einzelläufe ist in §7
+zutreffend erklärt.
+
+**Roter Lauf auf dem alten Stand.** Von den sieben Protokollen des alten Stands lädt allein das rote
+`ArchiveDeletionWrite`. Das stützt die Erklärung über den Faden `archive-delivery`. Bewiesen ist sie nicht, weil die
+abweichende Zeile fehlt; §7 und das Register sagen das. Fünf Wiederholungen je Stand sind grün.
+
+**Offene Kästchen.** Alle drei sind ehrlich beschrieben und halten die Closure nicht auf.
+
+| Kästchen | Bewertung |
+|---|---|
+| Zusatzlauf vor dem Review | zutreffend als nicht erfüllt geführt; die Läufe danach sind nicht als Ersatz ausgegeben |
+| Eingang der drei Klassen | zulässige Weitergabe nach dem Wortlaut der Zeile; slice-851 hat sie aufgenommen |
+| Drei Paarungen | Aufgabe der Welle-Closure, vorher nicht erfüllbar |
+
+**slice-859.** Der Plan nimmt den Fall aus `HintergrundarbeitDurchstichTest` mit Ziel, Zelle X13 und Mutationen auf.
+Die Zahl von 102 E2E-Testklassen in der Welle 020 stimmt mit dem Bestand überein.
+
+| ID | Schwere | Befund | Auflage |
+|---|---|---|---|
+| N-1 | vor `done/` | `evidence/slice-850.md` zu `mutationslauf-ohne-treffer-zaehlt-nicht-als-beleg` nennt als Grund weiter die Ausschlussbedingung mit `23P01`. §7 nennt richtig `requireUnique`; auch der geänderte Zweig für `23P01` blieb ohne Wirkung. | Fund an §7 angleichen |
+| N-2 | Hinweis | §7 sagt zu E2E, danach habe der Zweig allein Markdown-Dateien geändert. Mit dem Merge kam auch `mutationen.tsv` unter `docs/plan/adr/belege/0070/`. Am Ergebnis ändert das nichts. | im selben Zug „allein Dateien unter `docs/`, `spec/` und `.claude/`“ schreiben |
+
+**Nicht gefahren:** `make gates` und E2E; gelesen aus Protokollen und Gate-Nachweis.
