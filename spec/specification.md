@@ -13936,8 +13936,8 @@ Anm. 10: Teststufen.
       Klasseneintrag noch Laufnachweis und gilt nicht für Nr. 4 und Nr. 6. Ein Freigabelauf der Aufzeichnung, nicht zu
       verwechseln mit dem für zwei Gruppen nach Nr. 1 a), entsteht ebenso allein durch ausdrücklichen Aufruf, in einer
       Kopie des Stands. Er fährt seine Einheit auch bei passendem Stempel, zeichnet auf, schreibt und benutzt Einträge
-      nach Nr. 13 ohne geltende Freigabe allein in einer eigenen, zu Beginn leeren Ablage, schreibt weder Stempel noch
-      Laufnachweis und gilt nicht für Nr. 4 und Nr. 6.
+      nach Nr. 13 ohne geltende Freigabe allein in einer eigenen, zu Beginn der Messung leeren Ablage, schreibt weder
+      Stempel noch Laufnachweis und gilt nicht für Nr. 4 und Nr. 6.
     - g) **Ablage:** unter `build/aufzeichnung/`, nie eingecheckt, mit Prüfsumme. Sie ist kein Nachweis eines
       Pflichtlaufs und kein Eingang eines Stempels. Übernommen wird nie aus ihr, sondern aus dem Klasseneintrag, den der
       Lauf daraus bildet (Nr. 13 d)).
@@ -13967,19 +13967,20 @@ Anm. 10: Teststufen.
       dieselben Methoden zu; jede Abweichung ist erklärt oder steht in der Liste dort. Erklärt ist auch eine Methode,
       die bei derselben Testklasse in zwei Läufen gleicher Reihenfolge und Aufteilung einmal lief und einmal nicht, und
       eine, die in einem Lauf desselben Stands fehlt, in dem die Testklasse als erste ihrer JVM fuhr: Sie läuft nur nach
-      anderen Testklassen. Beides gilt nicht, wenn sie in dem Lauf, in dem sie dort fehlt, bei einer anderen Testklasse
-      derselben JVM lief, bei der sie im anderen fehlt: Dann ist sie einmalige Arbeit und steht in der Liste nach Nr. 12
-      d), oder der Messbericht begründet, warum sie es nicht ist. Der Messbericht nennt je Abweichung Methode und
-      Testklasse. Je Art der Änderung nach e) macht ein eingebauter Fehler im vollen Lauf mindestens eine Klasse rot,
-      und jede so rote Klasse ist auch mit Übernahme gelaufen und rot. Die Laufzeit mit Übernahme, samt Aufzeichnen,
-      Vergleichen, Auf- und Abbau der Testumgebung, beträgt in der Summe über abgeschlossene Änderungen, die die Einheit
-      auslösten, höchstens 50 % der vollen Läufe ohne Aufzeichnung, für jede Einheit einzeln; mindestens drei davon sind
-      gefahren, die übrigen gerechnet. Klassen, die allein wegen `WECHSELND`, `UNGUELTIG`, `KIND-UNVOLLSTAENDIG`,
-      `DATEI` oder einer Ausnahme laufen, brauchen höchstens 2 % der Klassenzeit des vollen Laufs. Die Freigabe steht je
-      Einheit in einer versionierten Datei mit Commit, Messwerten und den Prüfsummen von Sonde, Auswertung und der Liste
-      der Integration nach Nr. 12 d). Jeder Lauf hält sie gegen seinen Stand; weicht eine ab, gilt die Freigabe nicht.
-      Sie gilt wieder, wenn Reihenfolge und eingebaute Fehler am neuen Stand erneut belegt sind. Die Läufe mit Übernahme
-      dafür sind Freigabeläufe nach Nr. 12 f).
+      anderen Testklassen. Ein Lauf, in dem allein diese Testklasse in frischer Testumgebung fährt, genügt dafür; nennt
+      seine Aufzeichnung eine andere oder eine weitere, ist das Exit 2, und er zählt nicht. Der Messbericht sagt je so
+      erklärter Methode, warum sie keine einmalige Arbeit ist. Beides gilt nicht, wenn sie in dem Lauf, in dem sie dort
+      fehlt, bei einer anderen Testklasse derselben JVM lief, bei der sie im anderen fehlt: Dann ist sie einmalige
+      Arbeit und steht in der Liste nach Nr. 12 d), oder der Messbericht begründet, warum sie es nicht ist. Der
+      Messbericht nennt je Abweichung Methode und Testklasse. Je Art der Änderung nach e) ist ein eingebauter Fehler
+      nach l) belegt. Die Laufzeit mit Übernahme, samt Aufzeichnen, Vergleichen, Auf- und Abbau der Testumgebung,
+      beträgt in der Summe über abgeschlossene Änderungen, die die Einheit auslösten, höchstens 50 % der vollen Läufe
+      ohne Aufzeichnung, für jede Einheit einzeln; mindestens drei davon sind gefahren, die übrigen gerechnet. Klassen,
+      die allein wegen `WECHSELND`, `UNGUELTIG`, `KIND-UNVOLLSTAENDIG`, `DATEI` oder einer Ausnahme laufen, brauchen
+      höchstens 2 % der Klassenzeit des vollen Laufs. Die Freigabe steht je Einheit in einer versionierten Datei mit
+      Commit, Messwerten und den Prüfsummen der Dateien nach l) (9). Jeder Lauf hält sie gegen seinen Stand; weicht eine
+      ab, gilt die Freigabe nicht. Sie gilt wieder nach der Erneuerung in l) (10); der Messwert der Laufzeit bleibt
+      dabei stehen. Die Läufe mit Übernahme dafür sind Freigabeläufe nach Nr. 12 f).
     - b) **Eigener Eingang** einer Testklasse nach ihrer Aufzeichnung (Nr. 12 c) und d)): der Rumpf jeder ausgeführten
       Methode, der Aufbau jeder Klasse, der für sie zählt, und jede Ressource und jeder Name, die sie las oder
       vergeblich suchte. Aufbau ist, was die Klassendatei außerhalb der Methodenrümpfe über die Klasse, ihre Obertypen,
@@ -14078,18 +14079,12 @@ Anm. 10: Teststufen.
       der Einheit und der Liste der E2E nach Nr. 12 d). Dass eine Klasse die ganze Anwendung startet, ist kein Grund,
       sie zu fahren. Abweichend oder zusätzlich gilt:
       - (1) **Freigabe:** Abweichend von a) ist die Laufzeit mit Übernahme keine Bedingung, und gefahrene Änderungen
-        dafür sind nicht verlangt. Ein Freigabelauf fährt eine wirkliche Änderung mit Auswahl; jede Klasse endet wie in
-        einem vollen Lauf am selben Stand. Für `make e2e-embedded` ergeben auch ein Lauf mit zwei Gruppen und ein
-        serieller dieselben Methoden je Testklasse, Abweichungen wie nach a) erklärt, und einer der eingebauten Fehler
-        liegt im Code einer weiteren JVM. Solange das Target nur seriell übernimmt, genügen die seriellen Läufe; der
-        Lauf mit zwei Gruppen ist vor der ersten Übernahme mit zwei Gruppen verlangt. Bis dahin hat jeder Lauf, der
-        aufzeichnet, eine Gruppe, ausgenommen Freigabeläufe. Ohne geltende Freigabe übernimmt kein Lauf außer einem
-        Freigabelauf nach Nr. 12 f). Je eingebautem Fehler fährt zuerst der Lauf mit Auswahl. Fährt er jede Klasse des
-        Solls, übernimmt er keine, nennt jede den Grund nach e), für den der Fehler eingebaut ist, und ist mindestens
-        eine rot, gilt er zugleich als der volle Lauf nach a): Eine übersprungene Klasse gibt es darin nicht. Fehlt
-        eine dieser Bedingungen, folgt der volle Vergleichslauf nach (8) am selben Stand. **Grenze:** Entfällt dieser,
-        zeigt die Messung für diesen Fehler nicht, ob die Aufzeichnung eine weitere rote Klasse verdeckt; solche Fehler
-        suchen die vollen Läufe nach (7).
+        dafür sind nicht verlangt. Für `make e2e-embedded` ergeben auch ein Lauf mit zwei Gruppen und ein serieller
+        dieselben Methoden je Testklasse, Abweichungen wie nach a) erklärt, und einer der eingebauten Fehler liegt im
+        Code einer weiteren JVM. Solange das Target nur seriell übernimmt, genügen die seriellen Läufe; der Lauf mit
+        zwei Gruppen ist vor der ersten Übernahme mit zwei Gruppen verlangt. Bis dahin hat jeder Lauf, der aufzeichnet,
+        eine Gruppe, ausgenommen Freigabeläufe. Ohne geltende Freigabe übernimmt kein Lauf außer einem Freigabelauf nach
+        Nr. 12 f).
       - (2) **Weitere JVM:** Startet eine Testklasse eine weitere JVM, gehören deren Methoden, Klassen, Namen,
         Ressourcen, fremde JARs, Argumente, Umgebung und Systemeigenschaften zu ihrem eigenen Eingang. Fehlt ein Teil
         oder der Abschluss dieser Aufzeichnung, ist der Grund `KIND-UNVOLLSTAENDIG`.
@@ -14142,10 +14137,9 @@ Anm. 10: Teststufen.
         Klassen. Ein voller Lauf am selben Commit und Artefakt-Digest gilt für Welle-Closure, Release-Kandidat und
         Release zugleich.
       - (8) **Weitere Läufe ohne Einträge:** der Freigabelauf für zwei Gruppen nach Nr. 1, der aufzeichnet, weil nur
-        alle Klassen die Last beider Gruppen zeigen; der volle Vergleichslauf eines Freigabelaufs der Aufzeichnung,
-        ohne Aufzeichnung und soweit er nicht nach (1) entfällt; der Messlauf nach Anm. 9, weil er misst, was alle
-        Klassen ausführen. Eine rote Klasse, eine Korrektur oder ein Merge von `main` ist für sich kein Anlass, alle
-        Klassen zu fahren.
+        alle Klassen die Last beider Gruppen zeigen; die Läufe einer Freigabemessung nach l) (4) und (5), ohne
+        Aufzeichnung; der Messlauf nach Anm. 9, weil er misst, was alle Klassen ausführen. Eine rote Klasse, eine
+        Korrektur oder ein Merge von `main` ist für sich kein Anlass, alle Klassen zu fahren.
       - (9) **Proben** ohne Docker: Zwei Läufe mit verschiedenem Port, Projektnamen, Laufverzeichnis und Arbeitsbaum
         übernehmen jede Klasse; ein anderer Datenbankname und eine Variable außerhalb der Liste lassen jede fahren.
         Anderer Inhalt einer vom Lauf angelegten Datei, anderer Image-Digest, Aufruf oder andere Eingabe des Programms
@@ -14162,6 +14156,50 @@ Anm. 10: Teststufen.
         Diensteintrag jede. Kein Geheimnis des Laufs steht in Aufzeichnung oder Eintrag.
       - (10) **Grenze:** Daten, die eine Testklasse in einer gemeinsamen Datenbank hinterlässt, sind kein Eingang der
         übrigen.
+    - l) **Freigabemessung mit eingebauten Fehlern**, für Integration und E2E, an einem festen Stand. Ihre Läufe teilen
+      die eigene Ablage nach Nr. 12 f); die Einträge darin schreibt der Lauf über alle Klassen in gewöhnlicher Folge.
+      - (1) **Liste:** Sie steht vor der Messung fest. Die Persistenz (`blf-persistence-postgresql`) belegt jede Art
+        nach e), darunter ein falscher Spaltentyp, ein Diensteintrag, ein Aufruf über Reflexion, ein neuer Überschreiber
+        und einer in einer Hilfe für einmalige Arbeit. Jedes andere Ziel belegt allein, was es selbst einliest oder
+        anders zählt: Schema, Bibliotheken, Dienste, Argumente und Umgebung der Test-JVM; `make e2e-embedded` dazu die
+        Einrichtung und einmalige Arbeit ihres Archivs, einen Diensteintrag, eine weitere JVM und einen Fehler nach (7).
+        Das setzt eine geltende Freigabe der Persistenz mit denselben Prüfsummen der gemeinsamen Dateien nach (9)
+        voraus; ohne sie entsteht für kein anderes Ziel eine.
+      - (2) **Berechnung:** Je Fehler bestimmt der Lauf die Auswahl ohne Testklasse. Nennt jede Klasse des Solls den
+        erwarteten Grund, ist der Fehler damit belegt. Mehrere solche Fehler teilen eine Berechnung, wenn jede Klasse
+        jeden ihrer Gründe mit seinem Gegenstand nennt; sonst folgt je Fehler eine eigene.
+      - (3) **Wirkung:** Jeder andere Fehler fährt als Freigabelauf mit einem Teil der ausgewählten Klassen; mindestens
+        eine ist rot. Ist keine der ausgewählten rot, wird er ersetzt.
+      - (4) **Übersprungene Klassen:** Jede Klasse, die die Auswahl bei mindestens einem Fehler überspringt, fährt ohne
+        Einträge und ohne Aufzeichnung mit allen Fehlern, bei denen sie übersprungen war, und mit keinem anderen.
+        Klassen mit derselben Menge von Fehlern fahren in einem Lauf und in gewöhnlicher Folge. Jede ist `PASS`.
+      - (5) **Rot in (4):** Die Klasse fährt mit jedem Fehler ihrer Menge einzeln, allein und in frischer Testumgebung.
+        Ist sie mit einem rot, entsteht keine Freigabe. Sonst nennt der Messbericht Klasse, Fehler und Ursache, etwa
+        Daten einer Vorgängerin, und die Freigabe darf entstehen.
+      - (6) **Getrennt** fahren in (4) Fehler, die sich nicht zusammen übersetzen lassen, und Fehler, deren geänderter
+        Code dieselbe Angabe berechnet; die Liste nennt sie. Ihre Klassen fahren mehrmals, bis jeder Fehler ihrer Menge
+        in einem Lauf enthalten war.
+      - (7) **Breite:** Bei der Persistenz und bei `make e2e-embedded` bricht mindestens ein Fehler im geänderten Code
+        sofort ab und ist bei wenigstens einem Zehntel und höchstens neun Zehnteln der Klassen ausgewählt.
+      - (8) **Grenze:** Die Messung sucht nicht, ob Daten einer roten Klasse eine übersprungene rot machen und ob die
+        Aufzeichnung an einer ausgewählten Klasse einen Fehler verdeckt. Beides suchen die vollen Läufe nach h) und
+        k) (7).
+      - (9) **Dateien der Freigabe:** Gemeinsam sind Sonde, Auswertung, Listen, Skripte und Build-Logik, die mehr als
+        eine Stufe benutzt; sie zählen für jede Freigabe. Was allein die Integration oder allein die E2E benutzt, liegt
+        in eigenen Dateien und zählt allein dort. Eine Build-Datei eines Projekts zählt allein mit dem Teil, der
+        Aufzeichnung und Auswahl einrichtet; er liegt in einer eigenen Datei.
+      - (10) **Erneuerung:** Ändert sich eine gemeinsame Datei, misst jedes Ziel neu, die Persistenz zuerst. Ändert sich
+        allein eine eigene Datei der Stufe, genügen für deren Ziele der Lauf über alle Klassen in gewöhnlicher Folge,
+        ein unveränderter mit Auswahl, die Berechnung für Fehler, die jede Klasse auslösen, und bei `make e2e-embedded`
+        Berechnung und Wirkung des Fehlers in der weiteren JVM; ändert sich ihre Liste einmaliger Arbeit, kommt der Lauf
+        in umgekehrter Folge hinzu. Der unveränderte Lauf gehört zu jeder Messung und liefert den Anteil nach a), letzte
+        Bedingung; eine dort gelaufene Klasse nennt einen Grund, den a) auf 2 % begrenzt.
+      - (11) **Proben** ohne Docker, mit gestellten Auswahlberichten und Aufzeichnungen: Aus drei Fehlern und fünf
+        Klassen entstehen genau die Läufe nach (4); zwei getrennte Fehler liegen nie im selben. Keine Freigabe entsteht
+        bei einer zu Unrecht übersprungenen Klasse, einem Fehler ohne rote Klasse, einer Klasse ohne erwarteten Grund in
+        (2), fehlender Breite und fehlender Freigabe der Persistenz. Eine geänderte Datei der E2E lässt die Freigabe der
+        Integration gelten und umgekehrt, eine geänderte gemeinsame keine. Die Integration fährt, wenn die Dateien der
+        E2E fehlen.
 
 Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
 einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.
