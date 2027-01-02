@@ -408,6 +408,7 @@ mv "$frei" "$arbeit/freigabe-i"
 einheit
 fuhr "Lauf ohne Freigabe" 0 "$ALLE_I"
 sagt "Lauf ohne Freigabe" "keine Freigabe fuer $ki"
+grep -qx "Aufzeichnung aus" "$ie/aufzeichnung.txt" || fehlt "Lauf ohne Freigabe" "Aufzeichnung nicht aus"
 mv "$arbeit/freigabe-i" "$frei"
 
 # Ein roter oder abgebrochener Lauf ohne Auswahl entwertet das fruehere PASS: Der Fehler bleibt im naechsten Lauf rot.
