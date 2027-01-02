@@ -502,10 +502,13 @@ und Verifikation bestätigen §2, §7 hält den Lerneintrag fest. Eingebaute Feh
 
 ## 7. Closure-Notiz
 
-**Mutationen.** 167 liefen in Wegwerfkopien committeter Stände dieses Zweigs, alle sind rot. Zelle und Meldung stehen in
-[`mutationen.tsv`](../../adr/belege/0249/mutationen.tsv). Ein Teil lief in Sammelläufen an verschiedenen Stellen; rot
-gilt dort allein, wenn eine Meldung zur Zelle der Mutation passt. Eine Mutation an einer seither unveränderten Stelle
-lief nicht erneut. `form…` gehört zum Aufbau einer Klasse, `vorg…` zu den Vorgängerinnen nach einem roten Lauf.
+**Mutationen.** 176 liefen in Wegwerfkopien committeter Stände dieses Zweigs, alle sind rot. Zelle und Meldung stehen
+in [`mutationen.tsv`](../../adr/belege/0249/mutationen.tsv). Ein Teil lief in Sammelläufen an verschiedenen Stellen;
+rot gilt dort allein, wenn eine Meldung zur Zelle der Mutation passt. Eine Mutation an einer seither unveränderten
+Stelle lief nicht erneut. `form…` gehört zum Aufbau einer Klasse, `vorg…` zu den Vorgängerinnen nach einem roten Lauf,
+`z…` zur Übernahme ohne Änderung, zum Abbruch der Messung und zum Lauf ohne Freigabe. Die neun `z…` liefen zwischen
+`536ff3748` und dem Endstand. Dazwischen änderte sich an Auswahl, Sonde, Listen und Laufskript nichts, allein
+`klassenauswahl-probe.sh` bekam die Prüfung „Aufzeichnung aus“ zum Fall ohne Freigabe.
 
 Nicht gezählt sind drei, die keine eigene Zelle belegen:
 
@@ -525,6 +528,11 @@ Freigabeskript auf diese zwei Läufe gekürzt war; sonst war der Stand gleich.
 Archiv und Keycloak bekommen auch in `slice-844` keine Freigabe als Integrationseinheit. Beide haben genau eine
 Testklasse, für keine gibt es eine Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel je
 Projekt.
+
+**Lauf ohne Freigabe.** `make integration-test` fuhr am 2027-01-02 die drei Einheiten der Integration, die Persistenz
+mit allen 46 Testklassen, jede `PASS`. Ihr Bericht nennt „keine Freigabe“ und „Aufzeichnung aus“, und jede Einheit
+bekam ihren Stempel. Dieselben Zusagen halten der Fall „Lauf ohne Freigabe“ in `klassenauswahl-probe.sh` und für den
+Stempel „Lauf ohne Stempel“ in `integration-probe.sh`.
 
 ### Verlauf und Lerneintrag
 

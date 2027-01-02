@@ -171,3 +171,7 @@ z02-ausnahme	Freigabelauf Ausnahme	rot	FEHLT Freigabelauf Ausnahme: Exit 2 statt
 z03-grund	Freigabelauf fremder Grund	rot	FEHLT Freigabelauf fremder Grund: Exit 0 statt 2: aufzeichnung-freigabe: zeit-z3-voll Exit 0, 313 ms, rot: - aufzeichnung-freigabe: zeit-z3-auswahl Exit 0, 15 ms, rot: - aufzeichnung-freigabe: integra
 z04-kennung	Freigabelauf breiter Fehler	rot	FEHLT Freigabelauf breiter Fehler: Exit 2 statt 0: aufzeichnung-freigabe: f-methode-voll Exit 1, 312 ms, rot: x.A aufzeichnung-freigabe: f-methode-auswahl Exit 1, 13 ms, rot: x.A aufzeichnung-freigabe
 z05-keine	Freigabelauf ohne Testklasse	rot	FEHLT Freigabelauf ohne Testklasse: Exit 0 statt 2: aufzeichnung-freigabe: zeit-z3-voll Exit 0, 317 ms, rot: - aufzeichnung-freigabe: zeit-z3-auswahl Exit 0, 13 ms, rot: - aufzeichnung-freigabe: integ
+z06-temp	Lauf A1	rot	FEHLT Lauf A1: gefahren 'AufbauTest DienstTest EinsTest InnenTest InnenTest$EigeneTest RessourceTest UmgebungTest ZweiTest ', erwartet ''
+z07-speicher	Lauf A1	rot	FEHLT Lauf A1: gefahren 'AufbauTest DienstTest EinsTest InnenTest InnenTest$EigeneTest RessourceTest UmgebungTest ZweiTest ', erwartet ''
+z08-aufzeichnung	Lauf ohne Freigabe	rot	FEHLT Lauf ohne Freigabe: Aufzeichnung nicht aus
+z09-vorpfad	Lauf Abbruch TERM auswahl danach	rot	FEHLT Lauf Abbruch TERM auswahl danach: gefahren 'AufbauTest DienstTest EinsTest InnenTest InnenTest$EigeneTest RessourceTest UmgebungTest ZweiTest ', erwartet 'EinsTest '
