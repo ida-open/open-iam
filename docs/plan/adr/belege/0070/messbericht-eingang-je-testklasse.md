@@ -137,4 +137,5 @@ gespart.
 
 `ohne.last`, `hin.last` und `her.last` in [`eingang-je-testklasse/`](eingang-je-testklasse/) nennen Uhrzeit, Last,
 verfügbaren Speicher in MiB und Zahl der Container. In `messung.sh` ist beim Ablegen der örtliche Pfad der Ausgabe
-durch die Variable `ABLAGE` ersetzt. Aufzeichnungen, Protokolle der Läufe und Skripte der Auswertung liegen nicht bei.
+durch die Variable `ABLAGE` ersetzt. `mutationen.tsv` gehört zu §7 des
+Slice-Plans. Aufzeichnungen, Protokolle der Läufe und Skripte der Auswertung liegen nicht bei.

@@ -910,7 +910,11 @@ neu
 lauf a
 lauf a
 erwarte "Ungesehen ohne Aenderung" 0 "$IMMER"
+# Die lesende Testklasse ueberschreibt die Datei danach selbst; was sie davor las, kam durch den Strom.
 cp "$probe/quelle/java/$V/AufbauTest.java" "$q/"
+aendern a EinsTest 's|Schalter.pruefen|Strom.strom().write("eins".getBytes()); Schalter.pruefen|'
+aendern a ZweiTest 's|Schalter.pruefen|java.nio.file.Files.writeString(Strom.DATEI, "vier"); Schalter.pruefen|'
+ungesehen "Strom ueberschrieben" 's|"eins".getBytes|"zwei".getBytes|'
 rm -f "$q/Strom.java" "$arbeit/schalter/strom.txt"
 cp "$probe/quelle/java/$V/"{EinsTest,ZweiTest}.java "$q/"
 : >"$arbeit/a/tools/repo/aufzeichnung/einmalig.tsv"

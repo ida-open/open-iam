@@ -176,6 +176,17 @@ Prüfung nach einmaliger Arbeit, keine beim Wechsel der Testklasse, Programmstar
 übergangen. Bestand: In der Integration starten allein die Testumgebungen
 Programme; die E2E-Klassen starten `docker` und `java`, beides zählt nach derselben Regel.
 
+**Entschieden: `PersistenzVertragsfaelleTest` bleibt am ganzen Archiv `blf-testing.jar`.** Der
+[Messbericht](../../adr/belege/0070/messbericht-eingang-je-testklasse.md) weist ihr über ein Zehntel der Laufzeit allein
+unter `RESSOURCE` zu, bei vier Slices 25,7 %. Der Vorschlag, die Ressource als Datenstrom zu lesen, ändert daran
+nichts: `ClassLoader.getResourceAsStream` des gepinnten JDK öffnet dieselbe Adresse wie `getResource(…).readText()`.
+Die Sonde müsste das Lesen eines benannten Eintrags vom Auflisten des Archivs unterscheiden; irrt sie darin, fällt
+ein Eingang still weg. Die Testklasse fährt so höchstens zu oft, und der Anteil liegt unter der Grenze von 50 %.
+
+**Entschieden: offener Strom einer anderen Testklasse bleibt eine Grenze.** In der Integration schreiben Testklassen
+allein den Bericht der Vertragsfälle, und keine liest ihn; alles Übrige schreiben die Testumgebungen. Für die E2E
+entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor der ersten Übernahme.
+
 **Nachgezogen nach dem [Code-Review](../../../reviews/2027-01-02-slice-843-review.md).** Erwartung je Zelle:
 
 | Befund | Zelle | Erwartung | Rote Mutation |

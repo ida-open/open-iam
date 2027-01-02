@@ -105,9 +105,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `tools/repo/integration-probe.sh` | update | A13 und A15: Agent allein mit Schalter, Probelauf lässt `stempel/` byte-gleich |
 | `gradle/libs.versions.toml`, `build-logic/build.gradle.kts` | update | A: ASM in der schon geprüften Version 9.10.1 und die Launcher-Schnittstelle von JUnit 6.1.3 ausdrücklich erklärt; beide aus `mavenCentral`, `asm`, `asm-tree` und `asm-commons` schon über `org.jacoco.core` mit Prüfsumme eingetragen. `verification-metadata.xml` bleibt unverändert; eine Signatur prüft der Build nicht |
 | `tools/repo/aufzeichnung-probe.sh`, `repo.mk` | create, update | Proben ohne Docker, eigenes Target |
-| `tools/repo/aufzeichnung/werte-check.sh`, `repo.mk` | create, update | A: Gate über die Listen wechselnder Werte; ein Geheimnis unter `wert` ist ein Befund |
+| `tools/repo/aufzeichnung/werte-check.sh`, `repo.mk` | create, update | A: Gate über die Listen wechselnder Werte; ein Geheimnis unter `wert` oder `verzeichnis` ist ein Befund |
 | `tools/repo/aufzeichnung/ausnahmen.tsv` | create | B: dauerhafte Ausnahmen, beim Anlegen leer |
-| `messbericht.md` in einem eigenen Ordner unter `docs/plan/adr/belege/` | create | C: Messwerte und Auswertung je Slice |
+| `messbericht-eingang-je-testklasse.md` und `eingang-je-testklasse/` unter `docs/plan/adr/belege/0070/` | create | C: Messwerte und Auswertung je Slice |
 | `aufzeichnung.md` unter `harness/sensors/`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | create, update | Aufruf, Ablage, Grenze |
 
 **Sonde.** Ein eigener kleiner Agent setzt an den Anfang jeder Methode der Klassen unter `io.github.pt9912.openiam`,
@@ -271,6 +271,13 @@ bei jedem Lesen: wenn eine andere Testklasse beteiligt sein kann, der Erzeuger u
 Skript vor dem Lauf, unter dem Pfad eine andere Datei oder ein Verweis liegt, oder vorhandener Inhalt blieb. Bei einem
 Verzeichnis gilt das je Name. Eine Initialisierung gilt als fremder Schreiber, weil ihr Code nicht für jede Testklasse
 zählt. Für Dateien unter `build/`, die niemand in diesem Lauf schrieb, bleibt `DATEI`.
+
+**Grenze: Programm als Schreiber.** Was ein gestartetes Programm schreibt, sieht die Sonde nicht. Sie erkennt es allein
+daran, dass unter dem Pfad eine andere Datei liegt oder niemand sie anlegte. Überschreibt das Programm an Ort und
+Stelle eine Datei, die die Testklasse oder einmalige Arbeit angelegt hat, gilt der alte Erzeuger weiter; bei einmaliger
+Arbeit zählt die Datei dann auch für andere Testklassen nicht. In den Quellsätzen `integration` starten allein
+`PersistenzTestumgebung` und `ArchiveTestumgebung` Programme. `slice-843` entscheidet vor der ersten Übernahme, ob die
+Grenze fallen muss.
 
 **Nicht gezählt.** Jede Stelle in Sonde, Ablage, Auswertung und Vorschau, die etwas verwirft, filtert oder nur bei
 beidseitigem Vorhandensein vergleicht. Was hier nicht steht, zählt für alle.
@@ -453,20 +460,86 @@ Verifikation bestätigen §2. §7 hält den Lerneintrag fest und nennt die Werte
 ## 6. Risiken und offene Punkte
 
 - Ein Versuch mit fünf E2E-Klassen kostete 16 % mehr Zeit. Für die Integration ist die Mehrzeit nicht gemessen; sie
-  zählt in `slice-843` gegen die Ersparnis. **Ausgang:** offen bis zur Closure.
+  zählt in `slice-843` gegen die Ersparnis. **Ausgang:** eingetreten. Gemessen sind 19 bis 30 % mehr CPU-Zeit, unter
+  Last ([Messbericht](../../adr/belege/0070/messbericht-eingang-je-testklasse.md)); `slice-843` rechnet sie gegen.
 - Die Änderung an `build-logic/` macht alle Stempel einmal ungültig; der erste Lauf danach fährt jede Einheit.
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** eingetreten und erledigt. `make gates` und `make integration-test` fuhren jede Einheit, die Stempel sind
+  committet.
 - Liest ein Aufruf außerhalb der JVM eine Datei des Arbeitsbaums, sieht die Sonde das nicht; ebenso, wenn ein statisches
   Objekt einen Wert behält, den die erste Testklasse außerhalb einer Initialisierung berechnet hat. Die
-  Sensor-Beschreibung nennt die Grenze. **Ausgang:** offen bis zur Closure.
+  Sensor-Beschreibung nennt die Grenze. **Ausgang:** weiter offen, samt dem Programm als Schreiber (§3). `slice-843`
+  entscheidet vor der ersten Übernahme.
 - Die Sonde greift in Klassen des JDK ein, die Dateien öffnen. Nach einem Wechsel der JDK-Version können die Stellen
-  anders heißen; B8 zeigt es. **Ausgang:** offen bis zur Closure.
-
-- Agent und Trefferdatei im Kindprozess sind nicht erprobt (§4). **Ausgang:** offen bis zur Closure.
+  anders heißen; B8 zeigt es. **Ausgang:** entfallen als stilles Risiko. Fehlt eine Stelle, startet der Testprozess
+  nicht; kommt ein nativer Aufruf hinzu, wird B12 Dateioperationen rot.
+- Agent und Trefferdatei im Kindprozess sind nicht erprobt (§4). **Ausgang:** entfallen. A10 belegt beides mit
+  einer echten Kind-JVM.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+**Mutationen.** Jede lief für sich in einer Wegwerfkopie gegen die Probe. Abgelegt sind Zelle und
+Meldung je Mutation in [`mutationen.tsv`](../../adr/belege/0070/eingang-je-testklasse/mutationen.tsv), alle am Code von
+`7cb90dd2c`. Bisher sind es 76, alle rot.
+
+**Noch offen:** 81 Mutationen zu den übrigen Zellen laufen an diesem Stand. Ihre früheren Läufe lagen vor dem letzten
+Umbau der Sonde, und ihre Ergebnisse sind nicht abgelegt.
+
+**Zu N-10** (weitere JVM und fremde Fäden) sind es vier Mutationen, alle rot:
+
+| Mutation | Zelle | Statt „LeseEins und LeseZwei betroffen“ gefunden |
+|---|---|---|
+| `N10-irgendeiner` | B12 Faden aus einmaliger Arbeit schrieb | allein LeseEins |
+| `N10-irgendeiner2` | B12 Faden der anderen schrieb | allein LeseEins |
+| `N10-verlauf` | B12 kind aus einmaliger Arbeit schrieb | allein LeseEins |
+| `N10-raf` | B12 RandomAccessFile schrieb | allein LeseEins |
+
+### Messung C
+
+Alle drei Läufe endeten mit Exit 0 und denselben 322 Fällen. Der
+[Messbericht](../../adr/belege/0070/messbericht-eingang-je-testklasse.md) nennt Werte und Last.
+
+**Abweichung, angenommen.** §3 verlangt Läufe ohne weiteren schweren Lauf dieses Repositorys. Alle drei hatten solche
+neben sich, auch Mutationsläufe und E2E dieses Slice und Probeläufe seiner Verifikation. Die Mehrkosten von 19 bis
+30 % CPU-Zeit sind deshalb eine Messung unter Last. Aus der Laufzeit folgt keine Aussage. Unberührt sind der Vergleich
+der Fälle und der beiden Reihenfolgen. Eine Wiederholung gibt es in diesem Slice nicht.
+
+### E2E-Läufe an der Closure
+
+Beide Targets liefen nacheinander auf `7cb90dd2c` in einem eigenen Arbeitsbaum; der Stand enthält `main` bis
+`971c27a15`. Danach änderte der Zweig allein Dateien unter `docs/` und `harness/sensors/`, kein Testergebnis hängt an
+ihnen.
+
+| Target | Zeit am 2027-01-02 | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|
+| `make e2e-embedded` | 01:28 bis 02:15 | 0 | 518 | 0,006 s | 2860 s |
+| `make keycloak-e2e-embedded` | 02:15 bis 02:20 | 0 | 16 | nicht erfasst | 257 s |
+
+- **Betriebsart:** `make e2e-embedded` lief über den Runner (`auto --closure`) in einer Gruppe mit 99 Klassen und 509
+  Methoden. Grund nach seiner Ausgabe: „keine Freigabe: kein Freigabelauf“.
+- **Limits:** Build höchstens 300 % CPU und 3 GiB, PostgreSQL 200 % und 1 GiB, sechs weitere Grenzen mit je 100 % und
+  256 oder 384 MiB. `make keycloak-e2e-embedded` lief mit höchstens 300 % CPU und 6 GiB für den aufrufenden Prozess
+  und seine Kinder; die Container fallen nicht darunter.
+- **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 13,4 GiB verfügbar.
+- **Zeitgleich:** bis 01:40 die Messung C, sonst zwei Mutationsläufe dieses Slice und Läufe anderer Slices. Deren
+  Targets und Zeiten sind nicht erfasst.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Die Sonde verträgt beide Reihenfolgen der Testklassen: Der Eingang je Klasse ist gleich.
+  Die Proben laufen ohne Docker.
+- **Was ging anders als geplant:** Viermal fehlte still ein Eingang: im Review, in der Nachschau, im Nachtrag und in
+  der Verifikation. Jede Runde schloss den gefundenen Fall und fand den nächsten.
+- **Lerneintrag, neuer Sensor:** Statt Fall für Fall steht jetzt in §3 eine Tabelle aller Dateioperationen des JDK,
+  jede erfasst mit Fall oder nicht gezählt mit Grund. Die Probe liest die nativen Aufrufe des gepinnten JDK und wird
+  rot, sobald einer fehlt. liegt in: `tools/repo/aufzeichnung-probe.sh` `B12 Dateioperationen` · seit slice-842
+- **Hinweise für `slice-843` und `slice-845`:** Aufzeichnungen älterer Fassungen der Sonde nicht mit neuen vergleichen.
+  Die Grenzen „Programm als Schreiber“ und offener Strom eines anderen (§3) vor der ersten Übernahme entscheiden.
+  `PersistenzVertragsfaelleTest` hängt am ganzen Archiv `blf-testing.jar`; Ursache und Vorschlag stehen im Messbericht.
+- **Beobachtungs-Register:** `evidence/slice-842.md` in
+  [eingang-eines-stempels-fehlt](../observations/BEO-ALL/eingang-eines-stempels-fehlt/observation.md) (jetzt 4 Belege)
+  und [dod-messung-auf-anderem-weg-erhoben](../observations/BEO-ALL/dod-messung-auf-anderem-weg-erhoben/observation.md)
+  (jetzt 7).
+- **Risiken aus §6:** jedes mit Ausgang in §6. Die drei Paarungen prüft die nächste Welle-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
