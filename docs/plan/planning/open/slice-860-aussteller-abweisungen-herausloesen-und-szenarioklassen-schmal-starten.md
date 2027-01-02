@@ -38,8 +38,8 @@ eigener Baustein, und `IssuerRejectionPostgresTest` startet nur ihn. Klassen, di
 starten, hängen nicht mehr an `Basiskomposition`.
 
 **Anlass.** Die Bausteine der acht Klassen liegen mit
-[slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) vor; `SPEC-283` Nr. 2
-verlangt für Szenarien heute die Basiskomposition. Die Abweisungen brauchen allein die Datenhaltung.
+[slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) vor; `SPEC-283` Nr. 2 d)
+lässt für Szenarien einen Ausschnitt zu. Die Abweisungen brauchen allein die Datenhaltung.
 
 **Klassen ohne Anwendung.** Betroffen sind die Klassen, deren aufgezeichneter Eingang `Basiskomposition`
 enthält. Direkt rufen sie `BrokerIntakePostgresTest`, `PostgresPseudonymVaultDurchstichTest`,

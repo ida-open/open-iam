@@ -458,11 +458,12 @@ Ursache. Wiederholt lief der Fall fünfmal je Stand grün.
 
 ### Läufe an der Closure
 
-`make gates`: Exit 0 auf `b8424af25`, mit `main` bis `d541f5c47`. Danach änderte der Zweig allein diesen Slice-Plan.
+`make gates`: Exit 0 auf `b8424af25`, mit `main` bis `d541f5c47`. Danach änderte der Zweig
+allein Markdown-Dateien unter `docs/`.
 
 **E2E.** Ausgelöst durch die geänderte Verdrahtung (§2). Beide Targets liefen nacheinander auf `395201f30`; der Stand
-enthält `main` bis `971c27a15` und den Code von slice-842. Danach änderte der Zweig allein Markdown-Dateien, auch mit
-dem letzten Merge von `main`.
+enthält `main` bis `971c27a15` und den Code von slice-842. Danach änderte der Zweig allein Dateien unter `docs/`,
+`spec/` und `.claude/`, auch mit dem letzten Merge von `main`.
 
 | Target | Commit | Zeit am 2027-01-02 | Exit | Fälle | Wartezeit | Laufzeit |
 |---|---|---|---|---|---|---|
