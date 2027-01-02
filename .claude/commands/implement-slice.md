@@ -271,6 +271,9 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     ([ADR-0249](../../docs/plan/adr/0249-ergebnisse-je-testklasse-uebernehmen.md));
     `auswahl.txt` im Bericht der Einheit nennt beide mit Grund. Durchsetzung: `make stempel-check`; permanent.
     · seit slice-843
+    Vor dem ersten Code einer neuen oder geänderten Testklasse der Integration oder E2E steht ihre Zeile in „Stempel je
+    Testklasse“ in §3 ([Inhalt](../agents/planner.md)); der Bericht nennt den Beleg daraus. Durchsetzung: Planreview und
+    Review; permanent. · seit slice-843
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.

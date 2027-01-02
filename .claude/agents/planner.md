@@ -48,6 +48,25 @@ Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. Bei einem Ba
 jede Zeile der Fitness Function der zitierten ADRs mit der Teststufe, die sie dort nennt.
 · seit slice-331, Bau-Slices seit slice-315, Fitness Function seit slice-566 — Durchsetzung: Review; permanent.
 
+Entwirft oder ändert ein Slice eine Testklasse der Integration oder der E2E, plant er ihren Stempel mit. §3 führt dafür
+vor `next → in-progress` bei der Prüfmatrix die Tabelle „Stempel je Testklasse“. Klassen mit gleichen Angaben teilen
+eine Zeile; eine Angabe, die der Slice nicht ändert, heißt „unverändert“.
+
+- **Träger:** Einheit oder Target und Klasse; ob der Stempel der Einheit oder ein Eintrag der Klasse das Ergebnis trägt.
+- **Eingang:** welcher Code, welche Ressourcen, Dienste und Werte der Umgebung zählen.
+- **Wechselnde Werte:** temporäre Pfade, Ports, Zeiten und Zufall, je mit dem Grund, warum sie keinen Lauf auslösen:
+  Der Wert steht nicht im Eingang, oder eine Zeile der Liste wechselnder Werte ersetzt ihn
+  ([Regeln](../../harness/sensors/aufzeichnung.md#werte)).
+- **Daten:** eigene Datenbank, eigener Mandant oder eigene Kennungen. Die Klasse braucht nichts, was eine andere anlegt,
+  und hinterlässt nichts, woran eine andere scheitert.
+- **Teile:** allein die Teile der Anwendung, die der Test braucht (`SPEC-283` Nr. 2).
+- **Beleg:** Ein zweiter Lauf am selben Stand übernimmt die Klasse, und eine Änderung an ihrem Eingang lässt sie fahren;
+  dafür genügt die rote Mutation ihres Falls. Übernimmt die Einheit oder das Target noch keine Ergebnisse je Klasse,
+  genügt der Eingang aus der Aufzeichnung.
+
+Ist der Eingang auf Dauer nicht bestimmbar, nennt der Plan Ursache und offenen Slice für die Liste der Ausnahmen.
+· seit slice-843 — Durchsetzung: Planreview und Review; permanent.
+
 Ändert der Diff des Slice einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (jede Datei unter `referenzanwendung/`, auch
 Markdown, den Rahmen nach `SPEC-513` Anm. 6 Satz 3, die Skripte der E2E-Targets), fährt die Closure jedes bestehende
 E2E-Target nach Nr. 1 dort (`make help` nennt sie) einmal, nacheinander, auf dem Stand, der nach `main` geht: nach dem

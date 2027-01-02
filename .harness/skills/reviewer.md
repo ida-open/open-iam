@@ -89,6 +89,9 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 - **Tragende Stelle ohne Fall** — §3 oder eine Korrektur erklärt eine Stelle zur Sicherung („X hält Y“), und kein
   Fall wird unter ihrem Bruch rot; §3 führt sie auch nicht als ungeprüft. Die Probe ist eine Mutation der Stelle auf
   committetem Stand. · seit wave-010-durchstich
+- **Testklasse ohne geplanten Stempel** — Plan oder Diff hat eine neue oder geänderte Testklasse der Integration oder
+  E2E, und in „Stempel je Testklasse“ (§3) fehlt ihre Zeile, eine Angabe oder der Beleg
+  ([Inhalt](../../.claude/agents/planner.md)). Durchsetzung: Planreview und Review; permanent. · seit slice-843
 - **DoD-Zeile sagt zu, was der Plan als benannt statt gebaut führt** — ein Punkt der DoD verspricht eine Eigenschaft,
   die §3 des Plans, „Benannt statt gebaut“ oder „Ausdrücklich NICHT“ ausschließen oder ein Vorgänger-Slice als
   Grenze führt. Der Reviewer vergleicht jede DoD-Zeile mit diesen Listen; ein Treffer ist ein Befund an der DoD-Zeile.
