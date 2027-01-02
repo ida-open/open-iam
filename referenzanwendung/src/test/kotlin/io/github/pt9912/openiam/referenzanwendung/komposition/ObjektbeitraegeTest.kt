@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
@@ -175,7 +176,7 @@ class ObjektbeitraegeTest {
         }
     }
 
-    /** Die Module legen Wurzel und Person an. Dieselbe Wurzel weist der Wächter der Identität am Objektport ab. */
+    /** Die Module legen Wurzel und Person an. Dieselbe Wurzel weist der Objektport als verwalteten Typ ab. */
     @Test
     fun `Wurzel und Person entstehen allein über die Modulanlagen der Anwendung`() {
         app().use { app ->
@@ -188,6 +189,38 @@ class ObjektbeitraegeTest {
             assertEquals(1L, checkNotNull(app.personCreation).create(caller(), "person", emptyMap()).version)
             assertEquals(listOf("\"Betrieb\""), database.rows("obj_org_unit").map { it["a_name"] })
             assertEquals(1, database.rows("iam_identity_lifecycle").size)
+        }
+    }
+
+    /** Die Quelle führt den Vornamen; der Wächter der Identität liest das in der Transaktion der Änderung. */
+    @Test
+    fun `der Wächter der Identität hält ein Attribut seiner Quelle am Objektport`() {
+        app().use { app ->
+            prepare(app)
+            val person = checkNotNull(app.personCreation)
+                .create(caller(), "person", mapOf("x_given_name" to TypedValue.Text("Ada"))).identityId
+            val source = RecordValue.Uuid(UUID(0, 4))
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                val records = PostgresRecordStore()
+                records.insert(tx, tenant, "iam_source", Record(mapOf(
+                    "source_id" to source, "state" to TypedValue.Text("ACTIVE"),
+                    "effective_version" to TypedValue.Integer(1), "version" to TypedValue.Integer(1),
+                )))
+                records.insert(tx, tenant, "iam_source_configuration", Record(mapOf(
+                    "source_id" to source, "config_version" to TypedValue.Integer(1),
+                    "columns" to RecordValue.Json("""[{"attributeId":"x_given_name","led":true}]"""),
+                )))
+                records.insert(tx, tenant, "iam_source_link", Record(mapOf(
+                    "source_id" to source, "link_id" to RecordValue.Uuid(UUID(0, 5)),
+                    "identity_id" to RecordValue.Uuid(person), "key_id" to TypedValue.Text("k1"),
+                    "correlation_mac" to TypedValue.Text("mac"), "version" to TypedValue.Integer(1),
+                )))
+            }
+            val change = ObjectUpdate("vorname", "identity", person, 1, mapOf("x_given_name" to TypedValue.Text("Eva")))
+
+            val rejected = assertThrows<BlfException> { app.commands.update(caller(), change) }
+
+            assertEquals(ErrorCode.ATTRIBUTE_SOURCE_MANAGED, rejected.code)
         }
     }
 
