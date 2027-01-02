@@ -515,7 +515,10 @@ for fall in "voll|${ALLE_I/ ZweiTest/}|OPENIAM_KLASSENAUSWAHL_MODUS=voll" "aus|$
 	aendern i ZuletztTest 's/Schalter.pruefen/System.out.println("x"); Schalter.pruefen/'
 	touch "$arbeit/schalter/vor"
 	# Eine andere rote Testklasse erklaert das Ende des Laufs; dass ZuletztTest kein Ergebnis hat, zaehlt trotzdem.
-	[ "$fall" != stumm ] || touch "$arbeit/schalter/EinsTest"
+	if [ "$fall" = stumm ]; then
+		touch "$arbeit/schalter/EinsTest"
+		aendern i EinsTest 's/Schalter.pruefen/System.out.println("x"); Schalter.pruefen/'
+	fi
 	read -r -a angaben <<<"$angaben"
 	einheit "${angaben[@]//@/ }"
 	fuhr "Lauf VORGAENGER $fall rot" 1 "$ALLE_I"
@@ -524,6 +527,7 @@ for fall in "voll|${ALLE_I/ ZweiTest/}|OPENIAM_KLASSENAUSWAHL_MODUS=voll" "aus|$
 	einheit
 	fuhr "Lauf VORGAENGER $fall bleibt" 1 "${ALLE_I/ ZweiTest/}"
 done
+sed -i 's/System.out.println("x"); //' "$qi/EinsTest.java"
 rm "$qi/VorTest.java" "$qi/ZuletztTest.java"
 bauen i
 ALLE_I="$alle_vorher"
