@@ -1036,13 +1036,17 @@ die Zugriffslesesicht im unregistrierten Profil und beide Modellpakete des Messp
 mit produktiver Kandidatenprüfung. · seit slice-469
 `BausteinUebergabenTest` stellt an der vollen Anwendung je Angabe einen Wert ein, der von der Vorgabe abweicht, und
 liest ihn an einem Port von Datenhaltung oder Regelkatalog: Altschlüssel, Typstände ohne eigene Registry, Registry,
-Berechtigungen, Form der Korrelationskennung, größte Ausdruckstiefe, Kennung der Installation und Uhr.
-`KatalogAusschnittTest` startet beide Bausteine allein. Übernahme und Schemaabfrage gelingen allein zwischen
-Start und Ende. Ein Klassenlader weist dabei und bei der Tabellenzuordnung für die Bereitstellung
-Basiskomposition, Prozesse, Ablage, Identität, Zugriff und Provisionierung ab; die
-Klassendateien beider Bausteine nennen keinen dieser Teile.
+Berechtigungen, Form der Korrelationskennung, größte Ausdruckstiefe, Kennung der Installation und Uhr. Die übergebene
+Laufzeitbindung antwortet allein zwischen Start und Ende der Anwendung und bindet einmal.
+`AusschnittTest` startet Datenhaltung und Regelkatalog allein und zusammen mit den Objekten. Übernahme, Schemaabfrage,
+Anlage und Neuberechnung gelingen allein zwischen Start und Ende. Ein Klassenlader weist dabei und bei der
+Tabellenzuordnung für die Bereitstellung Basiskomposition, Prozesse, Ablage, Identität, Zugriff und Provisionierung ab;
+die Klassendateien der Bausteine nennen keinen dieser Teile. Der Zugriff auf einen nicht gewählten Teil endet mit
+dessen Namen. Beiträge bekommen die Regelstände, mit denen der Baustein rechnet, und das Mandantenmodell wirkt ohne den
+Typ `role`.
+In `GeschuetzteBerechnungTest` rechnet der Worker der vollen Anwendung ein vor der Aktivierung angelegtes Objekt neu.
 `KompositionsStartTest` hält die Folge von Modulbindung und Vorrat beim Ende nach dem Fehler eines Teils.
-· seit slice-848
+· seit slice-848, Objekte seit slice-850
 
 ## Prüfungen der Port-Module
 

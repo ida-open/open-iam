@@ -103,14 +103,20 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 | `K/Objektspeicher.kt` | create | A: Speicher, die vor Autorisierung und Regelkatalog stehen |
 | `K/Basiskomposition.kt`, `K/WorkerBinding.kt` | update | A: setzt zusammen, reicht durch; Bindung ohne Typen der Worker |
 | `K/BlfModelComposition.kt` | update | A: Aufruf von `WorkerBinding` |
-| `T/komposition/Aufbau.kt`, `T/komposition/Ausschnitt.kt`, `T/komposition/AusschnittTest.kt` | create | B: Schnittstelle der Fixtures, Adapter für die volle Anwendung, Ausschnitt; ersetzen `KatalogAusschnitt` und seinen Test |
+| `T/komposition/Aufbau.kt`, `T/komposition/Ausschnitt.kt`, `T/komposition/AusschnittTest.kt` | create | B: Schnittstelle der Fixtures, Ausschnitt; ersetzen `KatalogAusschnitt` und seinen Test |
+| `T/komposition/Objektausschnitt.kt`, `T/komposition/VolleAnwendung.kt`, `D/VollerAufbau.kt` | create | B: je Teil eine eigene Datei, damit der Ausschnitt keinen fremden Typ nennt; Adapter für die volle Anwendung mit den Teilen ohne eigenen Baustein; Bauart für ausdrücklich volle Klassen |
+| `K/Referenzwerte.kt`, `T/komposition/BausteinUebergabenTest.kt` | update | B, C: Grants und Grundbestand sind ohne `Basiskomposition` erreichbar; Folge des entfallenen `KatalogAusschnitt` |
 | `T/komposition/GeschuetzteBerechnungTest.kt` | update | A: Zelle U2 |
+| `T/komposition/DrivingPortInventoryTest.kt` | update | A: Die Hülle um `ObjectCommandPort` liegt im Baustein |
 | `D/AusdruckFixture.kt`, `D/RecalculationPriorityFixture.kt`, `D/TenantIsolationFixture.kt`, `D/ReadRightsFixture.kt`, `D/CalculationGraphFixture.kt`, `D/MutationRightsFixture.kt`, `D/ProtectedValuesFixture.kt`, `D/ProzessRechteFixture.kt`, `D/ObjektFallbackFixture.kt`, `D/ProzessUrheberFixture.kt`, `D/ProzessPseudonymFixture.kt` | update | B: Aufbau als Parameter; `RecalculationPriorityFixture` baut danach schmal |
 | `D/ReadBeforeChangePostgresTest.kt`, `D/TenantContextPostgresTest.kt` | update | B: übergeben ab hier den vollen Aufbau ausdrücklich, samt Typ `role`; slice-860 ändert beide Dateien danach nicht |
 | Die zwölf Testklassen der Tabelle | update | C |
+| `D/HintergrundarbeitDurchstichTest.kt` | create | C: ein Fall aus `NeuberechnungTest`, der die volle Anwendung braucht |
+| `D/TenantAllowlistPostgresTest.kt`, `D/TenantAllowlistInstallationPostgresTest.kt`, `D/SchemaRestartDurchstichTest.kt` | update | B: nutzen `Ausschnitt` statt `KatalogAusschnitt` |
+| Testdateien in `D`, deren Hilfsfunktionen eine Fixture-Anwendung als `Basiskomposition` entgegennehmen | update | B: Typ `Aufbau`, sonst unverändert |
 | `tools/repo/process-proof/` | update | A: gehaltene Körper am neuen Ort |
 | `tools/repo/solid/ausnahmen.txt` | update | Zeilen der umgestellten Dateien zu `SOLID-E2E-01` entfallen, soweit es sie gibt |
-| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md` | update | neue Fälle; was die umgestellten Klassen starten |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/process-proof-check.md` | update | neue Fälle; was die umgestellten Klassen starten; gehaltene Körper |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel, die die Läufe schreiben |
 
 **Baustein Objekte.** Eingang: Datenhaltung, Regelkatalog, Autorisierung, Typen, Grenzen, Beobachtung,
@@ -184,6 +190,29 @@ denselben Schlüsseln. Der Adapter entfällt mit der letzten Umstellung.
 entsteht. Öffentliche Mitglieder und Konstruktorparameter bleiben. Im Nachweis der Prozessübergänge
 zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher und nachher.
 
+**Abweichungen vom ersten Stand dieses Abschnitts**, vor dem Code der Testseite eingetragen:
+
+- `NeuberechnungTest` enthält einen Fall zum Beispiel `Hintergrundarbeit`. Das Beispiel nimmt die volle
+  Anwendung entgegen, und der Fall prüft die Fäden der Prozesse. Er zieht wortgleich in
+  `HintergrundarbeitDurchstichTest` und startet dort weiter die volle Anwendung.
+- Der Zugang zu Prozessen, Pseudonymen und Messaging liegt beim Adapter der vollen Anwendung, bis der
+  Slice des Teils ihn in die Datei seines Bausteins zieht.
+- `RuntimeContractPostgresTest` prüft die Laufzeitbindung am Ausschnitt. Dass die volle Anwendung die übergebene
+  Bindung einmal und allein zwischen Start und Ende bedient, hält ein neuer Unit-Fall in `BausteinUebergabenTest`.
+- Das Mandantenmodell ohne IAM nutzt keine der zwölf Klassen. Es entsteht hier und hat eine eigene Zelle
+  O7; die ersten Klassen dazu stellt slice-860 um.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `KatalogAusschnittTest` „der Ausschnitt lädt keine Klasse der übrigen Teile“ | `AusschnittTest` „der Ausschnitt lädt keine Klasse der übrigen Teile“ | Ziel hält alles |
+| `KatalogAusschnittTest` „die Klassendateien beider Bausteine nennen keinen der übrigen Teile“ | `AusschnittTest` „die Klassendateien der Bausteine nennen keinen der übrigen Teile“ | Ziel hält alles |
+| `KatalogAusschnittTest` „der Ausschnitt ist allein zwischen Start und Ende bereit“ | `AusschnittTest` „der Ausschnitt ist allein zwischen Start und Ende bereit“ | Ziel hält alles |
+| `NeuberechnungTest` „das Beispiel zur Hintergrundarbeit rechnet einen Auftrag und beendet seine Faeden“ | `HintergrundarbeitDurchstichTest` „das Beispiel zur Hintergrundarbeit rechnet einen Auftrag und beendet seine Faeden“ | Ziel hält alles |
+
+### Testklassen und Zellen
+
 **Testklassen dieses Slice** mit den Teilen, die sie danach starten:
 
 | Testklasse | Teile |
@@ -218,6 +247,7 @@ ihn bindet, hält U2. `GanzerWegTest` zeigt es nicht: Dort liegt die Aktivierung
 | O4 Nichts Weiteres geladen | Klassenlader weist `Basiskomposition`, `blf.process`, `blf.archive`, `iam.identity`, `iam.access`, `iam.provisioning` ab | kein abgewiesener Name | Ruhenssicht der Identität fest binden | Unit |
 | O5 Vorhandene Fälle | alle Fälle der zwölf Klassen | unverändert grün | je Fixture und je eigenem Aufbau eine: Neuberechnung nicht planen; Zeilensperre vor Befehlssperre nehmen | E2E |
 | O6 Lesestand | gebaute Klassen; `ReadStandPostgresTest` in der vollen Anwendung | ein Lesestand je lesendem Aufruf | Laufzeit liest mit der Arbeitstransaktion | `make process-proof-check`, E2E |
+| O7 Mandantenmodell ohne `role` | Ausschnitt mit Mandantenmodell, ein Modell mit einer Erlaubnis | Anlage mit der genannten Berechtigung gelingt, sonst `ACCESS_DENIED` | Grants statt des Modells binden | Unit |
 | M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung wie in slice-848 §3 |
 
 **Satztabelle:**

@@ -9,9 +9,11 @@ Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich
 Jede Switch-Zielzuordnung enthält den Default, und jede dynamische Aufrufstelle trägt das tatsächliche
 Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
-Der Konstruktor der Basiskomposition reicht die Mandantenregistry
-an die Objektkomponente und übergibt die Bereitschaft an
-den Empfänger der Betreiberübergabe. Der Lauf hält auch die Abfrage der
+Der Konstruktor des Bausteins `Objekte` reicht die Mandantenregistry
+an die Objektkomponente und legt die zwei Instanzen der Regelstände an; der Konstruktor der Basiskomposition übergibt
+die Bereitschaft an den Empfänger der Betreiberübergabe. Zu `Objekte` hält der Lauf die Konstruktoren der Speicher, der
+Angaben und der Beiträge und an der Basiskomposition die Körper, die ihre Beiträge bilden (`objekte`, `pseudonymformen`,
+`Zugriff`). Der Lauf hält auch die Abfrage der
 Bereitschaft vor der Aktivierung im Regelkatalog und den Modulausschluss vor der Tabellensperre für
 die Prozessaktivierung. Am Konstruktor von `Datenhaltung` hält er, dass Schreibsitzung, Lesestand der Rechte und
 schreibfreies Lesebild aus einer Transaktionsführung entstehen, am Konstruktor von `Regelkatalog` die Bindung von
@@ -59,8 +61,8 @@ Löschpfad der tatsächlichen Modulressourcen. Die gebaute Modulliste, der profi
 und die Liste der davon abgeleiteten Löschspeicher stehen im gleichen konkreten Körperkreis. Der
 Standträger-Löschpfad hält zusätzlich die öffentliche Speichergrenze, die JDBC-Brücke mit gebundener Verbindung
 und Mandant sowie die eigene Fabrik- und Wirkungsortbindung des begrenzten Erasure-Helfers. Der Hauptkonstruktorkörper
-bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke, den Katalog zur Bestimmung des
-Quelltyps an den Identitätswächter und den Objektspeicher an den Teilnehmer für Zugriffe.
+bindet den Katalog zur Bestimmung des Quelltyps an den Identitätswächter, der Konstruktor von `Zugriff` dieselbe
+gemeinsame Standursacheninstanz an die Zuweisungsschranke und den Objektspeicher an den Teilnehmer für Zugriffe.
 Die Auswahl hält auch `WorkAndRestoreSettings.validate` mit der Prüfung der Worker- und Restore-Einstellungen,
 die der Konstruktor der Basiskomposition nach `requirePseudonymizationStart` und vor dem Aufbau des
 Verbindungsvorrats aufruft. Die Deskriptoren beider Konstruktorformen führen die Schlüsselkonfiguration der
