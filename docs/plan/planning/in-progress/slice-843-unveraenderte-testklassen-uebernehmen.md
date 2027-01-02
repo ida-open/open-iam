@@ -501,6 +501,11 @@ Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel
   Implementer beendete den Versuch deshalb selbst, ohne vorher zu fragen, im siebten von 86 Läufen; die sechs fertigen
   waren bestanden. Ihren Stand löschte er, der Versuch zählt nicht als Beleg. Die Klassen liegen jetzt außerhalb;
   übrig bleibt `StandCauseUpgradeIntegrationTest`.
+- **Freigabelauf, zweiter Versuch:** Er endete auf Anweisung im ersten Lauf, weil eine Zeile in `einmalig.tsv` fehlte.
+  Die Aufzeichnung rechnet das Laden einer Klasse der Testklasse zu, die es auslöst. Die Reihenfolge bestimmt damit,
+  wem die Initialisierung von `StoreViolationCode` zugerechnet wird: in umgekehrter Folge zusätzlich
+  `StandCauseUpgradeIntegrationTest`. Die Liste zählt sie jetzt für jede Testklasse. Ob das reicht, belegt der Vergleich
+  der Reihenfolgen im dritten Versuch.
 - **Lerneintrag, geschärfte Regel:** Ein Lauf entwertet vor seinem Start, was er fährt, und nimmt das erst mit einem
   Urteil zurück. Diese Umkehrung schließt die Klasse; die Aufzählung der Fehlerwege schloss je nur einen Fall. Die
   Sensor-Beschreibung [`klassenauswahl.md`](../../../../harness/sensors/klassenauswahl.md) hält sie fest.

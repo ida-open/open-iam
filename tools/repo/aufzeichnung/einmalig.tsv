@@ -3,6 +3,7 @@
 # Projektverzeichnis), Grund. Nennt eine Zeile keine Klasse oder Methode ihrer Einheit, endet der Abschluss mit Exit 2.
 # Abschnitt `einmalig`: Die Arbeit geschieht je JVM einmal und zaehlt fuer jede Testklasse. Ein anderer Name
 # ([a-z][a-z0-9-]*) kennzeichnet die Methoden darin; sie zaehlen weiter zur laufenden Testklasse.
+io.github.pt9912.openiam.blf.api.StoreViolationCode	<clinit>	einmalig	blf/ports/blf-api	Welche Testklasse die Aufzählung lädt, hängt von der Reihenfolge ab; ihre Initialisierung zählt deshalb für jede.
 io.github.pt9912.openiam.blf.archive.postgresql.ArchiveTestumgebung	<init>	einmalig	blf/adapters/driven/blf-archive-postgresql	Startet die Testumgebung der Einheit, die jede Testklasse benutzt.
 io.github.pt9912.openiam.blf.persistence.postgresql.JdbcTransaction$Companion$SQL_INTERFACES$1	computeValue	einmalig	blf/adapters/driven/blf-persistence-postgresql	ClassValue berechnet den Wert je Klasse einmal und behält ihn für die JVM.
 io.github.pt9912.openiam.blf.persistence.postgresql.MitPersistenzUmgebung	resolveParameter$lambda$1	einmalig	blf/adapters/driven/blf-persistence-postgresql	Legt die Testumgebung des Laufs im Store der Wurzel an, den jede Testklasse benutzt.

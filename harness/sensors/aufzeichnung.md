@@ -137,6 +137,9 @@ Einen Auffanggrund gibt es nicht: Ein Unterschied ohne Zuordnung beendet die Vor
 - Behält ein statisches Objekt einen Wert, den die erste Testklasse außerhalb einer Initialisierung berechnet hat, zählt
   die Arbeit allein zu ihr. Eine solche Methode gehört nach `einmalig.tsv`, mit dem Abschnitt `initialisierung`, wenn
   allein die Benutzer ihrer Klasse zählen; von selbst fällt sie nicht auf.
+- Das Laden einer Klasse zählt zu der Testklasse, die es auslöst; die Reihenfolge bestimmt, welche das ist. Zählt
+  dadurch eine Initialisierung einmal zu einer Testklasse und einmal nicht, meldet der Vergleich der Reihenfolgen die
+  Methode. Sie gehört dann mit dem Abschnitt `einmalig` in die Liste.
 - Ein Compose-Wert mit absolutem Pfad oder einem Pfad außerhalb des Arbeitsbaums zählt als Text, nicht mit dem Inhalt
   der Datei.
 - Eine Variable, die kein Code liest und deren Name weder das JDK, die Sprache, Docker, PostgreSQL noch das Repository
