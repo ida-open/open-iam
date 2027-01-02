@@ -64,7 +64,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - [x] **B. Ausschnitt.** Ein schmaler Start nimmt die Liste seiner Teile entgegen und ersetzt
       `KatalogAusschnitt` aus slice-848. Jede gemeinsame Fixture nimmt einen solchen Aufbau als
       Parameter; ohne Angabe baut sie bis zu ihrer Umstellung die volle Anwendung.
-- [ ] **C. Umstellung.** Die zwölf Klassen der Tabelle starten schmal; kein Fall und keine Prüfung
+- [x] **C. Umstellung.** Die zwölf Klassen der Tabelle starten schmal; kein Fall und keine Prüfung
       entfällt.
 
 ### Pflichtläufe und Abschluss
@@ -409,7 +409,8 @@ Beispiel `Hintergrundarbeit` steht mit seinen sieben Prüfungen in `Hintergrunda
 verliert eine Prüfung; `RuntimeContractPostgresTest` hat eine mehr.
 
 **Geladene Hauptklassen (M1).** Je Testklasse und Stand eine eigene Test-JVM, vorher auf `971c27a15`, nachher auf
-`6df9d3065`. Seither ändern sich an Hauptquellen, Fixtures und E2E-Klassen dieses Slice keine Programmzeilen.
+`6df9d3065`, die letzten sechs Klassen auf `b8424af25`. Zwischen beiden Ständen ändern sich an Hauptquellen, Fixtures
+und E2E-Klassen dieses Slice keine Programmzeilen.
 
 | Testklasse | gesamt vorher | nachher | beim Ausführen vorher | nachher | davon fremde Teile vorher | nachher |
 |---|---|---|---|---|---|---|
@@ -419,20 +420,18 @@ verliert eine Prüfung; `RuntimeContractPostgresTest` hat eine mehr.
 | `RecalculationStandUpgradePostgresTest` | 1223 | 917 | 918 | 612 | 181 | 3 |
 | `ObjectDeletionCauseLockDurchstichTest` | 1317 | 977 | 1012 | 672 | 191 | 3 |
 | `ObjectDeletionCleanupDurchstichTest` | 1326 | 994 | 1021 | 689 | 183 | 3 |
-| `ObjectMutationLockDurchstichTest` | 1198 | nicht gemessen | 893 | nicht gemessen | 189 | nicht gemessen |
-| `ObjectVersionProvenancePostgresTest` | 1237 | nicht gemessen | 932 | nicht gemessen | 181 | nicht gemessen |
-| `RegistryObjectPortDurchstichTest` | 1164 | nicht gemessen | 859 | nicht gemessen | 179 | nicht gemessen |
-| `RuleActivationPostgresTest` | 1223 | nicht gemessen | 918 | nicht gemessen | 173 | nicht gemessen |
-| `RuleActivationProcessTest` | 1142 | nicht gemessen | 837 | nicht gemessen | 173 | nicht gemessen |
-| `RuntimeContractPostgresTest` | 1326 | nicht gemessen | 1021 | nicht gemessen | 181 | nicht gemessen |
+| `ObjectMutationLockDurchstichTest` | 1198 | 859 | 893 | 554 | 189 | 3 |
+| `ObjectVersionProvenancePostgresTest` | 1237 | 912 | 932 | 607 | 181 | 3 |
+| `RegistryObjectPortDurchstichTest` | 1164 | 842 | 859 | 537 | 179 | 3 |
+| `RuleActivationPostgresTest` | 1223 | 936 | 918 | 631 | 173 | 3 |
+| `RuleActivationProcessTest` | 1142 | 850 | 837 | 545 | 173 | 3 |
+| `RuntimeContractPostgresTest` | 1326 | 1018 | 1021 | 713 | 181 | 3 |
 
-Für sechs Klassen fehlt die Messung nachher; der Lauf wurde unterbrochen. Am Quelltext geprüft: Alle sechs starten über
-`objektausschnitt`, denselben Aufbau wie die gemessenen, und keine ruft die volle Anwendung.
-`RuleActivationPostgresTest` und `RuntimeContractPostgresTest` bauen dazu eine `BlfModelComposition`. Dass der
-Ausschnitt keinen fremden Teil lädt, hält O4 in `make test`. Das ersetzt die Zahl je Klasse nicht.
+Bei jeder der zwölf Klassen sinkt die Zahl, und keine lädt beim Ausführen noch eine Klasse eines Teils, den sie nicht
+startet. Dass der Ausschnitt keinen fremden Teil lädt, hält dauerhaft O4 in `make test`.
 
 Die Erkennung ist der Teil, den JUnit vor dem ersten Fall lädt: alle Testklassen des Quellsatzes mit den Typen ihrer
-Signaturen. Sie ist bei jeder gemessenen Testklasse auf beiden Ständen gleich: 305 Hauptklassen, darunter 27 fremder
+Signaturen. Sie ist bei allen zwölf Testklassen auf beiden Ständen gleich: 305 Hauptklassen, darunter 27 fremder
 Teile. Das Jar der Testhilfen `blf-testing-test-fixtures` zählt nicht mit. Die Ausführung beginnt im Protokoll mit
 `JupiterEngineExecutionContext`; ihre Spalten zählen allein Klassen, die bis dahin nicht geladen waren. Fremde Teile
 sind `Basiskomposition` mit ihren inneren Klassen und die Pakete `blf.process`, `blf.archive`, `blf.messaging` und
@@ -459,7 +458,7 @@ Ursache. Wiederholt lief der Fall fünfmal je Stand grün.
 
 ### Läufe an der Closure
 
-`make gates`: Exit 0 auf `c6b554ddc`, mit `main` bis `8c601e881`. Danach änderte der Zweig allein Markdown-Dateien.
+`make gates`: Exit 0 auf `b8424af25`, mit `main` bis `d541f5c47`. Danach änderte der Zweig allein diesen Slice-Plan.
 
 **E2E.** Ausgelöst durch die geänderte Verdrahtung (§2). Beide Targets liefen nacheinander auf `395201f30`; der Stand
 enthält `main` bis `971c27a15` und den Code von slice-842. Danach änderte der Zweig allein Markdown-Dateien, auch mit
