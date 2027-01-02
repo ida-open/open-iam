@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
@@ -51,7 +52,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -61,7 +61,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** Der gebundene Objektbefehl bereinigt den Kernanteil von E2E-011 in der echten PostgreSQL-Transaktion. */
-@ExtendWith(ReferenzStartarchiv::class)
 class ObjectDeletionCleanupDurchstichTest {
     private val tenant = TenantId("deletion-probe")
     private val scope = TransactionScope.Tenant(tenant)
@@ -90,16 +89,11 @@ class ObjectDeletionCleanupDurchstichTest {
         val failNext = AtomicReference<String>()
         val grants = listOf("object.create", "object.delete", "object.read").map { Grant("write", it, TYPE) } +
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("write", it, typeId = null) }
-        Basiskomposition(
-            { DriverManager.getConnection(url.substringBefore('?'), "deletion_app", "") },
-            grants = grants, registry = registry,
-                identityLookupKeys = ReferenzStartarchiv.keys,
-                identityDeletionArchive = ReferenzStartarchiv.archive,
-                identityMarkArchive = ReferenzStartarchiv.archive,
-                pseudonymKeys = MemoryPseudonymKeys(null),
-                clock = { now },
+        objektausschnitt(Grundlage(
+            { DriverManager.getConnection(url.substringBefore('?'), "deletion_app", "") }, grants = grants,
+            registry = registry, pseudonymKeys = MemoryPseudonymKeys(null), clock = Clock { now },
             lease = { take -> { failWrite(take(), failNext) } },
-        ).use { app ->
+        )).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) {
                 app.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
             }
@@ -187,7 +181,7 @@ class ObjectDeletionCleanupDurchstichTest {
         }
     }
 
-    private fun assertWorkerCompletesWithoutRestoringDeletedData(app: Basiskomposition, url: String, jobId: UUID) {
+    private fun assertWorkerCompletesWithoutRestoringDeletedData(app: Aufbau, url: String, jobId: UUID) {
         val claim = checkNotNull(app.recalculation.claim(tenant)).single()
         assertEquals(jobId, claim.jobId)
         val beforeWork = snapshot(url)
@@ -198,7 +192,7 @@ class ObjectDeletionCleanupDurchstichTest {
         assertEquals(beforeWork - JOBS, snapshot(url) - JOBS)
     }
 
-    private fun assertWorkerRetainsToken(app: Basiskomposition, id: UUID, stand: RuleVersion) {
+    private fun assertWorkerRetainsToken(app: Aufbau, id: UUID, stand: RuleVersion) {
         val job = waitingJob(id, id, stand)
         app.unitOfWork.execute(scope) { jobs.insert(it, tenant, job) }
         val claim = checkNotNull(app.recalculation.claim(tenant)).single()
@@ -214,7 +208,7 @@ class ObjectDeletionCleanupDurchstichTest {
     }
 
     private fun assertFailedDeletes(
-        app: Basiskomposition,
+        app: Aufbau,
         deletion: ObjectDeletion,
         failNext: AtomicReference<String>,
         url: String,
@@ -230,7 +224,7 @@ class ObjectDeletionCleanupDurchstichTest {
         }
     }
 
-    private fun seed(app: Basiskomposition, removed: UUID, retained: UUID, change: UUID, job: RecalculationJob) =
+    private fun seed(app: Aufbau, removed: UUID, retained: UUID, change: UUID, job: RecalculationJob) =
         app.unitOfWork.execute(scope) { tx ->
             app.pseudonymVault.insert(tx, tenant, entry(SHARED, 3, 1))
             app.pseudonymVault.insert(tx, tenant, entry(PRIVATE, 1, 2))
@@ -278,7 +272,7 @@ class ObjectDeletionCleanupDurchstichTest {
     private fun entry(token: String, refs: Long, marker: Byte) =
         VaultEntry(attribute, token, listOf(VaultLookup("mac", byteArrayOf(marker))), "seal", byteArrayOf(marker), refs)
 
-    private fun references(app: Basiskomposition): List<Long?> =
+    private fun references(app: Aufbau): List<Long?> =
         app.unitOfWork.execute(scope) { tx ->
             listOf(SHARED, PRIVATE).map { app.pseudonymVault.get(tx, tenant, attribute, it)?.refCount }
         }

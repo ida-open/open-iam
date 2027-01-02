@@ -54,7 +54,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       Schritten seiner Fälle. Jede Übergabe an einen Baustein ist einzeln entfernt worden, und jede
       macht `GanzerWegTest` oder einen genannten Unit-Fall rot.
 - [ ] **C. Keine Ausnahme.** `KeycloakDurchstichTest`, `ProzessTest` und `ReplayStartupPostgresTest`
-      starten schmal; kein Fall und keine Prüfung entfällt. `tools/repo/solid/ausnahmen.txt` führt keine
+      starten schmal. Der Fall aus `HintergrundarbeitDurchstichTest` geht in `GanzerWegTest` auf, und die
+      Klasse entfällt. Keine Prüfung geht verloren. `tools/repo/solid/ausnahmen.txt` führt keine
       Zeile zu `SOLID-E2E-01`, und `make solid-check` weist eine neue ab.
 
 ### Pflichtläufe und Abschluss
@@ -87,6 +88,7 @@ für dasselbe Paket ohne `komposition/` unter `src/test/` und `src/durchstich/`.
 | `K/Basiskomposition.kt` | update | A |
 | `D/GanzerWegTest.kt` | update | B |
 | `D/KeycloakDurchstichTest.kt`, `D/ProzessTest.kt`, `D/ReplayStartupPostgresTest.kt` | update | C |
+| `D/HintergrundarbeitDurchstichTest.kt` | delete | C: Ihr Fall läuft in `GanzerWegTest` (X13) |
 | `D/` Fixtures aus slice-850 | update | C: Der Aufbau ist ohne Vorgabe; das Ganze ist dort nicht mehr wählbar |
 | `tools/repo/solid-check.sh`, `tools/repo/solid/` | update | C |
 | `harness/README.md`, `harness/sensors/solid-check.md` | update | C; dazu die Zeile von `make keycloak-e2e-embedded` |
@@ -104,6 +106,14 @@ die nichts rot macht, bekommt einen Schritt oder einen Unit-Fall.
 **Zwei Fälle des Wegs.** Der Weg verteilt sich auf zwei Fälle, solange die registrierte Rolle am
 Sollzustand scheitert (slice-861 §3). Beide nutzen eine gemeinsame Liste der Schritte in derselben
 Klasse; X1 vergleicht gegen diese Liste. Liegt `slice-246` vor, legt dieser Slice beide zusammen.
+
+**Beispiel zur Hintergrundarbeit.** `beispiele/Hintergrundarbeit.kt` ist in `docs/user/komposition.md`
+abgedruckt und nimmt die `Basiskomposition`. Es beendet Neuberechnung, Schlüsselabgleich und
+Sammelarbeit; die Prozesse beendet danach `close` der Komposition. Diese Folge prüft W8 aus slice-861.
+Der zweite Fall des Wegs startet seine Worker deshalb über das Beispiel und übernimmt die Prüfungen des
+alten Falls samt `SPEC-026` und `SPEC-279` Nr. 2 d). Anleitung und Beispiel bleiben unverändert. Vor dem
+Bau nennt §3 den alten Fall unter `Fall → Ziel` mit seiner Zielmethode (`SPEC-544`). Bis dahin trägt die
+Datei eine Ausnahme zu `SOLID-E2E-01`, die diesen Slice nennt.
 
 **Ort.** In `make e2e-embedded` startet danach keine Klasse das Ganze. `make keycloak-e2e-embedded`
 läuft an jeder Closure (`SPEC-542` Anm. 10 Nr. 7).
@@ -130,8 +140,21 @@ läuft an jeder Closure (`SPEC-542` Anm. 10 Nr. 7).
 | X9 Keycloak | alle Fälle von `KeycloakDurchstichTest` | unverändert grün | Kennzeichen der Anlage nicht prüfen; verlorene Antwort als neue Anlage werten | E2E |
 | X11 Prozesse mit Aufträgen | alle Fälle von `ProzessTest` | unverändert grün | Ziel eines anderen Mandanten verwenden; überholten Auftrag erst nach dem Audit ersetzen | E2E |
 | X12 Start mit Wiederanwendung | beide Fälle von `ReplayStartupPostgresTest` | unverändert grün | fehlenden Typ übergehen; Ausbuchung vor `append`; Ausnehmung nicht anwenden | E2E |
+| X13 Beispiel zur Hintergrundarbeit | zweiter Fall des Wegs, Worker über `Hintergrundarbeit` gestartet | vor dem Start kein Anzeigename, danach berechnet; die Fäden von Neuberechnung und Prozessen laufen; keine gemeldeten Fehler; nach `close` des Beispiels laufen allein die der Prozesse, nach `close` der Komposition keiner | Beispiel startet die Prozesse nicht; Beispiel beendet die Neuberechnung nicht; Komposition beendet die Prozesse nicht | E2E |
 | X10 Keine Ausnahme | Zeile zu `SOLID-E2E-01` mit offenem Slice | Exit 2 | Regel weiter unter den ausnehmbaren führen | `make solid-fixtures` |
 | M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung wie in slice-848 §3 |
+
+**Stempel je Testklasse**, für alle Klassen der Tabelle:
+
+| Angabe | Festlegung |
+|---|---|
+| Träger | `ProzessTest` und `ReplayStartupPostgresTest`: je Klasse ein Eintrag am Target `make e2e-embedded`, sobald es mit [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) Ergebnisse übernimmt; bis dahin fährt jede Klasse in jedem Lauf. `KeycloakDurchstichTest` und `GanzerWegTest`: je Klasse ein Eintrag am Target `make keycloak-e2e-embedded`, sobald es mit [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) Ergebnisse übernimmt. Der Eintrag von `HintergrundarbeitDurchstichTest` entfällt mit der Klasse |
+| Eingang | Testklasse, ihre Fixtures und die Teile aus der Tabelle oben; neutrale Schemas und die übrigen gelesenen Ressourcen; PostgreSQL und Schemagenerator mit Digest, bei Klassen mit dem Teil Ablage auch deren Datenbank; kein Code eines anderen Teils; bei den zwei Klassen am Target mit Keycloak auch Keycloak mit Digest und Realm-Datei. `GanzerWegTest` hängt an jedem Teil und fährt nach fast jeder Änderung |
+| Wechselnde Werte | kein neuer. Port, Projektname und temporäre Ordner ersetzt `wechselnd-e2e.tsv` aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md); Uhrzeit und Zufallskennungen entstehen im Test und stehen nicht im Eingang. Zeigt die Aufzeichnung einen neuen Wert, bekommt er dort eine Zeile mit Grund. Adresse, Geheimnis und Zertifikat von Keycloak nennt dieselbe Liste |
+| Daten | `ReplayStartupPostgresTest` eigene Datenbank; die übrigen eigene Mandanten in der gemeinsamen Datenbank |
+| Teile | Tabelle oben |
+| Beleg, gleicher Stand | Übernimmt das Target schon Ergebnisse je Klasse, nennt ein zweiter Aufruf am selben Stand jede Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) oder [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) belegt es für jede Klasse |
+| Beleg, geänderter Eingang | Mutationen aus X2 bis X13: Die betroffene Klasse fährt und ist rot, ohne weiteren Lauf. M1 zeigt, dass kein anderer Teil im Eingang steht |
 
 **Satztabelle:**
 
@@ -139,7 +162,7 @@ läuft an jeder Closure (`SPEC-542` Anm. 10 Nr. 7).
 |---|---|
 | DoD A | Review der Datei, X2 bis X8 |
 | DoD B; `SPEC-283` Nr. 2 d) in der ergänzten Fassung, `SPEC-119` Nr. 3, `SPEC-428` | X1 bis X8 |
-| DoD C; `SPEC-111`, `SPEC-362` Nr. 6 d) | X9 bis X12, M1 |
+| DoD C; `SPEC-111`, `SPEC-362` Nr. 6 d) | X9 bis X13, M1 |
 | Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: M1 und der Unit-Fall je Ausschnitt; Nr. 2: X1, X8; Nr. 5: X10; Nr. 4 und Bericht: slice-849 |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
 | Fitness Function der [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) | `make process-proof-check` mit vollständiger Sollform |

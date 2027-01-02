@@ -4,7 +4,9 @@ import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.DependencyRequest
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.Record
@@ -27,6 +29,7 @@ import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import io.github.pt9912.openiam.referenzanwendung.Freigabe
 import io.github.pt9912.openiam.referenzanwendung.ModulstartDatenbank
 import io.github.pt9912.openiam.referenzanwendung.Referenzschema
+import io.github.pt9912.openiam.referenzanwendung.RuntimeBinding
 import io.github.pt9912.openiam.referenzanwendung.TabellenDatenbank
 import java.time.Instant
 import java.util.UUID
@@ -100,10 +103,30 @@ class BausteinUebergabenTest {
         }
     }
 
+    /** @spec SPEC-428 Nr. 2 Vor dem Start, nach fehlgeschlagenem Start und nach dem Schließen */
+    @Test
+    fun `die Laufzeit der Anwendung antwortet allein zwischen Start und Ende und bindet einmal`() {
+        val caller = caller()
+        fun ask(port: RuntimeBinding) =
+            port.analyzeDependencies(caller, DependencyRequest(tenant.tenantId, caller.correlationId))
+        val failed = RuntimeBinding()
+        assertThrows<InitializationFailed> { Basiskomposition({ error("kein Zugriff") }, runtime = failed) }
+        assertCode(ErrorCode.NOT_INITIALIZED) { ask(failed) }
+        val port = RuntimeBinding()
+        app(database(), runtime = port).use { app ->
+            prepare(app)
+            assertCode(ErrorCode.ACCESS_DENIED) { ask(port) }
+        }
+        assertCode(ErrorCode.NOT_INITIALIZED) { ask(port) }
+        for (bound in listOf(failed, port)) {
+            assertThrows<IllegalStateException> { Basiskomposition({ error("Datenzugriff") }, runtime = bound) }
+        }
+    }
+
     /** @spec SPEC-042 h) Katalog und Schemaabfrage nehmen die Kennung in der Form der Installation an. */
     @Test
     fun `die Form der Korrelationskennung gilt für Katalog und Schemaabfrage`() {
-        val grants = KatalogAusschnitt.PACKAGE_GRANTS + Grant("iam-admin", "schema.read", typeId = null)
+        val grants = PACKAGE_GRANTS + Grant("iam-admin", "schema.read", typeId = null)
         app(database(), grants = grants, tokenLength = "40").use { app ->
             prepare(app)
             assertEquals("anzeigename", submit(app, correlationId = "antrag-7").packageId)
@@ -136,16 +159,18 @@ class BausteinUebergabenTest {
     private fun app(
         database: TabellenDatenbank,
         registry: TypeRegistry? = Referenzwerte.registry(),
-        grants: Collection<Grant> = KatalogAusschnitt.PACKAGE_GRANTS,
+        grants: Collection<Grant> = PACKAGE_GRANTS,
         legacy: List<AllowlistEntry> = emptyList(),
         limits: EngineLimits = EngineLimits(),
         tokenLength: String? = null,
         installationId: String? = null,
+        runtime: RuntimeBinding = RuntimeBinding(),
     ) = Basiskomposition(
         database::open, grants, registry = registry, clock = Clock { NOW }, allowlist = { legacy },
         engineLimits = limits, correlationIdTokenMaxLength = tokenLength, installationId = installationId,
         persistence = PersistenceSettings(connections = 1), identityLookupKeys = ModulstartDatenbank.lookupKeys,
         identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
+        runtime = runtime,
     )
 
     private fun database(registry: TypeRegistry = Referenzwerte.registry()) =
@@ -195,6 +220,10 @@ class BausteinUebergabenTest {
 
     private companion object {
         const val RECEIPTS = "blf_rule_package_receipt"
+
+        /** `iam-admin` übergibt und aktiviert Regelpakete. */
+        val PACKAGE_GRANTS =
+            listOf("rulepackage.submit", "rulepackage.activate").map { Grant("iam-admin", it, typeId = null) }
         val NOW: Instant = Instant.parse("2026-12-08T12:00:00Z")
     }
 }

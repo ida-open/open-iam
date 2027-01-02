@@ -7,13 +7,11 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectRef
-import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TransactionScope.Installation
-import io.github.pt9912.openiam.referenzanwendung.komposition.KatalogAusschnitt
 import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
@@ -153,7 +151,7 @@ class TenantAllowlistInstallationPostgresTest {
         url: String,
         held: List<AllowlistEntry>,
         waiting: List<AllowlistEntry>,
-        verify: (AllowlistState, Result<AllowlistState>, KatalogAusschnitt) -> Unit,
+        verify: (AllowlistState, Result<AllowlistState>, Ausschnitt) -> Unit,
     ) {
         val hold = CommitHold()
         app(url, lease = hold::wrap).use { first ->
@@ -217,13 +215,13 @@ class TenantAllowlistInstallationPostgresTest {
         url: String,
         application: String = "installation-allowlist",
         lease: (() -> Connection) -> () -> Connection = { it },
-    ) = KatalogAusschnitt(
+    ) = Ausschnitt(Grundlage(
         { DriverManager.getConnection(url).apply { setClientInfo("ApplicationName", application) } }, lease = lease,
-    ).start()
+    )).start()
 
-    private fun freigabe() = Freigabe(Basiskomposition.INSTALLATION_ID, ProcessDeclarations(emptyList()))
+    private fun freigabe() = ausschnittFreigabe()
 
-    private fun events(application: KatalogAusschnitt, scope: TransactionScope = Installation): List<AuditEventDraft> =
+    private fun events(application: Ausschnitt, scope: TransactionScope = Installation): List<AuditEventDraft> =
         application.unitOfWork.execute(scope) { tx ->
             application.auditChain.records(tx, scope, null, 100).map { it.event.draft }
                 .filter { it.action == "ALLOWLIST_CHANGE" }

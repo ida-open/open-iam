@@ -37,7 +37,6 @@ import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -45,7 +44,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** Der normale Objektport spricht die Registry-Datenbank und ihre produktiven Speicher an. */
-@ExtendWith(ReferenzStartarchiv::class)
 class RegistryObjectPortDurchstichTest {
     @TempDir
     lateinit var work: Path
@@ -64,11 +62,10 @@ class RegistryObjectPortDurchstichTest {
     @Test
     fun `ein unveraendertes Update haelt Thread und laufende Transaktion am Writer fest`() {
         val url = database("registry_writer_boundary")
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
-            identityLookupKeys = ReferenzStartarchiv.keys,
-            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        objektausschnitt(Grundlage(
+            { DriverManager.getConnection(url) }, grants = grants, registry = registry,
             pseudonymKeys = MemoryPseudonymKeys(null),
-        ).use { app ->
+        )).use { app ->
             tenants(app)
             val properties = mapOf("name" to TypedValue.Text("probe"))
             val created = app.commands.create(context, ObjectCreation("writer-boundary", OBJECT, properties))
@@ -105,11 +102,10 @@ class RegistryObjectPortDurchstichTest {
     @Test
     fun `Spalteneindeutigkeit am Driving Port lehnt Anlage und Aenderung mit Attributpfad ab`() {
         val url = database("registry_driving_unique")
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
-            identityLookupKeys = ReferenzStartarchiv.keys,
-            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        objektausschnitt(Grundlage(
+            { DriverManager.getConnection(url) }, grants = grants, registry = registry,
             pseudonymKeys = MemoryPseudonymKeys(null),
-        ).use { app ->
+        )).use { app ->
             tenants(app)
             fun creation(id: String, code: String) = ObjectCreation(id, OBJECT,
                 mapOf("name" to TypedValue.Text(id), "code" to TypedValue.Text(code)))
@@ -135,7 +131,7 @@ class RegistryObjectPortDurchstichTest {
 
     private fun database(name: String): String = installDerivedSchema(name, Referenzschema.registry(registry), work)
 
-    private fun tenants(app: Basiskomposition) = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+    private fun tenants(app: Aufbau) = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
         for (id in listOf(tenant, other)) app.tenants.insert(tx, Tenant(id, TenantState.ACTIVE, 1, Instant.EPOCH))
     }
 

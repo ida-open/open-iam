@@ -35,10 +35,17 @@ zu Ergebnissen je Testklasse der Integration (§4).
 Testklasse mit unverändertem Eingang und beobachtetem `PASS` läuft nicht erneut.
 
 **Anlass.** Erst das Überspringen spart Zeit. Die Aufzeichnung kostet Zeit und lohnt sich nur zusammen mit ihm; deshalb
-schaltet dieser Slice beides zugleich ein, und eine Grenze auf die gesamte Zeit misst beides zusammen.
+hängen beide an derselben Freigabe, und eine Grenze auf die gesamte Zeit misst beides zusammen.
+
+**Auf `main` ausgeschaltet.** Dieser Slice liefert Code und Proben. Die Freigabe misst
+[slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md): Er ändert gemeinsame Dateien,
+an denen sie hängt, und eine Messung hier wäre danach ungültig. Dem hat der Nutzer am 2027-01-02 zugestimmt: Die
+Integration wird nur einmal gemessen, in `slice-844`. Bis dahin nennt `freigabe.tsv` keine Einheit.
 
 **Ausdrücklich NICHT in diesem Slice**
 
+- Keine Freigabe einer Einheit und keine Messung dafür. Eingebaute Fehler, Laufzeitgrenze, Anteil unbestimmter Eingänge
+  und die fünf Mutationen der Verifikation mit echten Läufen gehören zu `slice-844`, weil dort eingeschaltet wird.
 - Welle-Closure, Release-Kandidat, Release und Messläufe fahren jede Klasse. Dort sichert ein voller Lauf ab, was die
   Auswahl übersehen könnte.
 - Kein E2E-Target. Die Ersparnis ist dort kleiner und noch nicht gemessen; das entscheidet der Nutzer für
@@ -59,16 +66,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       Klasse die konkrete Ursache, je Ursache Klassenzahl und Laufzeit und je übernommener Klasse den Commit ihres
       `PASS`. Dauerhaft ausgenommene Klassen stehen mit Grund, Ursache und auflösendem Slice in der Liste, und ein
       Gate prüft sie. Ein Fehler der Aufzeichnung wird gemeldet und ändert weder Testergebnis noch Exit; allein ein
-      Unterschied ohne Grund endet mit Exit 2 (A4).
-- [ ] **B. Sicherheitsnachweis.** Jeder gezielt eingebaute Fehler aus §3 wird im Lauf mit Auswahl von denselben Klassen
-      rot gemeldet wie im vollen Lauf.
-- [ ] **C. Messbares Ziel.** Für die Einheit der Persistenz ist über die Slices des Messberichts, die sie nach
-      `SPEC-542` Anm. 10 Nr. 6 auslösten, die Summe der Aufrufzeiten mit Aufzeichnung, Vergleich, Übersetzen, Auf- und
-      Abbau höchstens die Hälfte der Summe der vollen Läufe ohne Aufzeichnung. Der Bericht nennt Zahl, Median und
-      höchsten Wert dazu. Klassen, die allein wegen `UNGUELTIG`, `KIND-UNVOLLSTAENDIG`, `DATEI`, `WECHSELND` oder
-      einer Ausnahme laufen, brauchen höchstens 2 % der Klassenlaufzeit des vollen Laufs. Überschreitet die Persistenz
-      eine Grenze, ist der Slice nicht erfüllt. Für jede andere Einheit gelten dieselben Grenzen. Hält eine sie nicht,
-      bekommt sie keine Freigabe und bleibt beim Stempel je Projekt; der Slice ist trotzdem erfüllt.
+      Unterschied ohne Grund endet mit Exit 2 (A4). Den Beleg mit Freigabe liefern hier die Proben.
+- [ ] **Ausgeschaltet auf `main`.** `freigabe.tsv` nennt keine Einheit. Ohne Freigabe fährt jede Klasse, der Lauf nennt
+      den Grund, und die Einheit bekommt nach beobachtetem `PASS` ihren Stempel (`SPEC-542` Anm. 10 Nr. 12 h)).
+- [ ] **Übernahme ohne Änderung.** Ein Freigabelauf am unveränderten Stand übernimmt alle 46 Testklassen der Persistenz
+      (46 von 46); §7 nennt Commit und Dauer.
+
+**An [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) übergeben**, mit Zustimmung des
+Nutzers vom 2027-01-02. Hier sind sie weder Liefer-Punkt noch Bedingung der Closure:
+
+- **B. Sicherheitsnachweis:** Je eingebautem Fehler aus §3 ist belegt, dass keine Testklasse zu Unrecht übersprungen
+  wird.
+- **C. Messbares Ziel:** höchstens 50 % der Laufzeit der vollen Läufe, mindestens drei Änderungen gefahren; höchstens
+  2 % der Klassenzeit für unbestimmte Eingänge. Die Grenzen gelten dort unverändert.
+- **Freigabe der Persistenz** mit ihrer Zeile in `freigabe.tsv`, A1 und A14 am echten Lauf mit Freigabe.
+- **Fünf Mutationen der Verifikation** mit echten Läufen.
 
 ### Pflichtläufe und Abschluss
 
@@ -97,9 +109,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `tools/repo/integration-test.sh`, `tools/repo/stempel.sh` | update | A: Stempel der Einheit aus gelaufenen und übernommenen Klassen; voller Lauf auf Angabe im Aufruf und seine Prüfung in `make stempel-check` |
 | `tools/repo/aufzeichnung/ausnahmen.tsv`, `tools/repo/aufzeichnung-probe.sh`, `repo.mk`, `Makefile` | update | A: Gate für die Ausnahmeliste in `make gates`, Proben |
 | `tools/repo/d-check-gestempelt.sh` | update | A: auflösender Slice noch offen, auch bei einem reinen Doku-Stand |
-| `freigabe.tsv` unter `tools/repo/aufzeichnung/` | create | A: Freigabe je Einheit mit Commit, Messwerten und Prüfsummen von Sonde, Auswertung und `einmalig.tsv` |
-| `tools/repo/aufzeichnung-freigabe.sh`, `repo.mk` | create, update | A, B: Freigabelauf |
-| Messbericht von `slice-842` | update | C: Werte mit Auswahl |
+| `freigabe.tsv` unter `tools/repo/aufzeichnung/` | create | A: Form der Freigabe je Einheit mit Commit, Messwerten und Prüfsummen; ohne Zeile, die erste schreibt `slice-844` |
+| `tools/repo/aufzeichnung-freigabe.sh`, `repo.mk` | create, update | A: Freigabelauf; gemessen wird damit in `slice-844` |
 | `build-logic/src/main/kotlin/openiam.integration.gradle.kts`, `tools/repo/gradle.sh`, `ArchiveTestumgebung.kt`, `PersistenzTestumgebung.kt`, `KeycloakTestumgebung.kt` | update | A: Vorgabe der Auswahl vor Docker; den Abbau macht allein das Laufskript |
 | `sonde/Sonde.java`, `sonde/Beobachter.java`, `Aufzeichnung.java`, `tools/repo/aufzeichnung-probe.sh` samt Testquellen | update | A: Zuordnung dessen, was JUnit vor einer Testklasse lädt, aus [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) übernommen und berichtigt |
 | `tools/repo/integration-probe.sh`, `tools/repo/stempel-probe.sh`, `tools/repo/lokaler-stempel-probe.sh` | update | A: Eingang des Stempels, voller Lauf, abgewiesene Läufe |
@@ -121,11 +132,12 @@ eigenem Regelsatz benutzt. Danach folgt der Anschluss der Integration.
 | `tools/repo/aufzeichnung/listen-pruefen.sh`, `integration.regelsatz`, `wechselnd-integration.tsv`, `freigabe.tsv` | Gate `make klassenauswahl-listen` und seine Listen |
 
 **Abweichung durch den Sofortbau.** Die eingebauten Fehler zu B1 und B2 kamen erst nach dem Kern in diesen Plan, obwohl
-die ADR sie vor dem Bau verlangt. Bis sie gefahren sind, nennt `freigabe.tsv` keine Einheit, und jede Testklasse fährt.
+die ADR sie vor dem Bau verlangt. Bis `slice-844` sie gemessen hat, nennt `freigabe.tsv` keine Einheit, und jede
+Testklasse fährt.
 
 **Eingebaute Fehler der Persistenz** zu B1 und B2; Pfad, Text und Ersatz stehen in
 `tools/repo/aufzeichnung/fehler-blf-persistence-postgresql.tsv`.
-Ob jeder im vollen Lauf eine Testklasse rot macht, belegt der Freigabelauf; einer ohne rote Klasse wird ersetzt.
+Gefahren werden sie in `slice-844`; einer ohne rote Klasse wird dort ersetzt.
 
 | Name | Kennung | Datei und Zeile | Fehler |
 |---|---|---|---|
@@ -291,6 +303,21 @@ Läufe fort. Ein fehlender Aufruf der Einrichtung ist deshalb keine Ursache, ein
 **Nachgezogen im Kern: Zeitgrenze je Regelsatz.** `grenze-zeit` ist eine Zahl oder `keine`. Für die Integration bleibt
 sie 50.
 
+**Nachgezogen nach dem dritten Freigabelauf: Aufruf von Gradle und Abbruch der Messung.** Pfade, die erst der Lauf
+vergibt, stehen mit festem Namen im gemeinsamen Eingang (Anm. 10 Nr. 13 c)); ohne Übernahme belegt ein roter Lauf mit
+Auswahl nichts (Nr. 13 a)).
+
+| Zelle | Erwartung | Rote Mutation |
+|---|---|---|
+| Laufskript mit echter Werteliste, neuer temporärer Ordner je Aufruf | keine Testklasse fährt | Zeile `java.io.tmpdir` der Liste entfernt |
+| Derselbe Ordner unter anderem `TMPDIR` | wie ohne Wechsel | Muster ohne den Pfad davor |
+| Testprozess mit dem Speicher, den der Task nennt | keine Testklasse fährt | `maxHeapSize` am Task entfernt |
+| Freigabelauf: ohne Änderung fährt eine nicht ausgenommene Testklasse | Exit 2 vor dem ersten Fehler, Testklasse genannt | Prüfung entfernt |
+| Ohne Änderung fährt allein eine ausgenommene | Exit 0 | Ausnahmen nicht gelesen |
+| Der Bericht nennt keine Testklasse | Exit 2 | Prüfung auf eine Übernahme entfernt |
+| Mit Fehler nichts übernommen, eine Testklasse ohne dessen Kennung | Exit 2, Testklasse genannt | Prüfung entfernt |
+| Mit Fehler nichts übernommen, jede nennt dessen Kennung | Exit 0 | Kennung nicht gelesen |
+
 **Anschluss der Integration.** `integration-test.sh` entscheidet vor Docker, welche Testklassen fahren, und startet die
 Testumgebung nicht, wenn keine fährt. Es prüft nach den Tests und vor dem Abbau jeden Dienst der Compose-Datei; ein
 Ausfall oder eine gescheiterte Einrichtung ergibt weder Eintrag noch Vermerk. Den Abbau macht allein das Skript, damit
@@ -351,7 +378,7 @@ eigens aus. Die Messung aus `slice-842` darf jede Grenze vor dem Start senken. A
 
 | Fall | Probe und Erwartung | Rote Mutation | Teststufe |
 |---|---|---|---|
-| A1 Nichts geändert | Zweiter Lauf am selben Stand: keine Klasse läuft, Exit 0, jede übernommene mit Commit; Docker startet nicht | Auswahl ignoriert | Probe ohne Docker, Integration |
+| A1 Nichts geändert | Zweiter Lauf am selben Stand: keine Klasse läuft, Exit 0, jede übernommene mit Commit; Docker startet nicht | Auswahl ignoriert | Probe ohne Docker; am echten Lauf ein Freigabelauf ohne Änderung, mit Freigabe in `slice-844` |
 | A2 Je Eingangsart | Jede Änderung aus den Zellen A2 bis A9, B1 bis B3 und B8 von `slice-842`: genau die vorhergesagten Klassen laufen, mit konkreter Ursache. Eine geänderte Methode, die keine Klasse ausführte: keine läuft | Je Eingangsart ihr Vergleich entfernt | Probe |
 | A3 Je Grund | Je Kennung der Liste, auch `WECHSELND`, ein Fall, der läuft, mit genannter Kennung, und einer, der übernimmt | Kennung führt zur Übernahme | Probe |
 | A4 Lauf ohne Ursache | Unterschied ohne Grund der Liste: Exit 2, Klasse und Unterschied genannt, nichts übernommen, kein Stempel, kein Eintrag | Auffanggrund mit Exit 0 | Probe |
@@ -364,17 +391,17 @@ eigens aus. Die Messung aus `slice-842` darf jede Grenze vor dem Start senken. A
 | A11 Volle Läufe | Welle-Closure, Release-Kandidat und Release, mit Angabe im Aufruf: jede Einheit, die Einträge benutzt, fährt alle Klassen ohne Stempel, Einträge und Aufzeichnung, ebenso die in `STICHPROBE_INTEGRATION` genannte Einheit. Der Bericht nennt Angabe und Commit. `make stempel-check` mit derselben Angabe endet ohne einen solchen Bericht am geprüften Commit mit Exit 1, auch wenn allein ein Nachweis mit Aufzeichnung oder Übernahme vorliegt. Messlauf der Abdeckung: Aufzeichnung aus | Angabe wirkungslos; Nachweis ungeprüft angenommen; Commit nicht verglichen | Probe |
 | A12 Beschädigter Eintrag | Unlesbar, fremdes Format, falsche Prüfsumme, symbolischer Link: `UNGUELTIG`, Klasse läuft | Lesefehler gilt als passend | Probe |
 | A13 Zwei Läufe zugleich | Zwei Arbeitsbäume mit verschiedenen Ständen: kein Eintrag vermischt, keiner verloren | Ablage ohne Sperre | Probe |
-| A14 Aufzeichnung im Pflichtlauf | Mit Freigabe zeichnet der Aufruf ohne Angabe auf und schreibt bei `PASS` den Stempel; der Bericht nennt je Klasse `gelaufen` oder `uebernommen`. Ablage nicht beschreibbar oder Agent wirft: Ergebnis und Exit unverändert, Meldung genannt, Klassen danach `UNGUELTIG` oder `NEU` | Vorgabe aus; Stempel fehlt; übernommene als gelaufen genannt; Fehler bestimmt den Exit; Fehler verschluckt | Probe, Integration |
+| A14 Aufzeichnung im Pflichtlauf | Mit Freigabe zeichnet der Aufruf ohne Angabe auf und schreibt bei `PASS` den Stempel; der Bericht nennt je Klasse `gelaufen` oder `uebernommen`. Ablage nicht beschreibbar oder Agent wirft: Ergebnis und Exit unverändert, Meldung genannt, Klassen danach `UNGUELTIG` oder `NEU` | Vorgabe aus; Stempel fehlt; übernommene als gelaufen genannt; Fehler bestimmt den Exit; Fehler verschluckt | Probe; Integration in `slice-844` |
 | A15 Freigabe | Je einzeln anders: Sonde, Auswertung, `einmalig.tsv`. Aufzeichnung und Übernahme sind aus, der Lauf nennt den Grund, jede Klasse läuft, der Stempel entsteht wie vorher. Keine Datei und Abschalten im Aufruf: ebenso | Erloschene Freigabe gilt weiter; je Prüfsumme nicht verglichen | Probe |
 | A16 Gleiche Ergebnisse | Bestandener, roter und übersprungener Fall und ein Fall, der Felder und Methoden aufzählt: gleich mit und ohne Sonde | Sonde fügt ein Feld hinzu | Probe |
 | A17 Freigabelauf | Ohne Freigabe: übernimmt allein aus eigener Ablage; `stempel/` und die Einträge des Rechners bleiben byte-gleich. Ein nicht gefundener eingebauter Fehler: keine Freigabedatei | Gemeinsame Ablage; Datei trotz Fehlschlag | Probe |
 | A18 Ausfall der Testumgebung | Dienst der Testumgebung im Lauf beendet oder Einrichtung gescheitert: kein Eintrag und kein Vermerk, der Dienst ist genannt; nach dem nächsten grünen Lauf ist keine Klasse `WECHSELND` | Ausfall als Fehlschlag jeder Klasse vermerkt | Probe |
 | A19 Vertragsfälle | Übernommene Klasse mit Vertragsfällen: Der Vergleich nach `SPEC-542` Anm. 10 Nr. 2 liest gelaufene und übernommene und ist vollständig. Fehlt ein Vertragsfall im Eintrag: Einheit nicht `PASS`, kein Stempel | Vergleich liest allein gelaufene; fehlender Vertragsfall übergangen | Probe |
-| B1 Spaltentyp | Falscher Spaltentyp in `PostgresSchema`: Die Ableitung des eingecheckten DDL folgt ihm, und die Klasse, die die Spalte prüft, läuft und ist rot | Schema nicht im Eingang | Integration |
-| B2 Weitere Fehler | Je Art der Änderung mindestens einer. `METHODE`: ausgeführte Methode, Abweisung am Methodenanfang, Konstante, einmalige Hilfe; `AUFBAU`: neuer Überschreiber, Ziel einer Reflexion; `RESSOURCE`: Ressource, Diensteintrag; `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM`, `UMGEBUNG`: je einer. Mit Auswahl dieselben roten Klassen wie im vollen Lauf. Der volle Lauf meldet für jeden Fehler mindestens eine rote Klasse; sonst ist er ungeeignet und wird ersetzt. Die Liste der Fehler mit Datei und Zeile steht im Plan, bevor die Auswahl gebaut ist. Der Kindprozess hat in der Integration keine Testklasse; eine gestellte mit Fehler im Kind läuft wegen `METHODE` und ist rot | Je Fehler der zugehörige Eingang entfernt | Integration; Kindprozess: Probe |
+| B1 Spaltentyp | Falscher Spaltentyp in `PostgresSchema`: Die Ableitung des eingecheckten DDL folgt ihm, und die Klasse, die die Spalte prüft, läuft und ist rot | Schema nicht im Eingang | Integration, in `slice-844` |
+| B2 Weitere Fehler | Je Art der Änderung mindestens einer. `METHODE`: ausgeführte Methode, Abweisung am Methodenanfang, Konstante, einmalige Hilfe; `AUFBAU`: neuer Überschreiber, Ziel einer Reflexion; `RESSOURCE`: Ressource, Diensteintrag; `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM`, `UMGEBUNG`: je einer. Mit Auswahl dieselben roten Klassen wie im vollen Lauf. Der volle Lauf meldet für jeden Fehler mindestens eine rote Klasse; sonst ist er ungeeignet und wird ersetzt. Die Liste der Fehler mit Datei und Zeile steht im Plan, bevor die Auswahl gebaut ist. Der Kindprozess hat in der Integration keine Testklasse; eine gestellte mit Fehler im Kind läuft wegen `METHODE` und ist rot | Je Fehler der zugehörige Eingang entfernt | Integration, in `slice-844`; Kindprozess: Probe |
 | B3 Gegenprobe | Ein voller Lauf widerspricht einem Eintrag mit gleichem Eingang: Exit 1, alle Einträge der Einheit gelöscht, Klasse genannt | Widerspruch nur gemeldet | Probe |
-| C1 Gesamtzeit | Je Einheit: je Slice aus dem Messbericht gerechnet; drei davon als echte Läufe mit Auswahl und voll | entfällt, Messung | Integration |
-| C2 Anteil der Gründe | Der Bericht rechnet den Anteil aus und nennt über 2 % einen Befund; mit ihm ist C nicht erfüllt | Grenze nicht geprüft | Probe, Messung |
+| C1 Gesamtzeit | Je Einheit: je Slice aus dem Messbericht gerechnet; drei davon als echte Läufe mit Auswahl und voll | entfällt, Messung | Integration, in `slice-844` |
+| C2 Anteil der Gründe | Der Bericht rechnet den Anteil aus und nennt über 2 % einen Befund; mit ihm ist C nicht erfüllt | Grenze nicht geprüft | Probe; Messung in `slice-844` |
 
 **Satztabelle.**
 
@@ -384,14 +411,15 @@ eigens aus. Die Messung aus `slice-842` darf jede Grenze vor dem Start senken. A
 | DoD A, zweiter Satz | A1 bis A5 |
 | DoD A, dritter Satz; `SPEC-080`, Absatz zum auflösenden Slice | A9, A10 |
 | DoD A, vierter Satz | A14 |
-| DoD B | B1, B2; B3 im vollen Lauf |
-| DoD C | C1, C2 |
+| DoD, ausgeschaltet auf `main` und Übernahme ohne Änderung | A15; A1 als Freigabelauf |
+| übergebener Punkt B | Ausnahme: B1, B2 in `slice-844`; B3 als Probe hier |
+| übergebener Punkt C | Ausnahme: C1 und die Messung zu C2 in `slice-844`; C2 als Probe hier |
 | `SPEC-542` Anm. 10 Nr. 6 c) und d), Welle-Closure und Release | A11 |
 | `SPEC-542` Anm. 10 Nr. 12 a) Geltung, b) Wirkung | A14, A15, A17; A16, A11 |
 | Nr. 12 c) Inhalt, d) einmalige Arbeit, e) Vorschau, f) Probelauf und Freigabelauf, g) Ablage, h) Proben | Zellen von `slice-842`; dazu A4, A8 und A17 |
 | Nr. 12 i) und Nr. 13 j), Grenzen | Ausnahme: Sie nennen, was nicht gesehen wird; Sensor-Beschreibung und B3 |
-| Nr. 13 a) Freigabe | A15, A17, B1, B2, C1, C2 |
-| Nr. 13 b) eigener, c) gemeinsamer Eingang, i) Proben | A2, A5, B1, B2 |
+| Nr. 13 a) Freigabe | A15, A17; B1, B2, C1, C2 in `slice-844` |
+| Nr. 13 b) eigener, c) gemeinsamer Eingang, i) Proben | A2, A5; B1, B2 in `slice-844` |
 | Nr. 13 d) Eintrag, f) wechselnde Klasse | A7, A8, A12, A13, A18 |
 | Nr. 13 e) Gründe | A3 bis A5, A9, A10, C2 |
 | Nr. 13 g) Ergebnis der Einheit | A1, A14, A19 |
@@ -414,8 +442,9 @@ für Satz mit dem angenommenen Text ab.
 ## 4. Trigger
 
 **Freigabe:** Der Nutzer hat am 2027-01-01 angeordnet, die Stempel sofort umzusetzen. Der Bau setzt auf dem Zweig von
-`slice-842` auf, auch solange dieser offen ist, und geht erst nach ihm nach `main`. Eingeschaltet wird die Übernahme
-erst, wenn die Messwerte die Grenzen aus C erfüllen.
+`slice-842` auf, auch solange dieser offen ist, und geht erst nach ihm nach `main`. Am 2027-01-02 hat er zugestimmt,
+dass dieser Slice mit ausgeschalteter Übernahme nach `main` geht und die Integration nur einmal gemessen wird, in
+`slice-844`. Eingeschaltet wird dort, wenn die Messwerte die Grenzen aus C erfüllen.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -441,16 +470,18 @@ liegt, meldet der Planner es dem Nutzer. Die Reihenfolge ändert allein der Nutz
 **Betriebsart der E2E-Abschlussläufe:** Der Slice ändert keinen Eingang der Freigabe für zwei Gruppen. Ohne gültige
 Freigabe laufen sie seriell; einen Freigabelauf schuldet er nicht.
 
-- `in-progress` → `next`, wenn die Messung die Grenzen aus C verfehlt. Die Ursachen stehen im Messbericht; der
-  Planner schneidet ihre Beseitigung, oder der Nutzer beendet das Vorhaben.
-- `in-progress` → `open`, wenn ein eingebauter Fehler nur im vollen Lauf rot wird. Die Übernahme bleibt aus, und der
-  Architect entscheidet über den fehlenden Eingang.
+- `in-progress` → `next`, wenn ein Lauf ohne Änderung eine nicht ausgenommene Testklasse fährt und die Ursache nicht in
+  diesem Slice zu beheben ist. Messort ist der Bericht des Freigabelaufs.
+- `in-progress` → `open`, wenn der Nutzer die Zustimmung zum ausgeschalteten Stand zurücknimmt.
+
+Verfehlte Grenzen und ein zu Unrecht übersprungener Fehler führen `slice-844` zurück, nicht diesen Slice.
 
 ## 5. Closure-Trigger
 
-Alle eingebauten Fehler sind mit Auswahl rot, die Grenzen aus C gehalten und im Messbericht belegt. Ein voller Lauf
-der Integration widersprach keinem Eintrag. Review und Verifikation bestätigen §2, §7 hält den Lerneintrag
-fest.
+Die Proben sind grün, ihre Mutationen rot. `freigabe.tsv` nennt keine Einheit, und `make integration-test` fährt jede
+Testklasse und schreibt nach `PASS` die Stempel. Ein Freigabelauf ohne Änderung übernahm 46 von 46 Testklassen. Review
+und Verifikation bestätigen §2, §7 hält den Lerneintrag fest. Eingebaute Fehler, Grenzen und Freigabe sind seit dem
+2027-01-02 Closure-Trigger von `slice-844` (§4).
 
 ## 6. Risiken und offene Punkte
 
@@ -460,32 +491,48 @@ fest.
   fällt dann auf und gehört behoben. **Ausgang:** offen bis zur Closure.
 - Jede Änderung an Sonde, Auswertung, Regelsatz oder einer seiner Listen, auch der Ausnahmen, hebt
   die Freigabe auf. Was `slice-844` und `slice-845` daran noch ändern,
-  etwa der Abschluss eines E2E-Laufs, verlangt einen neuen Freigabelauf; bis dahin läuft die Integration voll.
+  etwa der Abschluss eines E2E-Laufs, misst die erste Freigabe in `slice-844` mit; bis dahin läuft die Integration voll.
   **Ausgang:** offen bis zur Closure.
+- Offene Lücke aus dem Vorabreview von `slice-844`, auch hier in `Auswahl.java`: War eine Testklasse erst rot, dann mit
+  einem abgeschalteten Fall nicht entschieden und besteht danach am selben Eingang, gilt sie als `PASS` statt als
+  `WECHSELND`. Auf `main` bleibt das ohne Wirkung, weil ohne Freigabe jede Testklasse fährt. `slice-844` behebt es vor
+  der ersten Freigabe. **Ausgang:** offen, übergeben an `slice-844`.
 - Die Ausnahmeliste wächst, um die Auswahl zu umgehen. Die Obergrenze zählt ausgenommene Klassen mit.
   **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
 
-**Mutationen.** 147 liefen in Wegwerfkopien committeter Stände dieses Zweigs, alle sind rot. Zelle und Meldung stehen in
-[`mutationen.tsv`](../../adr/belege/0249/mutationen.tsv). Ein Teil lief in Sammelläufen an verschiedenen Stellen; rot
-gilt dort allein, wenn eine Meldung zur Zelle der Mutation passt. Eine Mutation an einer seither unveränderten Stelle
-lief nicht erneut.
+**Mutationen.** 176 liefen in Wegwerfkopien committeter Stände dieses Zweigs, alle sind rot. Zelle und Meldung stehen
+in [`mutationen.tsv`](../../adr/belege/0249/mutationen.tsv). Ein Teil lief in Sammelläufen an verschiedenen Stellen;
+rot gilt dort allein, wenn eine Meldung zur Zelle der Mutation passt. Eine Mutation an einer seither unveränderten
+Stelle lief nicht erneut. `form…` gehört zum Aufbau einer Klasse, `vorg…` zu den Vorgängerinnen nach einem roten Lauf,
+`z…` zur Übernahme ohne Änderung, zum Abbruch der Messung und zum Lauf ohne Freigabe. Die neun `z…` liefen zwischen
+`536ff3748` und dem Endstand. Dazwischen änderte sich an Auswahl, Sonde, Listen und Laufskript nichts, allein
+`klassenauswahl-probe.sh` bekam die Prüfung „Aufzeichnung aus“ zum Fall ohne Freigabe.
 
 Nicht gezählt sind drei, die keine eigene Zelle belegen:
 
 | Mutation | Ergebnis | Warum kein fehlender Fall |
 |---|---|---|
-| `skripte` fehlt in der Aufzählung, geprüft am Stempel der Einheit | grün | `build-logic/` und `integration-test.sh` stehen schon als Ganzes im Eingang des Stempels. Für die Freigabe zählt die Aufzählung, dort ist dieselbe Mutation rot (`k9-liste`). |
+| `k11-stempel`: `skripte` fehlt in der Aufzählung, geprüft am Stempel der Einheit | grün | `build-logic/` und `integration-test.sh` stehen schon als Ganzes im Eingang des Stempels. Für die Freigabe zählt die Aufzählung, dort ist dieselbe Mutation rot (`k9-liste`). |
 | Ausnahme für das Anlegen eines Verweises entfernt | grün | §3 nennt es: Das Anlegen zählt schon als fremdes Schreiben. |
 | Fehlende Liste wird nicht gemeldet, geprüft an der Auswahl | nicht entschieden | Im Sammellauf war eine andere Meldung zuerst da. Am Stempel der Einheit ist sie rot (`t16-fehlt`). |
 
 ### Freigabemessung
 
-Offen: Der Freigabelauf der Persistenz läuft am Commit `ecceda7c4`.
+Die Messung der Persistenz geht an `slice-844`, mit Zustimmung des Nutzers vom 2027-01-02 (§4). Hier belegt ist allein
+die Übernahme ohne Änderung am Stand `536ff3748`: Der erste Lauf fuhr alle 46 Testklassen in 434 s und war grün, der
+zweite übernahm 46 von 46 in 29 s. Beide sind Freigabeläufe und keine Freigabe. Sie liefen in einem Wegwerfklon, dessen
+Freigabeskript auf diese zwei Läufe gekürzt war; sonst war der Stand gleich.
 
-Archiv und Keycloak bekommen in diesem Slice keine Freigabe. Beide haben genau eine Testklasse, für keine gibt es eine
-Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel je Projekt, wie DoD C es vorsieht.
+Archiv und Keycloak bekommen auch in `slice-844` keine Freigabe als Integrationseinheit. Beide haben genau eine
+Testklasse, für keine gibt es eine Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel je
+Projekt.
+
+**Lauf ohne Freigabe.** `make integration-test` fuhr am 2027-01-02 die drei Einheiten der Integration, die Persistenz
+mit allen 46 Testklassen, jede `PASS`. Ihr Bericht nennt „keine Freigabe“ und „Aufzeichnung aus“, und jede Einheit
+bekam ihren Stempel. Dieselben Zusagen halten der Fall „Lauf ohne Freigabe“ in `klassenauswahl-probe.sh` und für den
+Stempel „Lauf ohne Stempel“ in `integration-probe.sh`.
 
 ### Verlauf und Lerneintrag
 
@@ -493,7 +540,26 @@ Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel
   benutzen. Die Proben fahren echte Testklassen ohne Docker.
 - **Was ging anders als geplant:** Das Review und seine Nachschauen fanden nacheinander Wege, auf denen nach einem roten
   Lauf ein bestandenes Ergebnis stehen blieb oder ein Vermerk verloren ging: ein Lauf ohne Auswahl, ein hartes Ende,
-  eine Testklasse ohne Ergebnis, ein rotes Ende ohne rote Testklasse.
+  eine Testklasse ohne Ergebnis, ein rotes Ende ohne rote Testklasse. Die Verifikation fand außerdem Änderungen am
+  Aufbau einer Klasse, die die Auswahl nicht sah (V-1), etwa eine andere Reihenfolge der Annotationen.
+- **Freigabelauf, erster Versuch:** Die Klassen, mit denen er die Folge der Testklassen umkehrt, lagen im Paket der
+  Projekte. Sie zählten als Arbeit jeder Testklasse und hätten 46 weitere Läufe verlangt, 45 davon ohne Nutzen. Der
+  Implementer beendete den Versuch deshalb selbst, ohne vorher zu fragen, im siebten von 86 Läufen; die sechs fertigen
+  waren bestanden. Ihren Stand löschte er, der Versuch zählt nicht als Beleg. Die Klassen liegen jetzt außerhalb;
+  übrig bleibt `StandCauseUpgradeIntegrationTest`.
+- **Freigabelauf, zweiter Versuch:** Er endete auf Anweisung im ersten Lauf, weil eine Zeile in `einmalig.tsv` fehlte.
+  Die Aufzeichnung rechnet das Laden einer Klasse der Testklasse zu, die es auslöst. Die Reihenfolge bestimmt damit,
+  wem die Initialisierung von `StoreViolationCode` zugerechnet wird: in umgekehrter Folge zusätzlich
+  `StandCauseUpgradeIntegrationTest`. Die Liste zählt sie jetzt für jede Testklasse. Ob das reicht, belegt der Vergleich
+  der Reihenfolgen im dritten Versuch.
+- **Freigabelauf, dritter Versuch:** Die drei Reihenfolgen wichen nicht ab. Der Lauf ohne Änderung fuhr aber alle 46
+  Testklassen, damit hätte jeder Fehlerlauf mit Auswahl ohne eigenes Zutun rot geendet. Der Koordinator hielt den
+  Versuch an; er zählt nicht als Beleg. Zwei Ursachen, beide im Aufruf von Gradle: Der temporäre Ordner ist je Aufruf
+  neu und stand nicht in der Liste wechselnder Werte. Gradle setzt ohne Angabe am Task `-Xmx512m`, das die Vorgabe der
+  Auswahl nicht kennt. Die Probe setzte beide Werte selbst fest und sah deshalb keine davon. Sie benutzt jetzt die
+  echte Liste und das echte Plugin, und der Freigabelauf bricht ab, wenn ohne Änderung etwas fährt.
+- **Offene Lücke, übergeben:** Rot, dann abgeschaltet, dann bestanden ergibt `PASS` statt `WECHSELND` (§6). Gefunden im
+  Vorabreview von `slice-844`; dort wird sie vor der Freigabe behoben, hier bleibt der Code.
 - **Lerneintrag, geschärfte Regel:** Ein Lauf entwertet vor seinem Start, was er fährt, und nimmt das erst mit einem
   Urteil zurück. Diese Umkehrung schließt die Klasse; die Aufzählung der Fehlerwege schloss je nur einen Fall. Die
   Sensor-Beschreibung [`klassenauswahl.md`](../../../../harness/sensors/klassenauswahl.md) hält sie fest.

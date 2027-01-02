@@ -52,6 +52,8 @@ tasks.register<Test>("integrationTest") {
     testClassesDirs = quellsatz.output.classesDirs
     classpath = quellsatz.runtimeClasspath
     useJUnitPlatform()
+    // Ausdruecklich genannt, sonst setzt Gradle den Wert erst beim Start und die Vorgabe der Auswahl kennt ihn nicht.
+    maxHeapSize = "512m"
     outputs.upToDateWhen { false }
     systemProperty("openiam.integration.kennung", kennung)
     systemProperty("openiam.integration.composeDatei", file("src/integration/compose.yaml").path)

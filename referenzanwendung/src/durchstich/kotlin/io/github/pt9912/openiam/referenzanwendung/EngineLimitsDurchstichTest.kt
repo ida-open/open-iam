@@ -16,7 +16,6 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.EngineLimits
@@ -25,6 +24,7 @@ import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.testing.ReceivedSignal
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
+import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -34,9 +34,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
-/** SEC-05 an gespeicherten Objekten, Rechenaufträgen und Outbox der Basiskomposition. */
+/** SEC-05 an gespeicherten Objekten, Rechenaufträgen und Outbox. */
 class EngineLimitsDurchstichTest {
-    private val freigabe = Freigabe()
+    private val freigabe = ausschnittFreigabe()
     private val tenant = "grenzen"
     private val observer = MemoryObservability(null)
     private val id = TenantId(tenant)
@@ -48,15 +48,12 @@ class EngineLimitsDurchstichTest {
         permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
     )
 
-    private fun open(limits: EngineLimits = EngineLimits()) = Basiskomposition(
-        { DriverManager.getConnection(url) }, registry = registry, engineLimits = limits,
-        engineObservability = observer,
-        grants = Basiskomposition.GRANTS + listOf("object.create", "object.read", "object.update").map {
+    private fun open(limits: EngineLimits = EngineLimits()) = objektausschnitt(Grundlage(
+        { DriverManager.getConnection(url) }, registry = registry, limits = limits, observability = observer,
+        grants = Referenzwerte.GRANTS + listOf("object.create", "object.read", "object.update").map {
             Grant("iam-admin", it, "measure")
         },
-        identityLookupKeys = LegacyIdentityFixture.keys,
-        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-    )
+    ))
 
     private fun prepare(work: Path, rules: String) = prepare(work, listOf(rules))
 
@@ -145,7 +142,7 @@ class EngineLimitsDurchstichTest {
         }
     }
 
-    private fun create(app: Basiskomposition, name: String) =
+    private fun create(app: Aufbau, name: String) =
         app.commands.create(context(tenant), ObjectCreation("seed", "measure", mapOf("name" to TypedValue.Text(name))))
 
     private fun assertAbort(limit: String) {

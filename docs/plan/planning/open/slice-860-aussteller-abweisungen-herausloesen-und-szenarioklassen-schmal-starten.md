@@ -38,8 +38,8 @@ eigener Baustein, und `IssuerRejectionPostgresTest` startet nur ihn. Klassen, di
 starten, hängen nicht mehr an `Basiskomposition`.
 
 **Anlass.** Die Bausteine der acht Klassen liegen mit
-[slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) vor; `SPEC-283` Nr. 2
-verlangt für Szenarien heute die Basiskomposition. Die Abweisungen brauchen allein die Datenhaltung.
+[slice-850](../done/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) vor; `SPEC-283` Nr. 2 d)
+lässt für Szenarien einen Ausschnitt zu. Die Abweisungen brauchen allein die Datenhaltung.
 
 **Klassen ohne Anwendung.** Betroffen sind die Klassen, deren aufgezeichneter Eingang `Basiskomposition`
 enthält. Direkt rufen sie `BrokerIntakePostgresTest`, `PostgresPseudonymVaultDurchstichTest`,
@@ -158,6 +158,18 @@ Baustein braucht ihn beim Bau.
 | C1 Kein Name | Eingang der 13 Klassen ohne Anwendung | keiner enthält `Basiskomposition`, ausgenommen `const`-Werte | eine Klasse ruft `Basiskomposition.registry()`; `Freigabe` mit Vorgabe aus `Basiskomposition` | Messung M1 |
 | M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung wie in slice-848 §3 |
 
+**Stempel je Testklasse**, für alle Klassen der Tabelle:
+
+| Angabe | Festlegung |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make e2e-embedded`, sobald es mit [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) Ergebnisse übernimmt; bis dahin fährt jede Klasse in jedem Lauf |
+| Eingang | Testklasse, ihre Fixtures und die Teile aus der Tabelle oben; neutrale Schemas und die übrigen gelesenen Ressourcen; PostgreSQL und Schemagenerator mit Digest; kein Code eines anderen Teils. Für die 13 Klassen ohne Anwendung enthält er auch `Basiskomposition` nicht |
+| Wechselnde Werte | kein neuer. Port, Projektname und temporäre Ordner ersetzt `wechselnd-e2e.tsv` aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md); Uhrzeit und Zufallskennungen entstehen im Test und stehen nicht im Eingang. Zeigt die Aufzeichnung einen neuen Wert, bekommt er dort eine Zeile mit Grund |
+| Daten | eigene Datenbank je Klasse oder Fall; `PostgresSchemaDurchstichTest` liest allein das angelegte Schema der gemeinsamen Datenbank |
+| Teile | Tabelle oben |
+| Beleg, gleicher Stand | Übernimmt das Target schon Ergebnisse je Klasse, nennt ein zweiter Aufruf am selben Stand jede Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) belegt es für jede Klasse |
+| Beleg, geänderter Eingang | Mutationen aus T1 und B1: Die betroffene Klasse fährt und ist rot, ohne weiteren Lauf. M1 und C1 zeigt, dass kein anderer Teil im Eingang steht |
+
 **Satztabelle:**
 
 | Satz | Ausgang |
@@ -174,7 +186,8 @@ Baustein braucht ihn beim Bau.
 
 **Start** (`next` → `in-progress`):
 
-- [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`.
+- [slice-850](../done/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`
+  (erfüllt).
 - [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) ist angenommen, und die
   Ergänzung von `SPEC-283` Nr. 2 liegt auf `main` (erfüllt).
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen

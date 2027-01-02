@@ -123,6 +123,18 @@ stillzulegen. Im Ausschnitt entfällt er.
 | Q2 Keine Aufträge | Zuweisung und Entzug im Ausschnitt | gespeichert, kein Auftrag | fehlende Provisionierung als Fehler behandeln | E2E |
 | M1 Geladene Hauptklassen | jede umgestellte Klasse, vor und nach der Umstellung | Zahl sinkt; keine Klasse eines Teils, den sie nicht startet | Klasse baut wieder die `Basiskomposition` | Messung wie in slice-848 §3 |
 
+**Stempel je Testklasse**, für alle Klassen der Tabelle:
+
+| Angabe | Festlegung |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make e2e-embedded`, sobald es mit [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) Ergebnisse übernimmt; bis dahin fährt jede Klasse in jedem Lauf |
+| Eingang | Testklasse, ihre Fixtures und die Teile aus der Tabelle oben; neutrale Schemas und die übrigen gelesenen Ressourcen; PostgreSQL und Schemagenerator mit Digest; kein Code eines anderen Teils |
+| Wechselnde Werte | kein neuer. Port, Projektname und temporäre Ordner ersetzt `wechselnd-e2e.tsv` aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md); Uhrzeit und Zufallskennungen entstehen im Test und stehen nicht im Eingang. Zeigt die Aufzeichnung einen neuen Wert, bekommt er dort eine Zeile mit Grund |
+| Daten | eigene Datenbank je Klasse oder Fall; `ProzessArbeitsTest`, `ProzessLadeauditDurchstichTest` und `ProzessMandantensperreDurchstichTest` eigene Mandanten in der gemeinsamen Datenbank |
+| Teile | Tabelle oben |
+| Beleg, gleicher Stand | Übernimmt das Target schon Ergebnisse je Klasse, nennt ein zweiter Aufruf am selben Stand jede Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) belegt es für jede Klasse |
+| Beleg, geänderter Eingang | Mutationen aus Q1 bis Q3: Die betroffene Klasse fährt und ist rot, ohne weiteren Lauf. M1 zeigt, dass kein anderer Teil im Eingang steht |
+
 **Satztabelle:**
 
 | Satz | Ausgang |
@@ -151,7 +163,8 @@ stillzulegen. Im Ausschnitt entfällt er.
 [slice-855](slice-855-messaging-der-basiskomposition-herausloesen.md) und
 [slice-856](slice-856-provisionierung-der-basiskomposition-herausloesen.md) und teilt mit ihnen keine
 Hauptquelle. `MutationRightsFixture` ändert allein er; slice-854 und slice-855 übergeben ihr den Aufbau
-aus ihren Testklassen.
+aus ihren Testklassen. Die Klasse liegt nahe an der Grenze aus `SPEC-180`; der Umbau braucht dort Platz und lagert
+Hilfen ohne Zustand aus.
 
 Ausnahmen, Matrix, Stempel und `soll.tsv` sind allen Slices der Welle gemeinsam. Der spätere Zweig
 erzeugt Matrix, Stempel und `soll.tsv` aus dem zusammengeführten Stand neu.

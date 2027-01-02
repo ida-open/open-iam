@@ -365,7 +365,7 @@ class PseudonymPurgeDurchstichTest {
     }
 
     /** Der Löschfall stellt nur die Fälligkeit der konkurrierenden Tresorläufe um einen Tag zurück (SPEC-087). */
-    private fun ProtectedValuesFixture.deferVault(instance: Basiskomposition) {
+    private fun ProtectedValuesFixture.deferVault(instance: Aufbau) {
         val work = checkNotNull(instance.pseudonymizationWork)
         beforeClaim { work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.Tenant(tenant)) }
         sql("UPDATE blf_pseudonymization_run SET next_run_at = next_run_at + interval '1 day' " +

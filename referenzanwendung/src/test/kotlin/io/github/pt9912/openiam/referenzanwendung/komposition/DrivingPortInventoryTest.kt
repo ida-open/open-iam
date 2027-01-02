@@ -80,7 +80,7 @@ class DrivingPortInventoryTest {
     private companion object {
         val BLF_API = BlfException::class.java
         val IAM_API = IamBackgroundWorkPort::class.java
-        const val HUELLE = "Basiskomposition\$commands\$1"
+        const val HUELLE = "Objekte\$commands\$1"
         val HEXAGON = setOf(
             "blf-api", "blf-model", "blf-rules", "blf-engine", "blf-process", "blf-catalog", "blf-security",
             "blf-policy", "open-iam-api", "open-iam-domain", "open-iam-identity", "open-iam-access",

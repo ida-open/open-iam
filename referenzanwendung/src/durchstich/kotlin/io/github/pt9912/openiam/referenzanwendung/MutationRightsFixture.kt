@@ -83,6 +83,7 @@ internal class MutationRightsFixture(
     private val archive: PostgresArchive,
     schemaRead: Boolean = false,
     private val messaging: CalculationMessaging? = null,
+    private val aufbau: Bauart? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     val scope = TransactionScope.Tenant(tenant)
@@ -123,15 +124,20 @@ internal class MutationRightsFixture(
     fun schemaReader(sql: MutableList<String> = mutableListOf()) =
         composition(MutationRightsLockProbe(sql) {})
 
-    private fun composition(probe: MutationRightsLockProbe? = null) = Basiskomposition(
-        ::connect,
-        clock = Clock { now },
-        registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
-        lease = { take -> { take().let { probe?.observe(it) ?: it } } },
-        declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT),
-        calculationMessaging = messaging,
-        assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
-    )
+    private fun composition(probe: MutationRightsLockProbe? = null): Aufbau {
+        val basis = Grundlage(
+            ::connect, registry, clock = Clock { now }, tenantModel = true,
+            lease = { take -> { take().let { probe?.observe(it) ?: it } } },
+        )
+        return aufbau.start(basis) {
+            Basiskomposition(
+                basis.connections, clock = basis.clock, registry = basis.registry, identityLookupKeys = lookup,
+                identityDeletionArchive = archive, identityMarkArchive = archive, lease = basis.lease,
+                declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT), calculationMessaging = messaging,
+                assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
+            )
+        }
+    }
 
     fun connect() = DriverManager.getConnection(url)
 
@@ -726,7 +732,7 @@ internal class MutationRightsFixture(
     }
 
     /** Führt fällige Prozessschritte an [app] aus, bis keiner mehr fällig ist. */
-    fun drainProcesses(app: Basiskomposition = this.app) {
+    fun drainProcesses(app: Aufbau = this.app) {
         repeat(DRAIN_LIMIT) {
             if (app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed == 0) return
         }
@@ -771,23 +777,10 @@ internal class MutationRightsFixture(
         "AND action = 'OBJECT_UPDATE'", context.correlationId)
 
     private fun <T> rows(sql: String, argument: String, read: (java.sql.ResultSet) -> T): List<T> =
-        connect().use { connection ->
-            connection.prepareStatement(sql).use { statement ->
-                statement.setString(1, tenant.value)
-                statement.setString(2, argument)
-                statement.executeQuery().use { result -> buildList { while (result.next()) add(read(result)) } }
-            }
-        }
+        connect().use { it.rows(sql, listOf(tenant.value, argument), read) }
 
-    private fun single(sql: String, argument: String) = connect().use { connection ->
-        connection.prepareStatement(sql).use { statement ->
-            statement.setString(1, tenant.value)
-            statement.setString(2, argument)
-            statement.executeQuery().use { result ->
-                if (!result.next()) null else result.getString(1).also { check(!result.next()) }
-            }
-        }
-    }
+    private fun single(sql: String, argument: String): String? =
+        rows(sql, argument) { it.getString(1) }.also { check(it.size <= 1) }.singleOrNull()
 
     override fun close() = app.close()
 
@@ -835,6 +828,12 @@ internal class MutationRightsFixture(
         fun schema() = Referenzschema.registry(registry)
     }
 }
+
+private fun <T> Connection.rows(sql: String, arguments: List<String>, read: (java.sql.ResultSet) -> T): List<T> =
+    prepareStatement(sql).use { statement ->
+        arguments.forEachIndexed { index, argument -> statement.setString(index + 1, argument) }
+        statement.executeQuery().use { result -> buildList { while (result.next()) add(read(result)) } }
+    }
 
 internal class MutationRightsLockProbe(
     private val statements: MutableList<String>? = null,

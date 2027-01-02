@@ -31,7 +31,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.testing.insertFixture
-import io.github.pt9912.openiam.iam.types.access.Role
+import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import org.junit.jupiter.api.assertThrows
 import java.lang.reflect.Modifier
 import java.nio.file.Path
@@ -41,22 +41,21 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Basiskomposition mit zwei Mandanten, je mit aktivem [TenantIsolationModel]. [statements] zeichnet die Anweisungen der
+ * Anwendung nach [aufbau] mit zwei Mandanten, je mit aktivem [TenantIsolationModel]. [statements] zeichnet die Anweisungen der
  * Komposition an ihrer Verbindungsquelle auf. [rows] und [auditRows] lesen über eine eigene Verbindung daran vorbei.
  */
 internal class TenantIsolationFixture(
-    database: String, work: Path, messaging: CalculationMessaging? = null,
+    database: String, work: Path, aufbau: Bauart = VollerAufbau(),
 ) : AutoCloseable {
+    private val registry =
+        Referenzwerte.registry(listOf(IsolationModule(aufbau.types)), "referenzanwendung")
     private val url = installDerivedSchema(database, Referenzschema.registry(registry), work)
     private val signing = Freigabe()
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     val statements = StatementRecording()
-    val app = Basiskomposition(
-        ::connect, clock = Clock { NOW }, registry = registry, lease = statements::lease,
-        identityLookupKeys = ReferenzStartarchiv.keys,
-        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-        calculationMessaging = messaging,
-    )
+    val app = aufbau.start(Grundlage(
+        ::connect, registry, clock = Clock { NOW }, tenantModel = true, lease = statements::lease,
+    ))
 
     init {
         listOf(A, B).forEach(::prepare)
@@ -168,7 +167,6 @@ internal class TenantIsolationFixture(
         /** Typ, zu dem das Modell keine Regel nennt. */
         const val UNRULED = "grenze_ohne_regel"
         val NOW: Instant = Instant.parse("2099-01-01T00:00:00Z")
-        private val registry = Basiskomposition.registry(listOf(TenantIsolationTypes), "referenzanwendung")
 
         fun text(value: String): ObjectValue = TypedValue.Text(value)
 
@@ -216,9 +214,9 @@ internal fun Connection.textRows(sql: String): List<String> = createStatement().
     statement.executeQuery(sql).use { result -> buildList { while (result.next()) add(result.getString(1)) } }
 }
 
-private object TenantIsolationTypes : TypeModuleProvider {
-    override val types = listOf(
-        Role::class.java, IsolatedItem::class.java, IsolatedSource::class.java, IsolatedTarget::class.java,
+private class IsolationModule(additional: List<Class<*>>) : TypeModuleProvider {
+    override val types = additional + listOf(
+        IsolatedItem::class.java, IsolatedSource::class.java, IsolatedTarget::class.java,
         ClosedItem::class.java, UnruledItem::class.java,
     )
 }

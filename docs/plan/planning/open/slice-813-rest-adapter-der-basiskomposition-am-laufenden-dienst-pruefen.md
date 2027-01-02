@@ -126,6 +126,25 @@ R1 bis R4 und R6 fahren gegen den echten IAM-Bestand, im Ausschnitt gegen diesel
 Nur für den internen Fehler in R5 darf die Probe den
 Driving Port gezielt scheitern lassen. Die Sicherheitsgrenze und das HTTP-Protokoll bleiben echt.
 Auf einem weiteren offenen Antrag belegt eine erlaubte Ablehnung mit `REJECT` den zweiten Vertragsausgang.
+
+**Stempel je Testklasse:**
+
+| Angabe | `GanzerWegTest` |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make keycloak-e2e-embedded`, sobald es mit [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) Ergebnisse übernimmt; bis dahin fährt die Klasse in jedem Lauf |
+| Eingang | wie nach [slice-812](slice-812-basiskomposition-als-eigenstaendigen-dienst-starten.md), dazu der REST-Adapter |
+| Wechselnde Werte | wie nach 812; Tokens entstehen im Test und stehen in keiner Datei |
+| Daten | zwei eigene Mandanten, je Fall eigene Anträge |
+| Teile | das Ganze |
+| Beleg, gleicher Stand | Übernimmt das Target schon, nennt ein zweiter Aufruf am selben Stand die Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) belegt es |
+| Beleg, geänderter Eingang | rote Mutationen zu R1, R2 und R6: Die Klasse fährt und ist rot, ohne weiteren Lauf |
+
+Für die Klasse mit R3 bis R5 gilt: Eingang sind Ausschnitt mit Datenhaltung, Katalog, Objekten, Identität und Zugriff,
+REST-Adapter, Fixture, Schemas und Dienste mit Digest. Den Port des Listeners vergibt das System; die Klasse liest ihn
+vom Listener, nicht aus Datei oder Umgebung. Sie hat eine eigene Datenbank. Die roten Mutationen zu R3 bis R5 lassen sie
+fahren. **Offen vor `next`:** ihr Name und ihr Target. Prüft sie Tokens gegen Keycloak, ist es
+`make keycloak-e2e-embedded`, sonst `make e2e-embedded`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

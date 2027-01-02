@@ -55,7 +55,8 @@ class ReadBeforeChangePostgresTest {
     @BeforeAll
     fun prepare(@TempDir work: Path) {
         for (own in listOf(true, false)) {
-            worlds += ReadRightsFixture("read_before_change_$own", work.resolve("$own").also { it.toFile().mkdir() }, own)
+            val target = work.resolve("$own").also { it.toFile().mkdir() }
+            worlds += ReadRightsFixture("read_before_change_$own", target, own, VollerAufbau())
         }
         worlds.single { !it.own }.activate(ReadRights.model("1", "HIDE"))
     }

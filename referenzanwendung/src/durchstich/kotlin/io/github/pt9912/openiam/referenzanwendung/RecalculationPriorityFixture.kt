@@ -43,7 +43,7 @@ import org.junit.jupiter.api.assertThrows
 internal class RecalculationPriorityFixture(private val url: String, name: String) : AutoCloseable {
     private val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
-    private val keys = Freigabe()
+    private val keys = ausschnittFreigabe()
     private val jobs = PostgresRecalculationStore()
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
     val app = replica()
@@ -56,10 +56,7 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
     }
 
     fun replica(lease: (() -> Connection) -> () -> Connection = { it }) =
-        Basiskomposition(::connection, registry = registry,
-            identityLookupKeys = ReferenzStartarchiv.keys,
-            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-            lease = lease)
+        objektausschnitt(Grundlage(::connection, registry = registry, lease = lease))
 
     fun activate(version: String, values: Map<String, String>): RuleStand {
         val rules = values.map { (attribute, value) ->

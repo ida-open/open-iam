@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 31adae67f94069e81e7cf20ef2e4db2412cdac8b0779380dece7ad4a5f745a66
+hash 2a5bf9661372df83fe1bb346584b77f534511e9e11121b743cf8fdff2ece1159
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse fae545ce7b4ab67e io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000001010101010001000001

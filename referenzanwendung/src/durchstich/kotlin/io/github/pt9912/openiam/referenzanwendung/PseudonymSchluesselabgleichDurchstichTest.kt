@@ -514,7 +514,7 @@ class PseudonymSchluesselabgleichDurchstichTest {
         }
     }
 
-    private fun assertStaleView(world: ProtectedValuesFixture, other: Basiskomposition, state: TenantState) {
+    private fun assertStaleView(world: ProtectedValuesFixture, other: Aufbau, state: TenantState) {
         world.tenant { it.copy(state = state) }
         val expected = FIRST_EVENTS.toMutableList()
         reconcile(world, world.app)
@@ -602,17 +602,17 @@ class PseudonymSchluesselabgleichDurchstichTest {
     }
 
     /** Ein fälliger Abgleich des Mandanten durch [app]. */
-    private fun reconcile(world: ProtectedValuesFixture, app: Basiskomposition): WorkResult {
+    private fun reconcile(world: ProtectedValuesFixture, app: Aufbau): WorkResult {
         world.now = world.now.plusSeconds(60)
         return run(world, app)
     }
 
-    private fun run(world: ProtectedValuesFixture, app: Basiskomposition): WorkResult =
+    private fun run(world: ProtectedValuesFixture, app: Aufbau): WorkResult =
         checkNotNull(app.pseudonymizationWork)
             .runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.Tenant(world.tenant))
 
     /** Hält den Abgleich von [first] vor dem Commit, bis der von [second] auf ihn wartet. */
-    private fun simultaneous(world: ProtectedValuesFixture, first: Basiskomposition, second: Basiskomposition) {
+    private fun simultaneous(world: ProtectedValuesFixture, first: Aufbau, second: Aufbau) {
         world.now = world.now.plusSeconds(60)
         val (result, waiting) = world.heldAtCommit({ world.beforeClaim { run(world, first) } }) {
             world.concurrently { world.beforeClaim { run(world, second) } }.also { world.awaitBlocked() }

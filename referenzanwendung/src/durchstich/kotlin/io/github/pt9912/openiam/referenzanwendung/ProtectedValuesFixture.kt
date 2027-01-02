@@ -68,6 +68,7 @@ import org.junit.jupiter.api.assertThrows
  */
 internal class ProtectedValuesFixture(
     private val url: String, name: String, private val physical: (Connection) -> Connection = { it },
+    private val aufbau: Bauart? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     val scope = TransactionScope.Tenant(tenant)
@@ -110,16 +111,23 @@ internal class ProtectedValuesFixture(
         provider: PseudonymKeyProvider, interval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
         policy: PolicyPort? = null, batchSize: Int = 500, destination: String = url, notice: RestoreNotice? = null,
         execution: ProcessExecution? = null,
-    ) = Basiskomposition(
-        { physical(DriverManager.getConnection(destination.substringBefore('?'), RUNTIME_ROLE, "")) },
-        customPolicy = policy, archiveObservability = events, engineObservability = events,
-        processExecution = execution, restore = notice, auditKeys = notice?.let { FixturePublicAuditKeys() },
-        grants = GRANTS, registry = registry, clock = Clock { now.also { clockReads.incrementAndGet() } },
-        identityLookupKeys = ReferenzStartarchiv.keys,
-        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-        pseudonymKeys = provider, pseudonymKeyCheckInterval = interval, pseudonymRekeyBatchSize = batchSize,
-        lease = { take -> { observe(take()) } },
-    )
+    ): Aufbau {
+        val basis = Grundlage(
+            { physical(DriverManager.getConnection(destination.substringBefore('?'), RUNTIME_ROLE, "")) },
+            registry, GRANTS, Clock { now.also { clockReads.incrementAndGet() } }, policy,
+            observability = events, pseudonymKeys = provider, lease = { take -> { observe(take()) } },
+        )
+        return aufbau.start(basis) {
+            Basiskomposition(
+                basis.connections, basis.grants, basis.clock, registry = basis.registry, customPolicy = basis.policy,
+                archiveObservability = basis.observability, engineObservability = basis.observability,
+                processExecution = execution, restore = notice, auditKeys = notice?.let { FixturePublicAuditKeys() },
+                identityLookupKeys = ReferenzStartarchiv.keys, identityDeletionArchive = ReferenzStartarchiv.archive,
+                identityMarkArchive = ReferenzStartarchiv.archive, pseudonymKeys = basis.pseudonymKeys,
+                pseudonymKeyCheckInterval = interval, pseudonymRekeyBatchSize = batchSize, lease = basis.lease,
+            )
+        }
+    }
 
     /** Führt [work] aus; [events] erhält je Anweisung `prepare` mit ihrem Text, dazu `commit` und `rollback`. */
     fun <T> observed(events: (String, String) -> Unit, work: () -> T): T {
@@ -214,7 +222,7 @@ internal class ProtectedValuesFixture(
     fun change(id: UUID, vararg values: Pair<String, String?>) = ObjectUpdate("aenderung-${++commands}", TYPE, id,
         current(id).version, values.associate { (attribute, value) -> attribute to value?.let(TypedValue::Text) })
 
-    fun create(vararg values: Pair<String, String>, on: Basiskomposition = app): UUID =
+    fun create(vararg values: Pair<String, String>, on: Aufbau = app): UUID =
         on.commands.create(caller, creation(*values)).objectId
 
     fun update(id: UUID, vararg values: Pair<String, String?>): Long =

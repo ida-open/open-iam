@@ -2,3 +2,4 @@
 # Je Zeile, durch Tabulator getrennt: Name, Regel (teil, wert, verzeichnis), Muster, Ersatz, Grund. Was die Regeln
 # bedeuten, steht an openiam.aufzeichnung.sonde.Wechselnd. Jeder andere Wert zaehlt, wie er ist.
 openiam.integration.composeProjekt	wert	openiam-it-\d+-\d+	<compose-projekt>	Der Name des Compose-Projekts nennt den Lauf.
+java.io.tmpdir	teil	/(?:[^/]+/)*tmp\.[A-Za-z0-9]{10}/auswahl/temp\d+$	<temp>	leerer Ordner je Aufruf von Gradle, openiam.klassenauswahl.gradle.kts

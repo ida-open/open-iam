@@ -72,7 +72,7 @@ class PseudonymRekeyDurchstichTest {
             assertFalse(w.rows().values.flatten().any { marker in it })
         }
 
-    private fun ProtectedValuesFixture.select(attribute: String, on: Basiskomposition = app) =
+    private fun ProtectedValuesFixture.select(attribute: String, on: Aufbau = app) =
         selectByText(attribute, marker, on)
 
     private fun ProtectedValuesFixture.introduce(id: String, purpose: KeyPurpose, seconds: Long = 1) =
@@ -251,7 +251,7 @@ class PseudonymRekeyDurchstichTest {
     }
 
     private fun ProtectedValuesFixture.race(
-        attribute: String, text: String, a: Basiskomposition, b: Basiskomposition, expected: Int,
+        attribute: String, text: String, a: Aufbau, b: Aufbau, expected: Int,
     ): List<UUID> {
         val start = CyclicBarrier(2)
         val tasks = listOf(a, b).map { instance ->
@@ -270,7 +270,7 @@ class PseudonymRekeyDurchstichTest {
         return successes
     }
 
-    private fun ProtectedValuesFixture.concurrentWrites(text: String, a: Basiskomposition, b: Basiskomposition) {
+    private fun ProtectedValuesFixture.concurrentWrites(text: String, a: Aufbau, b: Aufbau) {
         val (one, pending) = heldAtCommit({ create("pin" to text, on = a) }) {
             concurrently { create("pin" to text, on = b) }.also { awaitBlocked() }
         }
@@ -450,7 +450,7 @@ class PseudonymRekeyDurchstichTest {
         }
     }
 
-    private fun ProtectedValuesFixture.checkHistory(on: Basiskomposition, vararg states: Pair<String, Int>) {
+    private fun ProtectedValuesFixture.checkHistory(on: Aufbau, vararg states: Pair<String, Int>) {
         val runs = runsOf(on).filter { it.kind == PseudonymizationRunKind.REKEY_VAULT }
         assertEquals(states.toMap(), runs.groupingBy { it.sealKeyId }.eachCount())
         for ((key, count) in states) {
@@ -460,7 +460,7 @@ class PseudonymRekeyDurchstichTest {
         }
     }
 
-    private fun ProtectedValuesFixture.failUntilQuarantined(instance: Basiskomposition, runId: UUID) {
+    private fun ProtectedValuesFixture.failUntilQuarantined(instance: Aufbau, runId: UUID) {
         repeat(9) {
             if (runsOf().any { it.status == PENDING }) {
                 observed({ _, sql ->
@@ -637,36 +637,36 @@ class PseudonymRekeyDurchstichTest {
         }
 }
 
-internal fun ProtectedValuesFixture.step(instance: Basiskomposition = app) =
+internal fun ProtectedValuesFixture.step(instance: Aufbau = app) =
     checkNotNull(instance.pseudonymizationWork).runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.Tenant(tenant))
         .also { exportSignals() }
 
-internal fun ProtectedValuesFixture.finish(instance: Basiskomposition = app) {
+internal fun ProtectedValuesFixture.finish(instance: Aufbau = app) {
     repeat(40) { if (!step(instance).more) return }
     error("Der Worker meldet weiter Arbeit")
 }
 
-internal fun ProtectedValuesFixture.reconcile(instance: Basiskomposition = app) {
+internal fun ProtectedValuesFixture.reconcile(instance: Aufbau = app) {
     now = now.plusSeconds(60)
     val result = beforeClaim { step(instance) }
     assertEquals(1, result.processed)
     assertTrue(result.more)
 }
 
-internal fun ProtectedValuesFixture.runsOf(instance: Basiskomposition = app): List<PseudonymizationRunView> {
+internal fun ProtectedValuesFixture.runsOf(instance: Aufbau = app): List<PseudonymizationRunView> {
     val operator = caller.copy(permissions = setOf("runs"))
     val port = instance.pseudonymizationRuns
     return port.list(operator, null, null).items.onEach { assertEquals(it, port.read(operator, it.runId)) }
 }
 
-internal fun ProtectedValuesFixture.selectByText(attribute: String, text: String, on: Basiskomposition = app): Set<UUID> {
+internal fun ProtectedValuesFixture.selectByText(attribute: String, text: String, on: Aufbau = app): Set<UUID> {
     val actor = caller.copy(permissions = setOf("write", "query"))
     val query = AttributeQuery(tenant, TYPE, attribute, TypedValue.Text(text), AddressUse.NONE, null, null,
         checkNotNull(registry.snapshot(TYPE)).version, actor.correlationId)
     return on.selection.findByAttribute(actor, query).items.map { it.id }.toSet()
 }
 
-internal fun ProtectedValuesFixture.recover(id: UUID, attribute: String, on: Basiskomposition = app): ClearValue {
+internal fun ProtectedValuesFixture.recover(id: UUID, attribute: String, on: Aufbau = app): ClearValue {
     val from = caller.copy(principalId = "a", permissions = setOf("ask", "readValues"))
     val by = caller.copy(principalId = "b", permissions = setOf("approve"))
     val port = on.reidentification

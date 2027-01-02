@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
@@ -57,13 +58,13 @@ import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.referenzanwendung.komposition.Referenzwerte
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -76,7 +77,6 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Versionsursachen in registrierter und Legacy-Historie, einschließlich Ausfall und Bestandsmigration. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@ExtendWith(ReferenzStartarchiv::class)
 class ObjectVersionProvenancePostgresTest {
     private val registry = TypeRegistry.register("referenzanwendung", listOf(RegistryStoreTestTypes))
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
@@ -99,14 +99,14 @@ class ObjectVersionProvenancePostgresTest {
         val fail = AtomicBoolean()
         val grants = listOf("object.create", "object.read", "object.update", "object.delete")
             .map { Grant("writer", it, TYPE) }
-        Basiskomposition(::connection, grants = grants, registry = registry,
-            identityLookupKeys = ReferenzStartarchiv.keys,
-            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-            pseudonymKeys = MemoryPseudonymKeys(null),
-            clock = { NOW },
-            furtherParticipants = listOf(MutationParticipant { _, _, _ ->
+        objektausschnitt(
+            Grundlage(
+                ::connection, grants = grants, registry = registry, pseudonymKeys = MemoryPseudonymKeys(null),
+                clock = Clock { NOW },
+            ),
+            Objektteil(participants = listOf(MutationParticipant { _, _, _ ->
                 if (fail.get()) error("Abbruch nach der Versionsschreibung")
-            }),
+            })),
         ).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) {
                 app.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, NOW))
@@ -177,7 +177,7 @@ class ObjectVersionProvenancePostgresTest {
     fun `gebundenes Legacy-Upgrade ergänzt die Historie mit zugehöriger alter Zeile`(@TempDir work: Path) {
         val extension = generatePostgresDdl(Files.createDirectory(work.resolve("old")),
             Referenzschema.legacy().toByteArray())
-        val oldUrl = installProbeDdl("provenance_legacy_upgrade", "${Basiskomposition.schema()}\n$extension")
+        val oldUrl = installProbeDdl("provenance_legacy_upgrade", "${Referenzwerte.schema()}\n$extension")
         val targetUrl = System.getProperty("openiam.durchstich.jdbcUrl")
         val neutral = schemaResource("/schema/legacy-history-provenance.yaml").decodeToString()
         val plan = Files.createDirectory(work.resolve("legacy-migration"))

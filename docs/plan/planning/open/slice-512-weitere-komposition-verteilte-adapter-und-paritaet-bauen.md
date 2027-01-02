@@ -320,6 +320,12 @@ Slice legt das
 Merkmal an und entfernt es (Nr. 7 a), d) und e)), bindet Verbraucher neben dem Messaging-Adapter (Nr. 8) und belegt
 `SEC-86`, `SEC-89`, `SEC-99` und `SEC-101`.
 
+**Stempel je Testklasse.** `GanzerWegDistributedTest` und jede Klasse unter `make e2e-distributed` fährt in jedem Lauf:
+Ergebnisse je Klasse übernehmen nach [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) und
+[slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) allein die zwei E2E-Targets der
+Basiskomposition. Für die Integrationsklassen der neuen Adapter nennt der Planner vor `next` je Klasse Einheit, Eingang,
+wechselnde Werte, Daten und Beleg; jede neue Einheit bekommt ihren Stempel.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

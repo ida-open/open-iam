@@ -49,6 +49,7 @@ internal class CalculationGraphFixture(
     cleanupBatchSize: Int = 500,
     processExecution: ProcessExecution? = null,
     private val declaredEventTypes: List<String> = emptyList(),
+    aufbau: Bauart? = null,
 ) : AutoCloseable {
     private val registry = TypeRegistry.register("referenzanwendung", listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -59,19 +60,23 @@ internal class CalculationGraphFixture(
     private val url = installDerivedSchema(database, Referenzschema.registry(registry), work)
     val publisher = ProbeBrokerPublisher()
     val signals = BrokerSignalsProbe()
-    val app = Basiskomposition(
-        { DriverManager.getConnection(url) },
+    private val basis = Grundlage(
+        { DriverManager.getConnection(url) }, registry,
         grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
             listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
             if (withProcess) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
-        registry = registry,
-        identityLookupKeys = ReferenzStartarchiv.keys,
-        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-        processExecution = processExecution,
-        calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
-        clock = clock, eventCausesCleanupBatchSize = cleanupBatchSize,
-        declaredEventTypes = declaredEventTypes,
+        clock = clock,
     )
+    val app = aufbau.start(basis) {
+        Basiskomposition(
+            basis.connections, basis.grants, basis.clock, registry = basis.registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            processExecution = processExecution,
+            calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
+            eventCausesCleanupBatchSize = cleanupBatchSize, declaredEventTypes = declaredEventTypes,
+        )
+    }
     val commands = app.commands
 
     init {

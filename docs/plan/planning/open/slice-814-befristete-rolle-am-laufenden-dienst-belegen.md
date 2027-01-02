@@ -100,6 +100,18 @@ eigene Testklasse mit vollem Start gibt es nicht. A5 ist ein Lauf des Betreibers
 | A4 | Vor Ablauf besteht das Recht, ab Ablauf wirkt es auch ohne Fristlauf nicht mehr. Die Zielwirkung wird danach nachweisbar entzogen. | Die Prüfung wartet mit der fachlichen Sperre bis zum Lauf oder der Connector lässt die Rolle stehen. |
 | A5 | Ein Betreiber wiederholt den Fall allein mit dem ausgelieferten Paket, der Anleitung und dem regulären Client. | Die Anleitung setzt eine laufende Testklasse voraus. |
 
+**Stempel je Testklasse:**
+
+| Angabe | `GanzerWegTest` |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make keycloak-e2e-embedded`, sobald es mit [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) Ergebnisse übernimmt; bis dahin fährt die Klasse in jedem Lauf |
+| Eingang | wie nach [slice-813](slice-813-rest-adapter-der-basiskomposition-am-laufenden-dienst-pruefen.md); kein neuer Dienst |
+| Wechselnde Werte | wie nach 813; `validFrom` und `validTo` berechnet der Test aus der Uhr, sie stehen nicht im Eingang |
+| Daten | zwei eigene Mandanten und eigene Identitäten bei Keycloak |
+| Teile | das Ganze |
+| Beleg, gleicher Stand | Übernimmt das Target schon, nennt ein zweiter Aufruf am selben Stand die Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) belegt es |
+| Beleg, geänderter Eingang | Gegenproben zu A1 bis A4: Die Klasse fährt und ist rot, ohne weiteren Lauf |
+
 ## 4. Trigger
 
 **Einplanung** (`open` → `next`): Welle eröffnet, Fall freigegeben und Planreview eingearbeitet.

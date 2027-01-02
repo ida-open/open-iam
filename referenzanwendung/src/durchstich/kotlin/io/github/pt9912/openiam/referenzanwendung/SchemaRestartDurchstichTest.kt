@@ -22,7 +22,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObj
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.referenzanwendung.komposition.KatalogAusschnitt
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -125,10 +124,10 @@ class SchemaRestartDurchstichTest {
         }
 
     private fun readSnapshot(url: String, registry: TypeRegistry): SchemaSnapshot =
-        KatalogAusschnitt(
+        Ausschnitt(Grundlage(
             { DriverManager.getConnection(url) }, registry,
             grants = listOf(Grant("iam-admin", "schema.read", typeId = null)),
-        ).start().use { app -> checkNotNull(app.schemaQueries.getType(caller, RELEASE_TYPE)) }
+        )).start().use { app -> checkNotNull(app.schemaQueries.getType(caller, RELEASE_TYPE)) }
 
     private fun unitOfWork(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
 
