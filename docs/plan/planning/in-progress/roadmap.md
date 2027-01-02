@@ -26,8 +26,7 @@ In Arbeit sind [slice-843](slice-843-unveraenderte-testklassen-uebernehmen.md),
 [slice-661](slice-661-eigene-datensaetze-externer-module.md) und
 [slice-828](slice-828-entscheidungs-schnittstellen-und-vertragstests-fuer-enforcement-points.md) gehören zu
 wave-016-fachdomaenenunabhaengiges-blf.
-[slice-850](../done/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) und
-[slice-861](slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) gehören zu
+[slice-861](slice-861-weg-des-tests-am-ganzen-vervollstaendigen.md) gehört zu
 wave-020-basiskomposition-in-bausteinen.
 
 
