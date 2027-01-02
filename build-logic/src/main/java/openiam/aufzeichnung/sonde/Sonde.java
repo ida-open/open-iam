@@ -1038,9 +1038,11 @@ public final class Sonde {
                 }
                 String da = stand(pfad);
                 String vorher = EINMALIGE.put(pfad, da);
-                boolean gesehen = liste.get(liste.size() - 1).zeit() >= geprueft;
+                long zuletzt = liste.get(liste.size() - 1).zeit();
+                boolean gesehen = zuletzt >= geprueft;
                 if (!da.equals(vorher) && (!gesehen || PROGRAMMSTARTS.stream().anyMatch(z -> z >= geprueft))) {
-                    merken(GESCHRIEBEN, pfad, new Schreiben(Set.of(UNGESEHEN), geprueft, WEITER, "-", erkennung(pfad)));
+                    merken(GESCHRIEBEN, pfad, new Schreiben(Set.of(UNGESEHEN), Math.max(geprueft, zuletzt + 1),
+                        WEITER, "-", erkennung(pfad)));
                 }
             });
             geprueft = jetzt;

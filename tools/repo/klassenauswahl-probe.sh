@@ -852,9 +852,9 @@ final class Strom {
         new ProcessBuilder("/bin/sh", "-c", "printf %s \"$0\" >\"$1\"", wert, DATEI.toString()).start().waitFor();
     }
 
-    static synchronized void zugleich(Thread programm) throws Exception {
+    static synchronized void zugleich(Thread programm, java.util.concurrent.CountDownLatch los) throws Exception {
         Files.writeString(DATEI, "drei");
-        programm.start();
+        los.countDown();
         programm.join();
     }
 
@@ -894,7 +894,7 @@ cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
 aendern a EinsTest 's|Schalter.pruefen|Strom.anlegen(); Strom.programm("eins"); Schalter.pruefen|'
 ungesehen Programm 's|programm("eins")|programm("zwei")|'
 cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
-aendern a EinsTest 's|Schalter.pruefen|Strom.zugleich(new Thread(() -> { try { Strom.programm("eins"); } catch (Exception e) { throw new IllegalStateException(e); } })); Schalter.pruefen|'
+aendern a EinsTest 's|Schalter.pruefen|var los = new java.util.concurrent.CountDownLatch(1); Thread t = new Thread(() -> { try { los.await(); Strom.programm("eins"); } catch (Exception e) { throw new IllegalStateException(e); } }); t.start(); Strom.zugleich(t, los); Schalter.pruefen|'
 ungesehen "Programm zugleich" 's|programm("eins")|programm("zwei")|'
 cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
 aendern a EinsTest 's|Schalter.pruefen|Strom.kind(); Strom.programm("eins"); Schalter.pruefen|'
