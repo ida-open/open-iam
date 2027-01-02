@@ -101,9 +101,12 @@ klassenauswahl_vormerken() {
 		return 2
 	fi
 	{ printf '%s %s %s\n' "$$" "$beginn" "$(cat /proc/sys/kernel/random/boot_id)" &&
-		if [ -n "${2:-}" ]; then cat "$2"; else echo '*'; fi; } >"$neu" || return 2
+		if [ -n "${2:-}" ]; then cat "$2"; else echo '*'; fi; } >"$neu" &&
+		mv -T "$neu" "$ort/$1.offen/$$-$beginn" || {
+		klassenauswahl_fehler "der Vermerk zu $1 laesst sich nicht schreiben"
+		return 2
+	}
 	klassenauswahl_vermerk="$ort/$1.offen/$$-$beginn"
-	mv -T "$neu" "$klassenauswahl_vermerk" || return 2
 }
 
 # klassenauswahl_erledigt: entfernt den Vermerk dieses Prozesses; ohne Vermerk ist nichts zu tun.

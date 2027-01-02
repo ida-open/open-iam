@@ -1532,14 +1532,16 @@ git -C "$t" checkout -q datei
 rc=0
 AUS="$(PROBE_TUN='kill -9 $PPID' PATH="$t/bin:$PATH" bash "$t/tools/repo/integration-test.sh" integration einheit integration-einheit einheit 2>&1)" || rc=$?
 ist "A11 hart beendet" "$([ "$rc" -ne 0 ] && echo rot) $(sha256sum <"$einheit/kopf")" "rot $stempel"
-# Scheitert das Umbenennen der Ablage, meldet die Einheit es, und die vorige Aufzeichnung liegt wieder an ihrem Ort.
+# Scheitert das Umbenennen der Ablage oder des Vermerks zu einem offenen Lauf, meldet die Einheit es, und die vorige
+# Aufzeichnung liegt wieder an ihrem Ort.
 cat >"$t/bin/mv" <<'M'
 #!/bin/sh
-case "$*" in *.neu*) exit 1 ;; esac
+case "$*" in *$PROBE_MV*) exit 1 ;; esac
 PATH="${PATH#*:}" exec mv "$@"
 M
 chmod +x "$t/bin/mv"
-verworfen Umbenennen "die Ablage laesst sich nicht umbenennen"
+PROBE_MV="/build/aufzeichnung/.integration-einheit.neu" verworfen Umbenennen "die Ablage laesst sich nicht umbenennen"
+PROBE_MV=".offen/.neu" verworfen "Umbenennen des Vermerks" "der Vermerk zu integration-einheit laesst sich nicht schreiben"
 rm "$t/bin/mv"
 PROBE_ROH="$arbeit/roh-rot" PROBE_RC=1 einheit_lauf
 ist "A11 rot" "$rc $(grep -c '^ergebnis	FAIL$' "$einheit/kopf")" "1 1"
