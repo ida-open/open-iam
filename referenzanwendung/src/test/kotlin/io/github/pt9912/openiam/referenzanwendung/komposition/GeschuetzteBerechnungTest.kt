@@ -48,6 +48,7 @@ import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.security.MessageDigest
+import java.time.Duration
 import java.time.Instant
 import java.util.HexFormat
 import java.util.UUID
@@ -112,6 +113,48 @@ class GeschuetzteBerechnungTest {
         }
     }
 
+    /**
+     * @spec SPEC-428 Nr. 2 Die Aktivierungsarbeit der vollen Anwendung hängt am Worker und an der Bereitschaft
+     * @spec LH-FA-03.a Nr. 4 Ein vor der Aktivierung angelegtes Objekt wird neu berechnet
+     */
+    @Test
+    fun `der Worker der vollen Anwendung rechnet ein vor der Aktivierung angelegtes Objekt neu`() {
+        keys.introduce(id, "k2", KeyPurpose.MAC, 256, now.minusSeconds(20))
+        val registry = Basiskomposition.registry(listOf(TokenTypes), "referenzanwendung")
+        val db = installation(Referenzschema.registry(registry))
+        val app = Basiskomposition(
+            db::open, registry = registry, clock = Clock { now }, identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
+            persistence = PersistenceSettings(connections = 1), pseudonymKeys = keys,
+        )
+        app.use {
+            app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                app.tenants.insert(tx, Tenant(id, TenantState.ACTIVE, 1, Instant.EPOCH))
+            }
+            app.allowlistPort.apply(TransactionScope.Tenant(id), freigabe.eintraege)
+            val subject = seed(app, registry, token = true)
+            val stand = submit(app, tenant, COMPARISON.toByteArray())
+            app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            fun known() = app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
+                PostgresRegisteredObjectStore(registry.snapshots).find(tx, id, "comparison", subject, false)
+            }?.properties?.get("known")
+            assertEquals(null, known())
+
+            app.worker(threads = 1, idleWait = Duration.ofMillis(5)).start().use { worker ->
+                val end = System.nanoTime() + Duration.ofSeconds(30).toNanos()
+                while (known() == null) {
+                    check(System.nanoTime() < end) { "Nicht neu berechnet: ${worker.lastFailure.get()}" }
+                    Thread.onSpinWait()
+                }
+            }
+            assertEquals(TypedValue.Bool(true), known())
+        }
+        val ended = assertThrows<BlfException> {
+            app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(id))
+        }
+        assertEquals(ErrorCode.NOT_INITIALIZED, ended.code)
+    }
+
     private fun exercise(
         model: Boolean, keys: PseudonymKeyProvider, source: PolicyDataSource?, expected: JobOutcome,
     ) {
@@ -140,11 +183,7 @@ class GeschuetzteBerechnungTest {
                 val stand = submit(app, tenant, Basiskomposition.zugangsmodell())
                 app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
             }
-            val file = """{"formatVersion":"1","packageId":"probe","version":"1","schemaRefs":["comparison"],
-                "rules":[{"ruleId":"probe","typeId":"comparison","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-                "attributeId":"known","value":{"op":"eq","args":[{"op":"attr","source":"resource","name":"secret"},
-                {"op":"attr","source":"resource","name":"secret","path":["manager"]}]}}}]}""".toByteArray()
-            val stand = submit(app, tenant, file)
+            val stand = submit(app, tenant, COMPARISON.toByteArray())
             val local = seed(app, registry, token)
             app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
             app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(id))
@@ -407,6 +446,12 @@ class GeschuetzteBerechnungTest {
         }
     }
 }
+
+/** Setzt `known`, wenn das Geheimnis dem der Beziehung `manager` gleicht. */
+private const val COMPARISON = """{"formatVersion":"1","packageId":"probe","version":"1","schemaRefs":["comparison"],
+    "rules":[{"ruleId":"probe","typeId":"comparison","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+    "attributeId":"known","value":{"op":"eq","args":[{"op":"attr","source":"resource","name":"secret"},
+    {"op":"attr","source":"resource","name":"secret","path":["manager"]}]}}}]}"""
 
 private object CalculationTypes : TypeModuleProvider {
     override val types = listOf(Comparison::class.java)

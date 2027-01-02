@@ -31,7 +31,6 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -40,7 +39,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** PostgreSQL beobachtet die Sperrfolge der Urheber bei Löschung und Abschluss für verschiedene Objekte. */
-@ExtendWith(ReferenzStartarchiv::class)
 class ObjectDeletionCauseLockDurchstichTest {
     private val now = Instant.now()
     private val tenant = TenantId("cause-deletion-lock")
@@ -60,23 +58,20 @@ class ObjectDeletionCauseLockDurchstichTest {
         val url = installDerivedSchema("deletion_cause_lock", Referenzschema.registry(registry), work)
         val grants = listOf("object.create", "object.read", "object.delete").map { Grant("write", it, TYPE) } +
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("write", it, typeId = null) }
-        Basiskomposition({ connection(url, DELETE) }, grants = grants, registry = registry,
-            identityLookupKeys = ReferenzStartarchiv.keys,
-            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        objektausschnitt(Grundlage(
+            { connection(url, DELETE) }, grants = grants, registry = registry,
             pseudonymKeys = MemoryPseudonymKeys(null),
-        ).use { app ->
+        )).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) {
                 app.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
             }
             val a = app.commands.create(caller, ObjectCreation("a", TYPE, mapOf("name" to value))).objectId
             val b = app.commands.create(caller, ObjectCreation("b", TYPE, mapOf("name" to value))).objectId
             val job = seed(app, a, b, activateDeletionRule(app, tenant, caller, TYPE))
-            Basiskomposition({ connection(url, COMPLETE) }, registry = registry,
-                identityLookupKeys = ReferenzStartarchiv.keys,
-                identityDeletionArchive = ReferenzStartarchiv.archive,
-                identityMarkArchive = ReferenzStartarchiv.archive,
-                pseudonymKeys = MemoryPseudonymKeys(null),
-                clock = Clock { now }).use { worker ->
+            objektausschnitt(Grundlage(
+                { connection(url, COMPLETE) }, registry = registry, pseudonymKeys = MemoryPseudonymKeys(null),
+                clock = Clock { now },
+            )).use { worker ->
                 val claimed = checkNotNull(worker.recalculation.claim(tenant)).single()
                 assertEquals(job.jobId, claimed.jobId)
                 val command = ObjectDeletion("delete-a", TYPE, a, 1)
@@ -92,7 +87,7 @@ class ObjectDeletionCauseLockDurchstichTest {
         }
     }
 
-    private fun seed(app: Basiskomposition, a: UUID, b: UUID, version: RuleVersion): RecalculationJob =
+    private fun seed(app: Aufbau, a: UUID, b: UUID, version: RuleVersion): RecalculationJob =
         app.unitOfWork.execute(scope) { tx ->
             val stored = checkNotNull(objects.find(tx, tenant, TYPE, b, true))
             assertTrue(objects.updateFixture(tx, tenant, stored.copy(

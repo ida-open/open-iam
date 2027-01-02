@@ -69,18 +69,21 @@ internal fun probeDatabase(name: String, work: Path) =
 
 private val probeRegistry = TypeRegistry.register("referenzanwendung", listOf(ProbeTypes))
 
-internal fun probeApp(url: String): Basiskomposition {
+internal fun probeApp(url: String, aufbau: Bauart? = null): Aufbau {
     val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read", "object.update").map {
         Grant("iam-admin", it, PROBE_TYPE)
     }
-    return Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = probeRegistry,
-        identityLookupKeys = ReferenzStartarchiv.keys,
-        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-    )
+    val basis = Grundlage({ DriverManager.getConnection(url) }, probeRegistry, grants)
+    return aufbau.start(basis) {
+        Basiskomposition(basis.connections, grants = basis.grants, registry = basis.registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        )
+    }
 }
 
-internal class AusdruckFixture(val url: String, name: String) : AutoCloseable {
-    val app = probeApp(url)
+internal class AusdruckFixture(val url: String, name: String, aufbau: Bauart? = null) : AutoCloseable {
+    val app = probeApp(url, aufbau)
     val tenant = TenantId(name)
     val scope = TransactionScope.Tenant(tenant)
     val context = SecurityContext(
@@ -111,7 +114,7 @@ internal class AusdruckFixture(val url: String, name: String) : AutoCloseable {
         return app.rules.submit(context, file, evidence).stand
     }
 
-    fun activate(stand: RuleStand, instance: Basiskomposition = app) =
+    fun activate(stand: RuleStand, instance: Aufbau = app) =
         instance.rules.activate(context, stand.packageId, stand.version, stand.digest)
 
     fun install(id: String, vararg rules: String) {

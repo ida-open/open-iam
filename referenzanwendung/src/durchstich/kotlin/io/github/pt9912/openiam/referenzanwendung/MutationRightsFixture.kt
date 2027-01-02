@@ -83,6 +83,7 @@ internal class MutationRightsFixture(
     private val archive: PostgresArchive,
     schemaRead: Boolean = false,
     private val messaging: CalculationMessaging? = null,
+    private val aufbau: Bauart? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     val scope = TransactionScope.Tenant(tenant)
@@ -123,15 +124,20 @@ internal class MutationRightsFixture(
     fun schemaReader(sql: MutableList<String> = mutableListOf()) =
         composition(MutationRightsLockProbe(sql) {})
 
-    private fun composition(probe: MutationRightsLockProbe? = null) = Basiskomposition(
-        ::connect,
-        clock = Clock { now },
-        registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
-        lease = { take -> { take().let { probe?.observe(it) ?: it } } },
-        declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT),
-        calculationMessaging = messaging,
-        assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
-    )
+    private fun composition(probe: MutationRightsLockProbe? = null): Aufbau {
+        val basis = Grundlage(
+            ::connect, registry, clock = Clock { now }, tenantModel = true,
+            lease = { take -> { take().let { probe?.observe(it) ?: it } } },
+        )
+        return aufbau.start(basis) {
+            Basiskomposition(
+                basis.connections, clock = basis.clock, registry = basis.registry, identityLookupKeys = lookup,
+                identityDeletionArchive = archive, identityMarkArchive = archive, lease = basis.lease,
+                declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT), calculationMessaging = messaging,
+                assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
+            )
+        }
+    }
 
     fun connect() = DriverManager.getConnection(url)
 
@@ -726,7 +732,7 @@ internal class MutationRightsFixture(
     }
 
     /** Führt fällige Prozessschritte an [app] aus, bis keiner mehr fällig ist. */
-    fun drainProcesses(app: Basiskomposition = this.app) {
+    fun drainProcesses(app: Aufbau = this.app) {
         repeat(DRAIN_LIMIT) {
             if (app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed == 0) return
         }

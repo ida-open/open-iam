@@ -343,7 +343,7 @@ class EreignisverarbeitungDurchstichTest {
         assertEquals("COMPLETED", statuses(test).getValue("wartet"))
     }
 
-    private fun Basiskomposition.process(test: ProzessRechteFixture): WorkResult =
+    private fun Aufbau.process(test: ProzessRechteFixture): WorkResult =
         eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.Tenant(test.tenant))
 
     /** Führt den fälligen Schritt der Instanz aus; ein Warteschritt danach gibt `WAIT`. */

@@ -68,7 +68,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 internal class ProzessUrheberFixture(
     private val url: String, name: String, archive: PostgresArchive, paket: ByteArray,
-    reportCheck: Boolean = false, divisor: Long? = null,
+    reportCheck: Boolean = false, divisor: Long? = null, aufbau: Bauart? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -85,12 +85,17 @@ internal class ProzessUrheberFixture(
     val v = context("v")
     val x = context("x")
 
-    val app = Basiskomposition(
-        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
-        clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
-        identityMarkArchive = archive, pseudonymKeys = keys,
-        assignmentParticipant = { _, _, _, _, _ -> },
+    private val basis = Grundlage(
+        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, registry,
+        clock = Clock { now }, tenantModel = true, pseudonymKeys = keys,
     )
+    val app = aufbau.start(basis) {
+        Basiskomposition(
+            basis.connections, basis.grants, basis.clock, registry = basis.registry, identityLookupKeys = lookup,
+            identityDeletionArchive = archive, identityMarkArchive = archive, pseudonymKeys = basis.pseudonymKeys,
+            assignmentParticipant = { _, _, _, _, _ -> },
+        )
+    }
 
     /** Die Identität von [u], angelegt von [x]. */
     val person: UUID
