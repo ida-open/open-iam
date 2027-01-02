@@ -15,10 +15,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
-[ADR-0221](../../adr/0221-ausnahme-nennt-den-aufloesenden-slice.md)
+[ADR-0221](../../adr/0221-ausnahme-nennt-den-aufloesenden-slice.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-111` (`SOLID-E2E-01`), `SPEC-253` (`ARCH-NEG-45`), `SPEC-283` Nr. 2 und
-Nr. 4, je in der Ergänzung des Architects · `SPEC-080`. Der Bau ändert keinen dieser Texte.
+Nr. 4 · `SPEC-080`. Der Bau ändert keinen dieser Texte.
 
 **Verantwortlich:** —
 
@@ -33,14 +34,16 @@ als Ganzes startet. Jede vorhandene Datei mit vollem Start trägt eine befristet
 der sie umstellt.
 
 **Anlass.** Der Nutzer hat am 2027-01-01 festgelegt: In der vollen Basiskomposition läuft ein Test, jede
-andere E2E-Klasse startet nur, was ihre Aussage braucht. Regel und Umfang stehen in ADR 0253 (Entwurf);
-nach der Annahme kommt ihr Link unter Bezug.
+andere E2E-Klasse startet nur, was ihre Aussage braucht. Regel und Umfang stehen in
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Umstellung einer Klasse: Jede hat ihren Slice; die Ausnahme nennt ihn.
 - Weitere Komposition und `GanzerWegDistributedTest`: Ihre Wurzel gibt es noch nicht; sie kommen mit
   `slice-512`.
+- Start des Dienstes als eigener Prozess: Es gibt ihn noch nicht. Form und Beispiel ergänzt
+  [slice-812](slice-812-basiskomposition-als-eigenstaendigen-dienst-starten.md).
 - Ende der Ausnahmemöglichkeit: [slice-859](slice-859-test-am-ganzen-abschliessen.md), nach der letzten
   Umstellung.
 
@@ -90,14 +93,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Ausnahmen.** Der Bau leitet sie aus dem Lauf der Regel ab. Welcher Slice eine Testklasse umstellt,
 steht in dessen Tabelle. Eine Hilfsdatei mit vollem Start nennt den letzten Slice, dessen Klassen sie
-nutzen. Ein Slice der Welle, der vorher auf `main` liegt, braucht keine.
+nutzen. Ein Slice der Welle, der vorher auf `main` liegt, braucht keine. Zulässig ist eine Ausnahme
+nur für eine Datei, die bei Einführung der Regel schon startet (`SPEC-111`). Startet eine keinem Slice
+zugeordnete Datei, nimmt der Planner sie vor der Ausnahme in einen offenen Plan auf.
 
 **Messung.** `referenzanwendung/build.gradle.kts` bleibt unverändert, denn sie ist Eingang der Freigabe
 für zwei Gruppen.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Teststufe |
 |---|---|---|---|---|
-| G1 Formen | je Form aus `SPEC-111` ein Beispiel, eines in einer Hilfsdatei; Begleitobjekt, Kommentar, Unit-Test | je Form ein Befund, sonst keiner | je Form ihre Erkennung entfernen; Hilfsdateien auslassen | `make solid-fixtures` |
+| G1 Formen | je Form aus `SPEC-111` ein Beispiel, eines in einer Hilfsdatei ohne Testfall, eines über eine zweite Hilfe unter `src/test/`; Klasse des Tests am Ganzen, Begleitobjekt, Kommentar, Unit-Test | je Form ein Befund, sonst keiner | je Form ihre Erkennung entfernen; Hilfsdateien auslassen; nur die erste Hilfe verfolgen | `make solid-fixtures` |
 | G2 Genau einer | Klasse des Tests am Ganzen fehlt; sie startet das Ganze nicht | Befund an ihrem Pfad | Prüfung auf Vorhandensein entfernen | `make solid-fixtures` |
 | G3 Ausnahme | offener Slice; abgeschlossener Slice | kein Befund; Exit 2 | Regel nicht unter den ausnehmbaren; Slice nicht prüfen | `make solid-fixtures` |
 | G4 Bericht | Test am Ganzen fehlt; nicht bestanden | Exit 1 | Prüfung entfernen | `make e2e-report-selbsttest` |
@@ -110,7 +115,7 @@ für zwei Gruppen.
 | DoD A; `SPEC-111`, `SPEC-253`, `SPEC-080` | G1, G2, G3 |
 | DoD B; `SPEC-283` Nr. 4 | G4 |
 | DoD C | G5 |
-| Fitness Function der ADR 0253, Nr. 2 (alle Bausteine, Start und Beenden) und Nr. 1 | nicht hier: slice-861, slice-859 und die Slices der Bausteine |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 4: G1; Nr. 2, genau einer: G2; Nr. 5: G3; Bericht: G4. Nr. 1 und Nr. 2 (alle Bausteine, Start und Beenden) nicht hier: slice-861, slice-859 und die Slices der Bausteine |
 | Fitness Function der [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
 | Fitness Function der [ADR-0221](../../adr/0221-ausnahme-nennt-den-aufloesenden-slice.md) | G3 |
 
@@ -120,8 +125,9 @@ für zwei Gruppen.
 
 **Start** (`next` → `in-progress`):
 
-- Lastenheft 0.140.0 ist freigegeben, ADR 0253 ist angenommen, und die Ergänzungen der Spezifikation
-  liegen auf `main`.
+- Lastenheft 0.140.0 ist freigegeben,
+  [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) ist angenommen, und die
+  Ergänzungen der Spezifikation liegen auf `main` (erfüllt).
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund.
 

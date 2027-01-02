@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
-[ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md)
+[ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-125` g) · `SPEC-222` Nr. 5 · `SPEC-362` · `SPEC-411` · `SPEC-428` Nr.
 3, Nr. 7 und Nr. 8. Der Slice ändert keinen dieser Texte.
@@ -191,6 +192,7 @@ Bau, dass ein Fall einen weiteren Teil braucht, steht der Teil mit der Zeile, di
 | DoD B | A3, A4, M1 |
 | Fitness Function der [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md) | `make umzugsbilanz` in `make gates` |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: U2, Unit, je Ausschnitt ein Fall. Nr. 2, Nr. 4, Nr. 5 und Bericht: slice-849, slice-859, slice-861 |
 
 ## 4. Trigger
 

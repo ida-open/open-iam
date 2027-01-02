@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-283` Nr. 2 · `SPEC-386` · `SPEC-401` · `SPEC-402` · `SPEC-454`. Der
 Slice ändert keinen dieser Texte.
@@ -130,6 +131,7 @@ stillzulegen. Im Ausschnitt entfällt er.
 | `SPEC-386` | Q3 |
 | `SPEC-283` Nr. 2 in der ergänzten Fassung | Q2, M1 |
 | Fitness Function der [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: M1 und der Unit-Fall je Ausschnitt aus den Slices der Bausteine (U2); eine Zusammenstellung, die dort fehlt, bekommt ihn hier. Nr. 2, Nr. 4, Nr. 5 und Bericht: slice-849, slice-859, slice-861 |
 
 ## 4. Trigger
 

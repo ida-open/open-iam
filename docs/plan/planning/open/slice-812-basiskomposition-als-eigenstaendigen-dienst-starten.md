@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) ·
 [LH-RB-07](../../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
-[ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integrationen.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-187` Nr. 1 bis 3, `SPEC-428`, `SPEC-434`, `SPEC-542` Anm. 10 und die durch
 [slice-811](slice-811-dienstgrenze-der-referenzanwendung-festlegen.md) bestätigten Stellen vor dem Start.
@@ -103,6 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Basismodul der Referenzanwendung nach 606, Laufzeitpaket und Build | ergänzen | Startklasse, Laufzeit-Classpath, Betriebsparameter und Auflösung von Secret-Referenzen |
 | Kompositionswurzel bei `Basiskomposition.kt` und Betriebsadapter | ergänzen | ausdrückliche Initialisierung, OIDC, Bereitschaft, Worker-Schleifen, Signal und Exit |
 | Durchstich der Referenzanwendung und E2E-Rahmen | ergänzen | Programm als Kindprozess mit eigenem Port, echter Datenbank und Keycloak starten, von außen beobachten und beenden |
+| `tools/repo/solid/`, `harness/sensors/solid-check.md` | update | `SOLID-E2E-01` erkennt Startklasse und Startskript des Dienstes (`SPEC-111`); Beispiel dazu in `ARCH-NEG-45` |
 | `docs/user/`, `harness/README.md`, `harness/sensors/durchstich.md`, Matrix und Stempel | update | Betriebsweg, Sensorbindung und Laufbelege |
 
 **Ansatz.** Nach 811 dessen Eingaben, Reihenfolge, Fristen, Auskunft und Exitwerte in die Tabelle übernehmen.
@@ -117,7 +119,13 @@ mit Frist. Die Schlüssel und Passwörter stammen aus dem vorgesehenen Provider.
 | Start | Betriebskonfiguration des Ausstellers laden. Ein nicht erreichbarer Pflichtanbieter wird nach der bestätigten Startregel behandelt. | Dienststart | Dienst ignoriert fehlende Bindung |
 | Bereitschaft | Initialisierung am Datenbankzugriff anhalten, vorher keine positive Auskunft, nach Freigabe bereit. Persistierter fälliger Auftrag wechselt durch den Dienst in den erwarteten Endstand | E2E | bereit vor Initialisierung, Worker fehlt |
 | Abschalten | Betriebssignal im Leerlauf und bei laufendem Auftrag. Ab Abschaltbeginn keine neue Übernahme, laufender Fall innerhalb und über der Frist gemäß 811. Prozess endet, Port und Verbindungen werden frei, Neustart am selben Bestand gelingt | E2E | Annahme läuft weiter, Schließen vor Ende der Arbeit, JVM bleibt hängen |
+| Test am Ganzen | Beispiel, das Startklasse oder Startskript außerhalb von `GanzerWegTest` nennt: Befund; in `GanzerWegTest`: keiner | `make solid-fixtures` | Erkennung der Startklasse oder des Startskripts entfernen |
 | Dokumentation | Aufruf aus der Anleitung mit leeren Umgebungswerten außer den dokumentierten Eingaben | Validierung | nötige Eingabe fehlt in der Anleitung |
+
+**Ort der E2E-Fälle.** Nach [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
+startet allein `GanzerWegTest` das Ganze, auch als eigenen Prozess. Die E2E-Zeilen oben sind Fälle dieser Klasse in
+`make keycloak-e2e-embedded`; eine eigene Testklasse gibt es nicht. Der Plan legt vor dem Bau fest, welche Schritte
+des vorhandenen Wegs den Dienst außerhalb der Test-JVM ansprechen (`SPEC-283` Nr. 2 c)).
 
 Die Startprobe verwendet Keycloak aus der Testumgebung. Die Prüfung einzelner Anfragen übernimmt 813.
 Der Aufruf aus der Betriebsanleitung ist auch der Startweg der Probe. In der Gegenprobe bleibt die Datenbank
