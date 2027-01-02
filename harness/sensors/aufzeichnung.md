@@ -41,8 +41,9 @@ Tabulator getrennt, Zeilen in fester Ordnung. Daneben liegt `.schluessel`, siehe
 Zeilen eines Eingangs: `m` Methode mit Abschnitt, `c` geladene Klasse, `n` gesuchter Name, `r` Ressource, `d` Datei des
 Arbeitsbaums, `o` Datei oder Programm mit der Prüfsumme jedes gelesenen Inhalts, `k` weitere JVM. Fragt der Test allein
 nach einem Pfad, auch im Arbeitsbaum, steht unter `o` die Antwort als Prüfsumme: `Abfrage` mit Art, Ausführbarkeit und
-Ziel eines Verweises, `Größe` dazu mit der Länge, `Ort` mit dem Pfad ohne Verweise. Das Feld `suche`
-kennzeichnet, was allein die Suche nach Testklassen vor dem ersten Test lud oder fand.
+Ziel eines Verweises, `Größe` dazu mit der Länge, `Ort` mit dem Pfad ohne Verweise. In
+`einmalig.tsv` steht hinter `c` und `n` ein Grund: `suche` für das, was allein die Suche nach Testklassen vor dem ersten
+Test lud oder fand, sonst, warum es für jede Testklasse zählt.
 
 Eine Testklasse benutzt die Klassen, die sie lädt oder sucht und die eine ihrer ausgeführten Methoden nennt, dazu die
 Kette ihrer Typen. Aus `init.tsv` kommen die Methoden dieser Klassen hinzu und was sie nennen, bis nichts mehr
@@ -50,8 +51,15 @@ hinzukommt. Dass die Suche oder eine Initialisierung eine Klasse lud, zählt fü
 Name zählt für jede Testklasse, ebenso eine Klasse, die eine Initialisierung über `Class.forName` oder eine Bibliothek
 sucht.
 
-Wirkt eine Initialisierung nach außen, trägt sie sich etwa in einem gemeinsamen Verzeichnis ein oder setzt sie eine
-Systemeigenschaft, gehört sie nach `einmalig.tsv`: Die Liste geht der Zuordnung über die Klasse vor.
+JUnit bereitet eine Testklasse vor, bevor es ihren Beginn meldet. Was es dabei lädt, zählt zu dieser Testklasse,
+innerhalb einer Testklasse zur laufenden; ein vergeblich gesuchter Name zählt auch hier für jede. Für jede Testklasse
+zählt, was Projektcode oder eine andere Bibliothek zwischen zwei Testklassen lädt, was ein `ServiceLoader` findet und
+was nach der letzten geladen wird. Läuft eine statische Initialisierung außerhalb jeder Testklasse, zählen ihre Methoden
+ebenfalls für jede: Sie setzt womöglich Zustand, den eine Testklasse liest, ohne die Klasse zu nennen.
+
+Wirkt eine Initialisierung innerhalb einer Testklasse nach außen, trägt sie sich etwa in einem gemeinsamen Verzeichnis
+ein oder setzt sie eine Systemeigenschaft, gehört sie nach `einmalig.tsv`: Die Liste geht der Zuordnung über die Klasse
+vor.
 
 ## Werte
 

@@ -309,6 +309,8 @@ ersetzen "$j/DienstAnbieter.java" 'return 1;' 'return 2;'
 ersetzen "$j/NeueInnereTest.java" '^}' '    @Nested class Neu { @Test void neu() { } } }'
 ersetzen "$j/GemerktHilfe.java" 'return 3;' 'return 4;'
 ersetzen "$j/BehaltenHilfe.java" 'return 3;' 'return 4;'
+for name in VorbFeld VorbInnen VorbGeholt VorbSpaet; do ersetzen "$j/$name.java" 'int a;' 'int a; int b;'; done
+ersetzen "$j/VorbRechnen.java" 'return 1;' 'return 2;'
 printf 'package %s;\n\nclass Spaeter {\n}\n' "$P" >"$anders/$j/Spaeter.java"
 echo anders >"$anders/$r/probe/eins.txt"
 echo neu >"$anders/$r/probe/spaeter.txt"
@@ -382,6 +384,57 @@ ARGUMENTE=()
 abschliessen "$basis" "$arbeit/vorab"
 vorschau "$arbeit/v-vorab" "$arbeit/vorab" "$basis.stand" "$anders.stand"
 hat "A19 vergeblich" "$arbeit/v-vorab/vorschau.tsv" "$P.TrennungEinsTest	AUFBAU	$P.Spaeter angelegt	-"
+v="$arbeit/v-anders"
+
+# --- A23: Vorbereitung einer Testklasse durch JUnit ---------------------------------------------------------------------
+# vorbereitung <name> <betroffen> <klasse>...: Ablage <name> gegen den Stand anders; betroffen sind genau diese Klassen.
+vorbereitung() {
+	local name="$1" soll="$2"
+	shift 2
+	lauf "$basis" "$arbeit/vb-$name" "$@"
+	ist "A23 $name" "$rc" 0
+	abschliessen "$basis" "$arbeit/vb-$name"
+	vorschau "$arbeit/v-vb-$name" "$arbeit/vb-$name" "$basis.stand" "$anders.stand"
+	ist "A23 $name" "$(betroffen "$arbeit/v-vb-$name")" "$soll"
+}
+# Den Feldtyp laedt JUnit vor dem Beginn der ersten Testklasse, die ihn nennt, und danach nicht erneut.
+vorbereitung Feld-hin "VorbBreit VorbBreitZwei" VorbSchmalTest VorbBreitTest VorbBreitZweiTest TrennungEinsTest
+hat "A23 Feld" "$(k "$arbeit/vb-Feld-hin/jvm-1" VorbBreitTest)" "c	$V/VorbFeld"
+hat "A23 Feld" "$(k "$arbeit/vb-Feld-hin/jvm-1" VorbBreitTest)" "n	$V/VorbFeld	gefunden"
+ist "A23 Feld einmalig" "$(grep -c "$V/VorbFeld" "$arbeit/vb-Feld-hin/jvm-1/einmalig.tsv")" 0
+vorbereitung Feld-her "VorbBreit VorbBreitZwei" VorbBreitZweiTest VorbBreitTest VorbSchmalTest
+# Geschachtelt, auch allein gewaehlt; mit Filter laedt niemand den Feldtyp der ausgelassenen Testklasse.
+vorbereitung Innen-hin VorbAussen VorbAussenTest VorbSchmalTest
+vorbereitung Innen-her VorbAussen VorbSchmalTest VorbAussenTest
+vorbereitung Innen-allein VorbAussen 'VorbAussenTest$Innen' VorbSchmalTest
+ARGUMENTE=(-Dprobe.ohne=VorbBreitTest)
+vorbereitung Filter VorbBreitZwei VorbBreitTest VorbSchmalTest VorbBreitZweiTest
+ARGUMENTE=()
+# Setzt Code bei der Vorbereitung Zustand, zaehlt er fuer jede, auch fuer die Testklasse, die ihn allein liest.
+for name in Statik Gebaut; do
+	vorbereitung "$name-hin" "$(printf '%s\n' VorbLiest VorbSchmal "Vorb$name" | LC_ALL=C sort | paste -sd' ')" "Vorb${name}Test" VorbLiestTest VorbSchmalTest
+	vorbereitung "$name-her" "$(printf '%s\n' VorbLiest VorbSchmal "Vorb$name" | LC_ALL=C sort | paste -sd' ')" VorbSchmalTest VorbLiestTest "Vorb${name}Test"
+done
+hat "A23 Statik" "$arbeit/v-vb-Statik-hin/vorschau.tsv" "$P.VorbLiestTest	METHODE	$P.VorbRechnen.statisch()I geändert	-"
+hat "A23 Gebaut" "$arbeit/v-vb-Gebaut-hin/vorschau.tsv" "$P.VorbLiestTest	METHODE	$P.VorbRechnen.gebaut()I geändert	-"
+hat "A23 Gebaut Name" "$arbeit/v-vb-Gebaut-hin/vorschau.tsv" "$P.VorbLiestTest	AUFBAU	$P.VorbGeholt: mit Feld b I 0	-"
+hat "A23 Gebaut Grund" "$arbeit/vb-Gebaut-hin/jvm-1/einmalig.tsv" "c	$V/VorbGeholt	Bibliothek"
+hat "A23 Gebaut Grund" "$arbeit/vb-Gebaut-hin/jvm-1/einmalig.tsv" "c	$V/VorbZustand	Projektcode oder Bibliothek zwischen Testklassen"
+# Vor den Testklassen: Zustand aus einer Initialisierung und eine Erweiterung fuer den ganzen Lauf.
+ARGUMENTE=("-Dprobe.vorab=$P.VorbStatik")
+vorbereitung vorab "VorbLiest VorbSchmal" VorbLiestTest VorbSchmalTest
+ARGUMENTE=(-Djunit.jupiter.extensions.autodetection.enabled=true)
+vorbereitung Erkennung "" VorbSchmalTest TrennungEinsTest
+hat "A23 Erkennung" "$arbeit/vb-Erkennung/jvm-1/einmalig.tsv" "c	$V/VorbAutomatik	Bibliothek"
+# Folgt keine Testklasse mehr, zaehlt es fuer jede.
+ARGUMENTE=("-Dprobe.danach=$P.VorbSpaet")
+vorbereitung danach "TrennungEins VorbSchmal" VorbSchmalTest TrennungEinsTest
+hat "A23 danach" "$arbeit/vb-danach/jvm-1/einmalig.tsv" "c	$V/VorbSpaet	keine Testklasse danach"
+# Sucht JUnit in einer Testklasse: Gefunden zaehlt es zu ihr, vergeblich fuer jede.
+ARGUMENTE=("-Dprobe.innen=$P.Spaeter")
+vorbereitung vergeblich "TrennungEins VorbSchmal" VorbSchmalTest TrennungEinsTest
+hat "A23 vergeblich" "$arbeit/vb-vergeblich/jvm-1/einmalig.tsv" "n	$V/Spaeter	fehlt	von JUnit vergeblich gesucht"
+ARGUMENTE=()
 v="$arbeit/v-anders"
 
 # --- A20 bis A22: Initialisierung je Klasse ---------------------------------------------------------------------------
@@ -956,6 +1009,14 @@ leseunterschied lader-ordner LeseEins "RESSOURCE Datei aussen/ordner/text geänd
 leselauf l-alt lader-arbeitsbaum
 leselauf l-neu lader-arbeitsbaum
 leseunterschied lader-arbeitsbaum LeseEins "DATEI liest projekt/dateien/strom"
+# Die zweite Testklasse liest ueber die Adresse aus dem Archiv, das die erste offen hielt.
+eigen 2001-02-03T04:05:06Z "$arbeit/aussen/eigen.jar"
+leselauf l-alt adresse adresse
+echo offen >"$arbeit/fremd-text/fremd/text"
+eigen 2001-02-03T04:05:06Z "$arbeit/aussen/eigen.jar"
+leselauf l-neu adresse adresse
+echo text >"$arbeit/fremd-text/fremd/text"
+leseunterschied "adresse offen" "LeseEins LeseZwei" "RESSOURCE Archiv aussen/eigen.jar geändert"
 # „zaehlt anderswo“: Benutzerordner, Archive von Gradle, Klassenpfad ueber einen eigenen Klassenlader, Version des JDK.
 LESE=("-Duser.home=$arbeit/aussen/heim")
 leselauf l-alt heim
@@ -999,6 +1060,12 @@ echo zwei >"$kindarchiv/fremd/text"
 packen
 leselauf l-neu kind
 leseunterschied kind LeseEins "RESSOURCE Klassenpfad aussen/kind.jar geändert"
+# Ein Archiv auf dem Klassenpfad des Kindes, aus dem es keine Ressource liest, zaehlt ebenso.
+leselauf l-alt kind-ohne-lesen
+echo offen >"$kindarchiv/fremd/text"
+packen
+leselauf l-neu kind-ohne-lesen
+leseunterschied "kind ohne Lesen" LeseEins "RESSOURCE Klassenpfad aussen/kind.jar geändert"
 LESE=("-Dprobe.kindpfad=$kindarchiv") c="$basis/.cache-gradle/fremd-1.0.jar"
 leselauf l-alt kind
 "$java_home/bin/javac" -g:none -encoding UTF-8 -d "$kindarchiv" -cp "$basis/projekt/build/classes/java/test:$c" \

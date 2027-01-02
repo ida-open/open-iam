@@ -19,7 +19,7 @@ import java.util.stream.Stream;
  * {@code jvm-<n>}. Der Kopf nennt jede Testklasse mit ihrem Testprozess und die Prüfsumme jeder Datei.
  */
 final class Aufzeichnung {
-    static final String FORMAT = "2";
+    static final String FORMAT = "3";
     private static final Set<String> ERGEBNISSE = Set.of("PASS", "FAIL", "SKIP");
 
     /** Was in einem Abschnitt steht; {@code metadaten} ist wahr, wenn die JVM die Kotlin-Reflexion geladen hat. */
@@ -198,12 +198,12 @@ final class Aufzeichnung {
                 // Dass init oder die Suche nach Testklassen eine Klasse lud oder fand, zählt für sich nicht.
                 case "c" -> {
                     inhalt.geladen.add(feld[1]);
-                    if (!init && feld.length < 3) {
+                    if (!init && !(feld.length > 2 && feld[2].equals("suche"))) {
                         inhalt.benutzt.add(feld[1]);
                     }
                 }
                 case "n" -> {
-                    if (feld[2].equals("fehlt") || !init && feld.length < 4) {
+                    if (feld[2].equals("fehlt") || !init && !(feld.length > 3 && feld[3].equals("suche"))) {
                         inhalt.benutzt.add(feld[1]);
                     }
                 }

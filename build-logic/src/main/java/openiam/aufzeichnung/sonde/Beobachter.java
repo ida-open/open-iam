@@ -25,6 +25,9 @@ public final class Beobachter implements TestExecutionListener {
 
     @Override
     public void executionStarted(TestIdentifier stelle) {
+        if (stelle.getParentId().isEmpty()) {
+            Sonde.vorbereitungBeginnt();
+        }
         klasse(stelle).ifPresent(name -> {
             bestanden = 0;
             rot = 0;
@@ -50,6 +53,9 @@ public final class Beobachter implements TestExecutionListener {
         }
         klasse(stelle).ifPresent(name -> Sonde.klasseEndet(name, rot > 0 ? "FAIL" : bestanden > 0 ? "PASS" : "SKIP",
             bestanden, (System.nanoTime() - beginn) / 1_000_000));
+        if (stelle.getParentId().isEmpty()) {
+            Sonde.vorbereitungEndet();
+        }
     }
 
     @Override

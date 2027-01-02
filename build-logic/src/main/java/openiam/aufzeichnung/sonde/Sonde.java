@@ -35,7 +35,8 @@ import javax.crypto.spec.SecretKeySpec;
  * <p>Abschnitte: eine Testklasse zwischen ihrem Beginn und ihrem Ende; {@code init} für statische Initialisierung und
  * {@code by lazy} an einem {@code object}; {@code einmalig} für die Methoden der Liste und alles außerhalb der
  * Testklassen. {@code einmalig} zählt für jede Testklasse der JVM, eine Methode aus {@code init} für jede, die ihre
- * Klasse benutzt. Ein Faden zählt außerdem zu dem Abschnitt, aus dem er gestartet wurde.
+ * Klasse benutzt. Ein Faden zählt außerdem zu dem Abschnitt, aus dem er gestartet wurde. Was JUnit zwischen zwei
+ * Testklassen lädt, um die nächste vorzubereiten, zählt zu dieser ({@link #naechster}).
  *
  * <p>Werte der Umgebung, der Systemeigenschaften und fremder Dateien verlassen die Klasse allein als Prüfsumme mit dem
  * Schlüssel der Ablage ({@link #geheim}).
@@ -50,6 +51,8 @@ public final class Sonde {
     /** Zwischen der Stelle, an der die JVM eine Klasse auflöst, und der Meldung stehen allein Klassenlader. */
     private static final String[] LADENDE = {"openiam.aufzeichnung.sonde.", "java.lang.ClassLoader",
         "java.security.SecureClassLoader", "java.net.URLClassLoader", "jdk.internal.loader."};
+    /** Zwischen JUnit und der Meldung: Spiegelung und Annotationen des JDK. */
+    private static final String[] JDK = {"openiam.aufzeichnung.sonde.", "openiam.aufzeichnung.Umbau", "java.", "jdk.", "sun."};
     private static final String[] LADER = {"jdk.internal.loader.", "java.net.URLClassLoader"};
     /** Öffnet ein Archiv und behält es offen, solange der Klassenlader lebt. */
     private static final String ARCHIVLADER = "jdk.internal.loader.URLClassPath$JarLoader";
@@ -128,6 +131,10 @@ public final class Sonde {
     private static final Set<String> SUCHE = ConcurrentHashMap.newKeySet();
     /** Klassen, die Projektcode oder nach der Suche eine Bibliothek für jede Testklasse über den Namen sucht. */
     private static final Set<String> BENANNT = ConcurrentHashMap.newKeySet();
+    /** Je Klasse, die für jede Testklasse zählt, der erste Grund; er steht hinter ihrer Zeile in {@code einmalig.tsv}. */
+    private static final Map<String, String> ALLGEMEIN = new ConcurrentHashMap<>();
+    /** Namen, die JUnit für eine Testklasse suchte; ein vergeblich gesuchter zählt am Ende für jede. */
+    private static final Set<String> VON_JUNIT = ConcurrentHashMap.newKeySet();
     private static final Set<String> FEHLER = ConcurrentHashMap.newKeySet();
     private static final Set<String> BIBLIOTHEKEN = ConcurrentHashMap.newKeySet();
     private static final Set<String> GELESENE_UMGEBUNG = ConcurrentHashMap.newKeySet();
@@ -155,6 +162,11 @@ public final class Sonde {
     /** Die Treffer des laufenden Abschnitts; leer, solange ein Faden sie nicht allein dorthin meldet. */
     private static volatile byte[] zustand = LEER;
     private static volatile Abschnitt aktuell = EINMALIG;
+    /**
+     * Was JUnit für die Testklasse lud, die als Nächste beginnt; null, solange eine Testklasse läuft und vor und nach dem
+     * Lauf des Testgerüsts. {@link #klasseBeginnt} übernimmt es. Folgt keine Testklasse, zählt es für jede.
+     */
+    private static volatile Abschnitt naechster;
     /** Ab wann welcher Abschnitt galt; eine weitere JVM kennt ihn nicht. */
     private static final java.util.concurrent.ConcurrentSkipListMap<Long, Abschnitt> VERLAUF =
         new java.util.concurrent.ConcurrentSkipListMap<>();
@@ -348,6 +360,10 @@ public final class Sonde {
             merken(EINMALIG, nummer);
         } else if (faden.init > 0) {
             merken(INIT, nummer);
+            if (aktuell == EINMALIG) {
+                // Eine Initialisierung außerhalb der Testklassen hinterlässt womöglich Zustand, den jede von ihnen liest.
+                merken(EINMALIG, nummer);
+            }
         } else {
             Abschnitt abschnitt = aktuell;
             merken(abschnitt.teil(faden.benannt.peek()), nummer);
@@ -435,6 +451,27 @@ public final class Sonde {
         faedenZaehlen = true;
     }
 
+    /** Das Testgerüst läuft: Von hier an bereitet JUnit Testklassen vor. Was davor geladen wurde, zählt nicht zu einer. */
+    public static void vorbereitungBeginnt() {
+        if (bereit && kinddatei == null) {
+            naechster = new Abschnitt();
+        }
+    }
+
+    public static void vorbereitungEndet() {
+        Abschnitt rest = naechster;
+        naechster = null;
+        if (rest != null) {
+            rest.geladen.forEach(k -> allgemein(EINMALIG.geladen, k, "keine Testklasse danach"));
+            rest.namen.forEach(n -> allgemein(EINMALIG.namen, n, "keine Testklasse danach"));
+        }
+    }
+
+    private static void allgemein(Set<String> menge, String klasse, String grund) {
+        menge.add(klasse);
+        ALLGEMEIN.putIfAbsent(klasse, grund);
+    }
+
     public static void klasseBeginnt(String name) {
         if (!bereit || kinddatei != null) {
             return;
@@ -449,7 +486,13 @@ public final class Sonde {
             Thread eigener = Thread.currentThread();
             LEBEND.removeIf(l -> l.faden().get() == eigener);
             Klasse vorher = KLASSEN.get(name);
-            abschnittWechseln(vorher == null ? new Abschnitt() : vorher.abschnitt());
+            Abschnitt neu = vorher == null ? new Abschnitt() : vorher.abschnitt();
+            if (naechster != null) {
+                neu.geladen.addAll(naechster.geladen);
+                neu.namen.addAll(naechster.namen);
+                naechster = null;
+            }
+            abschnittWechseln(neu);
         }
     }
 
@@ -464,6 +507,7 @@ public final class Sonde {
                 faelle + (vorher == null ? 0 : vorher.faelle()), dauer + (vorher == null ? 0 : vorher.dauer())));
             laufend = null;
             abschnittWechseln(EINMALIG);
+            naechster = new Abschnitt();
         }
     }
 
@@ -596,9 +640,45 @@ public final class Sonde {
             SUCHE.add(klasse);
         }
         Faden faden = FADEN.get();
-        for (Abschnitt ziel : ziele(faden)) {
+        for (Abschnitt ziel : vorbereitend(faden) ? new Abschnitt[] {naechster} : ziele(faden)) {
             eintragen(ziel.geladen, "c", klasse);
+            if (ziel == EINMALIG && faedenZaehlen) {
+                ALLGEMEIN.putIfAbsent(klasse, grund(faden));
+            }
         }
+    }
+
+    private static boolean vorbereitend(Faden faden) {
+        return naechster != null && faden.einmalig == 0 && faden.init == 0 && faden.herkunft.length == 0 && junitFragt();
+    }
+
+    private static String grund(Faden faden) {
+        return faden.einmalig > 0 ? "einmalige Arbeit" : naechster == null ? "außerhalb der Testklassen"
+            : "Projektcode oder Bibliothek zwischen Testklassen";
+    }
+
+    /**
+     * Ob JUnit für sich lädt: Der erste Rahmen hinter dem JDK gehört JUnit, und keiner auf dem Stapel dem Projekt. Das
+     * Ergebnis behält es nicht: Für die nächste Testklasse fragt es neu, oder deren Aufbau nennt die Klasse. Was ein
+     * {@code ServiceLoader} findet, gilt für den ganzen Lauf und zählt nicht dazu.
+     */
+    private static boolean junitFragt() {
+        return StackWalker.getInstance().walk(alle -> {
+            boolean junit = false;
+            for (var rahmen = alle.iterator(); rahmen.hasNext();) {
+                String name = rahmen.next().getClassName();
+                if (name.startsWith(PROJEKT) || name.startsWith("java.util.ServiceLoader")) {
+                    return false;
+                }
+                if (!junit && !beginnt(name, JDK)) {
+                    if (!name.startsWith("org.junit.")) {
+                        return false;
+                    }
+                    junit = true;
+                }
+            }
+            return junit;
+        });
     }
 
     public static void fehler(String klasse, String meldung) {
@@ -700,10 +780,18 @@ public final class Sonde {
         faden.arbeitet = true;
         try {
             boolean projekt = erster(VERMITTLER);
-            for (Abschnitt ort : projekt ? ziele(faden) : new Abschnitt[] {EINMALIG}) {
+            boolean junit = klasse && !projekt && faedenZaehlen && junitFragt();
+            if (junit) {
+                VON_JUNIT.add(gesucht);
+            }
+            Abschnitt[] orte = junit && vorbereitend(faden) ? new Abschnitt[] {naechster}
+                : projekt || junit ? ziele(faden) : new Abschnitt[] {EINMALIG};
+            for (Abschnitt ort : orte) {
                 Abschnitt ziel = ausdruecklich && ort == INIT ? EINMALIG : ort;
                 if (klasse && ziel == EINMALIG && (faedenZaehlen || ausdruecklich && projekt)) {
                     BENANNT.add(gesucht);
+                    ALLGEMEIN.putIfAbsent(gesucht, ort == INIT ? "Name in einer Initialisierung"
+                        : projekt || junit ? grund(faden) : "Bibliothek");
                 }
                 eintragen(klasse ? ziel.namen : ziel.ressourcen, klasse ? "n" : "r", gesucht);
             }
@@ -1533,6 +1621,8 @@ public final class Sonde {
                 geschriebenAlle = alleSchreiben();
                 JE_DATEI.clear();
                 geschriebenAlle.values().forEach(liste -> liste.forEach(s -> merken(JE_DATEI, s.datei(), s)));
+                VON_JUNIT.stream().filter(n -> !GELADEN.contains(n))
+                    .forEach(n -> allgemein(EINMALIG.namen, n, "von JUnit vergeblich gesucht"));
                 List<String> dauer = new ArrayList<>();
                 for (Map.Entry<String, Klasse> eintrag : KLASSEN.entrySet()) {
                     Klasse klasse = eintrag.getValue();
@@ -1559,7 +1649,7 @@ public final class Sonde {
         for (Map.Entry<String, Abschnitt> teil : abschnitt.teile.entrySet()) {
             methoden(zeilen, teil.getValue(), teil.getKey());
         }
-        // Kopplung: Für Aufzeichnung.inhalt zählt ein gekennzeichneter Fund der Suche für sich nicht.
+        // Kopplung: Für Aufzeichnung.inhalt zählt ein Fund mit suche für sich nicht, mit jedem anderen Grund für alle.
         abschnitt.geladen.forEach(k -> zeilen.add("c\t" + k + suche(abschnitt, k)));
         abschnitt.namen.forEach(n -> zeilen.add("n\t" + n + "\t" + (GELADEN.contains(n) ? "gefunden" : "fehlt")
             + suche(abschnitt, n)));
@@ -1578,7 +1668,11 @@ public final class Sonde {
     }
 
     private static String suche(Abschnitt abschnitt, String klasse) {
-        return abschnitt == EINMALIG && SUCHE.contains(klasse) && !BENANNT.contains(klasse) ? "\tsuche" : "";
+        if (abschnitt != EINMALIG) {
+            return "";
+        }
+        return SUCHE.contains(klasse) && !BENANNT.contains(klasse) ? "\tsuche"
+            : "\t" + ALLGEMEIN.getOrDefault(klasse, "vor den Testklassen");
     }
 
     private static void methoden(Set<String> zeilen, Abschnitt abschnitt, String name) {

@@ -159,6 +159,7 @@ final class Lesen {
             }
             case "anmelden" -> anmelden(aussen);
             case "kind" -> Kind.starten("pfad", 0);
+            case "kind-ohne-lesen" -> Kind.starten("nichts", 0);
             default -> throw new IllegalArgumentException(was);
         }
     }
