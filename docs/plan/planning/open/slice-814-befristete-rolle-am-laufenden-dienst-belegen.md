@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) ·
 [LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) ·
 [LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) ·
-[LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)
+[LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-283`, `SPEC-315`, `SPEC-328`, `SPEC-329`, `SPEC-482`,
  `SPEC-308`, `SPEC-309`, `SPEC-310`, `SPEC-317`, `SPEC-344` gelesen, unverändert.
@@ -59,7 +60,11 @@ REST-Schnittstelle der separat gestarteten JVM. Der Dienst läuft mit regulärem
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/user/` | ergänzen | Start, Eingaben, Antworten, Nachweise und Bereinigung |
-| Dienstprüfung aus slice-813 | ergänzen | dieselbe Startfolge und öffentliche Adresse, eigener Betreiberfall |
+| `GanzerWegTest`, Teil aus slice-813 | ergänzen | dieselbe Startfolge und öffentliche Adresse; A1 bis A4 als Fälle oder Schritte dieser Klasse |
+
+**Ort der Fälle.** A1 bis A4 brauchen Dienst, Worker, Neustart und Keycloak zugleich. Nach
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) kommen sie deshalb in `GanzerWegTest`; eine
+eigene Testklasse mit vollem Start gibt es nicht. A5 ist ein Lauf des Betreibers nach der Anleitung ohne Testklasse.
 
 1. Eine befristete Rolle mit einer offenen Genehmigungsstufe wählen. Vorbereitet sind zwei Mandanten,
    die Zielzuordnung und getrennte Identitäten bei Keycloak. U ist Antragsteller und Begünstigter. U und G
@@ -137,7 +142,7 @@ Die Closure nennt Commit, Exit je Pflichtlauf und den gezielt ausgeführten Betr
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Der Betreiberfall erweitert die Dienstprüfung aus slice-813.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Der Betreiberfall erweitert `GanzerWegTest` nach slice-813.
 Die Anleitung folgt MR-002. Beide Pfade nutzen vorhandene Konventionen, eine eigene Sub-Area entfällt.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register gesichtet. Die Beobachtung zum nur übersetzten

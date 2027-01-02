@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
-[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md)
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-429` Nr. 5 d) und Nr. 9 · `SPEC-440` Nr. 6 h) · `SPEC-492` Nr. 6. Der
 Slice ändert keinen dieser Texte.
@@ -145,6 +146,7 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 | `SPEC-440` Nr. 6 h), `SPEC-492` Nr. 6 | N4 |
 | DoD B | N4, M1 |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: U2, Unit, je Ausschnitt ein Fall. Nr. 2, Nr. 4, Nr. 5 und Bericht: slice-849, slice-859, slice-861 |
 | Fitness Function der [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) | `make process-proof-check` mit vollständiger Sollform |
 
 ## 4. Trigger

@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
-[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md)
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-111` · `SPEC-119` Nr. 3 · `SPEC-283` Nr. 2 · `SPEC-362` Nr. 6 d) ·
 `SPEC-428`. Der Slice ändert keinen dieser Texte.
@@ -139,7 +140,7 @@ läuft an jeder Closure (`SPEC-542` Anm. 10 Nr. 7).
 | DoD A | Review der Datei, X2 bis X8 |
 | DoD B; `SPEC-283` Nr. 2 d) in der ergänzten Fassung, `SPEC-119` Nr. 3, `SPEC-428` | X1 bis X8 |
 | DoD C; `SPEC-111`, `SPEC-362` Nr. 6 d) | X9 bis X12, M1 |
-| Fitness Function der ADR 0253, Nr. 2 | X1, X8 |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: M1 und der Unit-Fall je Ausschnitt; Nr. 2: X1, X8; Nr. 5: X10; Nr. 4 und Bericht: slice-849 |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
 | Fitness Function der [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) | `make process-proof-check` mit vollständiger Sollform |
 

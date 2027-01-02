@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-283` Nr. 2 · `SPEC-352` Nr. 7 · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 ·
 `SPEC-536`. Der Slice ändert keinen dieser Texte.
@@ -165,6 +166,7 @@ Baustein braucht ihn beim Bau.
 | DoD B; `SPEC-382` Nr. 10, `SPEC-386` Nr. 6 | T1, B1, M1 |
 | DoD C | C1 |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: U2, Unit, je Ausschnitt ein Fall. Nr. 2, Nr. 4, Nr. 5 und Bericht: slice-849, slice-859, slice-861 |
 
 ## 4. Trigger
 
@@ -173,7 +175,8 @@ Baustein braucht ihn beim Bau.
 **Start** (`next` → `in-progress`):
 
 - [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`.
-- ADR 0253 ist angenommen, und die Ergänzung von `SPEC-283` Nr. 2 liegt auf `main`.
+- [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) ist angenommen, und die
+  Ergänzung von `SPEC-283` Nr. 2 liegt auf `main` (erfüllt).
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund. Was
   es unter `slice-862` nennt, steht jetzt hier.

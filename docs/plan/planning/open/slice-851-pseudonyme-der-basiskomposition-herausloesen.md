@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-235` Nr. 1 · `SPEC-236` Nr. 4 und Nr. 6 · `SPEC-241` Nr. 2 ·
 `SPEC-495`. Der Slice ändert keinen dieser Texte.
@@ -154,6 +155,7 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 | `SPEC-235` Nr. 1, `SPEC-241` Nr. 2 | Y4 |
 | DoD B | Y3, Y4, M1 |
 | Fitness Function der [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | unverändert: eine Wurzel, kein Fall wechselt ungenannt die Stufe |
+| Fitness Function der [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) | Nr. 1: U2, Unit, je Ausschnitt ein Fall. Nr. 2, Nr. 4, Nr. 5 und Bericht: slice-849, slice-859, slice-861 |
 
 ## 4. Trigger
 
@@ -162,7 +164,8 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 **Start** (`next` → `in-progress`):
 
 - [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) liegt in `done/`.
-- ADR 0253 ist angenommen, und die Ergänzung von `SPEC-283` Nr. 2 liegt auf `main`.
+- [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) ist angenommen, und die
+  Ergänzung von `SPEC-283` Nr. 2 liegt auf `main` (erfüllt).
 - Das [Planreview](../../../reviews/2027-01-01-slice-849-862-plan-review.md) ist ohne offenen
   blockierenden Befund.
 
