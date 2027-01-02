@@ -106,7 +106,7 @@ class ObjektbeitraegeTest {
         }
     }
 
-    /** @spec SPEC-057 SEC-05 (e) Die Grenzen der Anwendung gelten in der Neuberechnung, und der Abbruch ist gemeldet. */
+    /** @spec SPEC-057 SEC-05 (c) Die Grenzen der Anwendung gelten in der Neuberechnung, und der Abbruch ist gemeldet. */
     @Test
     fun `die Grenzen der Anwendung brechen die Neuberechnung mit gemeldeter Grenze ab`() {
         val lines = mutableListOf<LogEntry>()
