@@ -146,3 +146,23 @@ u26-danach	Ungesehen Strom	rot	FEHLT Ungesehen Strom: Exit 0 statt 1: METHODE: 1
 u27-kind	Ungesehen Kind	rot	FEHLT Ungesehen Kind: Exit 0 statt 1: METHODE: 1 Testklassen, 100 ms nicht bestimmbar: 200 von 1000 ms BEFUND: 20.0 % der Klassenzeit allein aus nicht bestimmbarem Eingang, Grenze 2 %:
 v01-fremder-rahmen	Vorbereitung Bibliothek-konstruktor-hin	rot	FEHLT Vorbereitung Bibliothek-konstruktor-hin: 'GegBibEins GegBibZwei VorbSchmal', gefunden 'GegBibEins'
 v02-starter	Vorbereitung Feld-hin	rot	FEHLT Vorbereitung Feld-hin: 'VorbBreit VorbBreitZwei', gefunden 'TrennungEins VorbBreit VorbBreitZwei VorbSchmal'
+form01-folge	Form Schnittstellen	rot	FEHLT Form Schnittstellen: FormSchnittstellenTest ohne AUFBAU 'FormSchnittstellen': klasse io.github.pt9912.openiam.probe.FormSchnittstellenTest uebernommen
+form02-komponente	Form Komponentenannotation	rot	FEHLT Form Komponentenannotation: FormKomponentenannotationTest ohne AUFBAU 'FormKomponentenannotation': klasse io.github.pt9912.openiam.probe.FormKomponentenannotationTest uebernommen
+form03-annotationen	Form Annotationen	rot	FEHLT Form Annotationen: FormAnnotationenTest ohne AUFBAU 'FormAnnotationen': klasse io.github.pt9912.openiam.probe.FormAnnotationenTest uebernommen
+form04-schnittstellen	Form Schnittstellen	rot	FEHLT Form Schnittstellen: FormSchnittstellenTest ohne AUFBAU 'FormSchnittstellen': klasse io.github.pt9912.openiam.probe.FormSchnittstellenTest uebernommen
+form05-felder	Form Felder	rot	FEHLT Form Felder: FormFelderTest ohne AUFBAU 'FormFelder': klasse io.github.pt9912.openiam.probe.FormFelderTest uebernommen
+form06-unterklassen	Form Unterklassen	rot	FEHLT Form Unterklassen: FormUnterklassenTest ohne AUFBAU 'FormUnterklassen': klasse io.github.pt9912.openiam.probe.FormUnterklassenTest uebernommen
+form07-innere	Form Innere	rot	FEHLT Form Innere: FormInnereTest ohne AUFBAU 'FormInnere': klasse io.github.pt9912.openiam.probe.FormInnereTest uebernommen
+form08-parameter	Form Parametername	rot	FEHLT Form Parametername: FormParameternameTest ohne AUFBAU 'FormParametername': klasse io.github.pt9912.openiam.probe.FormParameternameTest uebernommen
+form09-quelldatei	Form Quelldatei	rot	FEHLT Form Quelldatei: FormQuelldateiTest ohne AUFBAU 'FormQuelldatei': klasse io.github.pt9912.openiam.probe.FormQuelldateiTest uebernommen
+form10-laenge	Form Annotationswert	rot	FEHLT Form Annotationswert: FormAnnotationswertTest ohne AUFBAU 'FormAnnotationswert': klasse io.github.pt9912.openiam.probe.FormAnnotationswertTest uebernommen
+form11-surrogat	Form Surrogat	rot	FEHLT Form Surrogat: FormSurrogatTest ohne METHODE 'FormSurrogat': klasse io.github.pt9912.openiam.probe.FormSurrogatTest gelaufen
+form12-typannotation	Form Typannotationen	rot	FEHLT Form Typannotationen: FormTypannotationenTest ohne AUFBAU 'FormTypannotationen': klasse io.github.pt9912.openiam.probe.FormTypannotationenTest uebernommen
+form13-komponenten	Form Komponenten	rot	FEHLT Form Komponenten: FormKomponentenTest ohne AUFBAU 'FormKomponenten': klasse io.github.pt9912.openiam.probe.FormKomponentenTest uebernommen
+vorg1-zielvoll	Lauf VORGAENGER voll danach	rot	FEHLT Lauf VORGAENGER voll danach: Exit 0 statt 1:   uebernommen io.github.pt9912.openiam.probe.ZweiTest
+vorg2-voll	VORGAENGER voll danach	rot	FEHLT VORGAENGER voll danach: gelaufen 'DateiTest KindTest VorTest ZuletztTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest
+vorg3-aus	VORGAENGER aus danach	rot	FEHLT VORGAENGER aus danach: gelaufen 'DateiTest KindTest VorTest ZuletztTest ', erwartet 'AufbauTest DateiTest DienstTest EinsTest InnenTest InnenTest$EigeneTest KindTest RessourceTest UmgebungTest V
+vorg4-stumm	Lauf VORGAENGER stumm danach	rot	FEHLT Lauf VORGAENGER stumm danach: gefahren 'AufbauTest DienstTest EinsTest ZuletztTest ', erwartet 'AufbauTest DienstTest EinsTest InnenTest InnenTest$EigeneTest RessourceTest UmgebungTest VorTest Z
+vorg5-ausfall	Lauf VORGAENGER Ausfall danach	rot	FEHLT Lauf VORGAENGER Ausfall danach: Exit 0 statt 1:   uebernommen io.github.pt9912.openiam.probe.ZweiTest
+vorg6-satz	Lauf VORGAENGER	rot	FEHLT Lauf VORGAENGER: der Regelsatz der Integration schaltet die Vorgaengerinnen nicht ein
+vorg7-ausverworfen	Lauf VORGAENGER aus danach	rot	FEHLT Lauf VORGAENGER aus danach: Exit 0 statt 1:   uebernommen io.github.pt9912.openiam.probe.ZweiTest

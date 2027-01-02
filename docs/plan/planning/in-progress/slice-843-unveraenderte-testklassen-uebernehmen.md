@@ -467,22 +467,23 @@ fest.
 
 ## 7. Closure-Notiz
 
-**Mutationen.** 147 liefen in Wegwerfkopien committeter Stände dieses Zweigs, alle sind rot. Zelle und Meldung stehen in
+**Mutationen.** 167 liefen in Wegwerfkopien committeter Stände dieses Zweigs, alle sind rot. Zelle und Meldung stehen in
 [`mutationen.tsv`](../../adr/belege/0249/mutationen.tsv). Ein Teil lief in Sammelläufen an verschiedenen Stellen; rot
 gilt dort allein, wenn eine Meldung zur Zelle der Mutation passt. Eine Mutation an einer seither unveränderten Stelle
-lief nicht erneut.
+lief nicht erneut. `form…` gehört zum Aufbau einer Klasse, `vorg…` zu den Vorgängerinnen nach einem roten Lauf.
 
 Nicht gezählt sind drei, die keine eigene Zelle belegen:
 
 | Mutation | Ergebnis | Warum kein fehlender Fall |
 |---|---|---|
-| `skripte` fehlt in der Aufzählung, geprüft am Stempel der Einheit | grün | `build-logic/` und `integration-test.sh` stehen schon als Ganzes im Eingang des Stempels. Für die Freigabe zählt die Aufzählung, dort ist dieselbe Mutation rot (`k9-liste`). |
+| `k11-stempel`: `skripte` fehlt in der Aufzählung, geprüft am Stempel der Einheit | grün | `build-logic/` und `integration-test.sh` stehen schon als Ganzes im Eingang des Stempels. Für die Freigabe zählt die Aufzählung, dort ist dieselbe Mutation rot (`k9-liste`). |
 | Ausnahme für das Anlegen eines Verweises entfernt | grün | §3 nennt es: Das Anlegen zählt schon als fremdes Schreiben. |
 | Fehlende Liste wird nicht gemeldet, geprüft an der Auswahl | nicht entschieden | Im Sammellauf war eine andere Meldung zuerst da. Am Stempel der Einheit ist sie rot (`t16-fehlt`). |
 
 ### Freigabemessung
 
-Offen: Der Freigabelauf der Persistenz läuft am Commit `ecceda7c4`.
+Offen: Ergebnis des Freigabelaufs der Persistenz. Die Dateien, deren Summe die Freigabe bindet, stehen seit
+`0410607c0` unverändert.
 
 Archiv und Keycloak bekommen in diesem Slice keine Freigabe. Beide haben genau eine Testklasse, für keine gibt es eine
 Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel je Projekt, wie DoD C es vorsieht.
@@ -493,7 +494,11 @@ Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel
   benutzen. Die Proben fahren echte Testklassen ohne Docker.
 - **Was ging anders als geplant:** Das Review und seine Nachschauen fanden nacheinander Wege, auf denen nach einem roten
   Lauf ein bestandenes Ergebnis stehen blieb oder ein Vermerk verloren ging: ein Lauf ohne Auswahl, ein hartes Ende,
-  eine Testklasse ohne Ergebnis, ein rotes Ende ohne rote Testklasse.
+  eine Testklasse ohne Ergebnis, ein rotes Ende ohne rote Testklasse. Die Verifikation fand außerdem Änderungen am
+  Aufbau einer Klasse, die die Auswahl nicht sah (V-1), etwa eine andere Reihenfolge der Annotationen.
+- **Freigabelauf, erster Versuch:** Die Klassen, mit denen er die Folge der Testklassen umkehrt, lagen im Paket der
+  Projekte. Sie zählten als Arbeit jeder Testklasse und hätten 46 weitere Läufe verlangt, 45 davon ohne Nutzen. Sie
+  liegen jetzt außerhalb; übrig bleibt `StandCauseUpgradeIntegrationTest`.
 - **Lerneintrag, geschärfte Regel:** Ein Lauf entwertet vor seinem Start, was er fährt, und nimmt das erst mit einem
   Urteil zurück. Diese Umkehrung schließt die Klasse; die Aufzählung der Fehlerwege schloss je nur einen Fall. Die
   Sensor-Beschreibung [`klassenauswahl.md`](../../../../harness/sensors/klassenauswahl.md) hält sie fest.
