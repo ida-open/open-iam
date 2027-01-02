@@ -486,6 +486,46 @@ fuhr "Lauf voll rot geaendert" 1 "$ALLE_I"
 sed -i 's/^        return 7;/        return 1;/' "$i/projekt/src/java/$V/Hilfe.java"
 bauen i
 rot_danach "Lauf voll rot geaendert" EinsTest
+# Mit vorgaenger auf ja, wie im Regelsatz der Integration: VorTest hinterlaesst Daten, wenn der Schalter vor steht; an
+# ihnen scheitert ZuletztTest. Der Schalter zaehlt nicht zum Eingang, ZweiTest faehrt zuletzt.
+grep -qx $'vorgaenger\tja' "$root/tools/repo/aufzeichnung/integration.regelsatz" ||
+	fehlt "Lauf VORGAENGER" "der Regelsatz der Integration schaltet die Vorgaengerinnen nicht ein"
+cp "$frei" "$arbeit/freigabe-nein"
+sed -i 's/^vorgaenger.*/vorgaenger\tja/' "$i/tools/repo/aufzeichnung/integration.regelsatz"
+freigeben "$frei" "$i/tools/repo/aufzeichnung/integration.regelsatz" "$ki"
+[ "$rc" -eq 0 ] || die "Freigabe der Einheit: $(cat "$aus")"
+qi="$i/projekt/src/java/$V"
+sed -e 's/class EinsTest/class VorTest/' \
+	-e 's/Schalter.pruefen("EinsTest");/if (System.getProperty("probe.gesetzt").contains(",vor,")) { System.setProperty("probe.gesetzt", ",daten,"); }/' \
+	"$qi/EinsTest.java" >"$qi/VorTest.java"
+sed -e 's/class EinsTest/class ZuletztTest/' -e 's/"EinsTest"/"daten"/' "$qi/EinsTest.java" >"$qi/ZuletztTest.java"
+bauen i
+alle_vorher="$ALLE_I"
+ALLE_I="${ALLE_I/ ZweiTest/} VorTest ZuletztTest ZweiTest"
+for fall in "voll|${ALLE_I/ ZweiTest/}|OPENIAM_KLASSENAUSWAHL_MODUS=voll" "aus|$ALLE_I|OPENIAM_KLASSENAUSWAHL_MODUS=aus" \
+	"stumm|$ALLE_I|PROBE_STUMM=$P.ZuletztTest OPENIAM_KLASSENAUSWAHL_MODUS=voll" \
+	"Ausfall|$ALLE_I|PROBE_ZUSTAND=a@exited@ OPENIAM_KLASSENAUSWAHL_MODUS=voll"; do
+	IFS='|' read -r fall soll angaben <<<"$fall"
+	neu_i
+	einheit
+	fuhr "Lauf VORGAENGER $fall gruen" 0 "$ALLE_I"
+	# ZuletztTest aendert sich, damit ein voller Lauf den Eintraegen nicht widerspricht.
+	aendern i ZuletztTest 's/Schalter.pruefen/System.out.println("x"); Schalter.pruefen/'
+	touch "$arbeit/schalter/vor"
+	read -r -a angaben <<<"$angaben"
+	einheit "${angaben[@]//@/ }"
+	fuhr "Lauf VORGAENGER $fall rot" 1 "$ALLE_I"
+	einheit
+	fuhr "Lauf VORGAENGER $fall danach" 1 "$soll"
+	einheit
+	fuhr "Lauf VORGAENGER $fall bleibt" 1 "${ALLE_I/ ZweiTest/}"
+done
+rm "$qi/VorTest.java" "$qi/ZuletztTest.java"
+bauen i
+ALLE_I="$alle_vorher"
+sed -i 's/^vorgaenger.*/vorgaenger\tnein/' "$i/tools/repo/aufzeichnung/integration.regelsatz"
+mv "$arbeit/freigabe-nein" "$frei"
+neu_i
 # abbrechen <Signal> [<variable=wert>...]: ein Lauf, dem nach den Testklassen ein Signal an die ganze Gruppe das Ende setzt.
 abbrechen() {
 	local gruppe signal="$1"
@@ -1746,6 +1786,25 @@ erwarte "VORGAENGER behoben" 0 "$vorher_alle"
 grund "VORGAENGER behoben" VorTest METHODE "VorTest.fall"
 lauf a
 erwarte "VORGAENGER danach" 0 "$IMMER"
+# Ein roter Lauf ohne Aufzeichnung haelt die Vorgaengerinnen ebenso fest. ZuletztTest aendert sich, damit ein voller Lauf
+# den Eintraegen nicht widerspricht.
+for modus in voll aus; do
+	neu
+	lauf a
+	erwarte "VORGAENGER $modus gruen" 0 "$ALLE VorTest ZuletztTest"
+	aendern a VorTest 's/System.getProperty(/System.setProperty(/'
+	aendern a ZuletztTest 's/Diagnose/Diagnose x/'
+	MODUS=$modus
+	lauf a
+	MODUS=freigabelauf
+	erwarte "VORGAENGER $modus rot" 1 "$ALLE VorTest ZuletztTest"
+	lauf a
+	erwarte "VORGAENGER $modus danach" 1 "$vorher_alle"
+	grund "VORGAENGER $modus danach" AufbauTest VORGAENGER "lief vor $P.ZuletztTest"
+	lauf a
+	erwarte "VORGAENGER $modus bleibt" 1 "$vorher_alle"
+	aendern a VorTest 's/System.setProperty(/System.getProperty(/'
+done
 # Zwei Testprozesse eines Tasks: Die Folge je Gruppe steht in ihren Ereignissen. In der Gruppe der roten Testklasse lief
 # vor ihr allein EinsTest; VorTest lief in der anderen.
 aendern a VorTest 's/System.getProperty(/System.setProperty(/'

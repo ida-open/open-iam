@@ -211,6 +211,8 @@ entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor 
 | V-1 | Annotation an einer Record-Komponente entfernt; Parametername; Quelldatei umbenannt; Typargument eines Felds | fährt, `AUFBAU` | Je Angabe ihr Besucher entfernt |
 | V-1 | Zwei Werte einer Annotation gegen einen gleich aussehenden; Surrogat ohne Partner als Konstante und im Rumpf | fährt, `AUFBAU`, im Rumpf `METHODE` | Länge oder Nummer des Zeichens entfernt |
 | V-1 | Typ unverändert; allein Zeilennummern verschoben | keine Testklasse fährt | — |
+| VL-1 | A hinterlässt Daten, B rot, Lauf mit `aus` und mit `voll`, am Kern und am Target der Integration | Danach fahren A und B, B bleibt rot; was nach B lief, ist übernommen (beim Target mit `aus` fährt alles) | Vorgängerinnen nicht festgehalten, je Weg |
+| VL-2 | B ohne Ergebnis; B rot bei ausgefallenem Dienst | Danach fährt jede Testklasse des Laufs wieder | Verwerfen entfernt, je Ursache |
 
 **Nachgezogen nach der Nachschau.** Erwartung je Zelle:
 
@@ -298,7 +300,7 @@ Auswahl, Regelsatz, Listen und Auswertung in den Eingang der Einheit auf und fä
 
 **Nachgezogen im Kern: Vorgängerinnen.** Nach einem roten Lauf fahren die Testklassen mit, die in derselben Gruppe vor
 der roten liefen, bis sie einmal nach ihnen bestanden hat. Der Regelsatz schaltet das je Gruppe von Zielen ein. Für die
-Integration steht er auf `nein`, weil ihre geschlossene Liste den Grund nicht kennt. Möglich ist der Fall dort: In der
+Integration steht er auf `ja`; die geschlossene Liste kennt den Grund `VORGAENGER`. Möglich ist der Fall dort: In der
 Persistenz bekommt jeder Testfall eine frische Datenbank, aber `PostgresPseudonymVaultIntegrationTest`,
 `PostgresSchemaIntegrationTest` und `PersistenzVertragsfaelleTest` legen Rollen an, die für den ganzen Datenbankserver
 gelten. Archiv und Keycloak haben je eine Testklasse.

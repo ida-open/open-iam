@@ -331,18 +331,43 @@ final class Auswahl {
         } else if (an) {
             eintragen(lauf, ergebnisse, aufzeichnungen, eintraege, bericht);
         }
-        if (!an || voll || !lauf.dienst().equals("-")) {
-            // Ohne Eintrag dieses Laufs bleibt von einem roten allein, dass das frühere PASS nicht mehr gilt.
+        List<String> rote = ergebnisse.faelle.keySet().stream().filter(k -> ergebnisse.gesamt(k).equals("FAIL")).toList();
+        boolean ausfall = !lauf.dienst().equals("-");
+        if (!an || voll || ausfall) {
+            // Ohne Aufzeichnung dieses Laufs gilt das frühere PASS einer nicht bestandenen Testklasse nicht mehr.
             for (String klasse : ergebnisse.faelle.keySet()) {
                 if (!ergebnisse.gesamt(klasse).equals("PASS")) {
                     eintraege.verwerfen(klasse);
                 }
             }
+            if (mitVorgaengern && !ausfall) {
+                festhalten(lauf, rote, ergebnisse, eintraege);
+            }
         }
-        Text.schreiben(arbeit.resolve("rot"),
-            ergebnisse.faelle.keySet().stream().filter(k -> ergebnisse.gesamt(k).equals("FAIL")).toList());
+        boolean stumm = wahl.entrySet().stream().anyMatch(w -> !w.getValue().uebernommen
+            && !ergebnisse.faelle.containsKey(w.getKey()));
+        if (mitVorgaengern && (stumm || ausfall && !rote.isEmpty())) {
+            // Ohne roten Eintrag nennt nichts die Vorgängerinnen: Jede gefahrene Testklasse fährt wieder.
+            ergebnisse.faelle.keySet().forEach(eintraege::verwerfen);
+        }
+        Text.schreiben(arbeit.resolve("rot"), rote);
         berichten(ergebnisse, bericht);
         return gut;
+    }
+
+    /** Hält je roter Testklasse eines Laufs ohne Aufzeichnung ihre Vorgängerinnen fest; ihr Eingang ist der ganze Stand. */
+    private void festhalten(Lauf lauf, List<String> rote, Ergebnisse ergebnisse, Eintraege eintraege) throws IOException {
+        if (rote.isEmpty()) {
+            return;
+        }
+        String stand = eintraege.standAblegen(jetzt.stand.zeilen());
+        for (String klasse : rote) {
+            eintraege.schreiben(new Eintrag(ziel, klasse, Zustand.ROT, "-", lauf.id(), lauf.commit(),
+                System.currentTimeMillis(), ergebnisse.dauer.get(klasse), ergebnisse.faelle.get(klasse), Map.of(),
+                new Eintrag.Vorlauf(vorher(klasse, ergebnisse), jetzt.geheimnis.summe(wurzel.toString())), stand, false,
+                Eingang.ganz(jetzt)));
+        }
+        eintraege.aufraeumen();
     }
 
     private void eintragen(Lauf lauf, Ergebnisse ergebnisse, List<Aufzeichnung> aufzeichnungen, Eintraege eintraege,

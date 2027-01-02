@@ -1,7 +1,7 @@
 # integration.regelsatz — Regeln der Auswahl je Testklasse fuer die Einheiten der Integration (ADR-0249).
 # Je Zeile Name und Wert, durch Tabulator getrennt; Bedeutung: openiam.aufzeichnung.Regelsatz.
 diensteintraege	alle
-vorgaenger	nein
+vorgaenger	ja
 einmalig	einmalig.tsv
 wechselnd	wechselnd-integration.tsv
 ausnahmen	ausnahmen.tsv
