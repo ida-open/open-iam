@@ -181,23 +181,28 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 
 ## 4. Trigger
 
-**Freigabe:** Der Nutzer hat am 2027-01-01 den sofortigen Bau angeordnet, auch den der Übernahme. Eingeschaltet wird sie
-erst mit angenommener [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md).
+**Freigabe:** Der Nutzer hat am 2027-01-01 den sofortigen Bau angeordnet, auch den der Übernahme, und am 2027-01-02
+die [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) samt dem Schnitt mit
+[slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) angenommen. Bau und Entscheidung sind damit
+freigegeben; eingeschaltet wird die Übernahme mit dem bestandenen Freigabelauf.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- Der Kern liegt als eigener Commit auf dem Zweig von `slice-843` und ist hier übernommen.
+- Der Kern liegt auf dem Zweig von `slice-843` und ist auf dem Zweig `slice-844` übernommen (erfüllt; spätere Commits
+  von `slice-843` folgen per Merge).
 - Die Aufzeichnung am Target aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) ist
-  gebaut. Beide Slices dürfen auf einem Zweig liegen.
-- Ein unabhängiges Planreview ist ohne offenen blockierenden Befund; es läuft neben dem Bau.
-- Kein Slice auf einem anderen Zweig ändert den Runner oder `tools/repo/durchstich.sh`.
+  gebaut und auf dem Zweig `slice-844` übernommen (erfüllt). Beide Slices dürfen auf einem Zweig liegen.
+- Ein unabhängiges Planreview ist ohne offenen blockierenden Befund (erfüllt, mit dem
+  [Review zur ADR-0252](../../../reviews/2027-01-01-adr-0252-review.md), das diesen Plan einschließt).
+- Kein Slice auf einem anderen Zweig ändert den Runner oder `tools/repo/durchstich.sh`, ausgenommen `slice-845`, dessen
+  Stand hier übernommen ist.
 
 `slice-843` muss dafür nicht abgeschlossen sein, und `slice-841` ist keine Voraussetzung.
 
 **Vor dem Einschalten und dem Merge nach `main`:**
 
-- [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) ist angenommen, ihr Text der Spezifikation auf
-  `main` oder im selben Merge.
+- [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) ist angenommen (erfüllt am 2027-01-02), ihr
+  Text der Spezifikation auf `main` oder im selben Merge.
 - Der Kern und die Korrekturen aus dem Code-Review zu `slice-842` liegen auf `main` oder im selben Merge.
 - Der Freigabelauf nach B1, B2, B4, B5 und C2 ist bestanden; erst er schreibt die Zeile in `freigabe.tsv`. Vorher
   übernimmt allein ein Freigabelauf in einer Kopie. Jeder Lauf darin startet über den Budget-Runner im Modus `serial`.
