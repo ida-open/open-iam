@@ -211,6 +211,8 @@ entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor 
 |---|---|---|
 | Ein Programm oder eine weitere JVM überschreibt eine Datei aus einmaliger Arbeit an Ort und Stelle, auch zugleich mit einer Testklasse | die lesende, `UNGUELTIG` | Programmstart oder weitere JVM zählt nicht |
 | Ein offener Strom überschreibt sie vor oder nach dem Lesen | die lesende, `UNGUELTIG` | Prüfung beim Wechsel der Testklasse oder danach entfernt |
+| Zugleich entsteht ein Verweis auf die Datei | wie ohne ihn | Der Verweis gilt als Schreiben |
+| Die lesende Testklasse schreibt selbst über einen zweiten Namen | keine `UNGUELTIG`, ihr Code zählt | Allein der eigene Name zählt (`B12 Wege selbst`) |
 | Muster trifft allein ein Stück eines üblichen Werts („ech“ in „rechner“) | Der Testprozess endet vor dem ersten Test | Das Muster muss den ganzen Wert treffen |
 | Archiv mit gleichen Eintragsnamen und anderem Inhalt | `BIBLIOTHEK` und `RESSOURCE`, das Archiv genannt | Allein die Namen zählen |
 

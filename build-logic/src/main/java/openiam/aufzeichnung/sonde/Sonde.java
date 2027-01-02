@@ -1022,9 +1022,10 @@ public final class Sonde {
 
     /**
      * Hält fest, wie jede Datei dasteht, die allein einmalige Arbeit schrieb: vor und nach dieser Arbeit und beim
-     * Wechsel der Testklasse. Steht sie anders da als bei der vorigen Prüfung
-     * und schrieb seither kein gesehenes Schreiben, oder startete eine Testklasse seither ein Programm, schrieb
-     * {@link #UNGESEHEN}; ihr Inhalt zählt dann für jede Testklasse, die sie danach liest.
+     * Wechsel der Testklasse. Steht sie anders da als bei der vorigen Prüfung und sah die Sonde seither kein Schreiben
+     * in sie, auch unter keinem anderen Namen, oder startete eine Testklasse seither ein Programm, schrieb
+     * {@link #UNGESEHEN}. Ihr Inhalt zählt dann für jede Testklasse, die sie danach liest. Einen Verweis auf sie
+     * anzulegen ist kein Schreiben.
      */
     private static void einmaligePruefen() {
         Faden faden = FADEN.get();
@@ -1038,11 +1039,16 @@ public final class Sonde {
                 }
                 String da = stand(pfad);
                 String vorher = EINMALIGE.put(pfad, da);
-                long zuletzt = liste.get(liste.size() - 1).zeit();
-                boolean gesehen = zuletzt >= geprueft;
-                if (!da.equals(vorher) && (!gesehen || PROGRAMMSTARTS.stream().anyMatch(z -> z >= geprueft))) {
+                if (da.equals(vorher)) {
+                    return;
+                }
+                String datei = erkennung(pfad);
+                long zuletzt = GESCHRIEBEN.values().stream().flatMap(List::stream)
+                    .filter(s -> liste.contains(s) || s.art() != VERWEIS && !datei.equals("-") && s.datei().equals(datei))
+                    .mapToLong(Schreiben::zeit).max().orElseThrow();
+                if (zuletzt < geprueft || PROGRAMMSTARTS.stream().anyMatch(z -> z >= geprueft)) {
                     merken(GESCHRIEBEN, pfad, new Schreiben(Set.of(UNGESEHEN), Math.max(geprueft, zuletzt + 1),
-                        WEITER, "-", erkennung(pfad)));
+                        WEITER, "-", datei));
                 }
             });
             geprueft = jetzt;

@@ -888,6 +888,11 @@ ungesehen() {
 	grund "Ungesehen $1" ZweiTest UNGUELTIG "strom.txt"
 }
 ungesehen Strom 's|"eins".getBytes|"zwei".getBytes|'
+# Ein zugleich angelegter Verweis auf die Datei erklaert ihren neuen Inhalt nicht.
+cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
+aendern a EinsTest 's|Schalter.pruefen|Strom.strom().write("eins".getBytes()); java.nio.file.Path v = Strom.DATEI.resolveSibling("verweis"); java.nio.file.Files.deleteIfExists(v); java.nio.file.Files.createSymbolicLink(v, Strom.DATEI); Schalter.pruefen|'
+ungesehen "Strom mit Verweis" 's|"eins".getBytes|"zwei".getBytes|'
+rm "$arbeit/schalter/verweis"
 # Die einmalige Arbeit laeuft in EinsTest unmittelbar vor dem Programm oder zugleich mit ihm, in einer weiteren JVM oder
 # schon in der Testklasse davor.
 cp "$probe/quelle/java/$V/EinsTest.java" "$q/"
