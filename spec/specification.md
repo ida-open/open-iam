@@ -14004,37 +14004,43 @@ Anm. 10: Teststufen.
       vor und nach dem Lauf gleich ist. Er entsteht unter einem Zwischennamen und wird umbenannt; Schreiben, Lesen und
       Löschen sind gegeneinander gesperrt. Je Testklasse bleiben höchstens acht Einträge bestandener Läufe, dazu der
       jüngste eines Laufs, in dem alle Testklassen fuhren; sonst fällt der älteste weg. Ein roter Lauf schreibt Einträge
-      seiner bestandenen Klassen, wenn jede gefahrene Klasse ein Ergebnis hat und eine rote das rote Ende erklärt; ein
-      Probelauf schreibt keinen, ein Freigabelauf allein in seiner eigenen Ablage. Endet ein roter Lauf anders, auch ein
-      Probelauf oder ein Messlauf nach Anm. 9, bricht ein Lauf ab oder ist eine Klasse rot und ein Dienst nach f) nicht
-      erreichbar, ist er ohne Urteil: Von keiner Klasse, die er fahren sollte, bleibt ein Eintrag eines bestandenen
-      Laufs, und jede fährt wieder, sobald das Target auswählt; solange ein Stempel der Einheit passt, tut es das nicht.
-      Dafür hält ein Lauf vor jedem Testprozess fest, welche Klassen er fährt, und löscht das mit seinem geordneten
-      Ende. Findet die nächste Auswahl eine solche Angabe eines Laufs, der nicht mehr läuft, etwa nach `SIGKILL`, gilt
-      er als abgebrochen; ist sie nicht lesbar, betrifft das jede Klasse.
+      seiner bestandenen Klassen, wenn jede gefahrene Klasse ein Ergebnis hat und eine rote das rote Ende des
+      Testprozesses erklärt; ein Probelauf schreibt keinen, ein Freigabelauf allein in seiner eigenen Ablage. Weicht
+      nach einem Lauf mit Auswahl allein der Vergleich der Vertragsfälle (Nr. 2) ab oder fehlt ihr Bericht, bleiben die
+      Einträge; jeder weitere Lauf vergleicht erneut. Bleibt eine gefahrene Klasse ohne Ergebnis, endet der Testprozess
+      rot, ohne dass eine Klasse rot ist, bricht ein Lauf ab oder ist eine Klasse rot und ein Dienst nach f) nicht
+      erreichbar, ist der Lauf ohne Urteil. Das ist auch jeder rote Lauf ohne Auswahl: im Aufruf abgeschaltet, ohne
+      eingetragene Freigabe, als Probelauf oder als Messlauf nach Anm. 9. Nach einem Lauf ohne Urteil gilt: Von keiner
+      Klasse, die er fahren sollte, bleibt ein Eintrag eines bestandenen Laufs, und jede fährt wieder, sobald das Target
+      auswählt; solange ein Stempel der Einheit passt, tut es das nicht. Dafür hält ein Lauf vor jedem Testprozess fest,
+      welche Klassen er fährt, und löscht das mit seinem geordneten Ende. Findet die nächste Auswahl eine solche Angabe
+      eines Laufs, der nicht mehr läuft, etwa nach `SIGKILL`, gilt er als abgebrochen; ist sie nicht lesbar, betrifft
+      das jede Klasse.
     - e) **Gründe:** Eine Klasse fährt allein aus einem dieser Gründe, und der Bericht nennt jeden zutreffenden mit dem
       Gegenstand, beim gemeinsamen Eingang auch, warum er jede Testklasse der Einheit trifft. *Geändert* ist `METHODE`,
       `AUFBAU`, `RESSOURCE`, `SCHEMA`, `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM` oder `UMGEBUNG`. *Nicht bestimmbar*
       ist der Eingang aus `NEU` (kein Eintrag), `NICHT-BESTANDEN` (letztes Ergebnis nicht `PASS` oder letzter Lauf nach
-      d) ohne Urteil), `WECHSELND` (f)), `UNGUELTIG` (Eintrag oder Aufzeichnung ungültig), `KIND-UNVOLLSTAENDIG` (die
-      Testklasse startet eine weitere JVM, deren Aufzeichnung fehlt) oder `DATEI` (gelesene Datei des Arbeitsbaums
-      außerhalb des Klassenpfads). *Mitgefahren* ist eine Klasse mit `VORGAENGER` (f)). Nennt ein anderer gespeicherter
-      Eintrag eines bestandenen Laufs derselben Klasse eine selbst beobachtete Methode, einen Aufbau oder eine
-      Ressource, die der passende nicht führt, und hat sich der Gegenstand seit dem Lauf des passenden geändert, fährt
-      die Klasse mit dem Grund dieses Gegenstands. Dazu nennt jeder Eintrag den übersetzten Stand seines Laufs. Fehlt
-      dieser Stand, ist der Eintrag `UNGUELTIG`. Ein Unterschied ohne Grund in dieser Liste ist Exit 2. Der Bericht
-      nennt je Grund die Zahl der Klassen und ihre Zeit. Eine dauerhafte Ausnahme steht mit Testklasse, Grund, Ursache
-      und dem offenen Slice, der sie auflöst (SPEC-080), in einer Liste im Repository. Ein Gate in `make gates` weist
-      eine Zeile ohne diese Angaben, mit unbekannter Klasse oder unbekanntem Grund, mit abgeschlossenem Slice und eine
-      doppelte Zeile mit Exit 2 ab; `make docs-check-host` hält den offenen Slice auch bei einem reinen Doku-Stand.
+      d) ohne Urteil; löschte schon dieser Lauf die Einträge, ist der Grund `NEU`), `WECHSELND` (f)), `UNGUELTIG`
+      (Eintrag oder Aufzeichnung ungültig), `KIND-UNVOLLSTAENDIG` (die Testklasse startet eine weitere JVM, deren
+      Aufzeichnung fehlt) oder `DATEI` (gelesene Datei des Arbeitsbaums außerhalb des Klassenpfads). *Mitgefahren* ist
+      eine Klasse mit `VORGAENGER` (f)). Nennt ein anderer gespeicherter Eintrag eines bestandenen Laufs derselben
+      Klasse eine selbst beobachtete Methode, einen Aufbau oder eine Ressource, die der passende nicht führt, und hat
+      sich der Gegenstand seit dem Lauf des passenden geändert, fährt die Klasse mit dem Grund dieses Gegenstands. Dazu
+      nennt jeder Eintrag den übersetzten Stand seines Laufs. Fehlt dieser Stand, ist der Eintrag `UNGUELTIG`. Ein
+      Unterschied ohne Grund in dieser Liste ist Exit 2. Der Bericht nennt je Grund die Zahl der Klassen und ihre Zeit.
+      Eine dauerhafte Ausnahme steht mit Testklasse, Grund, Ursache und dem offenen Slice, der sie auflöst (SPEC-080),
+      in einer Liste im Repository. Ein Gate in `make gates` weist eine Zeile ohne diese Angaben, mit unbekannter Klasse
+      oder unbekanntem Grund, mit abgeschlossenem Slice und eine doppelte Zeile mit Exit 2 ab; `make docs-check-host`
+      hält den offenen Slice auch bei einem reinen Doku-Stand.
     - f) **Wechselnde Klasse:** Ist eine Klasse nicht `PASS`, löscht der Lauf ihre Einträge mit diesem Eingang und
       vermerkt ihn. Besteht sie danach mit demselben Eingang, das heißt alles, was der rote Lauf aufzeichnete, ist
-      unverändert, ist sie `WECHSELND` und bekommt keinen Eintrag, bis sich ihr Eingang ändert. Zeichnete der rote Lauf
-      nicht auf, ist das der ganze Stand, und jeder Eintrag eines bestandenen Laufs der Klasse entfällt. Hat sich der
-      Eingang eines nach k) (5) mitgefahrenen Vorgängers geändert, ist sie nicht `WECHSELND`. Scheitert die Einrichtung
-      der Testumgebung oder ist ein Dienst am Ende des Laufs nicht erreichbar, vermerkt der Lauf keine Klasse, schreibt
-      keinen Eintrag und nennt den Dienst. Ist eine Klasse nicht `PASS`, gilt k) (5) zu ihren Vorgängern auch in einer
-      Integrationseinheit; deren Klassen laufen in einer Gruppe.
+      unverändert, ist sie `WECHSELND` und bekommt keinen Eintrag, bis sich ihr Eingang ändert. War die Aufzeichnung in
+      dem roten Lauf aus, etwa in einem vollen Lauf mit Freigabe, ist das der ganze Stand, und jeder Eintrag eines
+      bestandenen Laufs der Klasse entfällt. Ein roter Lauf ohne Auswahl (d)) vermerkt keine Klasse; nach ihm fahren
+      alle einmal wieder. Hat sich der Eingang eines nach k) (5) mitgefahrenen Vorgängers geändert, ist sie nicht
+      `WECHSELND`. Scheitert die Einrichtung der Testumgebung oder ist ein Dienst am Ende des Laufs nicht erreichbar,
+      vermerkt der Lauf keine Klasse, schreibt keinen Eintrag und nennt den Dienst. Ist eine Klasse nicht `PASS`, gilt
+      k) (5) zu ihren Vorgängern auch in einer Integrationseinheit; deren Klassen laufen in einer Gruppe.
     - g) **Ergebnis der Einheit:** Sie ist `PASS` und bekommt ihren Stempel, wenn jede ihrer Klassen gelaufen oder
       übernommen ist. Der Vergleich der Vertragsfälle (Nr. 2) liest beide. Der Bericht nennt je Klasse `gelaufen` oder
       `uebernommen`, bei dieser `runId` und Commit. Der Stempel sagt nicht, welche Klassen übernommen sind. Fährt keine

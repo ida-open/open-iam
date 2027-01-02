@@ -237,6 +237,13 @@ widersprach keinem Eintrag. Review und Verifikation bestätigen §2, §7 hält d
 - Die Messung aus `slice-845` hielt fünf Testklassen in zwei Aufzeichnungen gegeneinander: keine müsste laufen. Für die
   übrigen und für die Auswahl vor dem Lauf fehlt der Beleg; fehlt dort ein Name oder eine Datei, fahren Klassen ohne
   Änderung. **Ausgang:** offen bis zur Closure.
+- Abweichung vom Zielbild: Nach `SPEC-542` Anm. 10 Nr. 13 f) und k) (5) fahren die Vorgänger jeder Klasse mit, die nicht
+  `PASS` ist; `Auswahl.java` hält sie allein bei einer roten fest. Kein Test der Integration oder der E2E überspringt
+  heute wegen Daten eines anderen. Es bleibt ein Fall: Eine Klasse ist rot, und danach stirbt der Testprozess in der
+  letzten; Gradle meldet deren Fall als übersprungen. Sie fährt wieder, aber ohne ihre Vorgänger. Der Code folgt dem
+  Text bei der nächsten Änderung an `Auswahl.java`, die ohnehin eine neue Freigabemessung auslöst, mit diesem Fall als
+  Probe und der roten Mutation „Vorgänger allein bei roter Klasse“. Eine eigene Änderung dafür entwertete die Freigabe
+  der Integration. **Ausgang:** offen bis zur Closure.
 - Der Agent verschiebt Zeitabläufe und macht einen wackligen Fall rot. **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
