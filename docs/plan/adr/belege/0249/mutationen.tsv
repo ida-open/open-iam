@@ -166,3 +166,8 @@ vorg4-stumm	Lauf VORGAENGER stumm danach	rot	FEHLT Lauf VORGAENGER stumm danach:
 vorg5-ausfall	Lauf VORGAENGER Ausfall danach	rot	FEHLT Lauf VORGAENGER Ausfall danach: Exit 0 statt 1:   uebernommen io.github.pt9912.openiam.probe.ZweiTest
 vorg6-satz	Lauf VORGAENGER	rot	FEHLT Lauf VORGAENGER: der Regelsatz der Integration schaltet die Vorgaengerinnen nicht ein
 vorg7-ausverworfen	Lauf VORGAENGER aus danach	rot	FEHLT Lauf VORGAENGER aus danach: Exit 0 statt 1:   uebernommen io.github.pt9912.openiam.probe.ZweiTest
+z01-uebernahme	Freigabelauf nicht uebernommen x.A	rot	FEHLT Freigabelauf nicht uebernommen x.A: Exit 0 statt 2: aufzeichnung-freigabe: zeit-z3-voll Exit 0, 318 ms, rot: - aufzeichnung-freigabe: zeit-z3-auswahl Exit 0, 12 ms, rot: - aufzeichnung-freigabe:
+z02-ausnahme	Freigabelauf Ausnahme	rot	FEHLT Freigabelauf Ausnahme: Exit 2 statt 0: aufzeichnung-freigabe: basis Exit 0, 15 ms, rot: - aufzeichnung-freigabe: unveraendert Exit 0, 15 ms, rot: - aufzeichnung-freigabe: unveraendert: ohne Aend
+z03-grund	Freigabelauf fremder Grund	rot	FEHLT Freigabelauf fremder Grund: Exit 0 statt 2: aufzeichnung-freigabe: zeit-z3-voll Exit 0, 313 ms, rot: - aufzeichnung-freigabe: zeit-z3-auswahl Exit 0, 15 ms, rot: - aufzeichnung-freigabe: integra
+z04-kennung	Freigabelauf breiter Fehler	rot	FEHLT Freigabelauf breiter Fehler: Exit 2 statt 0: aufzeichnung-freigabe: f-methode-voll Exit 1, 312 ms, rot: x.A aufzeichnung-freigabe: f-methode-auswahl Exit 1, 13 ms, rot: x.A aufzeichnung-freigabe
+z05-keine	Freigabelauf ohne Testklasse	rot	FEHLT Freigabelauf ohne Testklasse: Exit 0 statt 2: aufzeichnung-freigabe: zeit-z3-voll Exit 0, 317 ms, rot: - aufzeichnung-freigabe: zeit-z3-auswahl Exit 0, 13 ms, rot: - aufzeichnung-freigabe: integ

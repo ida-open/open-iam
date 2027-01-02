@@ -493,6 +493,10 @@ und Verifikation bestätigen §2, §7 hält den Lerneintrag fest. Eingebaute Feh
   die Freigabe auf. Was `slice-844` und `slice-845` daran noch ändern,
   etwa der Abschluss eines E2E-Laufs, misst die erste Freigabe in `slice-844` mit; bis dahin läuft die Integration voll.
   **Ausgang:** offen bis zur Closure.
+- Offene Lücke aus dem Vorabreview von `slice-844`, auch hier in `Auswahl.java`: War eine Testklasse erst rot, dann mit
+  einem abgeschalteten Fall nicht entschieden und besteht danach am selben Eingang, gilt sie als `PASS` statt als
+  `WECHSELND`. Auf `main` bleibt das ohne Wirkung, weil ohne Freigabe jede Testklasse fährt. `slice-844` behebt es vor
+  der ersten Freigabe. **Ausgang:** offen, übergeben an `slice-844`.
 - Die Ausnahmeliste wächst, um die Auswahl zu umgehen. Die Obergrenze zählt ausgenommene Klassen mit.
   **Ausgang:** offen bis zur Closure.
 
@@ -546,6 +550,8 @@ Projekt.
   neu und stand nicht in der Liste wechselnder Werte. Gradle setzt ohne Angabe am Task `-Xmx512m`, das die Vorgabe der
   Auswahl nicht kennt. Die Probe setzte beide Werte selbst fest und sah deshalb keine davon. Sie benutzt jetzt die
   echte Liste und das echte Plugin, und der Freigabelauf bricht ab, wenn ohne Änderung etwas fährt.
+- **Offene Lücke, übergeben:** Rot, dann abgeschaltet, dann bestanden ergibt `PASS` statt `WECHSELND` (§6). Gefunden im
+  Vorabreview von `slice-844`; dort wird sie vor der Freigabe behoben, hier bleibt der Code.
 - **Lerneintrag, geschärfte Regel:** Ein Lauf entwertet vor seinem Start, was er fährt, und nimmt das erst mit einem
   Urteil zurück. Diese Umkehrung schließt die Klasse; die Aufzählung der Fehlerwege schloss je nur einen Fall. Die
   Sensor-Beschreibung [`klassenauswahl.md`](../../../../harness/sensors/klassenauswahl.md) hält sie fest.
