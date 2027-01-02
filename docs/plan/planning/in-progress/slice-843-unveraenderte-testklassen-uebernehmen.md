@@ -217,6 +217,8 @@ entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor 
 | Vermerk nicht schreibbar | Exit 2 vor dem ersten Testprozess | Fehler nicht beachtet |
 | N-1: Laufskript oder Build-Skript der Integration nach der Freigabe geändert | Freigabe gilt nicht; jede Testklasse fährt | Datei fehlt in der Aufzählung |
 | Temporärer Ordner der Testprozesse mit Auswahl | Je Aufruf von Gradle neu, leer und im Arbeitsverzeichnis | Eigenschaft nicht gesetzt |
+| Fremde Erweiterung lädt über die Hilfsklassen von JUnit, im Konstruktor und in `beforeAll`, beide Reihenfolgen | Die geladene Klasse zählt zu jeder Testklasse | Fremder Rahmen auf dem Stapel nicht beachtet |
+| JUnit lädt selbst, gestartet vom Testprozess von Gradle oder vom Starter der Probe | Die Klasse zählt allein zur nächsten Testklasse | Starter nicht benannt |
 
 **Übernommen aus der Verifikation von slice-842.** Erwartung je Zelle:
 
