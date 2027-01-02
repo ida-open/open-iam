@@ -14223,27 +14223,33 @@ Anm. 10: Teststufen.
       nichts.
       - (1) **Geltung:** Er ist nie ein Pflichtlauf und ersetzt keinen, auch nicht vor dem Review oder vor einem Merge
         nach `main`. Eine Freigabe nach a) braucht er nicht; fehlt sie, sagt das seine Ausgabe.
-      - (2) **Grundlage:** je Testklasse ihre Klasseneinträge, ohne einen solchen ihre letzte gültige Aufzeichnung im
-        Arbeitsbaum (Nr. 12 g)). Hat keine Testklasse eines von beiden, endet er mit Exit 2, fährt nichts und nennt den
-        Aufruf, der aufzeichnet.
-      - (3) **Auswahl:** Jede Klasse mit einem Grund nach e) fährt, auch `NEU`, `NICHT-BESTANDEN` und `VORGAENGER`. Vor
-        dem Start nennt er je fahrender Klasse jeden Grund mit Gegenstand und die Zahl der fahrenden und der nicht
-        gefahrenen Klassen. Trifft eine Änderung jede Klasse, fährt jede. Fährt keine, startet weder Testdienst noch
-        Testprozess.
+      - (2) **Grundlage:** je Testklasse ihre Klasseneinträge, ohne einen solchen der Eingang aus ihrem letzten
+        Probelauf im Arbeitsbaum. Diesen bildet der Probelauf an seinem Ende wie einen Klasseneintrag und legt ihn mit
+        seinem übersetzten Stand allein neben seine Aufzeichnung (Nr. 12 g)); kein anderer Lauf liest ihn, und
+        übernommen wird nie aus ihm. Eine Aufzeichnung ohne ihn zählt hier nicht. Hat keine Testklasse eines von beiden,
+        endet er mit Exit 2, fährt nichts und nennt den Aufruf, der aufzeichnet.
+      - (3) **Auswahl:** Jede Klasse mit einem Grund nach e) fährt, auch `NEU`, `NICHT-BESTANDEN` und `VORGAENGER`.
+        Gewählt wird auf beiden Grundlagen mit derselben Auswahl; `NEU` heißt hier, dass eine Klasse keine von beiden
+        hat. Vor dem Start nennt er je fahrender Klasse jeden Grund mit Gegenstand und die Zahl der fahrenden und der
+        nicht gefahrenen Klassen. Trifft eine Änderung jede Klasse, fährt jede. Fährt keine, startet weder Testdienst
+        noch Testprozess.
       - (4) **Ablauf:** seriell in einer Gruppe, über den Runner und dessen Budget, ohne Aufzeichnung.
       - (5) **Ergebnis:** Exit 0, wenn jede gefahrene Klasse `PASS` ist oder keine fährt, Exit 1 bei einer roten, Exit 2
         ohne Auswahl oder bei gescheiterter Testumgebung. Die Ausgabe endet mit dem Satz, dass es eine Vorhersage und
         kein Nachweis ist. Eine nicht gefahrene Klasse heißt `nicht gefahren`, nie `uebernommen` oder `PASS`; k) (4)
         gilt nicht.
       - (6) **Keine Spuren:** Er schreibt, ändert und löscht weder Stempel noch Klasseneintrag, Vermerk, Aufzeichnung
-        oder Laufnachweis, auch nicht nach einem roten Ende oder Abbruch. Sein Bericht liegt getrennt unter
+        oder Laufnachweis, auch nicht nach einem roten Ende oder Abbruch. Was d) und f) nach einem roten oder
+        abgebrochenen Lauf und vor jedem Testprozess verlangen, gilt für ihn nicht. Jede Klasse, die er fuhr, behält
+        ihren Grund und fährt am selben Stand auch im nächsten Lauf mit Auswahl. Sein Bericht liegt getrennt unter
         `build/reports/`; `make e2e-report`, `make stempel-check` und die Anrechnung nach Nr. 6 b) nehmen ihn nicht an.
       - (7) **Proben** ohne Docker: Eine geänderte Methode lässt ihre Testklassen fahren und keine andere, mit und ohne
         Freigabe. Ohne Aufzeichnung ist es Exit 2. Stempel, Einträge, Vermerke, Aufzeichnung und Laufnachweis sind nach
         grünem, rotem und abgebrochenem Lauf byte-gleich. Mit einem Vorhersagelauf allein endet `make e2e-report` wie
         ohne Lauf.
       - (8) **Grenze:** Was die Aufzeichnung nicht sieht (Nr. 12 i), j) und k) (10)), sieht auch er nicht; vor der
-        Freigabe ist seine Auswahl zudem nicht belegt.
+        Freigabe ist seine Auswahl zudem nicht belegt. Eine Klasse, die hier rot und danach im Pflichtlauf grün ist,
+        wird dadurch nicht `WECHSELND`.
 
 Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
 einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.
