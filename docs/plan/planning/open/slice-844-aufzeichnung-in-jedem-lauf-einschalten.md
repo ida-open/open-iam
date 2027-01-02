@@ -31,7 +31,7 @@ Architect mit der Folge-ADR zu E2E (§4).
 **Ziel:** Jeder Lauf von `make e2e-embedded` zeichnet den Eingang je Testklasse auf, und eine Testklasse mit
 unverändertem Eingang und beobachtetem `PASS` läuft nicht erneut.
 
-**Anlass.** [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) übernimmt Ergebnisse in der
+**Anlass.** [slice-843](../done/slice-843-unveraenderte-testklassen-uebernehmen.md) übernimmt Ergebnisse in der
 Integration.
 Bei E2E ist die Ersparnis je Lauf kleiner, hochgerechnet ein Drittel, weil fast jede Klasse die ganze Komposition
 aufbaut. Der Slice entfällt, wenn die Zahlen aus

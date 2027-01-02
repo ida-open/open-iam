@@ -194,7 +194,7 @@ einchecken, `qualify`, danach die Abschlussläufe. Ändert sich bis dahin ein Ei
 ## 4. Trigger
 
 **Freigabe:** Der Nutzer hat den Bau am 2027-01-01 freigegeben. Am selben Tag hat er
-[slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) davor gesetzt.
+[slice-843](../done/slice-843-unveraenderte-testklassen-uebernehmen.md) davor gesetzt.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 

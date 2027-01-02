@@ -222,7 +222,7 @@ offenen blockierenden Befund.
 **Neben laufenden Arbeiten:**
 
 - [slice-842](../done/slice-842-eingang-je-testklasse-aufzeichnen.md),
-  [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) und
+  [slice-843](../done/slice-843-unveraenderte-testklassen-uebernehmen.md) und
   [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) ändern keine Hauptquelle aus §3.
   Gemeinsam sind allein Stempel; der spätere Zweig fährt die Läufe neu. `slice-845` zählt den Aufbau über eine Liste mit
   `Basiskomposition.<init>` (`tools/repo/aufzeichnung/einmalig-e2e.tsv`). Der spätere der beiden Zweige ergänzt dort den

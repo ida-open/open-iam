@@ -41,7 +41,7 @@ Zahlen. Werkzeug, Gründe und Vorschau kommen aus
 
 - Kein Test wird übersprungen, und der Schalter bleibt aus: Kein Pflichtlauf ändert sich, also braucht es keine ADR.
 - Keine Änderung an Auswahl, Ausnahmeliste, `einmalig.tsv` und Stempel der Integration; sie gehören zu
-  [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md), das daneben laufen darf.
+  [slice-843](../done/slice-843-unveraenderte-testklassen-uebernehmen.md), das daneben laufen darf.
 - Kein eigener Freigabelauf für zwei Gruppen, solange
   [slice-841](../open/slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md)
   noch folgt (§4); gemessen wird seriell.

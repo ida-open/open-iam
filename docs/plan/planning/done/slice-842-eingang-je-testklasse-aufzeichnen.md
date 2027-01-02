@@ -32,7 +32,7 @@ Ergebnis abhängt. Eine Vorschau sagt danach für eine Änderung, welche Klassen
 
 **Anlass.** Jede Änderung an einer beteiligten Datei lässt heute die ganze Integrationseinheit laufen. Wie viel davon
 nötig ist, ist nur hochgerechnet: in der Persistenz 24 bis 28 % der Klassenlaufzeit. Dieser Slice misst es und liefert
-das Werkzeug, auf dem [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) unmittelbar
+das Werkzeug, auf dem [slice-843](../done/slice-843-unveraenderte-testklassen-uebernehmen.md) unmittelbar
 aufsetzt.
 
 **Kein allgemeiner Zweifel.** Eine Klasse gilt nur als betroffen, wenn ein benannter Eingang sich geändert hat oder ein
@@ -492,7 +492,7 @@ die Zuordnung offen blieb, lief die Mutation noch einmal allein.
 
 **Grün, Fall fehlt.** Alle vier Mutationen blieben auch allein grün. Der Code ist in allen vier richtig, die Probe
 unterscheidet ihn nur nicht vom mutierten. Je zwei Fälle liefern
-[slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md) und
+[slice-843](../done/slice-843-unveraenderte-testklassen-uebernehmen.md) und
 [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md); beide führen sie in §2. Die Tabelle hier
 ersetzt für `N3-kind` und `N3-adresse` Träger und Grund aus `mutationen.tsv`.
 

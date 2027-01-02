@@ -45,7 +45,7 @@ Keycloak fährt noch jede Klasse, und die Welle-Closure ebenso.
 - Keine Änderung an den gemeinsamen Dateien der Freigabe (`SPEC-542` Anm. 10 Nr. 13 l) (9)). Was sie für diesen Slice
   brauchen, liefert `slice-844` vor seiner Freigabemessung (§4); sonst misst jedes Ziel neu.
 - Kein Stempel der Integration; er gehört zu
-  [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md).
+  [slice-843](../done/slice-843-unveraenderte-testklassen-uebernehmen.md).
 - Keine Änderung an Ablageort und Regeln der Freigabe für zwei Gruppen und keine Wiederverwendung des erzeugten DDL; das
   ist [slice-841](slice-841-freigabe-und-erzeugtes-ddl-im-embedded-lauf-behalten.md).
 - Kein Entfallen des vollen Laufs an Release-Kandidat oder Release ohne gleichen Commit und Artefakt-Digest:

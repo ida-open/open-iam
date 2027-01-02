@@ -128,7 +128,7 @@ Nutzers vom 2027-01-02. Hier sind sie weder Liefer-Punkt noch Bedingung der Clos
 | `freigabe.tsv` unter `tools/repo/aufzeichnung/` | create | A: Form der Freigabe je Einheit mit Commit, Messwerten und Prüfsummen; ohne Zeile, die erste schreibt `slice-844` |
 | `tools/repo/aufzeichnung-freigabe.sh`, `repo.mk` | create, update | A: Freigabelauf; gemessen wird damit in `slice-844` |
 | `build-logic/src/main/kotlin/openiam.integration.gradle.kts`, `tools/repo/gradle.sh`, `ArchiveTestumgebung.kt`, `PersistenzTestumgebung.kt`, `KeycloakTestumgebung.kt` | update | A: Vorgabe der Auswahl vor Docker; den Abbau macht allein das Laufskript |
-| `sonde/Sonde.java`, `sonde/Beobachter.java`, `Aufzeichnung.java`, `tools/repo/aufzeichnung-probe.sh` samt Testquellen | update | A: Zuordnung dessen, was JUnit vor einer Testklasse lädt, aus [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) übernommen und berichtigt |
+| `sonde/Sonde.java`, `sonde/Beobachter.java`, `Aufzeichnung.java`, `tools/repo/aufzeichnung-probe.sh` samt Testquellen | update | A: Zuordnung dessen, was JUnit vor einer Testklasse lädt, aus [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) übernommen und berichtigt |
 | `tools/repo/integration-probe.sh`, `tools/repo/stempel-probe.sh`, `tools/repo/lokaler-stempel-probe.sh` | update | A: Eingang des Stempels, voller Lauf, abgewiesene Läufe |
 | `docs/developer/bauen-und-testen.md`, `AGENTS.md` §3.8, `harness/README.md`, Sensor-Beschreibungen, `.claude/agents/`, `.claude/commands/` | update | Verhalten, Grenze, Pflichtläufe |
 
@@ -219,7 +219,7 @@ ein Eingang still weg. Die Testklasse fährt so höchstens zu oft, und der Antei
 
 **Entschieden: offener Strom einer anderen Testklasse bleibt eine Grenze.** In der Integration schreiben Testklassen
 allein den Bericht der Vertragsfälle, und keine liest ihn; alles Übrige schreiben die Testumgebungen. Für die E2E
-entscheidet [slice-845](slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor der ersten Übernahme.
+entscheidet [slice-845](../in-progress/slice-845-eingang-je-e2e-testklasse-aufzeichnen.md) vor der ersten Übernahme.
 
 **Nachgezogen nach dem [Code-Review](../../../reviews/2027-01-02-slice-843-review.md).** Erwartung je Zelle:
 
