@@ -31,10 +31,9 @@ ein.
 **Ziel:** Ein Lauf eines E2E-Targets mit eingeschalteter Aufzeichnung hält je Testklasse fest, wovon ihr Ergebnis
 abhängt, auch im Kindprozess. Der Messbericht sagt danach, ob sich das Überspringen bei E2E lohnt.
 
-**Anlass.** Hochgerechnet blieben bei E2E 65 bis 67 % der Laufzeit, aus 15 bis 18 von 99 Klassen und 24 Slices. Ob
-[slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) gebaut wird, entscheidet der Nutzer auf
-gemessenen
-Zahlen. Werkzeug, Gründe und Vorschau kommen aus
+**Anlass.** Hochgerechnet blieben bei E2E 65 bis 67 % der Laufzeit, aus 15 bis 18 von 99 Klassen und 24 Slices. Den
+Bau von [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) hat der Nutzer am 2027-01-01
+angeordnet; die Messung zeigt, was das Überspringen dort spart. Werkzeug, Gründe und Vorschau kommen aus
 [slice-842](../done/slice-842-eingang-je-testklasse-aufzeichnen.md).
 
 **Ausdrücklich NICHT in diesem Slice**
@@ -158,8 +157,8 @@ fährt den neuen Freigabelauf selbst.
 
 ## 5. Closure-Trigger
 
-Der Messbericht enthält die drei Läufe und die Auswertung der 24 Slices. Der Planner legt dem Nutzer die Zahlen mit der
-Frage vor, ob `slice-844` gebaut wird oder entfällt. Review und Verifikation bestätigen §2, §7 hält den Lerneintrag
+Der Messbericht enthält die drei Läufe und die Auswertung der 24 Slices. Der Planner legt dem Nutzer die Zahlen
+vor; der Bau von `slice-844` hängt nicht davon ab. Review und Verifikation bestätigen §2, §7 hält den Lerneintrag
 fest.
 
 ## 6. Risiken und offene Punkte
