@@ -139,6 +139,23 @@ Einzelstarts. [ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integ
 und Ende wie E2E-028 am Dienst. Die verteilte Komposition, START-E2E-001 bis -004 je Integration, SEC-70
 und der Abhängigkeitsnachweis der Integrationsmodule bleiben bei ihren Trägern, da kein Integrationsmodul entsteht.
 
+**Stempel je Testklasse:**
+
+| Angabe | `GanzerWegTest` |
+|---|---|
+| Träger | je Klasse ein Eintrag am Target `make keycloak-e2e-embedded`, sobald es mit [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) Ergebnisse übernimmt; bis dahin fährt die Klasse in jedem Lauf |
+| Eingang | das Ganze, Startklasse und Startskript, Laufzeitpaket und Konfigurationsdatei; was die JVM des Dienstes lädt und liest, samt Argumenten und Umgebung; PostgreSQL und Keycloak mit Digest |
+| Wechselnde Werte | Port des Dienstes, Ordner des entpackten Pakets, Pfad der Konfigurationsdatei, Anfangsgeheimnisse: je eine Zeile in `wechselnd-e2e.tsv` mit Grund, Geheimnisse nie unter `wert` oder `verzeichnis`. Prozesskennung und Zeiten bleiben im Test |
+| Daten | eigener Mandant; der Neustart benutzt allein den Bestand dieses Falls |
+| Teile | das Ganze (`SPEC-283` Nr. 2) |
+| Beleg, gleicher Stand | Übernimmt das Target schon, nennt ein zweiter Aufruf am selben Stand die Klasse in `auswahl.txt` als `uebernommen`. Vorher entfällt er; der Freigabelauf aus [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) belegt es |
+| Beleg, geänderter Eingang | rote Mutationen zu Start, Bereitschaft und Abschalten: Die Klasse fährt und ist rot, ohne weiteren Lauf |
+
+**Offen vor `next`:** Die Sonde sieht eine JVM nicht, die ein Skript startet
+([Grenze](../../../../harness/sensors/aufzeichnung.md#grenze)). Startet die Probe den Dienst über das Startskript, fehlt
+dessen Code im Eingang, und die Klasse würde nach einer Änderung daran zu Unrecht übernommen. Der Architect legt fest,
+wie die Aufzeichnung die JVM des Dienstes erfasst oder dass die Klasse immer fährt.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
