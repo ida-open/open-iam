@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-125` g) · `SPEC-222` Nr. 5 · `SPEC-236` · `SPEC-428` · `SPEC-446` Nr. 3
 i). Der Slice ändert keinen dieser Texte.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912, Zweig `slice-861`
 
 **Autor:** Claude (Planner). **Datum:** 2027-01-01.
 
@@ -40,12 +40,12 @@ Wiederanlauf und geprüftes Beenden fehlen. Steht er vorher, sichert er jeden we
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Rollenfreigabe: Den Katalog mit Vorlage und Freigabe baut
-  [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md). Er stellt den
+  [slice-507](../open/slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md). Er stellt den
   Schritt um, der die Rolle heute als Datensatz anlegt.
 - Produktiver Mandantenlöschlauf: Er ist noch nicht gebaut.
-  [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md) stellt den Schritt zum Austritt darauf
+  [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md) stellt den Schritt zum Austritt darauf
   um.
-- Vergleich der Bausteine mit den Schritten: [slice-859](slice-859-test-am-ganzen-abschliessen.md),
+- Vergleich der Bausteine mit den Schritten: [slice-859](../open/slice-859-test-am-ganzen-abschliessen.md),
   sobald es die Bausteine gibt.
 - Kein Produktcode.
 
@@ -148,7 +148,7 @@ Die Abweisung während des Starts belegen die Zellen S2 und K2 aus slice-848.
   blockierenden Befund.
 
 **Nebeneinander.** Er ändert nur Testcode und läuft neben
-[slice-849](slice-849-test-am-ganzen-als-regel-halten.md),
+[slice-849](../open/slice-849-test-am-ganzen-als-regel-halten.md),
 [slice-850](../in-progress/slice-850-objekte-und-regeln-der-basiskomposition-herausloesen.md) und jedem Baustein. Er
 braucht ADR 0253 nicht.
 

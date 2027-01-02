@@ -1,8 +1,49 @@
 Mutation	Zelle	Ergebnis	Meldung
-F3-build	B8 Bau	rot	FEHLT B8 Bau: 'io.github.pt9912.openiam.probe.DateiBauTest
-F3-cache	B8 Bau	rot	FEHLT B8 Bau: 'io.github.pt9912.openiam.probe.DateiBauTest
-F4-datei	A10 Datei	rot	FEHLT A10 Datei: 'io.github.pt9912.openiam.probe.KindUmfeldTest
-F4-programm	A10 Programm	rot	FEHLT A10 Programm: 'io.github.pt9912.openiam.probe.KindUmfeldTest
+F1-klassennamen	B2 neue Klassennamen	rot	FEHLT B2 neue Klassennamen: '3 BIBLIOTHEK leer-1.0.jar -> leer-1.0.jar', gefunden '3 - wäre übernommen'
+F1-neues-archiv	B2 neues Archiv	rot	FEHLT B2 neues Archiv: '3 BIBLIOTHEK neu-1.0.jar neu', gefunden '3 - wäre übernommen'
+F1-ressource-archiv	B3 Adresse	rot	FEHLT B3 Adresse: 'io.github.pt9912.openiam.probe.ArchivAdresseTest RESSOURCE fremd/text geändert leer-1.0.jar!/fremd/text' in v-listen/vorschau.tsv
+F1-zweites	B2 zweites Archiv	rot	FEHLT B2 zweites Archiv: '3 BIBLIOTHEK leer-1.0.jar #2 neu
+F2-eigenschaft	B2 user.language	rot	FEHLT B2 user.language: 'JVM Systemeigenschaft user.language: geändert (Aufruf; keine Datei des Build-Rahmens geändert)', gefunden '- wäre übernommen -'
+F2-entfallen	B2 Zeitzone entfallen	rot	FEHLT B2 Zeitzone entfallen: 'UMGEBUNG TZ: entfallen', gefunden '- wäre übernommen'
+F2-ganz	B2 ganze Umgebung	rot	FEHLT B2 ganze Umgebung: 'UMGEBUNG PROBE_FREI: neu', gefunden '- wäre übernommen'
+F2-muster-neu	B2 docker	rot	FEHLT B2 docker: 'UMGEBUNG DOCKER_HOST: neu (Aufruf; keine Datei des Build-Rahmens geändert)', gefunden '- wäre übernommen -'
+F2-nur-beidseitig	B2 zone	rot	FEHLT B2 zone: 'UMGEBUNG TZ: neu (Aufruf; keine Datei des Build-Rahmens geändert)', gefunden '- wäre übernommen -'
+F2-spaet	B2 user.timezone	rot	FEHLT B2 user.timezone: 'JVM Systemeigenschaft user.timezone: neu (Aufruf; keine Datei des Build-Rahmens geändert)', gefunden '- wäre übernommen -'
+F3-adresse	B3 Adresse	rot	FEHLT B3 Adresse: 'io.github.pt9912.openiam.probe.ArchivAdresseTest RESSOURCE fremd/text geändert leer-1.0.jar!/fremd/text' in v-listen/vorschau.tsv
+F3-archiv	B3 Archiv	rot	FEHLT B3 Archiv: 'io.github.pt9912.openiam.probe.ArchivSelbstTest RESSOURCE (Archiv) leer geändert leer' in v-listen/vorschau.tsv
+F3-build	B8 Bau	rot	FEHLT B8 Bau: 'io.github.pt9912.openiam.probe.DateiBauTest DATEI liest projekt/build/ausgabe projekt/build/ausgabe' in v-dateien/vorschau.tsv
+F3-cache	B8 Bau	rot	FEHLT B8 Bau: 'io.github.pt9912.openiam.probe.DateiBauTest DATEI liest .cache-gradle/daneben .cache-gradle/daneben' in v-dateien/vorschau.tsv
+F3-fremde-klasse	B8 fremde Klasse	rot	FEHLT B8 fremde Klasse: '3 RESSOURCE neu/Leser.class angelegt', gefunden '3 - wäre übernommen'
+F3-klassen	B3 anders	rot	FEHLT B3 anders: 'ListeKlassen RessourceEins', gefunden 'RessourceEins'
+F3-wurzel	B3 wurzelliste	rot	FEHLT B3 wurzelliste: 'ListeWurzel', gefunden ''
+F4-abweichend	A10 abweichende	rot	FEHLT A10 abweichende Variable: '1', gefunden '0'
+F4-archiv	A10 Archiv	rot	FEHLT A10 Archiv: 'BIBLIOTHEK fremd-1.0.jar geladen' in ku-alt/jvm-1/gemeinsam.tsv
+F4-aufruf	A10 Aufruf	rot	FEHLT A10 Aufruf: '1', gefunden '0'
+F4-datei	A10 Datei	rot	FEHLT A10 Datei: 'io.github.pt9912.openiam.probe.KindUmfeldTest RESSOURCE Datei <probe>/aussen/datei geändert
+F4-programm	A10 Programm	rot	FEHLT A10 Programm: 'io.github.pt9912.openiam.probe.KindUmfeldTest RESSOURCE Programm <probe>/aussen/docker geändert
+F4-variable	A10 Umgebung	rot	FEHLT A10 Umgebung: '2 UMGEBUNG PROBE_KIND: geändert', gefunden '2 - wäre übernommen'
+F4-version	A10 Version	rot	FEHLT A10 Version: '1', gefunden '0'
+F5-einheit	B7 Einheit	rot	FEHLT B7 Einheit: '2 1', gefunden '2 0'
+F5-klasse	B7 Klasse	rot	FEHLT B7 Klasse: '2 1', gefunden '2 0'
+F5-methode	B7 Methode	rot	FEHLT B7 Methode: '2 1', gefunden '2 0'
+F6-argument	B10	rot	FEHLT B10 vor dem Abschluss: '', gefunden '<probe>/g-eins/jvm-1/gemeinsam.tsv <probe>/g-eins/jvm-1/kind-1.treffer'
+F6-einfach	B10 einfache	rot	FEHLT B10 einfache Pruefsumme: '0', gefunden '1'
+F6-kennung	B10 anderer	rot	FEHLT B10 anderer Schluessel: 'UNGUELTIG Prüfsummen mit einem anderen Schlüssel', gefunden 'BIBLIOTHEK apiguardian-api-1.1.2.jar: geändert
+F6-lesbar	B10 vor dem Abschluss	rot	FEHLT B10 vor dem Abschluss: '', gefunden '<probe>/g-eins/jvm-1/gemeinsam.tsv <probe>/g-eins/jvm-1/kind-1.treffer'
+F6-rechte	B10 offener	rot	FEHLT B10 offener Schluessel: 'rot 0', gefunden ' 6'
+F6-variable	B10	rot	FEHLT B10 vor dem Abschluss: '', gefunden '<probe>/g-eins/jvm-1/gemeinsam.tsv <probe>/g-eins/jvm-1/kind-1.treffer'
+F7-init	A3 vorher gerufen	rot	FEHLT A3 vorher gerufen: 'm io/github/pt9912/openiam/probe/GemerktHilfe rechnen()I -' in gemerkt/jvm-1/init.tsv
+F8-agentfehler-kind	A11 Agentfehler-Kind	rot	FEHLT A11 Agentfehler-Kind: 'UNGUELTIG', gefunden '-'
+F8-eigener-fehler	A11 Sondenfehler	rot	FEHLT A11 Sondenfehler: 'UNGUELTIG', gefunden '-'
+F8-fremder-faden	A6 fremder Faden	rot	FEHLT A6 fremder Faden: 'm io/github/pt9912/openiam/probe/Werk spaet()V -' in fremdfaden/jvm-1/klasse-io.github.pt9912.openiam.probe.FremdFadenStartTest.tsv
+F8-klassenpfad	A11 Klassenlader	rot	FEHLT A11 Klassenlader: 'UNGUELTIG', gefunden '-'
+F8-ueberlauf	A10 Ueberlauf	rot	FEHLT A10 Ueberlauf: 'KIND-UNVOLLSTAENDIG', gefunden '-'
+F8-zugleich	A11 zugleich	rot	FEHLT A11 zugleich: 'UNGUELTIG', gefunden '-'
+F8-zwei-prozesse	A17 zwei Prozesse	rot	FEHLT A17 zwei Prozesse: '2 1', gefunden '0 0'
+F9-umbenennen	A11 Umbenennen	rot	FEHLT A11 Umbenennen: '2 1 gleich', gefunden '2 1 '
+G-nur-benutzer	A10 Datei	rot	FEHLT A10 Datei: 'io.github.pt9912.openiam.probe.KindUmfeldTest RESSOURCE Datei <probe>/aussen/datei geändert
+I-wie-einmalig	A24 behalten allein	rot	FEHLT A24 behalten allein: 'io.github.pt9912.openiam.probe.BehaltenEinsTest io.github.pt9912.openiam.probe.BehaltenZweiTest', gefunden 'io.github.pt9912.openiam.probe.BehaltenEinsTest io.github.pt9912.openiam.probe.BehaltenZweiTest io.github.pt9912.openiam.pro
+I-wie-name	A24 behalten	rot	FEHLT A24 behalten: 'io.github.pt9912.openiam.probe.BehaltenZweiTest METHODE io.github.pt9912.openiam.probe.BehaltenHilfe.rechnen()I geändert -' in v-liste/vorschau.tsv
 L-ausfuehrbar	B12 fragen	rot	FEHLT B12 fragen: '0 LeseEins RESSOURCE Abfrage <wurzel>/projekt/dateien/frage geändert;RESSOURCE Abfrage aussen/fragen/art geändert;RESSOURCE Abfrage aussen/fragen/ausfuehrbar geändert;RESSOURCE Abfrage aussen/fragen/exists geändert;RESSOURCE Abfrage auss
 L-fehlt	B12 Wege entfallen	rot	FEHLT B12 Wege entfallen: '0 LeseEins LeseZwei RESSOURCE Abfrage aussen/neu/ordner/innen/datei entfallen;RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/neu entfallen;RESSOURCE Datei aussen/neu/chmod/datei entfallen;RESSOURCE Datei aussen/neu/de
 L-gehen	B12 gehen	rot	FEHLT B12 gehen: '0  ', gefunden '0 LeseEins RESSOURCE Größe aussen/fragen/gehen/datei geändert'
@@ -18,22 +59,41 @@ L-zweitname	B12 Wege entfallen	rot	FEHLT B12 Wege entfallen: '0 LeseEins LeseZwe
 N1-alle	B12 merker	rot	FEHLT B12 merker: '0 LeseEins LeseZwei TrennungEins RESSOURCE Datei aussen/merker geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
 N1-baum	B12 merker im	rot	FEHLT B12 merker im Arbeitsbaum: '0 LeseEins LeseZwei TrennungEins DATEI liest projekt/dateien/strom', gefunden '0 LeseEins DATEI liest projekt/dateien/strom'
 N1-clinit	B12 initialisierung	rot	FEHLT B12 initialisierung: '0 LeseEins LeseZwei TrennungEins RESSOURCE Datei aussen/merker geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
-N1-java	B12 rufer java	rot	FEHLT B12 rufer java: 'k
+N1-java	B12 rufer java	rot	FEHLT B12 rufer java: 'k java vollstaendig' in l-alt/jvm-1/einmalig.tsv
 N1-junit	B12 JUnit	rot	FEHLT B12 JUnit: 'klasse-io.github.pt9912.openiam.probe.LeseOrdnerTest.tsv', gefunden 'einmalig.tsv'
-N1-pfad	B12 merker Klassenpfad	rot	FEHLT B12 merker Klassenpfad: 'r
-N1-programm	B12 rufer:	rot	FEHLT B12 rufer: '0 LeseEins LeseZwei TrennungEins RESSOURCE Programm aussen/docker geändert', gefunden '0 LeseEins RESSOURCE Programm aussen/docker geändert'
+N1-pfad	B12 merker Klassenpfad	rot	FEHLT B12 merker Klassenpfad: 'r probe/eins.txt' in l-alt/jvm-1/einmalig.tsv
+N1-programm	B12 rufer	rot	FEHLT B12 rufer: '0 LeseEins LeseZwei TrennungEins RESSOURCE Programm aussen/docker geändert', gefunden '0 LeseEins RESSOURCE Programm aussen/docker geändert'
+N1-scanner	B8 Keine	rot	FEHLT B8 Keine: '-', gefunden 'DATEI'
 N1-stream	B12 baum	rot	FEHLT B12 baum: '0 LeseEins RESSOURCE Datei aussen/baum/innen geändert', gefunden '0 LeseEins LeseZwei TrennungEins RESSOURCE Datei aussen/baum/innen geändert'
+N1-treiber	B2 Treiber gelesen	rot	FEHLT B2 Treiber gelesen: 'RESSOURCE Datei /eins/pg_service.conf entfallen
 N1-util	B12 protokoll	rot	FEHLT B12 protokoll: '0 LeseEins LeseZwei TrennungEins RESSOURCE Datei aussen/protokoll geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/protokoll geändert'
+N1-xml	B8 Keine	rot	FEHLT B8 Keine: '-', gefunden 'DATEI'
 N10-irgendeiner	B12 Faden aus	rot	FEHLT B12 Faden aus einmaliger Arbeit schrieb: '0 LeseEins LeseZwei RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/ziel geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
 N10-irgendeiner2	B12 Faden der anderen	rot	FEHLT B12 Faden der anderen schrieb: '0 LeseEins LeseZwei RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/ziel geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
 N10-raf	B12 RandomAccessFile	rot	FEHLT B12 RandomAccessFile schrieb: '0 LeseEins LeseZwei RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/ziel geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
 N10-verlauf	B12 kind aus	rot	FEHLT B12 kind aus einmaliger Arbeit schrieb: '0 LeseEins LeseZwei RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/ziel geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
 N11-erkennung	B12 Programm ersetzte	rot	FEHLT B12 Programm ersetzte: '0 LeseEins RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/ziel geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
 N11-wurf	B12 Schreiben scheiterte	rot	FEHLT B12 Schreiben scheiterte: '0 LeseEins RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/vorher geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
-N2-gradle	B12 gradle:	rot	FEHLT B12 gradle: 'umgebung
+N2-gradle	B12 gradle	rot	FEHLT B12 gradle: 'umgebung benannt' in l-alt/jvm-1/gemeinsam.tsv
+N2-junit	B12 junit	rot	FEHLT B12 junit: 'umgebung benannt' in l-alt/jvm-1/gemeinsam.tsv
 N2-stapel	B12 umfeld	rot	FEHLT B12 umfeld: '0 LeseEins LeseZwei TrennungEins UMGEBUNG PROBE_FREI: geändert', gefunden '0  '
+N2-vorher	B12 vor dem	rot	FEHLT B12 vor dem ersten Test: 'umgebung benannt' in l-alt/jvm-1/gemeinsam.tsv
+N3-adresse	B12 adresse	grün	Fall fehlt: Archiv, das beim Lesen über seine Adresse schon offen ist; Träger slice-843
+N3-adresszeit	B12 adresse Zeit	rot	FEHLT B12 adresse Zeit: '0  ', gefunden '0 LeseEins RESSOURCE Datei aussen/eigen.jar geändert'
+N3-arbeitsbaum	B12 lader-arbeitsbaum	rot	FEHLT B12 lader-arbeitsbaum: '0 LeseEins DATEI liest projekt/dateien/strom', gefunden '0  '
+N3-archiv	B12 lader-archiv	rot	FEHLT B12 lader-archiv: '0 LeseEins LeseZwei TrennungEins RESSOURCE Archiv aussen/eigen.jar geändert', gefunden '0  '
+N3-bibliothek	B12 gradle-lader	rot	FEHLT B12 gradle-lader: '0 LeseEins LeseZwei TrennungEins BIBLIOTHEK arbeiter.jar: geändert', gefunden '0  '
+N3-cache	B12 gradle-lader	rot	FEHLT B12 gradle-lader: '0 LeseEins LeseZwei TrennungEins BIBLIOTHEK arbeiter.jar: geändert', gefunden '0 LeseEins LeseZwei TrennungEins BIBLIOTHEK arbeiter.jar: geändert;DATEI liest .cache-gradle/daneben'
+N3-heim	B12 heim	rot	FEHLT B12 heim: '0 LeseEins RESSOURCE Datei <home>/datei geändert', gefunden '0  '
+N3-kind	B12 kind	grün	Fall fehlt: Archiv der weiteren JVM, das schon vor dem Agenten offen ist; Träger slice-843
+N3-kindklasse	B12 kind Klasse	rot	FEHLT B12 kind Klasse: '0  ', gefunden '0 LeseEins RESSOURCE Klassenpfad aussen/kind.jar geändert'
+N3-kindordner	B12 kind Ordner	rot	FEHLT B12 kind Ordner: '0 LeseEins RESSOURCE Datei kindarchiv/fremd/text geändert', gefunden '0 LeseEins RESSOURCE Datei kindarchiv/fremd/text geändert;RESSOURCE Datei kindarchiv/io/github/pt9912/openiam/probe/Kind.class geändert'
+N3-offen	B12 lader-archiv	rot	FEHLT B12 lader-archiv: '0 LeseEins LeseZwei TrennungEins RESSOURCE Archiv aussen/eigen.jar geändert', gefunden '0 LeseEins RESSOURCE Archiv aussen/eigen.jar geändert;RESSOURCE Datei aussen/eigen.jar geändert'
+N3-ordner	B12 lader-ordner	rot	FEHLT B12 lader-ordner: '0 LeseEins RESSOURCE Datei aussen/ordner/text geändert', gefunden '0  '
+N3-version	B12 Version	rot	FEHLT B12 Version: '2', gefunden '1'
+N3-zeit	B12 lader-archiv Zeit	rot	FEHLT B12 lader-archiv Zeit: '0  ', gefunden '0 LeseEins LeseZwei TrennungEins RESSOURCE Datei aussen/eigen.jar geändert'
 N4-anhaengen	B12 vorher da	rot	FEHLT B12 vorher da: '0 LeseEins RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/vorher geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
-N4-bau	B8 Bau	rot	FEHLT B8 Bau: 'io.github.pt9912.openiam.probe.DateiBauTest
+N4-bau	B8 Bau	rot	FEHLT B8 Bau: 'io.github.pt9912.openiam.probe.DateiBauTest DATEI liest projekt/build/ausgabe projekt/build/ausgabe' in v-dateien/vorschau.tsv
 N4-einmalig	B12 einmalig schrieb	rot	FEHLT B12 einmalig schrieb: '0 LeseEins LeseZwei TrennungEins RESSOURCE Datei aussen/merker geändert', gefunden '0 LeseEins LeseZwei TrennungEins RESSOURCE Datei <wurzel>/projekt/build/geteilt geändert;RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei
 N4-immer	B12 andere schrieb	rot	FEHLT B12 andere schrieb: '0 LeseEins LeseZwei RESSOURCE Datei <wurzel>/projekt/build/geteilt geändert;RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/neu/datei geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
 N4-kind	B12 kind schrieb	rot	FEHLT B12 kind schrieb: '0 LeseEins RESSOURCE Datei aussen/merker geändert', gefunden '0 LeseEins DATEI liest projekt/build/geteilt;RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/neu/datei geändert'
@@ -46,6 +106,12 @@ N4-ordner	B12 eigene Namen	rot	FEHLT B12 eigene Namen: '0 LeseEins RESSOURCE Dat
 N4-umbenannt	B12 umbenannt vorher	rot	FEHLT B12 umbenannt vorher da: '0 LeseEins RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/neu/datei geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
 N4-umbenennen	B12 selbst	rot	FEHLT B12 selbst: '0 LeseEins RESSOURCE Datei aussen/merker geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/neu/datei geändert'
 N4-zeit	B12 vorher gelesen	rot	FEHLT B12 vorher gelesen: '0 LeseEins RESSOURCE Datei aussen/merker geändert;RESSOURCE Datei aussen/vorher geändert', gefunden '0 LeseEins RESSOURCE Datei aussen/merker geändert'
+N5-kurz	B11 kurzer Wert	rot	FEHLT B11 kurzer Wert: 'JVM Systemeigenschaft probe.pool', gefunden 'JVM Systemeigenschaft probe.kurz JVM Systemeigenschaft probe.pool'
+N5-laenge	B11 kurzer Wert	rot	FEHLT B11 kurzer Wert: 'JVM Systemeigenschaft probe.pool', gefunden ''
+N5-woerter	B11 das Muster trifft	grün	Fall fehlt: Muster, das nur einen Teil eines üblichen Werts trifft; Träger slice-843
+N6-rechte	B11 Rechte	rot	FEHLT B11 Rechte: '600', gefunden '644'
+N6-verzeichnis	B11 PROBE_SECRET_DIR	rot	FEHLT B11 PROBE_SECRET_DIR benennt ein Geheimnis: 'rot 1', gefunden ' 0'
+N7-wort	B10 Wort	rot	FEHLT B10 Wort: '0 1', gefunden '1 0'
 S-accesspfad	B12 fragen	rot	FEHLT B12 fragen: '0 LeseEins RESSOURCE Abfrage <wurzel>/projekt/dateien/frage geändert;RESSOURCE Abfrage aussen/fragen/art geändert;RESSOURCE Abfrage aussen/fragen/ausfuehrbar geändert;RESSOURCE Abfrage aussen/fragen/exists geändert;RESSOURCE Abfrage auss
 S-canonicalize	B12 fragen	rot	FEHLT B12 fragen: '0 LeseEins RESSOURCE Abfrage <wurzel>/projekt/dateien/frage geändert;RESSOURCE Abfrage aussen/fragen/art geändert;RESSOURCE Abfrage aussen/fragen/ausfuehrbar geändert;RESSOURCE Abfrage aussen/fragen/exists geändert;RESSOURCE Abfrage auss
 S-checkAccessdateiF	B12 fragen	rot	FEHLT B12 fragen: '0 LeseEins RESSOURCE Abfrage <wurzel>/projekt/dateien/frage geändert;RESSOURCE Abfrage aussen/fragen/art geändert;RESSOURCE Abfrage aussen/fragen/ausfuehrbar geändert;RESSOURCE Abfrage aussen/fragen/exists geändert;RESSOURCE Abfrage auss
@@ -72,6 +138,21 @@ S-statpfad	B12 fragen	rot	FEHLT B12 fragen: '0 LeseEins RESSOURCE Abfrage <wurze
 S-symlink	B12 Wege selbst	rot	FEHLT B12 Wege selbst: '0 LeseEins RESSOURCE Abfrage aussen/neu/ordner/innen/datei entfallen;RESSOURCE Datei aussen/merker geändert', gefunden '0 LeseEins RESSOURCE Abfrage aussen/neu/ordner/innen/datei entfallen;RESSOURCE Datei aussen/merker geändert;RESSOU
 S-unlinkat	B12 Wege selbst	rot	FEHLT B12 Wege selbst: '0 LeseEins RESSOURCE Abfrage aussen/neu/ordner/innen/datei entfallen;RESSOURCE Datei aussen/merker geändert', gefunden '0 LeseEins RESSOURCE Abfrage aussen/neu/ordner/innen/datei entfallen;RESSOURCE Datei aussen/merker geändert;RESSOU
 S-unlinkpfad	B12 Wege selbst	rot	FEHLT B12 Wege selbst: '0 LeseEins RESSOURCE Abfrage aussen/neu/ordner/innen/datei entfallen;RESSOURCE Datei aussen/merker geändert', gefunden '0 LeseEins RESSOURCE Abfrage aussen/neu/ordner/innen/datei entfallen;RESSOURCE Datei aussen/merker geändert;RESSOU
-T-archivzeit	A12 Archivzeit	rot	FEHLT A12 Archivzeit: '-
+T-archivinhalt	A12 Archivinhalt	grün	Fall fehlt: Archiv mit gleichen Namen und anderem Inhalt; Träger slice-843
+T-archivzeit	A12 Archivzeit	rot	FEHLT A12 Archivzeit: '- wäre übernommen', gefunden 'RESSOURCE Archiv <probe>/aussen/selbst-1.0.jar geändert'
+T-jdkpfad	A12 Archivzeit	rot	FEHLT A12 Archivzeit: '- wäre übernommen', gefunden 'UMGEBUNG JAVA_HOME: geändert'
+T-jdkpfad-immer	A12 Archivinhalt	rot	FEHLT A12 Archivinhalt: 'BIBLIOTHEK selbst-1.0.jar: geändert
+T-treiber	B2 Treiber	rot	FEHLT B2 Treiber: 'umgebung benannt' in tr-alt/jvm-1/gemeinsam.tsv
+T-treiber-liste	B2 Treiber	rot	FEHLT B2 Treiber: 'umgebung benannt' in tr-alt/jvm-1/gemeinsam.tsv
+W-compose	A12	rot	FEHLT A12: '', gefunden 'diff -r -x klassenpfad -x 'konfiguration*' -x laufzeit.tsv -x kopf <probe>/u-alt/jvm-1/gemeinsam.tsv <probe>
+W-ganzer-wert	B11 Aufruf	rot	FEHLT B11 Aufruf: '1', gefunden '0'
 W-geheim	B11 PROBE_TOKEN	rot	FEHLT B11 PROBE_TOKEN benennt ein Geheimnis: 'rot 1', gefunden ' 0'
 W-geheim-verzeichnis	werte-check	rot	Selbstprobe: PROBE_SECRET unter verzeichnis wird nicht abgewiesen
+W-gesetzt-leer	B11 gesetzt	rot	FEHLT B11 gesetzt: 'JVM Systemeigenschaft probe.gesetzt', gefunden 'JVM Systemeigenschaft probe.pfade o Datei <lauf>/cid o Datei <lauf>/datei'
+W-muster-beliebig	B11 das Muster trifft	rot	FEHLT B11 das Muster trifft beliebigen Text: 'rot 1', gefunden ' 0'
+W-muster-strich	B11 die Regel gesetzt	rot	FEHLT B11 die Regel gesetzt hat als Muster allein -: 'rot 1', gefunden ' 0'
+W-pfade-name	B11 pfade	rot	FEHLT B11 pfade: 'JVM Systemeigenschaft probe.pfade', gefunden ''
+W-pfade-wurzel	B11 gleich	rot	FEHLT B11 gleich: '', gefunden 'JVM Systemeigenschaft probe.pfade o Datei <lauf>/cid o Datei <lauf>/datei'
+W-port-nur	B11 Inhalt	rot	FEHLT B11 Inhalt: 'o Datei <lauf>/datei', gefunden 'JVM Systemeigenschaft probe.pfade o Datei <lauf>/cid o Datei <lauf>/datei'
+W-temporaer	B11 gleich	rot	FEHLT B11 gleich: '', gefunden 'o Datei <lauf>/cid o Datei <lauf>/datei'
+W-weitergeben	B11 gleich	rot	FEHLT B11 gleich: '', gefunden 'UMGEBUNG weitere JVM PROBE_JDBC'
