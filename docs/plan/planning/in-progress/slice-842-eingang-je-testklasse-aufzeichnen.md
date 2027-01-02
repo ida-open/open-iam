@@ -80,6 +80,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ### Pflichtläufe und Abschluss
 
 - [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
+      Vermerk: Vier Mutationen sind grün, weil der Probe je ein Fall fehlt; Träger `slice-843`, Gründe in §7.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
 - [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
@@ -477,12 +478,23 @@ Verifikation bestätigen §2. §7 hält den Lerneintrag fest und nennt die Werte
 
 ## 7. Closure-Notiz
 
-**Mutationen.** Jede lief für sich in einer Wegwerfkopie gegen die Probe. Abgelegt sind Zelle und
-Meldung je Mutation in [`mutationen.tsv`](../../adr/belege/0070/eingang-je-testklasse/mutationen.tsv), alle am Code von
-`7cb90dd2c`. Bisher sind es 76, alle rot.
+**Mutationen.** 157 liefen in Wegwerfkopien am Code von `7cb90dd2c`, 153 sind rot, vier grün. Zelle und Meldung je
+Mutation stehen in [`mutationen.tsv`](../../adr/belege/0070/eingang-je-testklasse/mutationen.tsv).
 
-**Noch offen:** 81 Mutationen zu den übrigen Zellen laufen an diesem Stand. Ihre früheren Läufe lagen vor dem letzten
-Umbau der Sonde, und ihre Ergebnisse sind nicht abgelegt.
+78 liefen einzeln, 79 in elf Sammelläufen mit Mutationen an verschiedenen Stellen. Eine Mutation gilt dort nur als
+rot, wenn ihre Zelle mit einer Meldung rot wird, die zu keiner anderen der Gruppe passt. Wo sich zwei verdeckten oder
+die Zuordnung offen blieb, lief die Mutation noch einmal allein.
+
+**Grün, Fall fehlt, Träger [slice-843](../in-progress/slice-843-unveraenderte-testklassen-uebernehmen.md).** Die vier
+Fälle entstehen dort vor der ersten Übernahme. Alle vier Mutationen blieben auch allein grün. Der Code ist in allen vier
+richtig, die Probe unterscheidet ihn nur nicht vom mutierten.
+
+| Mutation | Zelle | Was sie entfernt | Warum die Probe grün bleibt | Fehlender Fall |
+|---|---|---|---|---|
+| `N5-woerter` | B11 das Muster trifft | Ein Muster ist auch zu weit, wenn es nur einen Teil eines üblichen Werts trifft | jedes geprüfte Muster trifft auch einen ganzen Wert | ein Muster, das nur einen Teil trifft, etwa `ech` in `rechner` |
+| `T-archivinhalt` | A12 Archivinhalt | Von einem Archiv zählt der Inhalt der Einträge | das geänderte Archiv hat einen Eintrag mehr, schon die Namen unterscheiden sich | ein Archiv mit gleichen Namen und anderem Inhalt |
+| `N3-kind` | B12 kind | Ein Archiv auf dem Klassenpfad einer weiteren JVM zählt, das schon vor dem Agenten offen ist | das Archiv der Probe wird erst danach geöffnet und zählt auf dem zweiten Weg | ein Archiv, das vor dem Agenten offen ist |
+| `N3-adresse` | B12 adresse | Ein Archiv außerhalb des Klassenpfads zählt schon bei seiner `jar:`-Adresse | die Probe öffnet das Archiv beim Lesen neu, und das Öffnen zählt auch | ein Archiv, das beim Lesen über die Adresse schon offen ist |
 
 **Zu N-10** (weitere JVM und fremde Fäden) sind es vier Mutationen, alle rot:
 
@@ -532,7 +544,8 @@ ihnen.
 - **Lerneintrag, neuer Sensor:** Statt Fall für Fall steht jetzt in §3 eine Tabelle aller Dateioperationen des JDK,
   jede erfasst mit Fall oder nicht gezählt mit Grund. Die Probe liest die nativen Aufrufe des gepinnten JDK und wird
   rot, sobald einer fehlt. liegt in: `tools/repo/aufzeichnung-probe.sh` `B12 Dateioperationen` · seit slice-842
-- **Hinweise für `slice-843` und `slice-845`:** Aufzeichnungen älterer Fassungen der Sonde nicht mit neuen vergleichen.
+- **Hinweise für `slice-843` und `slice-845`:** Die vier fehlenden Fälle der Probe (oben) entstehen in `slice-843`.
+  Aufzeichnungen älterer Fassungen der Sonde nicht mit neuen vergleichen.
   Die Grenzen „Programm als Schreiber“ und offener Strom eines anderen (§3) vor der ersten Übernahme entscheiden.
   `PersistenzVertragsfaelleTest` hängt am ganzen Archiv `blf-testing.jar`; Ursache und Vorschlag stehen im Messbericht.
 - **Beobachtungs-Register:** `evidence/slice-842.md` in
