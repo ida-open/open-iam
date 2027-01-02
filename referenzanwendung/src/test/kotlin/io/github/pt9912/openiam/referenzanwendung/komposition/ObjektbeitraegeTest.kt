@@ -65,8 +65,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Angaben und Beiträge der vollen Anwendung an den Baustein [Objekte]. Jede Angabe weicht von der Vorgabe ab und wirkt
- * an einem Port der Anwendung. Die Bestände liegen im Speicher.
+ * Angaben und Beiträge der vollen Anwendung an den Baustein [Objekte]. Jede Angabe weicht von der Vorgabe ab. Der Fall
+ * liest ihre Wirkung an einem Port oder, wo er es sagt, das Feld des gebauten Teils. Die Bestände liegen im Speicher.
  */
 class ObjektbeitraegeTest {
     private val tenant = TenantId("objektbeitraege")
@@ -162,7 +162,7 @@ class ObjektbeitraegeTest {
         }
     }
 
-    /** Die Teilnehmer der Module laufen vor den weiteren der Installation, und diese in ihrer Reihenfolge. */
+    /** Weitere Teilnehmer der Installation laufen in ihrer Reihenfolge. */
     @Test
     fun `weitere Teilnehmer laufen in der Reihenfolge der Anwendung`() {
         val called = mutableListOf<String>()
@@ -176,9 +176,9 @@ class ObjektbeitraegeTest {
         }
     }
 
-    /** Die Module legen Wurzel und Person an. Dieselbe Wurzel weist der Objektport als verwalteten Typ ab. */
+    /** Die Wurzel weist der Objektport als verwalteten Typ ab. */
     @Test
-    fun `Wurzel und Person entstehen allein über die Modulanlagen der Anwendung`() {
+    fun `die Module der Anwendung legen Wurzel und Person an`() {
         app().use { app ->
             prepare(app)
             val direct = assertThrows<BlfException> {
@@ -224,7 +224,7 @@ class ObjektbeitraegeTest {
         }
     }
 
-    /** Ohne Schlüssel hätte der Befehl keinen Inhaltsvergleich, ohne Formen bliebe der Klartext am Schreibweg stehen. */
+    /** Der Objektport bildet mit Schlüssel und Formen der Anwendung die pseudonymisierte Form und speichert sie. */
     @Test
     fun `die Anwendung pseudonymisiert ein angelegtes Attribut mit ihrem Schlüssel`() {
         registry = Referenzwerte.registry(listOf(SecretTypes), "referenzanwendung")

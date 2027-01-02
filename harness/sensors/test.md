@@ -1038,8 +1038,9 @@ mit produktiver Kandidatenprüfung. · seit slice-469
 liest ihn an einem Port von Datenhaltung oder Regelkatalog: Altschlüssel, Typstände ohne eigene Registry, Registry,
 Berechtigungen, Form der Korrelationskennung, größte Ausdruckstiefe, Kennung der Installation und Uhr. Die übergebene
 Laufzeitbindung antwortet allein zwischen Start und Ende der Anwendung und bindet einmal.
-`AusschnittTest` startet Datenhaltung und Regelkatalog allein und zusammen mit den Objekten. Übernahme, Schemaabfrage,
-Anlage und Neuberechnung gelingen allein zwischen Start und Ende. Ein Klassenlader weist dabei und bei der
+`AusschnittTest` startet Datenhaltung und Regelkatalog allein und zusammen mit den Objekten. Übernahme und
+Schemaabfrage gelingen allein zwischen Start und Ende; Anlage, Änderung, Neuberechnung und Löschung gelingen ohne
+weitere Teile. Ein Klassenlader weist dabei und bei der
 Tabellenzuordnung für die Bereitstellung Basiskomposition, Prozesse, Ablage, Identität, Zugriff und Provisionierung ab;
 die Klassendateien der Bausteine nennen keinen dieser Teile. Der Zugriff auf einen nicht gewählten Teil endet mit
 dessen Namen. Beiträge bekommen die Regelstände, mit denen der Baustein rechnet, und das Mandantenmodell wirkt ohne den

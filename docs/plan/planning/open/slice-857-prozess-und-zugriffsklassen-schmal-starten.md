@@ -149,7 +149,8 @@ stillzulegen. Im Ausschnitt entfällt er.
 [slice-855](slice-855-messaging-der-basiskomposition-herausloesen.md) und
 [slice-856](slice-856-provisionierung-der-basiskomposition-herausloesen.md) und teilt mit ihnen keine
 Hauptquelle. `MutationRightsFixture` ändert allein er; slice-854 und slice-855 übergeben ihr den Aufbau
-aus ihren Testklassen.
+aus ihren Testklassen. Die Klasse liegt nahe an der Grenze aus `SPEC-180`; der Umbau braucht dort Platz und lagert
+Hilfen ohne Zustand aus.
 
 Ausnahmen, Matrix, Stempel und `soll.tsv` sind allen Slices der Welle gemeinsam. Der spätere Zweig
 erzeugt Matrix, Stempel und `soll.tsv` aus dem zusammengeführten Stand neu.

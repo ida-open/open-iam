@@ -200,6 +200,8 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
   Slice des Teils ihn in die Datei seines Bausteins zieht.
 - `RuntimeContractPostgresTest` prüft die Laufzeitbindung am Ausschnitt. Dass die volle Anwendung die übergebene
   Bindung einmal und allein zwischen Start und Ende bedient, hält ein neuer Unit-Fall in `BausteinUebergabenTest`.
+- `MutationRightsFixture` überschritt mit dem Aufbau die Klassengrenze aus `SPEC-180`. Eine Abfragehilfe ohne Zustand
+  der Klasse steht deshalb in der Datei. Die nächste Umstellung trifft dieselbe Grenze wieder.
 - Das Mandantenmodell ohne IAM nutzt keine der zwölf Klassen. Es entsteht hier und hat eine eigene Zelle
   O7; die ersten Klassen dazu stellt slice-860 um.
 
@@ -230,6 +232,9 @@ zieht jeder gehaltene Körper mit um; das Review vergleicht die Einträge vorher
 | `RuleActivationPostgresTest` | Datenhaltung, Katalog, Objekte |
 | `RuleActivationProcessTest` | Datenhaltung, Katalog, Objekte |
 | `RuntimeContractPostgresTest` | Datenhaltung, Katalog, Objekte |
+
+`RuntimeContractPostgresTest` baut zusätzlich eine `BlfModelComposition` und prüft, dass deren Laufzeitport vor der
+Bereitschaft abweist. Sie enthält weder IAM noch Prozesse.
 
 Keine der zwölf Klassen trägt eine Szenariokennung. Vier nennen in ihrer Beschreibung ein Szenario, zu
 dem sie einen Teil belegen. `RuleActivationPostgresTest` hat einen Fall, der die Bindung des
