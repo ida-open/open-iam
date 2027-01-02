@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash 2f4b37b86f73955f125a96453b391b7e16de26190e00ba2805a0639023b56df3
+hash ab85953ade2aa58299de13bee874b8c2299ec625430d8a2494c98b43103da426
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000101010101111111111000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001110111
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1111000000000000000
@@ -838,7 +838,7 @@ klasse 07917a7bd3aad5d4 io/github/pt9912/openiam/blf/model/Trigger 1101011111110
 klasse 68252f647a248c5e io/github/pt9912/openiam/blf/model/WorkBackoffKt 111111
 klasse e7cbca2fb1afbd75 io/github/pt9912/openiam/blf/model/WorkFailure 111111110110101110110111000011100001000000000011
 klasse 172421810e94d289 io/github/pt9912/openiam/blf/model/WorkFailure$Call 11010
-klasse 1538ab792d907cd1 io/github/pt9912/openiam/blf/model/WorkerErrors 1111010111100100100010001111111111111110011010110110011101001111
+klasse 1538ab792d907cd1 io/github/pt9912/openiam/blf/model/WorkerErrors 1111010111100100100010001111111111111110011010111110111101001111
 klasse 3a8366855b1b3413 io/github/pt9912/openiam/blf/model/WorkerErrors$Companion 11
 klasse 124042ca9145009f io/github/pt9912/openiam/blf/model/WorkerLoop 1111100111010111011001101111111111111110111101111010000011111010111111111101
 klasse ed0fb5209a4ce6e9 io/github/pt9912/openiam/blf/model/WorkerLoop$pause$1 1111
