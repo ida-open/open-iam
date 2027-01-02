@@ -62,6 +62,7 @@
 # der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
 # Stempel und im Aggregat dazu die, die STICHPROBE_INTEGRATION nennt (ADR-0213), schreibt nach PASS den Stempel einer
 # Einheit, die keinen passenden hat, und loescht ihn, wenn sie nicht PASS ist. Ohne solche Einheit startet kein Docker.
+# Mit OPENIAM_AUFZEICHNUNG=1 faehrt integration jede gewaehlte Einheit als Probelauf; stempel/ bleibt unveraendert.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -607,10 +608,16 @@ vertrag_vorbedingung() {
 
 # integration [<projekt>]: Lauf der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 4).
 integration() {
-	local auswahl="${1:-}" kennung os arch rc status rot=0 fehler=0
+	local auswahl="${1:-}" kennung os arch rc status rot=0 fehler=0 probelauf="${OPENIAM_AUFZEICHNUNG:-0}"
 	local -a gewaehlt=() formfehler=()
 	declare -A ENTSCHEIDUNG=() H=() G=()
 	if entzug_offen; then die "offener Belegentzug — make test"; fi
+	case "$probelauf" in
+	0 | 1) ;;
+	*) die "OPENIAM_AUFZEICHNUNG=$probelauf, erwartet 1, 0 oder leer" ;;
+	esac
+	[ "$probelauf" = 0 ] || [ -z "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ] ||
+		die "OPENIAM_AUFZEICHNUNG und OPENIAM_DURCHSTICH_ABDECKUNG schliessen sich aus"
 	selbstprobe
 	[ -d "$INTEGRATION" ] || die "Vorbedingung: $INTEGRATION fehlt — make test"
 	integration_einheiten
@@ -656,6 +663,10 @@ integration() {
 		[ "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]}" = uebernommen ]; then
 		ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
 	fi
+	# Mit Schalter faehrt jede gewaehlte Einheit als Probelauf: Er liest und schreibt keinen Stempel.
+	if [ "$probelauf" = 1 ]; then
+		for kennung in "${gewaehlt[@]}"; do ENTSCHEIDUNG[$kennung]=probelauf; done
+	fi
 	for kennung in "${gewaehlt[@]}"; do
 		[ "${ENTSCHEIDUNG[$kennung]}" = uebernommen ] && continue
 		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
@@ -676,7 +687,9 @@ integration() {
 			bash "$root/$INTEGRATION_LAUF" integration "${I_NAME[$kennung]}" "$kennung" "${I_VERZ[$kennung]}" || rc=$?
 		fi
 		case "$rc" in 0) status=PASS ;; 1) status=FAIL ;; *) status=ERROR ;; esac
-		if [ "${ENTSCHEIDUNG[$kennung]}" = nicht-stempelbar ]; then
+		if [ "${ENTSCHEIDUNG[$kennung]}" = probelauf ]; then
+			echo "integration: $kennung Probelauf mit Aufzeichnung $status, kein Stempel"
+		elif [ "${ENTSCHEIDUNG[$kennung]}" = nicht-stempelbar ]; then
 			echo "integration: $kennung nicht stempelbar (${G[$kennung]}) $status"
 		else
 			echo "integration: $kennung ${ENTSCHEIDUNG[$kennung]} $status (${H[$kennung]})"
@@ -693,6 +706,10 @@ integration() {
 	[ "$fehler" -eq 0 ] || die "Stempel konnte nicht geloescht werden"
 	[ "$rot" -ne 2 ] || exit 2
 	[ "$rot" -eq 0 ] || exit 1
+	if [ "$probelauf" = 1 ]; then
+		echo "integration: ${#gewaehlt[@]} Einheit(en) PASS, Probelauf mit Aufzeichnung, kein Nachweis"
+		return
+	fi
 	echo "integration: ${#gewaehlt[@]} Einheit(en) PASS"
 }
 
