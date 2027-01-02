@@ -130,8 +130,8 @@ A tut das mit `durchstich.sh` und dem Runner.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `tools/repo/durchstich.sh`, `EmbeddedInventory.kt`, `EmbeddedResultCheck.kt`, `EmbeddedSession.kt`, Runner `embedded.py` | update | A: fahrende Klassen auf zwei Gruppen verteilen; je Gruppe eine Aufzeichnung, Zusammenführung; Überschneidung allein ohne Übernahme; `qualify` zeichnet auf |
-| eigene Gradle-Datei `keycloak-auswahl.gradle.kts` der Referenzanwendung | neu | B: Auswahl und Aufzeichnung an `keycloakTest` und `ganzerWegTest` |
+| `tools/repo/durchstich.sh`, `tools/repo/durchstich-auswahl.sh`, `EmbeddedInventory.kt`, `EmbeddedResultCheck.kt`, `EmbeddedSession.kt`, Runner `embedded.py` | update | A: fahrende Klassen auf zwei Gruppen verteilen; je Gruppe eine Aufzeichnung, Zusammenführung; `durchstich-auswahl.sh` liest die Ereignisse jeder Gruppe statt allein der ersten; Überschneidung allein ohne Übernahme; `qualify` zeichnet auf |
+| eigene Gradle-Datei `keycloak-auswahl.gradle.kts` der Referenzanwendung | neu | B: Auswahl, Aufzeichnung und feste Folge der Testklassen an `keycloakTest` und `ganzerWegTest`; das Messskript kehrt die Folge um |
 | `referenzanwendung/build.gradle.kts` und ihre Sollform für `make architecture-check` | update | B: bindet die eigene Datei ein; `maxHeapSize` an beiden Tasks |
 | `tools/repo/durchstich-keycloak.sh` | update | B: auswählen, dann erst Testdienste starten; `compose-generator.yaml` als Dienst nennen |
 | `keycloak.regelsatz`, `wechselnd-keycloak.tsv`, `erzeugt-keycloak.tsv`, `ausnahmen-keycloak.tsv` und die Liste der eingebauten Fehler für Keycloak unter `tools/repo/aufzeichnung/` | neu | B: Regeln, Werte und Dateien allein von Keycloak, je mit Grund |
@@ -163,7 +163,7 @@ dem Einschalten an den zwei Läufen aus B3 abzugleichen; die Messung geht dem Le
 | A4 Freigabe | Ohne den Beleg mit zwei Gruppen hat jeder Lauf mit Aufzeichnung außer einem Freigabelauf eine Gruppe. Lauf mit zwei Gruppen und serielle Kontrolle desselben Freigabelaufs: je Testklasse dieselben Methoden samt einmaliger Arbeit; jede Abweichung ist nach Nr. 13 a) erklärt. `qualify` fährt voll und zeichnet auf, auch in der Abbruchprobe; die Einträge der seriellen Kontrolle liegen in der Ablage der Messung | Zeile für eine Gruppe gilt für zwei; eine wandernde einmalige Methode gilt als schwankend; `qualify` mit Auswahl; Kontrolle ohne Einträge | Probe, E2E |
 | B1 Nichts geändert | Zweiter Lauf am selben Stand mit anderem Port, Projektnamen, Arbeitsbaum, Geheimnis und Zertifikat: keine Klasse läuft, Exit 0, kein Testdienst startet, und das Geheimnis steht in keiner Datei der Aufzeichnung. Anderer Image-Digest: jede läuft mit `EINRICHTUNG`. Anderer Aufruf für das Zertifikat: jede läuft. | Geheimnis zählt roh; Dienste vor der Auswahl gestartet | Probe, E2E |
 | B2 Zwei Aufrufe | `keycloakTest` und `ganzerWegTest` haben je eigenen Bestand, eigene Auswahl und eigenen Abgleich unter der einen Freigabe des Targets; hat ein Aufruf keine fahrende Klasse, startet sein Keycloak nicht. Nachweis und `make e2e-report` nennen jeden Fall einmal | Bestand beider Aufrufe vermischt; Auswahl im zweiten Aufruf ohne Freigabe | Probe, E2E |
-| B3 Freigabe Keycloak | Freigabemessung nach Nr. 13 l): je Aufruf ein Lauf in gewöhnlicher und einer in umgekehrter Folge mit denselben Methoden je Testklasse, ein unveränderter Lauf mit Auswahl und eine gemeinsame Berechnung für Schema, Bibliothek, Dienst, Argument und Umgebung der Test-JVM, in der jede Klasse jeden Grund mit Gegenstand nennt. Der Lauf in umgekehrter Folge ist zugleich der zweite Lauf für die Werteliste, aus einem anderen Arbeitsbaum am selben Stand. Voraussetzung ist die geltende Freigabe der Persistenz mit denselben Prüfsummen der gemeinsamen Dateien. Unbestimmte Eingänge höchstens 2 % der Klassenzeit. Die Freigabe von Embedded genügt nicht | Je Fehler der zugehörige Eingang entfernt; Freigabe ohne die der Persistenz; Freigabe von Embedded gilt für Keycloak | E2E, Probe |
+| B3 Freigabe Keycloak | Freigabemessung nach Nr. 13 l): je Aufruf ein Lauf in gewöhnlicher und einer in umgekehrter Folge mit denselben Methoden je Testklasse, ein unveränderter Lauf mit Auswahl und eine gemeinsame Berechnung für Schema, Bibliothek, Dienst, Argument und Umgebung der Test-JVM, in der jede Klasse jeden Grund mit Gegenstand nennt. Der Lauf in umgekehrter Folge ist zugleich der zweite Lauf für die Werteliste, aus einem anderen Arbeitsbaum am selben Stand; die Angabe der Folge ist beim Vergleich der Werte ein erwarteter Unterschied. Voraussetzung ist die geltende Freigabe der Persistenz mit denselben Prüfsummen der gemeinsamen Dateien. Unbestimmte Eingänge höchstens 2 % der Klassenzeit. Die Freigabe von Embedded genügt nicht | Je Fehler der zugehörige Eingang entfernt; Folge wird nicht umgekehrt; Freigabe ohne die der Persistenz; Freigabe von Embedded gilt für Keycloak | E2E, Probe |
 | B4 Dateien je Ziel | Eine geänderte Datei allein von Keycloak lässt die Freigabe von Embedded gelten und hebt die von Keycloak auf; eine allein von Embedded umgekehrt. `einmalig-e2e.tsv` hebt beide auf | Dateien der E2E zählen für beide Ziele; `einmalig-e2e.tsv` zählt für eines allein | Probe |
 | C1 Wann der volle Lauf entfällt | Ein Pflichtlauf übernahm Klasse X nach einer Änderung: Welle-Closure mit Übernahme ist Exit 1. Ein voller Lauf besteht X mit gleichem Eingang: X steht als bestätigt in der Freigabedatei, und die nächste Welle-Closure darf übernehmen, auch wenn X erneut übernommen wurde. Kommt eine übernommene Klasse Y dazu, ist sie wieder Exit 1. Übernahme am unveränderten Stand verlangt keinen vollen Lauf. Klasse nach der Übernahme geändert und gefahren: kein voller Lauf verlangt. Widerspruch oder fehlende Ablage: voller Lauf verlangt. Eine neue Freigabe leert die Liste der bestätigten Klassen; verlangt ist er danach nur bei einem passenden Eintrag mit Vermerk. Voller Lauf am selben Commit und Digest: Nachweis auch für Kandidat und Release; bei anderem Commit oder Digest nicht | Voller Lauf bestätigt eine Klasse ohne vorherige Übernahme; Klassen bleiben nach Widerspruch bestätigt; Y gilt als bestätigt; Digest nicht verglichen; neue Freigabe allein verlangt den vollen Lauf | Probe |
 
@@ -185,18 +185,18 @@ dem Einschalten an den zwei Läufen aus B3 abzugleichen; die Messung geht dem Le
 
 **Freigabe:** Der Schnitt teilt den Umfang, dessen Bau der Nutzer am 2027-01-01 mit `slice-844` angeordnet hat.
 ADR-0252 und ADR-0254 hat der Nutzer am 2027-01-02 angenommen. <!-- d-check:ignore (liegt noch nicht auf main) -->
-Seine Zustimmung zum Schnitt und zu den Laufzeiten in §2 steht aus.
+Am selben Tag hat er dem Schnitt und den Laufzeiten in §2 zugestimmt. Gebaut wird nach Abschluss von `slice-844`.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-- Der Nutzer hat dem Schnitt und den Laufzeiten in §2 zugestimmt.
+- Der Nutzer hat dem Schnitt und den Laufzeiten in §2 zugestimmt (erfüllt am 2027-01-02).
 - ADR-0249, ADR-0252 und ADR-0254 liegen auf `main`, <!-- d-check:ignore (liegt noch nicht auf main) -->
   ebenso ihr Text der Spezifikation (`SPEC-542` Anm. 10 Nr. 12 und 13).
 - [slice-844](slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) liegt in `done/`. Er enthält vor seiner
   Freigabemessung: den Vermerk der Übernahme und die bestätigten Klassen in `Eintrag`, `Eintraege` und `Freigabe`, das
   Lesen einer Freigabe für zwei Gruppen und die Fehlerarten je Ziel statt je Stufe. Das ist dort beauftragt.
-- Ein unabhängiges Planreview ist ohne offenen blockierenden Befund. Das
-  [erste](../../../reviews/2027-01-02-slice-863-plan-review.md) ist eingearbeitet, eine Nachschau steht aus.
+- Ein unabhängiges Planreview ist ohne offenen blockierenden Befund (erfüllt am 2027-01-02 mit der Nachschau zum
+  [Planreview](../../../reviews/2027-01-02-slice-863-plan-review.md)).
 - Kein Slice in `in-progress/` ändert den Runner, `tools/repo/durchstich.sh` oder `tools/repo/durchstich-keycloak.sh`,
   auch `slice-841` nicht.
 

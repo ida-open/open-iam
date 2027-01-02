@@ -223,8 +223,8 @@ Parallele Sessions:
   ist,
   nie zugleich mit `slice-841`, weil beide den Runner ändern.
   [slice-844](../open/slice-844-aufzeichnung-in-jedem-lauf-einschalten.md) folgt auf `slice-843`, soweit er nicht
-  entfällt, danach [slice-863](../open/slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md), sobald der Nutzer
-  zugestimmt hat.
+  entfällt, danach [slice-863](../open/slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md); der Nutzer hat
+  am 2027-01-02 zugestimmt.
   [slice-864](../open/slice-864-auswahl-je-testklasse-als-eigenes-werkzeug.md) ersetzt zuletzt
   den eigenen Kern durch das Werkzeug aus dessen eigenem Repository.
   Danach gilt die Aufteilung wieder.
