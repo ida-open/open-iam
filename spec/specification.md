@@ -13937,7 +13937,7 @@ Anm. 10: Teststufen.
       verwechseln mit dem für zwei Gruppen nach Nr. 1 a), entsteht ebenso allein durch ausdrücklichen Aufruf, in einer
       Kopie des Stands. Er fährt seine Einheit auch bei passendem Stempel, zeichnet auf, schreibt und benutzt Einträge
       nach Nr. 13 ohne geltende Freigabe allein in einer eigenen, zu Beginn der Messung leeren Ablage, schreibt weder
-      Stempel noch Laufnachweis und gilt nicht für Nr. 4 und Nr. 6.
+      Stempel noch Laufnachweis und gilt nicht für Nr. 4 und Nr. 6, ausgenommen nach Nr. 13 l) (12).
     - g) **Ablage:** unter `build/aufzeichnung/`, nie eingecheckt, mit Prüfsumme. Sie ist kein Nachweis eines
       Pflichtlaufs und kein Eingang eines Stempels. Übernommen wird nie aus ihr, sondern aus dem Klasseneintrag, den der
       Lauf daraus bildet (Nr. 13 d)).
@@ -14172,10 +14172,15 @@ Anm. 10: Teststufen.
         eine ist rot. Ist keine der ausgewählten rot, wird er ersetzt.
       - (4) **Übersprungene Klassen:** Jede Klasse, die die Auswahl bei mindestens einem Fehler überspringt, fährt ohne
         Einträge und ohne Aufzeichnung mit allen Fehlern, bei denen sie übersprungen war, und mit keinem anderen.
-        Klassen mit derselben Menge von Fehlern fahren in einem Lauf und in gewöhnlicher Folge. Jede ist `PASS`.
-      - (5) **Rot in (4):** Die Klasse fährt mit jedem Fehler ihrer Menge einzeln, allein und in frischer Testumgebung.
-        Ist sie mit einem rot, entsteht keine Freigabe. Sonst nennt der Messbericht Klasse, Fehler und Ursache, etwa
-        Daten einer Vorgängerin, und die Freigabe darf entstehen.
+        Klassen mit derselben Menge von Fehlern fahren in einem Lauf und in gewöhnlicher Folge. Jede ist `PASS`. Vor dem
+        Lauf wird die Auswahl an seinem Stand berechnet: Jeder seiner Fehler erscheint bei mindestens einer Klasse des
+        Solls als Grund mit Gegenstand, und jede Klasse des Laufs ist übersprungen; sonst zählt er nicht.
+      - (5) **Rot in (4):** Der Lauf wird ohne Fehler wiederholt, sonst gleich. Ist eine Klasse nur mit den Fehlern rot,
+        entsteht keine Freigabe, auch wenn sie einzeln besteht: Sie oder eine Vorgängerin war zu Unrecht übersprungen.
+        Ist sie auch ohne Fehler rot, fährt sie allein in frischer Testumgebung, einmal mit den Fehlern des Laufs und
+        einmal ohne. Mit ihnen `PASS` ist sie geprüft. Ist sie nur mit ihnen rot, entsteht keine Freigabe; ist sie in
+        beiden rot, erst, wenn sie allein besteht oder als Ausnahme nach e) fährt. Der Messbericht nennt Klasse, Fehler
+        und Ursache.
       - (6) **Getrennt** fahren in (4) Fehler, die sich nicht zusammen übersetzen lassen, und Fehler, deren geänderter
         Code dieselbe Angabe berechnet; die Liste nennt sie. Ihre Klassen fahren mehrmals, bis jeder Fehler ihrer Menge
         in einem Lauf enthalten war.
@@ -14187,19 +14192,31 @@ Anm. 10: Teststufen.
       - (9) **Dateien der Freigabe:** Gemeinsam sind Sonde, Auswertung, Listen, Skripte und Build-Logik, die mehr als
         eine Stufe benutzt; sie zählen für jede Freigabe. Was allein die Integration oder allein die E2E benutzt, liegt
         in eigenen Dateien und zählt allein dort. Eine Build-Datei eines Projekts zählt allein mit dem Teil, der
-        Aufzeichnung und Auswahl einrichtet; er liegt in einer eigenen Datei.
+        Aufzeichnung und Auswahl einrichtet; er liegt in einer eigenen Datei. Zu den eigenen Dateien gehört, was die
+        Folge der Testklassen, die Zahl der Testprozesse und die Zahl der Klassen je Testprozess festlegt.
       - (10) **Erneuerung:** Ändert sich eine gemeinsame Datei, misst jedes Ziel neu, die Persistenz zuerst. Ändert sich
         allein eine eigene Datei der Stufe, genügen für deren Ziele der Lauf über alle Klassen in gewöhnlicher Folge,
         ein unveränderter mit Auswahl, die Berechnung für Fehler, die jede Klasse auslösen, und bei `make e2e-embedded`
         Berechnung und Wirkung des Fehlers in der weiteren JVM; ändert sich ihre Liste einmaliger Arbeit, kommt der Lauf
-        in umgekehrter Folge hinzu. Der unveränderte Lauf gehört zu jeder Messung und liefert den Anteil nach a), letzte
-        Bedingung; eine dort gelaufene Klasse nennt einen Grund, den a) auf 2 % begrenzt.
+        in umgekehrter Folge hinzu. Ändert sich diese Liste oder der Regelsatz der E2E, wird auch die Auswahl für den
+        Fehler in der Einrichtung des Archivs und den im Diensteintrag berechnet und gegen die im Messbericht der
+        letzten Freigabe gehalten; eine Klasse, die nicht mehr fährt, ist zu erklären. Der unveränderte Lauf gehört zu
+        jeder Messung und liefert den Anteil nach a), letzte Bedingung; eine dort gelaufene Klasse nennt einen Grund,
+        den a) auf 2 % begrenzt.
       - (11) **Proben** ohne Docker, mit gestellten Auswahlberichten und Aufzeichnungen: Aus drei Fehlern und fünf
-        Klassen entstehen genau die Läufe nach (4); zwei getrennte Fehler liegen nie im selben. Keine Freigabe entsteht
-        bei einer zu Unrecht übersprungenen Klasse, einem Fehler ohne rote Klasse, einer Klasse ohne erwarteten Grund in
-        (2), fehlender Breite und fehlender Freigabe der Persistenz. Eine geänderte Datei der E2E lässt die Freigabe der
-        Integration gelten und umgekehrt, eine geänderte gemeinsame keine. Die Integration fährt, wenn die Dateien der
-        E2E fehlen.
+        Klassen entstehen genau die Läufe nach (4); zwei getrennte Fehler liegen nie im selben. Ein Lauf nach (4), an
+        dessen Stand einer seiner Fehler bei keiner Klasse erscheint, zählt nicht. Keine Freigabe entsteht bei einer zu
+        Unrecht übersprungenen Klasse, auch wenn allein ihre Nachfolgerin rot ist und diese allein besteht, bei einem
+        Lauf nach (4), der mit und ohne Fehler rot ist, ohne den Ausgang nach (5), einem Fehler ohne rote Klasse, einer
+        Klasse ohne erwarteten Grund in (2), fehlender Breite und fehlender Freigabe der Persistenz. Eine geänderte
+        Datei der E2E lässt die Freigabe der Integration gelten und umgekehrt, eine geänderte gemeinsame keine. Eine
+        geänderte Folge der Testklassen, Zahl der Testprozesse oder Zahl der Klassen je Testprozess der E2E lässt deren
+        Freigabe nicht gelten. Die Integration fährt, wenn die Dateien der E2E fehlen.
+      - (12) **Lauf vor dem Review:** Der Lauf über alle Klassen in gewöhnlicher Folge erfüllt für `make e2e-embedded`
+        den Lauf vor dem Review nach Nr. 6 b), wenn er seriell und über den Runner jede Klasse des Targets fuhr und jede
+        `PASS` ist; Beleg sind sein Bericht und sein Commit. Ändert sich danach bis zum Ende der Messung eine Datei
+        außerhalb der Ausnahme nach Nr. 6, beginnt die Messung mit einem neuen. An der Closure wird er nicht
+        angerechnet.
 
 Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
 einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.

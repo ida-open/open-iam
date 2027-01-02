@@ -81,7 +81,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, läuft
       `make integration-test`, und die Stempel sind committet (`SPEC-542` Anm. 10 Nr. 6 a)).
 - [ ] Vor dem Review läuft `make e2e-embedded` einmal zusätzlich und voll, weil der Slice den Start der Testprozesse
-      ändert.
+      ändert. Ist die [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) dann
+      angenommen, ist das der Lauf vorwärts der Messung (B8). §7 nennt Commit, Exit und ob er für die Messung zählte.
 - [ ] Jedes bestehende E2E-Target läuft an der Closure einmal nacheinander mit Exit 0 (`SPEC-542` Anm. 10 Nr. 6 b) und
       Nr. 7), nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. `make e2e-embedded` startet
       über den Runner im Modus `auto` mit `--closure`. §7 nennt Exit, Commit, Rechnerprofil, Limits, zeitgleiche
@@ -106,9 +107,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `Regelsatz`, `Freigabe` und `Auswahl` in `openiam.aufzeichnung` | update | C: Wert `keine`, Freigabe ohne Zeitangabe, Ersparnis im Bericht; die 50 der Integration bleibt |
 | `Auswahl`, `Eintrag` und `Eintraege` in `openiam.aufzeichnung` | update | A: übersetzter Stand je Eintrag, Vergleich mit Angaben anderer Einträge; gebaut vor dem Einschalten, weil er das Format der Einträge ändert |
 | `freigabe.tsv` unter `tools/repo/aufzeichnung/` | update | A, B: Zeile für `make e2e-embedded` mit der Angabe, dass sie für eine Gruppe gilt, erst nach Annahme der [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) |
-| `tools/repo/aufzeichnung-probe.sh`, `tools/repo/klassenauswahl-probe.sh`, `tools/repo/aufzeichnung-freigabe.sh` | update | A, B: Proben und Messung: Berechnung ohne Testlauf, Teile je Fehlermenge, Einzelläufe |
+| `tools/repo/aufzeichnung-probe.sh`, `tools/repo/klassenauswahl-probe.sh`, `tools/repo/aufzeichnung-freigabe.sh` | update | A, B: Proben und Messung: Berechnung ohne Testlauf, auch am Stand jedes Teils, Teile je Fehlermenge, Wiederholung ohne Fehler, Einzelläufe |
 | `Reihenfolge`, `Freigabe` und `Gegenwart` in `openiam.aufzeichnung` | update | B: Lauf einer Klasse allein, Belege je Fehler, Dateien je Stufe |
-| `AbschlussE2e`, `openiam.aufzeichnung.gradle.kts`, `referenzanwendung/build.gradle.kts`, `klassenauswahl.sh` | update | B7: Teile der E2E in eigene Dateien |
+| `AbschlussE2e`, `openiam.aufzeichnung.gradle.kts`, `referenzanwendung/build.gradle.kts`, `klassenauswahl.sh` | update | B7: Teile der E2E in eigene Dateien, auch Folge der Testklassen, `maxParallelForks` und `forkEvery` von `durchstichTest` |
 | `tools/repo/durchstich.sh` | update | B5: Lauf einzelner Klassen ohne Aufzeichnung, allein in der Messung und ohne Laufnachweis |
 | Messbericht von `slice-842` | update | C: Werte mit Auswahl bei E2E |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md`, Sensor-Beschreibungen, `.claude/agents/`, `.claude/commands/` | update | Verhalten, Grenze, Pflichtläufe |
@@ -157,9 +158,10 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 | B2 Übrige Fehler | `methode-kindprozess`, `einrichtung-archiv`, Diensteintrag und `methode-reflexion`: je eine Berechnung und ein Lauf mit wenigen ausgewählten Klassen, mindestens eine rot. Einer bricht sofort ab und trifft 10 bis 90 % der Klassen. Die Liste steht hier, bevor die Messung beginnt | Fehler ohne rote Klasse gilt; Breite nicht geprüft | Messung; Probe |
 | B3 Gegenprobe | Ein voller Lauf widerspricht einem Eintrag mit gleichem Eingang: Exit 1, alle Einträge des Targets gelöscht, die der Integration nicht, Klasse genannt | Widerspruch nur gemeldet; alle Einträge des Rechners gelöscht | Probe |
 | B4 Reihenfolge | Je ein Lauf über alle Klassen vorwärts und rückwärts; der erste liefert die Einträge der Messung. Ein zweiter vorwärts fährt nur bei einer sonst nicht erklärten Abweichung, und zwar vor den Läufen einzelner Klassen. Die Klasse, die die Folge setzt, liegt außerhalb der Projektpakete und steht in keiner Aufzeichnung. Eine vom Vergleich genannte Testklasse fährt allein, ohne ihren Eintrag und in frischer Testumgebung; nennt die Aufzeichnung nicht genau sie, Exit 2. Je Testklasse dieselben Methoden samt einmaliger Arbeit; jede Abweichung ist nach Nr. 13 a) erklärt, und der Messbericht nennt Methode, Testklasse und warum sie keine einmalige Arbeit ist | Ein Eintrag aus `einmalig-e2e.tsv` entfernt; eine wandernde einmalige Methode gilt als schwankend; ein Lauf mit zwei Klassen zählt als allein gefahren; die Klasse der Folge zählt als Abweichung | Messung; Probe |
-| B5 Übersprungene Klassen | Jede Klasse fährt einmal ohne Einträge und Aufzeichnung mit genau den Fehlern aus B2, bei denen sie übersprungen war, in Teilen gleicher Fehlermenge: jede `PASS`. Eine rote fährt mit jedem Fehler einzeln; rot mit einem heißt keine Freigabe | Ein Fehler der Menge fehlt; eine Klasse fährt mit einem Fehler, der sie auswählt; ein Teil fährt mit Einträgen; rot ohne Einzellauf gilt als erklärt | Messung; Probe |
+| B5 Übersprungene Klassen | Jede Klasse fährt einmal ohne Einträge und Aufzeichnung mit genau den Fehlern aus B2, bei denen sie übersprungen war, in Teilen gleicher Fehlermenge: jede `PASS`. Vor jedem Teil nennt die Auswahl an seinem Stand jeden seiner Fehler mit Gegenstand und überspringt jede seiner Klassen. Ein roter Teil fährt noch einmal ohne Fehler: dann grün heißt keine Freigabe, auch wenn die Klasse allein grün ist. Auch rot: Die Klasse fährt allein mit und ohne Fehler; mit ihnen grün zählt sie als geprüft, nur mit ihnen rot heißt keine Freigabe, in beiden rot erst nach Behebung oder mit Ausnahme. Gestellter Fall: P ist zu Unrecht übersprungen und grün, K scheitert an seinem Wert | Ein Fehler der Menge fehlt; ein Fehler ist im Stand des Teils nicht eingebaut; eine Klasse fährt mit einem Fehler, der sie auswählt; ein Teil fährt mit Einträgen; rot im Teil gilt nach grünem Einzellauf als erklärt; Lauf ohne Fehler entfällt | Messung; Probe |
 | B6 Persistenz auf dem Endstand | Dieselbe Messung mit ihrer Liste, ohne `methode-ausgefuehrt`: eine Berechnung für sieben Fehler, sechs einzeln; die Laufzeit aus der ersten Freigabe bleibt stehen. Ihre Freigabe liegt vor der der E2E und nennt dieselben Prüfsummen der gemeinsamen Dateien | Freigabe der E2E ohne die der Persistenz | Messung; Probe |
-| B7 Getrennte Dateien | `AbschlussE2e`, der Zweig für `durchstichTest`, die Listen und Skripte der E2E und der Teil der Build-Datei, der Aufzeichnung und Auswahl einrichtet, liegen in eigenen Dateien. Eine Änderung daran lässt die Freigabe der Integration gelten; eine an gemeinsamen Dateien lässt keine gelten. Die Integration fährt ohne die Dateien der E2E | Datei der E2E zählt für die Integration; gemeinsame Datei zählt nur für eine Stufe | Probe |
+| B7 Getrennte Dateien | `AbschlussE2e`, der Zweig für `durchstichTest`, die Listen und Skripte der E2E und der Teil der Build-Datei, der Aufzeichnung und Auswahl einrichtet oder Folge der Testklassen, `maxParallelForks` und `forkEvery` festlegt, liegen in eigenen Dateien. Eine Änderung daran lässt die Freigabe der Integration gelten; eine an gemeinsamen Dateien lässt keine gelten. Die Integration fährt ohne die Dateien der E2E. Nach geänderter Liste einmaliger Arbeit oder geändertem `e2e.regelsatz` verlangt die Erneuerung auch die Auswahl für `einrichtung-archiv` und den Diensteintrag, verglichen mit der im Messbericht | Datei der E2E zählt für die Integration; gemeinsame Datei zählt nur für eine Stufe; geänderte Folge lässt die Freigabe gelten; Erneuerung ohne diese Auswahl gilt | Probe |
+| B8 Lauf vor dem Review | Der Lauf vorwärts nach B4 läuft vor dem Review als Freigabelauf über den Budget-Runner, seriell, jede Klasse gefahren und `PASS`. Die übrigen Läufe folgen nach dem Review, am selben Commit. Ändert sich bis dahin eine Datei außerhalb der Ausnahme nach `SPEC-542` Anm. 10 Nr. 6, nimmt das Messskript seine Einträge nicht an und verlangt einen neuen | Einträge eines anderen Stands angenommen; Lauf mit nicht gefahrener Klasse genügt | Messung; Probe |
 | C1 Ersparnis | Ein Lauf mit gelaufenen und übernommenen Klassen nennt die Klassenzeit der übernommenen nach ihren Einträgen, die Zeit für Vergleich und Auswahl und Summen je Grund. Belege ohne Zeile `zeit` ergeben eine Freigabe, wenn der Regelsatz `grenze-zeit` auf `keine` setzt; bei einem Regelsatz mit Zahl nicht | Übernommene zählen mit 0; `keine` gilt auch für die Integration; Freigabe verlangt die Zeitangabe trotz `keine` | Probe |
 | C2 Anteil der Gründe | Der Bericht rechnet den Anteil aus und nennt über 2 % einen Befund | Grenze nicht geprüft | Probe, Messung |
 
@@ -169,16 +171,16 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 |---|---|
 | DoD A, erster Satz | A1 bis A4, A6, A7, A12, A18 bis A20 |
 | DoD A, zweiter bis vierter Satz | A3, A10; A9, A15; A8 |
-| DoD B | B1, B2, B4 bis B7; B3 im vollen Lauf |
+| DoD B | B1, B2, B4 bis B8; B3 im vollen Lauf |
 | DoD C | C1, C2 |
 | `SPEC-542` Anm. 10 Nr. 6 b), Übernahme im Abschlusslauf und danach; 6 b) (5) | A7, A10; A11 |
 | Nr. 6 c), Welle-Closure | A9: immer voll; das Entfallen liefert `slice-863` |
 | Nr. 12 a) und b), Geltung für das Target und Angabe im Nachweis | A8, A20 |
 | Nr. 13 a), Abweichungen; b), d), e), f), i) und j), andere Läufe, acht Einträge, übersetzter Stand und behobener Vorgänger | B4; A17, A7 |
 | Nr. 13 k) (1) Freigabe; letzte Sätze zu einer Gruppe | A8, B1, B2, B4, B5, C1, C2; A4 |
-| Nr. 13 l) Freigabemessung | (1) B2, B6; (2) B1; (3), (7) B2; (4) bis (6) B5; (9), (10) B7, Erneuerung selbst als Probe; (11) B1, B2, B5 bis B7 |
+| Nr. 13 l) Freigabemessung | (1) B2, B6; (2) B1; (3), (7) B2; (4) bis (6) B5; (9), (10) B7, Erneuerung selbst als Probe; (11) B1, B2, B5 bis B7; (12) B8 |
 | Nr. 13 l) (8) Grenze | Ausnahme: Sie nennt, was nicht gesucht wird |
-| Fitness Function und rote Mutationen der [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) | B1, B2, B4 bis B7 |
+| Fitness Function und rote Mutationen der [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) | B1, B2, B4 bis B8 |
 | Nr. 13 k), Satz zur ganzen Anwendung; (2) weitere JVM, (3) Werte und Dateien des Laufs, Diensteintrag und Liste | A15; A6; A1, A2, A14, A18, A19 |
 | Nr. 13 k) (4) Soll und Ablauf, (5) Vorgänger | A1, A3; A7 |
 | Nr. 13 k) (6) Nachweis, (7) volle Läufe | A10; A9, B3 |
@@ -214,8 +216,8 @@ freigegeben; eingeschaltet wird die Übernahme mit dem bestandenen Freigabelauf.
   Text der Spezifikation auf `main` oder im selben Merge.
 - Der Kern und die Korrekturen aus dem Code-Review zu `slice-842` liegen auf `main` oder im selben Merge.
 - [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) ist angenommen;
-  vorher beginnt keine Messung nach B1, B2, B5 und B6.
-- Die Messung nach B1, B2, B4 bis B6 und C2 ist bestanden; erst sie schreibt die Zeile in `freigabe.tsv`. Vorher
+  vorher beginnt keine Messung nach B1, B2, B5, B6 und B8.
+- Die Messung nach B1, B2, B4 bis B6, B8 und C2 ist bestanden; erst sie schreibt die Zeile in `freigabe.tsv`. Vorher
   übernimmt allein ein Freigabelauf in einer Kopie. Jeder Lauf darin startet über den Budget-Runner im Modus `serial`.
 
 **Reihenfolge:** `slice-842`, Kern aus `slice-843`, dann dieser Slice mit `slice-845` und der Rest von `slice-843`
@@ -228,7 +230,7 @@ E2E-Läufe seriell, auch solche, in denen fast jede Klasse fährt.
 
 - `in-progress` → `next`, wenn die Messung die 2 % aus C verfehlt. Die Übernahme bleibt aus, und der Nutzer
   entscheidet auf den Messwerten.
-- `in-progress` → `open`, wenn eine übersprungene Klasse mit einem einzelnen Fehler rot ist (B5). Die Übernahme bleibt
+- `in-progress` → `open`, wenn B5 eine zu Unrecht übersprungene Klasse zeigt. Die Übernahme bleibt
   aus, und der Architect entscheidet über den fehlenden Eingang.
 
 ## 5. Closure-Trigger
