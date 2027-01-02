@@ -38,7 +38,8 @@ Happy, Boundary, Negative ·
 [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md),
 [ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md),
 [ADR-0005](../../adr/0005-opentelemetry-collector.md),
-[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md),
+[ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md)
 
 **Berührte Spec-Stellen:** `SPEC-014` · `SPEC-015` · `SPEC-016` · `SPEC-017` · `SPEC-018` · `SPEC-019` · `SPEC-028` ·
 `SPEC-031` · `SPEC-034` · `SPEC-083` · `SPEC-084` · `SPEC-085` · `SPEC-086` · `SPEC-089` · `SPEC-097` · `SPEC-098` ·
@@ -139,6 +140,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       LH-Tags ihrer geprüften Aussagen. Der Runner fährt die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` nach
       `SPEC-488` ohne Eingriff, mit dem gemeinsamen Orakel und den beiden Gegenproben aus §3; ihre Tags nennen
       [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d).
+      Nach [ADR-0253](../../adr/0253-ein-test-am-ganzen-je-komposition.md) startet allein
+      `GanzerWegDistributedTest` in `make e2e-distributed` das Ganze: Start bis `READY`, ein Weg über jeden Service,
+      Broker und Workflow-Engine, Wiederanlauf, Beenden und die Ausfallfälle nach `SPEC-488`. Ein Fall hält die
+      Bausteine der Wurzel gegen die Schritte des Wegs. Alle übrigen Fälle und Szenarien laufen gegen Ausschnitte.
+      `SOLID-E2E-01` kennt die Wurzel der weiteren Komposition und die Startklassen ihrer Services, und
+      `make e2e-report` endet mit Exit 1, wenn der Test am Ganzen fehlt oder nicht bestanden ist.
       Bericht und erzeugte Matrix belegen für M4 die Engine-Grenzen aus
       [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
       Boundary und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler).
@@ -215,6 +222,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driving/blf-spring-boot-starter/src/`, `blf-micronaut/src/` | neu | Driving Adapter |
 | `tests/e2e/` | update | Weitere Fixtures im Format aus [slice-768](../done/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) |
 | `referenzanwendung/src/`, `repo.mk` | update | Weitere Komposition und ihre Targets, `distributed`-Runner für E2E-042 und die SEC-05-Fälle aus 290. |
+| `GanzerWegDistributedTest` im Projekt der weiteren Komposition | neu | der Test am Ganzen; das Kubernetes-Deployment (`SPEC-088`) fährt dieselbe Klasse in seiner Umgebung |
+| `tools/repo/solid/`, `harness/sensors/solid-check.md`, `tools/repo/e2e-report.sh` | update | `SOLID-E2E-01` für die weitere Wurzel mit Beispielen; der Bericht verlangt beide Tests am Ganzen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
 **Übernommene Zellen zu `ProvisioningOrderPort`**; `PROV-E2E-003` läuft mit `RETRIES_EXHAUSTED` und mit
@@ -341,7 +350,8 @@ Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Jeder Teil mit eine
 beiden Nachweise E2E-042 und SEC-05 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil
 mit `ProvisioningOrderPort` trägt die übernommenen Zellen aus §3, der Teil mit den REST-Pfaden nach `SPEC-252` die Zelle
 RF-1. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben übernimmt ein Teil, der startet, wenn alle
-Adapter der weiteren Komposition in `done/` liegen.
+Adapter der weiteren Komposition in `done/` liegen. Derselbe Teil baut `GanzerWegDistributedTest` mit der Regel und dem
+Bericht dazu. Die Teile davor belegen ihre Szenarien gegen Ausschnitte und starten das Ganze nicht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

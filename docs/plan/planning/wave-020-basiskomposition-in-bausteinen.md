@@ -86,7 +86,7 @@ vergessen wird.
 
 | Nach | Slices |
 |---|---|
-| — | slice-848, slice-849 (nach Annahme von ADR 0253) |
+| — | slice-848, slice-849 |
 | slice-848 | slice-850, slice-861 |
 | slice-850 | slice-851, slice-852, slice-853, slice-860 |
 | slice-852 | slice-856 |
@@ -94,8 +94,8 @@ vergessen wird.
 | slice-851, slice-852 und slice-853 | slice-857; mit slice-861 auch slice-854 |
 | alle übrigen | slice-859 |
 
-slice-850 und slice-861 brauchen die Regeländerung zu `SPEC-283` Nr. 2 nicht. Alle Slices, die eine Klasse mit
-Szenariokennung umstellen, brauchen sie.
+Grundlage für schmal gestartete Szenarien ist
+[ADR-0253](../adr/0253-ein-test-am-ganzen-je-komposition.md) mit `SPEC-283` Nr. 2 d).
 
 **Ein Test am Ganzen, mehrere Fälle.** `GanzerWegTest` bleibt die einzige Testklasse an der vollen Anwendung. Ihr Weg
 verteilt sich auf zwei Fälle, weil ein geschützter Wert eine übergebene Registry braucht und der Sollzustand mit ihr bis
