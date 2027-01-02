@@ -14020,20 +14020,24 @@ Anm. 10: Teststufen.
       das jede Klasse.
     - e) **Gründe:** Eine Klasse fährt allein aus einem dieser Gründe, und der Bericht nennt jeden zutreffenden mit dem
       Gegenstand, beim gemeinsamen Eingang auch, warum er jede Testklasse der Einheit trifft. *Geändert* ist `METHODE`,
-      `AUFBAU`, `RESSOURCE`, `SCHEMA`, `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM` oder `UMGEBUNG`. *Nicht bestimmbar*
-      ist der Eingang aus `NEU` (kein Eintrag), `NICHT-BESTANDEN` (letztes Ergebnis nicht `PASS` oder letzter Lauf nach
-      d) ohne Urteil; löschte schon dieser Lauf die Einträge, ist der Grund `NEU`), `WECHSELND` (f)), `UNGUELTIG`
-      (Eintrag oder Aufzeichnung ungültig), `KIND-UNVOLLSTAENDIG` (die Testklasse startet eine weitere JVM, deren
-      Aufzeichnung fehlt) oder `DATEI` (gelesene Datei des Arbeitsbaums außerhalb des Klassenpfads). *Mitgefahren* ist
-      eine Klasse mit `VORGAENGER` (f)). Nennt ein anderer gespeicherter Eintrag eines bestandenen Laufs derselben
-      Klasse eine selbst beobachtete Methode, einen Aufbau oder eine Ressource, die der passende nicht führt, und hat
-      sich der Gegenstand seit dem Lauf des passenden geändert, fährt die Klasse mit dem Grund dieses Gegenstands. Dazu
-      nennt jeder Eintrag den übersetzten Stand seines Laufs. Fehlt dieser Stand, ist der Eintrag `UNGUELTIG`. Ein
-      Unterschied ohne Grund in dieser Liste ist Exit 2. Der Bericht nennt je Grund die Zahl der Klassen und ihre Zeit.
-      Eine dauerhafte Ausnahme steht mit Testklasse, Grund, Ursache und dem offenen Slice, der sie auflöst (SPEC-080),
-      in einer Liste im Repository. Ein Gate in `make gates` weist eine Zeile ohne diese Angaben, mit unbekannter Klasse
-      oder unbekanntem Grund, mit abgeschlossenem Slice und eine doppelte Zeile mit Exit 2 ab; `make docs-check-host`
-      hält den offenen Slice auch bei einem reinen Doku-Stand.
+      `AUFBAU`, `RESSOURCE`, `SCHEMA`, `EINRICHTUNG`, `BIBLIOTHEK`, `DIENST`, `JVM` oder `UMGEBUNG`. `EINRICHTUNG` ist
+      ein Aufruf von `docker` oder `psql` aus einmaliger Arbeit (Nr. 12 d)), den der Eintrag nicht nennt. Er steht erst
+      fest, wenn die Testumgebung eingerichtet ist: Ein Lauf mit Aufzeichnung hält seine Aufrufe nach seinen Testklassen
+      gegen jeden Eintrag, aus dem er übernimmt, und fährt jede Klasse, deren Eintrag einen davon nicht nennt, im selben
+      Lauf nach, in einem neuen Testprozess mit neuen Diensten. Eine geänderte Methode der Einrichtung ist `METHODE` und
+      steht schon vor dem Lauf fest. *Nicht bestimmbar* ist der Eingang aus `NEU` (kein Eintrag), `NICHT-BESTANDEN`
+      (letztes Ergebnis nicht `PASS` oder letzter Lauf nach d) ohne Urteil; löschte schon dieser Lauf die Einträge, ist
+      der Grund `NEU`), `WECHSELND` (f)), `UNGUELTIG` (Eintrag oder Aufzeichnung ungültig), `KIND-UNVOLLSTAENDIG` (die
+      Testklasse startet eine weitere JVM, deren Aufzeichnung fehlt) oder `DATEI` (gelesene Datei des Arbeitsbaums
+      außerhalb des Klassenpfads). *Mitgefahren* ist eine Klasse mit `VORGAENGER` (f)). Nennt ein anderer gespeicherter
+      Eintrag eines bestandenen Laufs derselben Klasse eine selbst beobachtete Methode, einen Aufbau oder eine
+      Ressource, die der passende nicht führt, und hat sich der Gegenstand seit dem Lauf des passenden geändert, fährt
+      die Klasse mit dem Grund dieses Gegenstands. Dazu nennt jeder Eintrag den übersetzten Stand seines Laufs. Fehlt
+      dieser Stand, ist der Eintrag `UNGUELTIG`. Ein Unterschied ohne Grund in dieser Liste ist Exit 2. Der Bericht
+      nennt je Grund die Zahl der Klassen und ihre Zeit. Eine dauerhafte Ausnahme steht mit Testklasse, Grund, Ursache
+      und dem offenen Slice, der sie auflöst (SPEC-080), in einer Liste im Repository. Ein Gate in `make gates` weist
+      eine Zeile ohne diese Angaben, mit unbekannter Klasse oder unbekanntem Grund, mit abgeschlossenem Slice und eine
+      doppelte Zeile mit Exit 2 ab; `make docs-check-host` hält den offenen Slice auch bei einem reinen Doku-Stand.
     - f) **Wechselnde Klasse:** Ist eine Klasse nicht `PASS`, löscht der Lauf ihre Einträge mit diesem Eingang und
       vermerkt ihn. Besteht sie danach mit demselben Eingang, das heißt alles, was der rote Lauf aufzeichnete, ist
       unverändert, ist sie `WECHSELND` und bekommt keinen Eintrag, bis sich ihr Eingang ändert. War die Aufzeichnung in
@@ -14168,9 +14172,15 @@ Anm. 10: Teststufen.
         voraus; ohne sie entsteht für kein anderes Ziel eine.
       - (2) **Berechnung:** Je Fehler bestimmt der Lauf die Auswahl ohne Testklasse. Nennt jede Klasse des Solls den
         erwarteten Grund, ist der Fehler damit belegt. Mehrere solche Fehler teilen eine Berechnung, wenn jede Klasse
-        jeden ihrer Gründe mit seinem Gegenstand nennt; sonst folgt je Fehler eine eigene.
+        jeden ihrer Gründe mit seinem Gegenstand nennt; sonst folgt je Fehler eine eigene. Erwarteter Grund einer
+        geänderten Methode der Einrichtung ist `METHODE`.
       - (3) **Wirkung:** Jeder andere Fehler fährt als Freigabelauf mit einem Teil der ausgewählten Klassen; mindestens
-        eine ist rot. Ist keine der ausgewählten rot, wird er ersetzt.
+        eine ist rot. Ist keine der ausgewählten rot, wird er ersetzt. Den Grund `EINRICHTUNG` kann (2) nicht nennen;
+        ihn belegt die Persistenz für jedes Ziel, in einem Lauf. Der Fehler ändert allein eine Testklasse, und mit ihr
+        ruft die unveränderte Einrichtung anders auf. Nach (2) ist allein diese ausgewählt. Dann fährt ein Freigabelauf
+        mit Auswahl über jede Klasse des Solls: Die geänderte ist rot; jede übrige nennt danach allein `EINRICHTUNG` mit
+        dem neuen Aufruf, fährt im selben Lauf nach und ist `PASS`. Klassen, die schon der unveränderte Lauf nach (10)
+        fuhr, zählen dabei nicht. Weil keine Klasse übersprungen bleibt, gehört der Fehler in keinen Lauf nach (4).
       - (4) **Übersprungene Klassen:** Jede Klasse, die die Auswahl bei mindestens einem Fehler überspringt, fährt ohne
         Einträge und ohne Aufzeichnung mit allen Fehlern, bei denen sie übersprungen war, und mit keinem anderen.
         Klassen mit derselben Menge von Fehlern fahren in einem Lauf und in gewöhnlicher Folge. Jede ist `PASS`. Vor dem
@@ -14219,11 +14229,14 @@ Anm. 10: Teststufen.
         Klasse ohne erwarteten Grund in (2), fehlender Breite und fehlender Freigabe der Persistenz. Fährt im
         unveränderten Lauf jede Klasse wegen `UNGUELTIG` oder eine wegen `JVM`, endet die Messung dort; eine wegen
         `DATEI` innerhalb der 2 % hält sie nicht auf, eine darüber schon. Ein Fehler, bei dem jede Klasse fährt, aber
-        eine im unveränderten Lauf übersprungene seinen Grund nicht nennt, ergibt keine Freigabe. Eine geänderte Datei
-        der E2E lässt die Freigabe der Integration gelten und umgekehrt, eine geänderte gemeinsame keine. Eine geänderte
-        Datei, die allein `make keycloak-e2e-embedded` benutzt, lässt die Freigabe von `make e2e-embedded` gelten und
-        umgekehrt. Eine geänderte Folge der Testklassen, Zahl der Testprozesse oder Zahl der Klassen je Testprozess der
-        E2E lässt deren Freigabe nicht gelten. Die Integration fährt, wenn die Dateien der E2E fehlen.
+        eine im unveränderten Lauf übersprungene seinen Grund nicht nennt, ergibt keine Freigabe. An gestellten
+        Testklassen und mit einem Ersatz für `docker` führt eine geänderte Testklasse, mit der die Einrichtung anders
+        aufruft, zum Nachlauf jeder übrigen mit `EINRICHTUNG`; bleibt eine übernommen oder nennt sie einen anderen
+        Grund, entsteht keine Freigabe. Eine geänderte Datei der E2E lässt die Freigabe der Integration gelten und
+        umgekehrt, eine geänderte gemeinsame keine. Eine geänderte Datei, die allein `make keycloak-e2e-embedded`
+        benutzt, lässt die Freigabe von `make e2e-embedded` gelten und umgekehrt. Eine geänderte Folge der Testklassen,
+        Zahl der Testprozesse oder Zahl der Klassen je Testprozess der E2E lässt deren Freigabe nicht gelten. Die
+        Integration fährt, wenn die Dateien der E2E fehlen.
       - (12) **Lauf vor dem Review:** Der Lauf über alle Klassen in gewöhnlicher Folge erfüllt für `make e2e-embedded`
         den Lauf vor dem Review nach Nr. 6 b), wenn er seriell und über den Runner jede Klasse des Targets fuhr und jede
         `PASS` ist; Beleg sind sein Bericht und sein Commit. Ändert sich danach bis zum Ende der Messung eine Datei der
@@ -39339,5 +39352,5 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-02 | E2E gegen Ausschnitte: Szenarien laufen gegen Ausschnitte der Komposition, je Komposition startet genau eine Testklasse das Ganze (SPEC-283 Nr. 2 c), d), Nr. 4 und Nr. 6 d), SPEC-086, SPEC-488, SPEC-542 Anm. 10 Nr. 1 c), SPEC-995 Nr. 7 a)); Regel `SOLID-E2E-01` mit Beispiel `ARCH-NEG-45` (SPEC-111, SPEC-080, SPEC-082) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
 | 2027-01-02 | Klasseneinträge: Aufbau einer Klasse mit Reihenfolge, Namen der Parameter und der Quelldatei und Version der Klassendatei; nach einem Lauf ohne Urteil, auch einem abgebrochenen, fährt jede seiner Klassen wieder (SPEC-542 Anm. 10 Nr. 12 h), Nr. 13 b), d), e), f) und i)) |
 | 2027-01-02 | Freigabe der Klasseneinträge für E2E: Je eingebautem Fehler fährt zuerst der Lauf mit Auswahl; fährt er jede Klasse aus dem erwarteten Grund und ist eine rot, entfällt der volle Vergleichslauf (SPEC-542 Anm. 10 Nr. 13 k) (1) und (8)) |
-| 2027-01-02 | Freigabemessung mit drei Läufen über alle Testklassen: Auswahl je Fehler berechnet, jede übersprungene Klasse einmal mit allen Fehlern, bei denen sie übersprungen war; volle Vergleichsläufe je Fehler und die Regel der vorigen Zeile entfallen; Dateien der Freigabe je Stufe und Ziel getrennt, kürzere Erneuerung, Ende der Messung bei zu vielen Testklassen im unveränderten Lauf, Lauf vor dem Review zugleich Lauf der Messung (SPEC-542 Anm. 10 Nr. 12 f), Nr. 13 a), k) (1) und (8) und l)) |
+| 2027-01-02 | Freigabemessung mit drei Läufen über alle Testklassen: Auswahl je Fehler berechnet, jede übersprungene Klasse einmal mit allen Fehlern, bei denen sie übersprungen war; volle Vergleichsläufe je Fehler und die Regel der vorigen Zeile entfallen; Dateien der Freigabe je Stufe und Ziel getrennt, kürzere Erneuerung, Ende der Messung bei zu vielen Testklassen im unveränderten Lauf, `EINRICHTUNG` erst nach dem Lauf bestimmt und bei der Persistenz in einem Lauf belegt, Lauf vor dem Review zugleich Lauf der Messung (SPEC-542 Anm. 10 Nr. 12 f), Nr. 13 a), e), k) (1) und (8) und l)) |
 | 2027-01-02 | Vorhersagelauf `make e2e-embedded-vorhersage`: fährt allein die nach der Aufzeichnung betroffenen Testklassen mit Grund, ohne Stempel und Nachweis, nie als Pflichtlauf (SPEC-542 Anm. 10 Nr. 1 und Nr. 13 m)) |
