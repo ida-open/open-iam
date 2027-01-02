@@ -139,6 +139,10 @@ die der Vergleich nennt, einer mit ihr an erster Stelle, ein voller Lauf und zwe
 eingebautem Fehler aus `fehler-<projekt>.tsv` ein voller und einer mit Auswahl, je Änderung unter `aenderungen/` die
 Zeiten. Nach einem Abbruch setzt ein neuer Aufruf am selben Commit fort.
 
+Die Messung bricht ab (Exit 2), wenn der Lauf am selben Stand eine Testklasse fährt, die `ausnahmen.tsv` nicht nennt.
+Ebenso, wenn mit einem eingebauten Fehler keine Testklasse übernommen ist und eine gefahrene die Kennung des Fehlers
+nicht als Grund nennt: Dann fuhr sie aus einem anderen Anlass, und ihr Rot belegt die Auswahl nicht.
+
 Keine Zeile entsteht (Exit 1), wenn ein Fehler im vollen Lauf keine Testklasse rot macht, eine dort rote mit Auswahl
 nicht rot ist, ein Grund mit bestimmbarem Eingang keinen Fehler hat, die Reihenfolge ungeklärt abweicht oder ein Wert
 über seiner Grenze liegt.

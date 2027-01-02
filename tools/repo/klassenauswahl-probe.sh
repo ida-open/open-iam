@@ -225,6 +225,10 @@ ALLE_I="AufbauTest DienstTest EinsTest InnenTest InnenTest\$EigeneTest Ressource
 mkdir -p "$i/einheit/src/integration/kotlin/$V" "$i/build/reports/contract-test" "$i/build/stellvertreter"
 cp "$root/tools/repo/integration-test.sh" "$i/tools/repo/"
 mv "$i/tools/repo/aufzeichnung/probe.regelsatz" "$i/tools/repo/aufzeichnung/integration.regelsatz"
+# Die Liste wechselnder Werte und das Plugin der Integration sind die echten: Ein Lauf ohne Aenderung uebernimmt damit
+# trotz neuen temporaeren Ordners und trotz -Xmx, das Gradle setzt.
+grep -v '^#' "$root/tools/repo/aufzeichnung/wechselnd-integration.tsv" >>"$i/tools/repo/aufzeichnung/wechselnd.tsv"
+cp "$root/build-logic/src/main/kotlin/openiam.integration.gradle.kts" "$i/build-logic/src/main/kotlin/"
 printf 'services:\n  a:\n    image: x\n' >"$i/einheit/src/integration/compose.yaml"
 echo Port >"$i/einheit/src/integration/ports"
 echo '// openiam.integration.bericht' >"$i/einheit/src/integration/kotlin/$V/EinsTest.kt"
@@ -239,8 +243,17 @@ set -euo pipefail
 echo "gradle $1" >>"$PROBE_PROTOKOLL"
 pfad="$PROBE_PFAD" argumente=("-Dprobe.schalter=$PROBE_SCHALTER" "-Dprobe.gesetzt=,$(ls "$PROBE_SCHALTER" | paste -sd,)," "-Dprobe.baum=$PROBE_BAUM")
 werkzeug() { printf 'java\t%s\nklassenpfad\t%s\n' "$PROBE_JAVA" "$PROBE_WERKZEUG" >"$1"; }
+# Wie openiam.klassenauswahl: je Aufruf ein eigener temporaerer Ordner. Wie Gradle: Ohne maxHeapSize am Task
+# integrationTest bekommt der Testprozess -Xmx512m, und die Vorgabe nennt es nicht.
+if [ -n "${OPENIAM_KLASSENAUSWAHL:-}" ]; then
+	temp="$OPENIAM_KLASSENAUSWAHL/temp$(date +%s%N)"
+	mkdir "$temp"
+	argumente+=("-Djava.io.tmpdir=$temp")
+fi
+heap="$(sed -n 's/^    maxHeapSize = "\(.*\)"$/-Xmx\1/p' "$PROBE_BAUM/build-logic/src/main/kotlin/openiam.integration.gradle.kts")"
 if [ "$1" = klassenauswahl ]; then
 	w="$OPENIAM_KLASSENAUSWAHL"
+	[ -z "$heap" ] || argumente+=("$heap")
 	printf '%s' "$pfad" >"$w/klassenpfad"
 	printf '%s' "$PROBE_BAUM/projekt/build/classes/java/test" >"$w/testklassen"
 	werkzeug "$w/werkzeug"
@@ -273,7 +286,7 @@ mkdir -p "$ergebnisse"
 [ -z "${PROBE_VERTRAG:-}" ] || ! grep -qx "gefahren .*EinsTest" "$PROBE_PROTOKOLL" ||
 	printf '%s\n' "$PROBE_VERTRAG" >"$4/contract-test.json"
 rc=0
-(cd "$PROBE_BAUM/projekt" && "$PROBE_JAVA/bin/java" "${agent[@]}" "${argumente[@]}" -cp "$pfad" probe.Faelle \
+(cd "$PROBE_BAUM/projekt" && "$PROBE_JAVA/bin/java" "${agent[@]}" "${heap:--Xmx512m}" "${argumente[@]}" -cp "$pfad" probe.Faelle \
 	"$ergebnisse" "${klassen[@]}") || rc=$?
 # Der Testprozess stirbt, bevor PROBE_STUMM einen Fall meldet, oder er endet mit PROBE_ENDE.
 [ -z "${PROBE_STUMM:-}" ] || rm "$ergebnisse/TEST-$PROBE_STUMM.xml"
@@ -710,9 +723,23 @@ if [ "$OPENIAM_KLASSENAUSWAHL_MODUS" = aus ]; then
 	printf '<?xml version="1.0"?>\n<testsuite name="x.%s" tests="1" skipped="0" failures="0" errors="0">\n' B >"$ort/TEST-x.B.xml"
 else
 	mkdir -p "$OPENIAM_KLASSENAUSWAHL_ABLAGE" "$baum/build/reports/integration-test/$3" "$baum/build/aufzeichnung/auswahl/$3-1"
+	# Mit Eintraegen faehrt x.A allein bei geaenderter Lage und x.B allein mit den Gruenden PROBE_GRUND; ohne Aenderung
+	# faehrt allein PROBE_FAEHRT.
+	a="  gelaufen    x.A $wort" b="  gelaufen    x.B PASS"
+	if [ -e "$OPENIAM_KLASSENAUSWAHL_ABLAGE/eintrag" ]; then
+		if [ "$lage" = gut ]; then
+			[ "${PROBE_FAEHRT:-}" = x.A ] || a="  uebernommen x.A aus Lauf l, Commit c"
+			[ -n "${PROBE_FAEHRT:-}" ] || b="  uebernommen x.B aus Lauf l, Commit c"
+			[ "${PROBE_FAEHRT:-}" != keine ] || a="" b=""
+		else
+			a="$a$(printf '\n    %s x' METHODE AUFBAU RESSOURCE SCHEMA EINRICHTUNG BIBLIOTHEK DIENST JVM UMGEBUNG)"
+			b="$b$(printf '\n    %s x' ${PROBE_GRUND:-})"
+			[ -n "${PROBE_GRUND:-}" ] || b="  uebernommen x.B aus Lauf l, Commit c"
+		fi
+	fi
 	echo x >>"$OPENIAM_KLASSENAUSWAHL_ABLAGE/eintrag"
 	printf 'java\t%s\nklassenpfad\t%s\n' "$PROBE_FAKEJAVA" "$PROBE_WERKZEUG" >"$baum/build/aufzeichnung/auswahl/$3-1/werkzeug"
-	printf '%s\n' "Auswahl: $3, Modus x, Aufzeichnung an, Uebernahme an" "  gelaufen    x.A $wort" "  gelaufen    x.B PASS" \
+	printf '%s\n' "Auswahl: $3, Modus x, Aufzeichnung an, Uebernahme an" "$a" "$b" "$3: Summe" \
 		"  nicht bestimmbar: 1 von 100 ms" >"$baum/build/reports/integration-test/$3/auswahl.txt"
 fi
 exit "$rot"
@@ -772,6 +799,24 @@ freigabelauf "Freigabelauf still" 1 still
 sagt "Freigabelauf still" "f-methode: x.A ist mit"
 freigabelauf "Freigabelauf ungeeignet" 1 harmlos
 sagt "Freigabelauf ungeeignet" "f-methode macht im vollen Lauf keine Klasse rot"
+# Ohne Aenderung faehrt eine Testklasse: Das Skript endet vor dem ersten Fehler, ausser ausnahmen.tsv nennt sie.
+for fall in x.A x.B; do
+	freigabelauf "Freigabelauf nicht uebernommen $fall" 2 boese "PROBE_FAEHRT=$fall"
+	sagt "Freigabelauf nicht uebernommen $fall" "unveraendert: ohne Aenderung gefahren statt uebernommen: "
+	! grep -q "^lauf .* boese" "$protokoll" || fehlt "Freigabelauf nicht uebernommen $fall" "ein Fehler ist gefahren"
+done
+cp "$j/tools/repo/aufzeichnung/ausnahmen.tsv" "$arbeit/ausnahmen-j"
+printf 'x.B\tDATEI\tProbe\tslice-1\n' >>"$j/tools/repo/aufzeichnung/ausnahmen.tsv"
+freigabelauf "Freigabelauf Ausnahme" 0 boese PROBE_FAEHRT=x.B
+freigabelauf "Freigabelauf Ausnahme andere" 2 boese PROBE_FAEHRT=x.A
+cp "$arbeit/ausnahmen-j" "$j/tools/repo/aufzeichnung/ausnahmen.tsv"
+freigabelauf "Freigabelauf ohne Testklasse" 2 boese PROBE_FAEHRT=keine
+sagt "Freigabelauf ohne Testklasse" "unveraendert: keine Testklasse uebernommen"
+# Mit einem Fehler faehrt alles: Es zaehlt allein, wenn jede Testklasse die Kennung des Fehlers nennt.
+freigabelauf "Freigabelauf fremder Grund" 2 boese PROBE_GRUND=JVM
+sagt "Freigabelauf fremder Grund" "f-methode-auswahl: nichts uebernommen, und ohne Grund METHODE gefahren: x.B"
+freigabelauf "Freigabelauf breiter Fehler" 0 boese \
+	"PROBE_GRUND=METHODE AUFBAU RESSOURCE SCHEMA EINRICHTUNG BIBLIOTHEK DIENST JVM UMGEBUNG"
 freigabelauf "Freigabelauf Folge" 1 boese PROBE_FOLGE=1
 freigabelauf "Freigabelauf ohne Vorgaengerin" 0 boese PROBE_FOLGE=1 PROBE_ALLEIN=1
 [ "$(grep -c '^lauf freigabelauf gut junit-platform.properties' "$protokoll")" -eq 4 ] ||

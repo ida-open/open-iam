@@ -8,8 +8,10 @@
 #      Testklassen, und ihr Vergleich (Klassenauswahl reihenfolge). Nennt er Testklassen, die ohne Vorgaengerin zu
 #      fahren sind, je einer ein weiterer Lauf mit ihr an erster Stelle, und ein zweiter Vergleich.
 #   2. Ein voller Lauf ohne Aufzeichnung, ein erster Lauf mit Auswahl und einer am selben Stand. Der letzte nennt den
-#      Anteil der nicht bestimmbaren Gruende.
-#   3. Je Zeile von tools/repo/aufzeichnung/fehler-<projekt>.tsv ein voller Lauf und einer mit Auswahl.
+#      Anteil der nicht bestimmbaren Gruende; faehrt er eine Testklasse, die ausnahmen.tsv nicht nennt, endet das
+#      Skript dort mit Exit 2.
+#   3. Je Zeile von tools/repo/aufzeichnung/fehler-<projekt>.tsv ein voller Lauf und einer mit Auswahl. Ist in diesem
+#      nichts uebernommen und nennt eine Testklasse nicht die Kennung des Fehlers, endet das Skript mit Exit 2.
 #   4. Je Datei <ablage>/aenderungen/<name>.patch, am Commit anwendbar: Zeit eines vollen Laufs und eines mit Auswahl.
 #      Gerechnete Zeiten stehen als fertige Zeilen `zeit` in <ablage>/gerechnet.tsv.
 # Jeder Lauf mit Auswahl zu 3 und 4 beginnt mit den Eintraegen aus 2. Ein fertiger Schritt steht unter
@@ -87,6 +89,26 @@ lauf() {
 	fi
 	echo "aufzeichnung-freigabe: $1 Exit $rc, $MS ms, rot: ${ROT:--}"
 	[ "$rc" -eq 0 ] || [ -n "$ROT" ] || die "$1: Exit $rc ohne rote Testklasse, siehe $AUS"
+}
+# jede_uebernommen <name>: Im Lauf ohne Aenderung faehrt allein, was ausnahmen.tsv nennt. Sonst belegt kein weiterer Lauf
+# etwas: Was ohnehin jede Testklasse faehrt, macht jeden Fehler rot.
+jede_uebernommen() {
+	local gefahren
+	gefahren="$(sed -n 's/^  gelaufen  *\([^ ]*\) .*/\1/p' "$arbeit/laeufe/$1.auswahl.txt" |
+		grep -vxF -f <(sed -n '/^#/d; s/\t.*//p' "$klon/tools/repo/aufzeichnung/ausnahmen.tsv") | paste -sd, -)" || true
+	[ -z "$gefahren" ] || die "$1: ohne Aenderung gefahren statt uebernommen: $gefahren"
+	grep -q '^  uebernommen ' "$arbeit/laeufe/$1.auswahl.txt" || die "$1: keine Testklasse uebernommen"
+}
+# wirkt_durch <name> <Kennung>: Mit dem Fehler ist mindestens eine Testklasse uebernommen, oder jede gefahrene nennt die
+# Kennung des Fehlers als Grund.
+wirkt_durch() {
+	local fremd
+	! grep -q '^  uebernommen ' "$arbeit/laeufe/$1.auswahl.txt" || return 0
+	fremd="$(awk -v kennung="$2" '
+		/^  gelaufen / { if (klasse != "" && !ja) print klasse; klasse = $2; ja = 0; next }
+		/^    / { if ($1 == kennung) ja = 1; next }
+		{ if (klasse != "" && !ja) print klasse; klasse = "" }' "$arbeit/laeufe/$1.auswahl.txt" | paste -sd, -)"
+	[ -z "$fremd" ] || die "$1: nichts uebernommen, und ohne Grund $2 gefahren: $fremd"
 }
 gruen() { [ -z "$ROT" ] || die "$1 ist ohne eingebauten Fehler rot: $ROT"; }
 
@@ -179,6 +201,7 @@ if [ ! -f "$belege/anteil" ]; then
 	gruen basis
 	lauf unveraendert freigabelauf "$arbeit/eintraege"
 	gruen unveraendert
+	jede_uebernommen unveraendert
 	zeile="$(sed -n 's/^  nicht bestimmbar: \([0-9]*\) von \([0-9]*\) ms$/anteil\t\1\t\2/p' "$arbeit/laeufe/unveraendert.auswahl.txt")"
 	[ -n "$zeile" ] || die "der Lauf unveraendert nennt keinen Anteil"
 	printf '%s\n' "$zeile" >"$belege/anteil"
@@ -220,6 +243,7 @@ while IFS=$'\t' read -r name art datei alt neu ddl rest; do
 			>"$arbeit/laeufe/$name-ddl.txt" 2>&1 || die "$name: das DDL laesst sich nicht ableiten"
 	fi
 	beide "$name"
+	wirkt_durch "$name-auswahl" "$art"
 	printf 'fehler\t%s\t%s\t%s\t%s\n' "$name" "$art" "${ROT_VOLL:--}" "${ROT:--}" >"$belege/fehler-$name"
 done <"$fehlerliste"
 

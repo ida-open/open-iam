@@ -291,6 +291,21 @@ Läufe fort. Ein fehlender Aufruf der Einrichtung ist deshalb keine Ursache, ein
 **Nachgezogen im Kern: Zeitgrenze je Regelsatz.** `grenze-zeit` ist eine Zahl oder `keine`. Für die Integration bleibt
 sie 50.
 
+**Nachgezogen nach dem dritten Freigabelauf: Aufruf von Gradle und Abbruch der Messung.** Pfade, die erst der Lauf
+vergibt, stehen mit festem Namen im gemeinsamen Eingang (Anm. 10 Nr. 13 c)); ohne Übernahme belegt ein roter Lauf mit
+Auswahl nichts (Nr. 13 a)).
+
+| Zelle | Erwartung | Rote Mutation |
+|---|---|---|
+| Laufskript mit echter Werteliste, neuer temporärer Ordner je Aufruf | keine Testklasse fährt | Zeile `java.io.tmpdir` der Liste entfernt |
+| Derselbe Ordner unter anderem `TMPDIR` | wie ohne Wechsel | Muster ohne den Pfad davor |
+| Testprozess mit dem Speicher, den der Task nennt | keine Testklasse fährt | `maxHeapSize` am Task entfernt |
+| Freigabelauf: ohne Änderung fährt eine nicht ausgenommene Testklasse | Exit 2 vor dem ersten Fehler, Testklasse genannt | Prüfung entfernt |
+| Ohne Änderung fährt allein eine ausgenommene | Exit 0 | Ausnahmen nicht gelesen |
+| Der Bericht nennt keine Testklasse | Exit 2 | Prüfung auf eine Übernahme entfernt |
+| Mit Fehler nichts übernommen, eine Testklasse ohne dessen Kennung | Exit 2, Testklasse genannt | Prüfung entfernt |
+| Mit Fehler nichts übernommen, jede nennt dessen Kennung | Exit 0 | Kennung nicht gelesen |
+
 **Anschluss der Integration.** `integration-test.sh` entscheidet vor Docker, welche Testklassen fahren, und startet die
 Testumgebung nicht, wenn keine fährt. Es prüft nach den Tests und vor dem Abbau jeden Dienst der Compose-Datei; ein
 Ausfall oder eine gescheiterte Einrichtung ergibt weder Eintrag noch Vermerk. Den Abbau macht allein das Skript, damit
@@ -506,6 +521,12 @@ Liste eingebauter Fehler, und Keycloak hat kein Schema. Sie bleiben beim Stempel
   wem die Initialisierung von `StoreViolationCode` zugerechnet wird: in umgekehrter Folge zusätzlich
   `StandCauseUpgradeIntegrationTest`. Die Liste zählt sie jetzt für jede Testklasse. Ob das reicht, belegt der Vergleich
   der Reihenfolgen im dritten Versuch.
+- **Freigabelauf, dritter Versuch:** Die drei Reihenfolgen wichen nicht ab. Der Lauf ohne Änderung fuhr aber alle 46
+  Testklassen, damit hätte jeder Fehlerlauf mit Auswahl ohne eigenes Zutun rot geendet. Der Koordinator hielt den
+  Versuch an; er zählt nicht als Beleg. Zwei Ursachen, beide im Aufruf von Gradle: Der temporäre Ordner ist je Aufruf
+  neu und stand nicht in der Liste wechselnder Werte. Gradle setzt ohne Angabe am Task `-Xmx512m`, das die Vorgabe der
+  Auswahl nicht kennt. Die Probe setzte beide Werte selbst fest und sah deshalb keine davon. Sie benutzt jetzt die
+  echte Liste und das echte Plugin, und der Freigabelauf bricht ab, wenn ohne Änderung etwas fährt.
 - **Lerneintrag, geschärfte Regel:** Ein Lauf entwertet vor seinem Start, was er fährt, und nimmt das erst mit einem
   Urteil zurück. Diese Umkehrung schließt die Klasse; die Aufzählung der Fehlerwege schloss je nur einen Fall. Die
   Sensor-Beschreibung [`klassenauswahl.md`](../../../../harness/sensors/klassenauswahl.md) hält sie fest.
