@@ -48,6 +48,10 @@ im Kern.
 - Keine Übernahme mit zwei Gruppen, keine bei `make keycloak-e2e-embedded` und kein Entfallen des vollen Laufs an der
   Welle-Closure: Das liefert [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md). Dieser Slice
   überspringt schon ohne sie Klassen in jedem Lauf.
+- Kein Ersatz eines Laufs durch die Vorhersage: `make e2e-embedded-vorhersage` zählt weder für `main` noch vor dem
+  Review, an einer Closure oder im Release. Seine Auswahl überspringt Klassen, ohne dass ein bestandenes Ergebnis für
+  sie zählt. Keine Vorhersage für die Integration und `make keycloak-e2e-embedded`; verlangt ist sie für den längsten
+  Lauf.
 - Kein Stempel der Integration und keine Änderung an `stempel.sh` oder `integration-test.sh`; sie gehören zu
   `slice-843`.
 - Keine eigene Regel für den Start der Komposition; die
@@ -68,6 +72,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       übernommenen die Herkunft. Alle Klassen fahren nur aus einem Anlass, den die
       [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) mit seinem Fehler nennt, an der
       Welle-Closure bis `slice-863` immer. Ohne Freigabe fährt der Lauf wie vorher.
+      Dazu fährt `make e2e-embedded-vorhersage` allein die nach vorhandener Aufzeichnung betroffenen Klassen, nennt je
+      Klasse den Grund und hinterlässt weder Stempel noch Nachweis (`SPEC-542` Anm. 10 Nr. 13 m)). Der Nutzer hat ihn am
+      2027-01-02 freigegeben.
 - [ ] **B. Sicherheitsnachweis.** Für E2E und Persistenz ist je eingebautem Fehler aus §3 belegt, dass die Auswahl
       keine Klasse zu Unrecht überspringt (`SPEC-542` Anm. 10 Nr. 13 l)).
 - [ ] **C. Ausgewiesene Ersparnis.** Jeder Lauf nennt die Klassenzeit der übernommenen Klassen, die Zeit für Vergleich
@@ -111,6 +118,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | `Reihenfolge`, `Freigabe` und `Gegenwart` in `openiam.aufzeichnung` | update | B: Lauf einer Klasse allein, Belege je Fehler, Dateien je Stufe |
 | `AbschlussE2e`, `openiam.aufzeichnung.gradle.kts`, `referenzanwendung/build.gradle.kts`, `klassenauswahl.sh` | update | B7: Teile der E2E in eigene Dateien, auch Folge der Testklassen, `maxParallelForks` und `forkEvery` von `durchstichTest` |
 | `tools/repo/durchstich.sh` | update | B5: Lauf einzelner Klassen ohne Aufzeichnung, allein in der Messung und ohne Laufnachweis |
+| `repo.mk`, `tools/repo/durchstich-auswahl.sh`, Runner `embedded.py`, `tools/repo/durchstich-auswahl-probe.sh` | update | A21 bis A23: Target `make e2e-embedded-vorhersage`, Modus ohne Aufzeichnung, Eintrag und Nachweis; gebaut vor der Messung nach B, weil er Dateien der Freigabe ändert |
 | Messbericht von `slice-842` | update | C: Werte mit Auswahl bei E2E |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md`, Sensor-Beschreibungen, `.claude/agents/`, `.claude/commands/` | update | Verhalten, Grenze, Pflichtläufe |
 
@@ -154,6 +162,9 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 | A18 Angelegte Dateien | Anderer Port, Projektname und andere Zahl der Gruppen in `url`, `project` und `groups`: keine Klasse läuft, und die Auswahl liegt vor dem Start der Testdienste. Anderer Datenbankname in `url`: jede läuft | Datei des Laufverzeichnisses gilt als unbekannt; ihr Inhalt zählt gar nicht | Probe, E2E |
 | A19 Erzeugte Dateien | `schema.sql` des Generators bei gleichem Image-Digest, Aufruf und `schema.yaml`: Leser läuft nicht, auch wenn sie einmalige Arbeit las. Digest, Aufruf oder Eingabe geändert: Leser läuft. Erzeugte Datei ohne Zeile: Leser läuft mit `UNGUELTIG`. Gelistete Datei, deren Quelle allein im Eingang einer anderen Testklasse steht: Leser läuft mit `UNGUELTIG`. Zeile mit fehlendem Programm, Aufruf oder fehlender Quelle oder ohne Grund: Gate Exit 2 | Erzeugte Datei zählt nie; je Angabe ihr Eingang weggelassen; Gate prüft allein die Form; Zeile der Liste genügt ohne Blick in den Eingang | Probe |
 | A20 Aufzeichnung im gültigen Lauf | Mit Freigabe schreibt der Lauf seinen Laufnachweis und nennt Aufzeichnung und Übernahme als an; er gilt als Pflichtlauf, auch über den Runner mit `--closure`. Der Schalter von `slice-845` ohne Freigabe bleibt ein Probelauf ohne Nachweis | Kein Nachweis trotz Freigabe; Probelauf schreibt einen Nachweis | Probe |
+| A21 Vorhersage, Auswahl | Eine geänderte Methode: allein ihre Testklassen fahren, seriell über den Runner, je mit Grund und Gegenstand vor dem Start; mit und ohne Freigabe, aus Klasseneinträgen und ohne sie aus der letzten gültigen Aufzeichnung. Neue Klasse und zuletzt rote fahren. Nichts geändert: kein Dienst, kein Testprozess, Exit 0. Keine Aufzeichnung: Exit 2, nichts fährt, der Aufruf zum Aufzeichnen ist genannt | Freigabe verlangt; fehlende Aufzeichnung fährt jede Klasse; neue Klasse ausgelassen; Grund fehlt | Probe; E2E |
+| A22 Vorhersage, keine Spuren | Nach grünem, rotem und abgebrochenem Lauf sind Stempel, Einträge, Vermerke, Aufzeichnung und `build/e2e` byte-gleich; ein Vermerk eines abgebrochenen früheren Laufs bleibt stehen | Roter Lauf löscht Einträge; Vermerk eingelöst; Eintrag nach grünem Lauf geschrieben; Laufnachweis geschrieben | Probe |
+| A23 Vorhersage, kein Nachweis | `make e2e-report` endet mit ihm allein wie ohne Lauf; der Runner weist ihn mit `--closure` ab und stellt keinen Stempel zur Anrechnung aus. Die Ausgabe nennt ihn Vorhersage und jede ausgelassene Klasse `nicht gefahren`; eine rote Klasse ist Exit 1 | Bericht angenommen; `--closure` angenommen; ausgelassene als `uebernommen` genannt; Exit 0 trotz roter Klasse | Probe |
 | B1 Fehler, die jede Klasse auslösen | Eine Berechnung ohne Testlauf mit `spaltentyp`, `bibliothek-treiber`, `dienst-verbindungen`, `jvm-prozessstart` und `umgebung-docker`: Jede Klasse nennt alle fünf Gründe mit Gegenstand | Je Grund sein Eingang entfernt: Die Berechnung belegt den Fehler nicht | Messung; Probe |
 | B2 Übrige Fehler | `methode-kindprozess`, `einrichtung-archiv`, Diensteintrag und `methode-reflexion`: je eine Berechnung und ein Lauf mit wenigen ausgewählten Klassen, mindestens eine rot. Einer bricht sofort ab und trifft 10 bis 90 % der Klassen. Die Liste steht hier, bevor die Messung beginnt | Fehler ohne rote Klasse gilt; Breite nicht geprüft | Messung; Probe |
 | B3 Gegenprobe | Ein voller Lauf widerspricht einem Eintrag mit gleichem Eingang: Exit 1, alle Einträge des Targets gelöscht, die der Integration nicht, Klasse genannt | Widerspruch nur gemeldet; alle Einträge des Rechners gelöscht | Probe |
@@ -170,6 +181,7 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 | Satz | Ausgang |
 |---|---|
 | DoD A, erster Satz | A1 bis A4, A6, A7, A12, A18 bis A20 |
+| DoD A, Satz zur Vorhersage | A21 bis A23 |
 | DoD A, zweiter bis vierter Satz | A3, A10; A9, A15; A8 |
 | DoD B | B1, B2, B4 bis B8; B3 im vollen Lauf |
 | DoD C | C1, C2 |
@@ -179,6 +191,7 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 | Nr. 13 a), Abweichungen; b), d), e), f), i) und j), andere Läufe, acht Einträge, übersetzter Stand und behobener Vorgänger | B4; A17, A7 |
 | Nr. 13 k) (1) Freigabe; letzte Sätze zu einer Gruppe | A8, B1, B2, B4, B5, C1, C2; A4 |
 | Nr. 13 l) Freigabemessung | (1) B2, B6; (2) B1; (3), (7) B2; (4) bis (6) B5; (9), (10) B7, Erneuerung selbst als Probe; (11) B1, B2, B5 bis B7; (12) B8 |
+| Nr. 1, Zeile der Tabelle, und Nr. 13 m) Vorhersagelauf | (1), (5), (6) A22, A23; (2) bis (4) A21; (7) A21 bis A23; (8) Ausnahme: Grenze, in der Sensor-Beschreibung |
 | Nr. 13 l) (8) Grenze | Ausnahme: Sie nennt, was nicht gesucht wird |
 | Fitness Function und rote Mutationen der [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) | B1, B2, B4 bis B8 |
 | Nr. 13 k), Satz zur ganzen Anwendung; (2) weitere JVM, (3) Werte und Dateien des Laufs, Diensteintrag und Liste | A15; A6; A1, A2, A14, A18, A19 |
@@ -196,6 +209,9 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 die [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) samt dem Schnitt mit
 [slice-863](slice-863-zwei-gruppen-und-keycloak-mit-uebernahme.md) angenommen. Bau und Entscheidung sind damit
 freigegeben; eingeschaltet wird die Übernahme mit dem bestandenen Freigabelauf.
+
+Der Vorhersagelauf braucht keine eigene ADR: Er übernimmt kein Ergebnis, kein Pflichtlauf und kein Gate ändert sich, und
+die Freigabe der Übernahme bleibt, wie sie ist.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -215,8 +231,8 @@ freigegeben; eingeschaltet wird die Übernahme mit dem bestandenen Freigabelauf.
 - [ADR-0252](../../adr/0252-e2e-ergebnisse-je-testklasse-uebernehmen.md) ist angenommen (erfüllt am 2027-01-02), ihr
   Text der Spezifikation auf `main` oder im selben Merge.
 - Der Kern und die Korrekturen aus dem Code-Review zu `slice-842` liegen auf `main` oder im selben Merge.
-- [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) ist angenommen;
-  vorher beginnt keine Messung nach B1, B2, B5, B6 und B8.
+- [ADR-0254](../../adr/0254-freigabemessung-mit-drei-laeufen-ueber-alle-testklassen.md) ist angenommen
+  (erfüllt am 2027-01-02).
 - Die Messung nach B1, B2, B4 bis B6, B8 und C2 ist bestanden; erst sie schreibt die Zeile in `freigabe.tsv`. Vorher
   übernimmt allein ein Freigabelauf in einer Kopie. Jeder Lauf darin startet über den Budget-Runner im Modus `serial`.
 

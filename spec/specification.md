@@ -13583,6 +13583,7 @@ Anm. 10: Teststufen.
    | `make integration-test`, `make integration-test-<Name des Gradle-Projekts>` | Integration | Nr. 6 a) | Nr. 6 c) | ohne Stempel (Nr. 6 d)) |
    | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-088 |
    | `make <Bereich>-e2e-embedded`, `make <Bereich>-e2e-distributed` (SPEC-088, SPEC-155) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-088 |
+   | `make e2e-embedded-vorhersage` (Nr. 13 m)) | E2E | nein: Er gilt nie als Pflichtlauf | nein, derselbe Grund | nein, derselbe Grund |
    | `make security-negative-test` (SPEC-050) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-054 |
    | `make oidc-security-check` (SPEC-098) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-098 |
    | `make embedded-smoke` (SPEC-037), `make conformance-check` (SPEC-036) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-064, SPEC-036 |
@@ -13961,7 +13962,7 @@ Anm. 10: Teststufen.
       JVM, sieht die Aufzeichnung das nicht. Das begrenzt der volle Lauf nach Nr. 13 h) und k) (7).
 13. **Klasseneinträge:** Fährt eine freigegebene Integrationseinheit, übernimmt der Lauf das Ergebnis jeder Testklasse,
     deren Eingang dem eines früheren bestandenen Laufs gleicht. Für `make e2e-embedded` und `make keycloak-e2e-embedded`
-    gilt k); kein anderes E2E-Target hat Einträge.
+    gilt k); kein anderes E2E-Target hat Einträge. Der Vorhersagelauf nach m) liest sie und schreibt keine.
     - a) **Freigabe der Einheit:** Sie verlangt viererlei, und der Messbericht hält es fest. Ein voller Lauf in
       umgekehrter Reihenfolge der Testklassen ordnet jeder Testklasse, die Angaben nach Nr. 12 d) eingerechnet,
       dieselben Methoden zu; jede Abweichung ist erklärt oder steht in der Liste dort. Erklärt ist auch eine Methode,
@@ -14217,6 +14218,32 @@ Anm. 10: Teststufen.
         `PASS` ist; Beleg sind sein Bericht und sein Commit. Ändert sich danach bis zum Ende der Messung eine Datei der
         Freigabe nach (9) oder eine andere außerhalb der Ausnahme nach Nr. 6, beginnt die Messung mit einem neuen; die
         Freigabedatei und die Liste der eingebauten Fehler zählen dabei nicht. An der Closure wird er nicht angerechnet.
+    - m) **Vorhersagelauf:** `make e2e-embedded-vorhersage` fährt allein die Testklassen von `make e2e-embedded`, die
+      nach einer vorhandenen Aufzeichnung betroffen sind. Er zeigt früh, ob eine Änderung etwas bricht, und belegt
+      nichts.
+      - (1) **Geltung:** Er ist nie ein Pflichtlauf und ersetzt keinen, auch nicht vor dem Review oder vor einem Merge
+        nach `main`. Eine Freigabe nach a) braucht er nicht; fehlt sie, sagt das seine Ausgabe.
+      - (2) **Grundlage:** je Testklasse ihre Klasseneinträge, ohne einen solchen ihre letzte gültige Aufzeichnung im
+        Arbeitsbaum (Nr. 12 g)). Hat keine Testklasse eines von beiden, endet er mit Exit 2, fährt nichts und nennt den
+        Aufruf, der aufzeichnet.
+      - (3) **Auswahl:** Jede Klasse mit einem Grund nach e) fährt, auch `NEU`, `NICHT-BESTANDEN` und `VORGAENGER`. Vor
+        dem Start nennt er je fahrender Klasse jeden Grund mit Gegenstand und die Zahl der fahrenden und der nicht
+        gefahrenen Klassen. Trifft eine Änderung jede Klasse, fährt jede. Fährt keine, startet weder Testdienst noch
+        Testprozess.
+      - (4) **Ablauf:** seriell in einer Gruppe, über den Runner und dessen Budget, ohne Aufzeichnung.
+      - (5) **Ergebnis:** Exit 0, wenn jede gefahrene Klasse `PASS` ist oder keine fährt, Exit 1 bei einer roten, Exit 2
+        ohne Auswahl oder bei gescheiterter Testumgebung. Die Ausgabe endet mit dem Satz, dass es eine Vorhersage und
+        kein Nachweis ist. Eine nicht gefahrene Klasse heißt `nicht gefahren`, nie `uebernommen` oder `PASS`; k) (4)
+        gilt nicht.
+      - (6) **Keine Spuren:** Er schreibt, ändert und löscht weder Stempel noch Klasseneintrag, Vermerk, Aufzeichnung
+        oder Laufnachweis, auch nicht nach einem roten Ende oder Abbruch. Sein Bericht liegt getrennt unter
+        `build/reports/`; `make e2e-report`, `make stempel-check` und die Anrechnung nach Nr. 6 b) nehmen ihn nicht an.
+      - (7) **Proben** ohne Docker: Eine geänderte Methode lässt ihre Testklassen fahren und keine andere, mit und ohne
+        Freigabe. Ohne Aufzeichnung ist es Exit 2. Stempel, Einträge, Vermerke, Aufzeichnung und Laufnachweis sind nach
+        grünem, rotem und abgebrochenem Lauf byte-gleich. Mit einem Vorhersagelauf allein endet `make e2e-report` wie
+        ohne Lauf.
+      - (8) **Grenze:** Was die Aufzeichnung nicht sieht (Nr. 12 i), j) und k) (10)), sieht auch er nicht; vor der
+        Freigabe ist seine Auswahl zudem nicht belegt.
 
 Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
 einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.
@@ -39295,3 +39322,5 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-02 | E2E gegen Ausschnitte: Szenarien laufen gegen Ausschnitte der Komposition, je Komposition startet genau eine Testklasse das Ganze (SPEC-283 Nr. 2 c), d), Nr. 4 und Nr. 6 d), SPEC-086, SPEC-488, SPEC-542 Anm. 10 Nr. 1 c), SPEC-995 Nr. 7 a)); Regel `SOLID-E2E-01` mit Beispiel `ARCH-NEG-45` (SPEC-111, SPEC-080, SPEC-082) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
 | 2027-01-02 | Klasseneinträge: Aufbau einer Klasse mit Reihenfolge, Namen der Parameter und der Quelldatei und Version der Klassendatei; nach einem Lauf ohne Urteil, auch einem abgebrochenen, fährt jede seiner Klassen wieder (SPEC-542 Anm. 10 Nr. 12 h), Nr. 13 b), d), e), f) und i)) |
 | 2027-01-02 | Freigabe der Klasseneinträge für E2E: Je eingebautem Fehler fährt zuerst der Lauf mit Auswahl; fährt er jede Klasse aus dem erwarteten Grund und ist eine rot, entfällt der volle Vergleichslauf (SPEC-542 Anm. 10 Nr. 13 k) (1) und (8)) |
+| 2027-01-02 | Freigabemessung mit drei Läufen über alle Testklassen: Auswahl je Fehler berechnet, jede übersprungene Klasse einmal mit allen Fehlern, bei denen sie übersprungen war; volle Vergleichsläufe je Fehler und die Regel der vorigen Zeile entfallen; Dateien der Freigabe je Stufe getrennt, kürzere Erneuerung, Lauf vor dem Review zugleich Lauf der Messung (SPEC-542 Anm. 10 Nr. 12 f), Nr. 13 a), k) (1) und (8) und l)) |
+| 2027-01-02 | Vorhersagelauf `make e2e-embedded-vorhersage`: fährt allein die nach der Aufzeichnung betroffenen Testklassen mit Grund, ohne Stempel und Nachweis, nie als Pflichtlauf (SPEC-542 Anm. 10 Nr. 1 und Nr. 13 m)) |

@@ -1,6 +1,6 @@
 # ADR-0254: Freigabemessung der Übernahme mit drei Läufen über alle Testklassen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2027-01-02
 
@@ -239,6 +239,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2027-01-02 | Proposed | Vorgabe des Operators: höchstens etwa drei Läufe über alle Klassen |
+| 2027-01-02 | Accepted | Entscheidung des Auftraggebers in Kenntnis von Dauer und Verlust, samt den zugehörigen Spezifikationstexten; Review `2027-01-02-adr-0254-review` mit Nachschau, dessen Befunde vor der Annahme eingearbeitet sind |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**. Spätere Korrekturen oder Schärfungen
 entstehen als neue ADR mit `Supersedes ADR-NNNN` (Baseline-Regelwerk `modul-04-adrs.md` §Hard Rule für Accepted-ADRs).
