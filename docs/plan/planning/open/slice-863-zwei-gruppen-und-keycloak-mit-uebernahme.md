@@ -101,6 +101,8 @@ dem Einschalten an zwei echten Läufen aus verschiedenen Arbeitsbäumen abzuglei
 | `OPENIAM_KEYCLOAK_URL`, `openiam.keycloak.url` | Adresse ohne Rechner und Port |
 | `OPENIAM_KEYCLOAK_COMPOSE_FILES`, `openiam.keycloak.composeFiles` | Einträge in ihrer Reihenfolge, ab der Wurzel |
 | `OPENIAM_KEYCLOAK_KEYSTORE_PASSWORD`, `OPENIAM_KEYCLOAK_TLS_DIR` | nichts; das Kennwort ist ein Geheimnis und steht in keiner Aufzeichnung |
+| `java.io.tmpdir` | Pfad ohne den je Aufruf neuen Ordner; eigene Zeile in `wechselnd-e2e.tsv` |
+| `-Xmx` der Testprozesse | der Wert; `maxHeapSize` steht ausdrücklich an `keycloakTest` und `ganzerWegTest`, sonst setzt Gradle ihn erst beim Start, und die Auswahl kennt ihn nicht |
 
 | Fall | Probe und Erwartung | Rote Mutation | Teststufe |
 |---|---|---|---|
