@@ -154,6 +154,7 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 | B3 Gegenprobe | Ein voller Lauf widerspricht einem Eintrag mit gleichem Eingang: Exit 1, alle Einträge des Targets gelöscht, die der Integration nicht, Klasse genannt | Widerspruch nur gemeldet; alle Einträge des Rechners gelöscht | Probe |
 | B4 Reihenfolge | Serieller Lauf, ein zweiter in gleicher und einer in umgekehrter Reihenfolge, dazu je Testklasse, die der Vergleich nennt, einer mit ihr an erster Stelle: je Testklasse dieselben Methoden samt einmaliger Arbeit; jede Abweichung ist nach Nr. 13 a) erklärt, und der Messbericht nennt je Abweichung Methode und Testklasse. Eine Methode, die zwischen zwei Testklassen einer JVM wandert, ist einmalige Arbeit, oder der Messbericht begründet, warum nicht | Ein Eintrag aus `einmalig-e2e.tsv` entfernt; eine wandernde einmalige Methode gilt als schwankend; eine fehlende Methode gilt ohne Lauf mit der Testklasse an erster Stelle als erklärt | E2E; die Regel der Erklärung zusätzlich als Probe |
 | B5 Wirkliche Änderung | Ein Freigabelauf fährt eine wirkliche Änderung mit Auswahl: Jede Klasse endet wie in einem vollen Lauf am selben Stand; als voller dient der vor dem Review | Eine rote Klasse zählt als übernommen | E2E |
+| B6 Zweiter Lauf je Fehler | Je eingebautem Fehler zuerst der Lauf mit Auswahl. Fährt er jede Testklasse, übernimmt keine, nennt jede den erwarteten Grund und ist mindestens eine rot, folgt kein voller Lauf, und der Beleg nennt das. Eine übernommene Testklasse, eine mit anderem Grund oder keine rote: Der volle Lauf ohne Aufzeichnung folgt | Je Bedingung ihre Prüfung entfernt: Der volle Lauf fehlt, obwohl sie nicht erfüllt ist | Probe mit gestellten Auswahlberichten |
 | C1 Ersparnis | Ein Lauf mit gelaufenen und übernommenen Klassen nennt die Klassenzeit der übernommenen nach ihren Einträgen, die Zeit für Vergleich und Auswahl und Summen je Grund. Belege ohne Zeile `zeit` ergeben eine Freigabe, wenn der Regelsatz `grenze-zeit` auf `keine` setzt; bei einem Regelsatz mit Zahl nicht | Übernommene zählen mit 0; `keine` gilt auch für die Integration; Freigabe verlangt die Zeitangabe trotz `keine` | Probe |
 | C2 Anteil der Gründe | Der Bericht rechnet den Anteil aus und nennt über 2 % einen Befund | Grenze nicht geprüft | Probe, Messung |
 
@@ -163,13 +164,13 @@ Messung darf die Grenze senken. Anheben kann sie nur der Nutzer.
 |---|---|
 | DoD A, erster Satz | A1 bis A4, A6, A7, A12, A18 bis A20 |
 | DoD A, zweiter bis vierter Satz | A3, A10; A9, A15; A8 |
-| DoD B | B1, B2, B4, B5; B3 im vollen Lauf |
+| DoD B | B1, B2, B4, B5, B6; B3 im vollen Lauf |
 | DoD C | C1, C2 |
 | `SPEC-542` Anm. 10 Nr. 6 b), Übernahme im Abschlusslauf und danach; 6 b) (5) | A7, A10; A11 |
 | Nr. 6 c), Welle-Closure | A9: immer voll; das Entfallen liefert `slice-863` |
 | Nr. 12 a) und b), Geltung für das Target und Angabe im Nachweis | A8, A20 |
 | Nr. 13 a), Abweichungen; b), d), e), f), i) und j), andere Läufe, acht Einträge, übersetzter Stand und behobener Vorgänger | B4; A17, A7 |
-| Nr. 13 k) (1) Freigabe; letzte Sätze zu einer Gruppe | A8, B1, B2, B4, B5, C1, C2; A4 |
+| Nr. 13 k) (1) Freigabe; letzte Sätze zu einer Gruppe | A8, B1, B2, B4, B5, B6, C1, C2; A4 |
 | Nr. 13 k), Satz zur ganzen Anwendung; (2) weitere JVM, (3) Werte und Dateien des Laufs, Diensteintrag und Liste | A15; A6; A1, A2, A14, A18, A19 |
 | Nr. 13 k) (4) Soll und Ablauf, (5) Vorgänger | A1, A3; A7 |
 | Nr. 13 k) (6) Nachweis, (7) volle Läufe | A10; A9, B3 |

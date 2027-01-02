@@ -14084,7 +14084,12 @@ Anm. 10: Teststufen.
         liegt im Code einer weiteren JVM. Solange das Target nur seriell übernimmt, genügen die seriellen Läufe; der
         Lauf mit zwei Gruppen ist vor der ersten Übernahme mit zwei Gruppen verlangt. Bis dahin hat jeder Lauf, der
         aufzeichnet, eine Gruppe, ausgenommen Freigabeläufe. Ohne geltende Freigabe übernimmt kein Lauf außer einem
-        Freigabelauf nach Nr. 12 f).
+        Freigabelauf nach Nr. 12 f). Je eingebautem Fehler fährt zuerst der Lauf mit Auswahl. Fährt er jede Klasse des
+        Solls, übernimmt er keine, nennt jede den Grund nach e), für den der Fehler eingebaut ist, und ist mindestens
+        eine rot, gilt er zugleich als der volle Lauf nach a): Eine übersprungene Klasse gibt es darin nicht. Fehlt
+        eine dieser Bedingungen, folgt der volle Vergleichslauf nach (8) am selben Stand. **Grenze:** Entfällt dieser,
+        zeigt die Messung für diesen Fehler nicht, ob die Aufzeichnung eine weitere rote Klasse verdeckt; solche Fehler
+        suchen die vollen Läufe nach (7).
       - (2) **Weitere JVM:** Startet eine Testklasse eine weitere JVM, gehören deren Methoden, Klassen, Namen,
         Ressourcen, fremde JARs, Argumente, Umgebung und Systemeigenschaften zu ihrem eigenen Eingang. Fehlt ein Teil
         oder der Abschluss dieser Aufzeichnung, ist der Grund `KIND-UNVOLLSTAENDIG`.
@@ -14137,9 +14142,10 @@ Anm. 10: Teststufen.
         Klassen. Ein voller Lauf am selben Commit und Artefakt-Digest gilt für Welle-Closure, Release-Kandidat und
         Release zugleich.
       - (8) **Weitere Läufe ohne Einträge:** der Freigabelauf für zwei Gruppen nach Nr. 1, der aufzeichnet, weil nur
-        alle Klassen die Last beider Gruppen zeigen; der volle Vergleichslauf eines Freigabelaufs der Aufzeichnung; der
-        Messlauf nach Anm. 9, weil er misst, was alle Klassen ausführen. Eine rote Klasse, eine Korrektur oder ein Merge
-        von `main` ist für sich kein Anlass, alle Klassen zu fahren.
+        alle Klassen die Last beider Gruppen zeigen; der volle Vergleichslauf eines Freigabelaufs der Aufzeichnung,
+        ohne Aufzeichnung und soweit er nicht nach (1) entfällt; der Messlauf nach Anm. 9, weil er misst, was alle
+        Klassen ausführen. Eine rote Klasse, eine Korrektur oder ein Merge von `main` ist für sich kein Anlass, alle
+        Klassen zu fahren.
       - (9) **Proben** ohne Docker: Zwei Läufe mit verschiedenem Port, Projektnamen, Laufverzeichnis und Arbeitsbaum
         übernehmen jede Klasse; ein anderer Datenbankname und eine Variable außerhalb der Liste lassen jede fahren.
         Anderer Inhalt einer vom Lauf angelegten Datei, anderer Image-Digest, Aufruf oder andere Eingabe des Programms
@@ -39233,3 +39239,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2027-01-02 | Klasseneinträge für `make e2e-embedded` und `make keycloak-e2e-embedded` mit Freigabe je Target, Werten des Laufs, weiterer JVM, Vorgängern einer roten Klasse, Methoden früherer bestandener Läufe und Vorgängern auch in der Integration und Bedingungen für volle Läufe (SPEC-542 Anm. 10 Nr. 1, 6, 12 und 13, SPEC-513 Anm. 6 Nr. 7, SPEC-089) |
 | 2027-01-02 | E2E gegen Ausschnitte: Szenarien laufen gegen Ausschnitte der Komposition, je Komposition startet genau eine Testklasse das Ganze (SPEC-283 Nr. 2 c), d), Nr. 4 und Nr. 6 d), SPEC-086, SPEC-488, SPEC-542 Anm. 10 Nr. 1 c), SPEC-995 Nr. 7 a)); Regel `SOLID-E2E-01` mit Beispiel `ARCH-NEG-45` (SPEC-111, SPEC-080, SPEC-082) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
 | 2027-01-02 | Klasseneinträge: Aufbau einer Klasse mit Reihenfolge, Namen der Parameter und der Quelldatei und Version der Klassendatei; nach einem Lauf ohne Urteil, auch einem abgebrochenen, fährt jede seiner Klassen wieder (SPEC-542 Anm. 10 Nr. 12 h), Nr. 13 b), d), e), f) und i)) |
+| 2027-01-02 | Freigabe der Klasseneinträge für E2E: Je eingebautem Fehler fährt zuerst der Lauf mit Auswahl; fährt er jede Klasse aus dem erwarteten Grund und ist eine rot, entfällt der volle Vergleichslauf (SPEC-542 Anm. 10 Nr. 13 k) (1) und (8)) |
