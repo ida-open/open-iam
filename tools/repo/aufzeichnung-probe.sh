@@ -89,7 +89,7 @@ echo 1 >"$werte/port"
 echo eins >"$arbeit/aussen/datei"
 cp "$arbeit/werkzeuge/docker" "$arbeit/aussen/docker"
 mkdir "$arbeit/fremd"
-"$java_home/bin/javac" -encoding UTF-8 -d "$arbeit/fremd" "$quelle/fremd/fremd/"*.java \
+"$java_home/bin/javac" -encoding UTF-8 -cp "$junit_archive" -d "$arbeit/fremd" "$quelle/fremd/fremd/"*.java \
 	"$quelle/fremd/kotlin/gestellt/"*.java "$quelle/fremd/org/"{gradle,junit}/gestellt/*.java || die "javac scheitert an Leser"
 printf '%s\n' "$P.Benannt	<init>	einmalig	projekt	Probe" "$P.Benannt	aufbau	komposition	projekt	Probe" \
 	"$P.Einrichtung	starten	einmalig	projekt	Probe" "$P.Eintrag	<clinit>	einmalig	projekt	Probe" \
@@ -309,7 +309,7 @@ ersetzen "$j/DienstAnbieter.java" 'return 1;' 'return 2;'
 ersetzen "$j/NeueInnereTest.java" '^}' '    @Nested class Neu { @Test void neu() { } } }'
 ersetzen "$j/GemerktHilfe.java" 'return 3;' 'return 4;'
 ersetzen "$j/BehaltenHilfe.java" 'return 3;' 'return 4;'
-for name in VorbFeld VorbInnen VorbGeholt VorbSpaet; do ersetzen "$j/$name.java" 'int a;' 'int a; int b;'; done
+for name in VorbFeld VorbInnen VorbGeholt VorbSpaet GegBib; do ersetzen "$j/$name.java" 'int a;' 'int a; int b;'; done
 ersetzen "$j/VorbRechnen.java" 'return 1;' 'return 2;'
 printf 'package %s;\n\nclass Spaeter {\n}\n' "$P" >"$anders/$j/Spaeter.java"
 echo anders >"$anders/$r/probe/eins.txt"
@@ -386,22 +386,22 @@ vorschau "$arbeit/v-vorab" "$arbeit/vorab" "$basis.stand" "$anders.stand"
 hat "A19 vergeblich" "$arbeit/v-vorab/vorschau.tsv" "$P.TrennungEinsTest	AUFBAU	$P.Spaeter angelegt	-"
 v="$arbeit/v-anders"
 
-# --- A23: Vorbereitung einer Testklasse durch JUnit ---------------------------------------------------------------------
+# --- Vorbereitung einer Testklasse durch JUnit --------------------------------------------------------------------------
 # vorbereitung <name> <betroffen> <klasse>...: Ablage <name> gegen den Stand anders; betroffen sind genau diese Klassen.
 vorbereitung() {
 	local name="$1" soll="$2"
 	shift 2
 	lauf "$basis" "$arbeit/vb-$name" "$@"
-	ist "A23 $name" "$rc" 0
+	ist "Vorbereitung $name" "$rc" 0
 	abschliessen "$basis" "$arbeit/vb-$name"
 	vorschau "$arbeit/v-vb-$name" "$arbeit/vb-$name" "$basis.stand" "$anders.stand"
-	ist "A23 $name" "$(betroffen "$arbeit/v-vb-$name")" "$soll"
+	ist "Vorbereitung $name" "$(betroffen "$arbeit/v-vb-$name")" "$soll"
 }
 # Den Feldtyp laedt JUnit vor dem Beginn der ersten Testklasse, die ihn nennt, und danach nicht erneut.
 vorbereitung Feld-hin "VorbBreit VorbBreitZwei" VorbSchmalTest VorbBreitTest VorbBreitZweiTest TrennungEinsTest
-hat "A23 Feld" "$(k "$arbeit/vb-Feld-hin/jvm-1" VorbBreitTest)" "c	$V/VorbFeld"
-hat "A23 Feld" "$(k "$arbeit/vb-Feld-hin/jvm-1" VorbBreitTest)" "n	$V/VorbFeld	gefunden"
-ist "A23 Feld einmalig" "$(grep -c "$V/VorbFeld" "$arbeit/vb-Feld-hin/jvm-1/einmalig.tsv")" 0
+hat "Vorbereitung Feld" "$(k "$arbeit/vb-Feld-hin/jvm-1" VorbBreitTest)" "c	$V/VorbFeld"
+hat "Vorbereitung Feld" "$(k "$arbeit/vb-Feld-hin/jvm-1" VorbBreitTest)" "n	$V/VorbFeld	gefunden"
+ist "Vorbereitung Feld einmalig" "$(grep -c "$V/VorbFeld" "$arbeit/vb-Feld-hin/jvm-1/einmalig.tsv")" 0
 vorbereitung Feld-her "VorbBreit VorbBreitZwei" VorbBreitZweiTest VorbBreitTest VorbSchmalTest
 # Geschachtelt, auch allein gewaehlt; mit Filter laedt niemand den Feldtyp der ausgelassenen Testklasse.
 vorbereitung Innen-hin VorbAussen VorbAussenTest VorbSchmalTest
@@ -415,25 +415,34 @@ for name in Statik Gebaut; do
 	vorbereitung "$name-hin" "$(printf '%s\n' VorbLiest VorbSchmal "Vorb$name" | LC_ALL=C sort | paste -sd' ')" "Vorb${name}Test" VorbLiestTest VorbSchmalTest
 	vorbereitung "$name-her" "$(printf '%s\n' VorbLiest VorbSchmal "Vorb$name" | LC_ALL=C sort | paste -sd' ')" VorbSchmalTest VorbLiestTest "Vorb${name}Test"
 done
-hat "A23 Statik" "$arbeit/v-vb-Statik-hin/vorschau.tsv" "$P.VorbLiestTest	METHODE	$P.VorbRechnen.statisch()I geändert	-"
-hat "A23 Gebaut" "$arbeit/v-vb-Gebaut-hin/vorschau.tsv" "$P.VorbLiestTest	METHODE	$P.VorbRechnen.gebaut()I geändert	-"
-hat "A23 Gebaut Name" "$arbeit/v-vb-Gebaut-hin/vorschau.tsv" "$P.VorbLiestTest	AUFBAU	$P.VorbGeholt: mit Feld b I 0	-"
-hat "A23 Gebaut Grund" "$arbeit/vb-Gebaut-hin/jvm-1/einmalig.tsv" "c	$V/VorbGeholt	Bibliothek"
-hat "A23 Gebaut Grund" "$arbeit/vb-Gebaut-hin/jvm-1/einmalig.tsv" "c	$V/VorbZustand	Projektcode oder Bibliothek zwischen Testklassen"
+hat "Vorbereitung Statik" "$arbeit/v-vb-Statik-hin/vorschau.tsv" "$P.VorbLiestTest	METHODE	$P.VorbRechnen.statisch()I geändert	-"
+hat "Vorbereitung Gebaut" "$arbeit/v-vb-Gebaut-hin/vorschau.tsv" "$P.VorbLiestTest	METHODE	$P.VorbRechnen.gebaut()I geändert	-"
+hat "Vorbereitung Gebaut Name" "$arbeit/v-vb-Gebaut-hin/vorschau.tsv" "$P.VorbLiestTest	AUFBAU	$P.VorbGeholt: mit Feld b I 0	-"
+hat "Vorbereitung Gebaut Grund" "$arbeit/vb-Gebaut-hin/jvm-1/einmalig.tsv" "c	$V/VorbGeholt	Bibliothek"
+hat "Vorbereitung Gebaut Grund" "$arbeit/vb-Gebaut-hin/jvm-1/einmalig.tsv" "c	$V/VorbZustand	Projektcode oder Bibliothek zwischen Testklassen"
+# Laedt eine Bibliothek ueber die Hilfsklassen von JUnit, behaelt sie die Klasse womoeglich fuer jede weitere Testklasse,
+# gleich ob JUnit sie vor deren Beginn baut oder in der laufenden ruft. VorbSchmalTest steht fuer jede weitere.
+for name in konstruktor beforeAll; do
+	ARGUMENTE=("-Dprobe.halter=$name")
+	vorbereitung "Bibliothek-$name-hin" "GegBibEins GegBibZwei VorbSchmal" GegBibEinsTest GegBibZweiTest VorbSchmalTest
+	vorbereitung "Bibliothek-$name-her" "GegBibEins GegBibZwei VorbSchmal" VorbSchmalTest GegBibZweiTest GegBibEinsTest
+	hat "Vorbereitung Bibliothek $name" "$arbeit/vb-Bibliothek-$name-hin/jvm-1/einmalig.tsv" "n	$V/GegBib	gefunden	Bibliothek"
+done
+ARGUMENTE=()
 # Vor den Testklassen: Zustand aus einer Initialisierung und eine Erweiterung fuer den ganzen Lauf.
 ARGUMENTE=("-Dprobe.vorab=$P.VorbStatik")
 vorbereitung vorab "VorbLiest VorbSchmal" VorbLiestTest VorbSchmalTest
 ARGUMENTE=(-Djunit.jupiter.extensions.autodetection.enabled=true)
 vorbereitung Erkennung "" VorbSchmalTest TrennungEinsTest
-hat "A23 Erkennung" "$arbeit/vb-Erkennung/jvm-1/einmalig.tsv" "c	$V/VorbAutomatik	Bibliothek"
+hat "Vorbereitung Erkennung" "$arbeit/vb-Erkennung/jvm-1/einmalig.tsv" "c	$V/VorbAutomatik	Bibliothek"
 # Folgt keine Testklasse mehr, zaehlt es fuer jede.
 ARGUMENTE=("-Dprobe.danach=$P.VorbSpaet")
 vorbereitung danach "TrennungEins VorbSchmal" VorbSchmalTest TrennungEinsTest
-hat "A23 danach" "$arbeit/vb-danach/jvm-1/einmalig.tsv" "c	$V/VorbSpaet	keine Testklasse danach"
+hat "Vorbereitung danach" "$arbeit/vb-danach/jvm-1/einmalig.tsv" "c	$V/VorbSpaet	keine Testklasse danach"
 # Sucht JUnit in einer Testklasse: Gefunden zaehlt es zu ihr, vergeblich fuer jede.
 ARGUMENTE=("-Dprobe.innen=$P.Spaeter")
 vorbereitung vergeblich "TrennungEins VorbSchmal" VorbSchmalTest TrennungEinsTest
-hat "A23 vergeblich" "$arbeit/vb-vergeblich/jvm-1/einmalig.tsv" "n	$V/Spaeter	fehlt	von JUnit vergeblich gesucht"
+hat "Vorbereitung vergeblich" "$arbeit/vb-vergeblich/jvm-1/einmalig.tsv" "n	$V/Spaeter	fehlt	von JUnit vergeblich gesucht"
 ARGUMENTE=()
 v="$arbeit/v-anders"
 

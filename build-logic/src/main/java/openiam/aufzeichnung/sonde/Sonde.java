@@ -53,6 +53,8 @@ public final class Sonde {
         "java.security.SecureClassLoader", "java.net.URLClassLoader", "jdk.internal.loader."};
     /** Zwischen JUnit und der Meldung: Spiegelung und Annotationen des JDK. */
     private static final String[] JDK = {"openiam.aufzeichnung.sonde.", "openiam.aufzeichnung.Umbau", "java.", "jdk.", "sun."};
+    /** Wer JUnit startet und unter ihm auf dem Stapel steht: der Testprozess von Gradle und die Starter der Proben. */
+    private static final String[] STARTER = {"org.gradle.", "worker.org.gradle.", "probe."};
     private static final String[] LADER = {"jdk.internal.loader.", "java.net.URLClassLoader"};
     /** Öffnet ein Archiv und behält es offen, solange der Klassenlader lebt. */
     private static final String ARCHIVLADER = "jdk.internal.loader.URLClassPath$JarLoader";
@@ -658,26 +660,32 @@ public final class Sonde {
     }
 
     /**
-     * Ob JUnit für sich lädt: Der erste Rahmen hinter dem JDK gehört JUnit, und keiner auf dem Stapel dem Projekt. Das
-     * Ergebnis behält es nicht: Für die nächste Testklasse fragt es neu, oder deren Aufbau nennt die Klasse. Was ein
+     * Ob JUnit für sich lädt: Vom Laden bis zum {@linkplain #STARTER Starter} stehen allein JDK und JUnit auf dem Stapel,
+     * darunter allein JDK und Starter. Das Ergebnis behält JUnit nicht: Für die nächste Testklasse fragt es neu, oder
+     * deren Aufbau nennt die Klasse. Jeder andere Rahmen, auch ein unbekannter, kann es behalten. Was ein
      * {@code ServiceLoader} findet, gilt für den ganzen Lauf und zählt nicht dazu.
      */
     private static boolean junitFragt() {
         return StackWalker.getInstance().walk(alle -> {
             boolean junit = false;
+            boolean gestartet = false;
             for (var rahmen = alle.iterator(); rahmen.hasNext();) {
                 String name = rahmen.next().getClassName();
-                if (name.startsWith(PROJEKT) || name.startsWith("java.util.ServiceLoader")) {
+                if (name.startsWith("java.util.ServiceLoader")) {
                     return false;
                 }
-                if (!junit && !beginnt(name, JDK)) {
-                    if (!name.startsWith("org.junit.")) {
-                        return false;
-                    }
+                if (beginnt(name, JDK)) {
+                    continue;
+                }
+                if (junit && beginnt(name, STARTER)) {
+                    gestartet = true;
+                } else if (!gestartet && name.startsWith("org.junit.")) {
                     junit = true;
+                } else {
+                    return false;
                 }
             }
-            return junit;
+            return gestartet;
         });
     }
 
