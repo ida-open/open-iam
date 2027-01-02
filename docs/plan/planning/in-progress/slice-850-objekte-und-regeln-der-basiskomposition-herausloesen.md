@@ -71,7 +71,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [ ] `make gates` grün. Jede Mutation aus §3 ist in einer Wegwerfkopie rot, §7 nennt ihre Meldung.
 - [ ] Der Slice ändert die Verdrahtung: Je ein zusätzlicher Lauf von `make e2e-embedded` über den Runner
-      und von `make keycloak-e2e-embedded` ist vor dem Review grün.
+      und von `make keycloak-e2e-embedded` ist vor dem Review grün. **Nicht erfüllt:** Review und E2E liefen
+      auf Anordnung parallel. Beide Targets sind nach dem Review auf `395201f30` grün; Hauptquellen, Fixtures
+      und E2E-Klassen sind seit dem reviewten Stand unverändert (§7).
 - [ ] Der Diff ändert keinen Eingang der Freigabe für zwei Gruppen (`BOUND`, `MARKS` im
       [Runner](../../adr/belege/0241/embedded.py)).
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt
@@ -304,15 +306,18 @@ und §7 hält den Lerneintrag fest.
 ## 6. Risiken und offene Punkte
 
 - Die Objektkomponente nimmt viele Angaben entgegen. Eine vergessene Angabe fällt auf eine Vorgabe
-  zurück, ohne Fehler. O2 und die Übergabezelle halten sie einzeln. **Ausgang:** offen bis zur Closure.
+  zurück, ohne Fehler. O2 und die Übergabezelle halten sie einzeln. **Ausgang:** entfallen; §7 nennt je Angabe und
+  Beitrag den Fall, der rot wird, oder die Prüfung, die sie ohne Fall hält.
 - Eine Klasse zeigt ohne Identität ein anderes Verhalten, weil ihre Aussage doch davon abhängt. Dann
   bekommt sie diesen Teil und wechselt in den Slice, der ihn liefert; die Zuordnung wird vorher
-  geändert. **Ausgang:** offen bis zur Closure.
+  geändert. **Ausgang:** eingetreten an einem Fall: Das Beispiel zur Hintergrundarbeit braucht die volle Anwendung. Er
+  steht jetzt in einer eigenen Klasse (§3 „Fall → Ziel“); die zwölf Klassen starten schmal.
 
 - Aus slice-848: Die Messung M1 zählt geladene Klassen. Eine Klasse, die eine ausgeführte Methode nur
   nennt, lädt die JVM nicht immer; nach der Regel der Stempel je Testklasse zählt sie zum Eingang. Den
-  Eingang der drei Klassen dort zeigt erst die Aufzeichnung aus `slice-845` (§2). **Ausgang:** offen bis
-  zur Closure.
+  Eingang der drei Klassen dort zeigt erst die Aufzeichnung aus `slice-845` (§2). **Ausgang:** weiter offen; die
+  Aufzeichnung liegt noch nicht auf `main`. [slice-851](../open/slice-851-pseudonyme-der-basiskomposition-herausloesen.md)
+  nimmt die Aufgabe in §2 auf.
 
 ## 7. Closure-Notiz
 
@@ -365,8 +370,134 @@ und wurde rot.
 | Planung durch den Broker | `ObjektbeitraegeTest`, Messaging |
 | Zielrechte | kein Fall: Die Quelle der Referenzanwendung nennt keine Attribute; `make process-proof-check` hält sie |
 
-Offen bis zur Closure: je umgestellter Klasse die Zahl der Fälle vorher und nachher, beide Zahlen zu M1 und die
-Mutationen der E2E-Zellen.
+**Mutationen der E2E-Zellen.** Sie liefen in Wegwerfkopien auf PostgreSQL. Ohne Mutation waren alle zwölf Klassen dort
+grün.
+
+| Testklasse | Zelle | Mutation | Roter Fall | Meldung |
+|---|---|---|---|---|
+| `NeuberechnungTest` | O5 | Neuberechnung nicht geplant | 10 von 13, darunter der Monatstag | `expected: <1> but was: <0>`, leere Liste der Aufträge |
+| `EngineLimitsDurchstichTest` | O5 | Vorgabe statt der übergebenen Grenzen | Selbstbezüge; zehn Verdopplungen; Validierungsabbruch | `COMPLETED` statt `RETRY`; keine Ausnahme |
+| `RecalculationPriorityPostgresTest` | O5 | abgeschlossener Stand nicht vermerkt | beide | `{}` statt `{preferred=2}` und `{preferred=1}` |
+| `RecalculationStandUpgradePostgresTest` | O5 | dieselbe | Aufträge mit und ohne Paketquittung | `{}` statt `{preferred=1}` |
+| `ObjectDeletionCauseLockDurchstichTest` | O5 | Urheber in umgekehrter Reihenfolge gesperrt | Löschen und Auftragsabschluss | `Die Löschung hält den früheren Urheber`, keine Ausnahme |
+| `ObjectMutationLockDurchstichTest` | O5 | Objektzeile vor der Befehlssperre | wartender Wertbefehl; Digestentzug | `PostgreSQL meldet update nicht wartend auf delete` |
+| `ObjectDeletionCleanupDurchstichTest` | U4 | Tresor nicht übergeben | historische Referenzen und wartende Werte | `PSEUDONYMIZATION_UNAVAILABLE` statt `PERSISTENCE_UNAVAILABLE` an `release_ref` |
+| `ObjectVersionProvenancePostgresTest` | O5 | falsche Ereigniskennung in der Versionsherkunft | Ereignisherkunft; Registry-Upgrade | andere `eventId` in `ObjectVersionEvent` |
+| `RegistryObjectPortDurchstichTest` | O5 | Vorabprüfung der Eindeutigkeit ohne Attributpfad | Spalteneindeutigkeit | `UNIQUENESS_VIOLATED` statt `properties.code` |
+| `RuleActivationPostgresTest` | O5 | Aktivierungsarbeit nicht an die Initialisierung gebunden | Initialisierung der Aktivierungsarbeit | `SCHEMA_VALIDATION_FAILED` statt `NOT_INITIALIZED` |
+| `RuleActivationProcessTest` | O5 | Vorgabe statt der übergebenen Gruppengröße | Prozessabbruch | dritte statt zweite Gruppe |
+| `RuntimeContractPostgresTest` | O5 | Laufzeitport nicht an die Initialisierung gebunden | Laufzeitvertrag, `BLR-SC-02` und `BLR-SC-03` | `TENANT_CONTEXT_MISSING` statt `NOT_INITIALIZED` |
+| `ReadStandPostgresTest` | O6 | Laufzeit liest mit der Arbeitstransaktion | `evaluate` und `validate` | `[direkt]` statt `ACCESS_DENIED` |
+
+Der erste Durchgang belegte noch nicht jede Klasse. Ohne Versionsherkunft scheiterten Fälle von vier Klassen schon am
+Aufbau (`PORT_NOT_CONFIGURED`). Vier Klassen blieben unter einer gemeinsamen Mutation grün:
+`RecalculationPriorityPostgresTest`, `RecalculationStandUpgradePostgresTest`, `ObjectMutationLockDurchstichTest` und
+`RuleActivationPostgresTest`. Jede bekam eine eigene Mutation. Für `RegistryObjectPortDurchstichTest`
+waren drei weitere Anläufe nötig. Geänderte Zweige des Speichers für `23505` und `23P01` blieben ohne Wirkung: Der
+Objektport prüft die Eindeutigkeit vor dem Schreiben selbst (`requireUnique`) und weist mit derselben Meldung ab.
+
+Die Einzelläufe meldeten Exit 1, auch bei grünen Fällen: Im Klon ist die Prüfung des Fallbestands abgeschaltet, weil
+sie jede Auswahl einzelner Klassen abweist. Maßgeblich sind hier die JUnit-Berichte.
+
+**Fälle je umgestellter Klasse.** Vorher und nachher gleich: `EngineLimitsDurchstichTest` 4,
+`RecalculationPriorityPostgresTest` 2, `RecalculationStandUpgradePostgresTest` 1,
+`ObjectDeletionCauseLockDurchstichTest` 1, `ObjectDeletionCleanupDurchstichTest` 1, `ObjectMutationLockDurchstichTest` 3,
+`ObjectVersionProvenancePostgresTest` 4, `RegistryObjectPortDurchstichTest` 2, `RuleActivationPostgresTest` 7,
+`RuleActivationProcessTest` 1 und `RuntimeContractPostgresTest` 1. `NeuberechnungTest` geht von 14 auf 13; der Fall zum
+Beispiel `Hintergrundarbeit` steht mit seinen sieben Prüfungen in `HintergrundarbeitDurchstichTest`. Keine Klasse
+verliert eine Prüfung; `RuntimeContractPostgresTest` hat eine mehr.
+
+**Geladene Hauptklassen (M1).** Je Testklasse und Stand eine eigene Test-JVM, vorher auf `971c27a15`, nachher auf
+`6df9d3065`. Seither ändern sich an Hauptquellen, Fixtures und E2E-Klassen dieses Slice keine Programmzeilen.
+
+Zwischenstand, Messung unterbrochen: vorher liegt für alle zwölf Klassen vor, nachher für sechs. Es fehlen
+`ObjectMutationLockDurchstichTest`, `ObjectVersionProvenancePostgresTest`, `RegistryObjectPortDurchstichTest`,
+`RuleActivationPostgresTest`, `RuleActivationProcessTest` und `RuntimeContractPostgresTest`. Die Tabelle folgt mit dem
+vollständigen Satz.
+
+Die Erkennung ist der Teil, den JUnit vor dem ersten Fall lädt: alle Testklassen des Quellsatzes mit den Typen ihrer
+Signaturen. Sie ist bei jeder Testklasse eines Stands gleich. Die Ausführung beginnt im Protokoll mit
+`JupiterEngineExecutionContext`; ihre Spalten zählen allein Klassen, die bis dahin nicht geladen waren. Fremde Teile
+sind die innere und äußere Klasse `Basiskomposition` und die Pakete `blf.process`, `blf.archive`, `blf.messaging` und
+`iam`. Nachher bleiben davon `Identity`, `OrgUnit` und `IdentityTypeModule` aus dem
+Artefakt der Typen; das ist kein Teil der Anwendung.
+
+**Exit 1 der Einzelläufe.** Jeder Einzellauf endet mit Exit 1, auch ohne roten Fall. Im Klon ist die Prüfung des
+Fallbestands abgeschaltet, weil sie jede Auswahl einzelner Klassen abweist. Deshalb fehlt ihre Quittung `verified`;
+`tools/repo/durchstich.sh` meldet „Prüfung des Fallbestands fehlt“, setzt den Exit auf 2, und der Runner meldet
+„Embedded-Lauf fehlgeschlagen“. Die Messung berührt das nicht: Gradle und damit die Test-JVM sind vorher mit
+`BUILD SUCCESSFUL` beendet, das Protokoll der geladenen Klassen ist dann geschlossen. Der JUnit-Bericht jeder gezählten
+Messung nennt alle Fälle der Klasse ohne Fehler.
+
+**Ein roter Lauf auf dem alten Stand.** `ObjectDeletionCleanupDurchstichTest` scheiterte beim ersten Messlauf auf
+`971c27a15` in Zeile 198, `assertEquals(beforeWork - JOBS, snapshot(url) - JOBS)`. Diese Messung zählt nicht, sie wurde
+wiederholt. Die Meldung ist nur mit ihren ersten 240 Zeichen erhalten und nennt die abweichende Zeile nicht. Das
+Klassenladeprotokoll zeigt den Unterschied zu den grünen Läufen: Allein im roten lieferte der Faden `archive-delivery`
+der vollen Anwendung zwischen den beiden Abbildern eine Löschung an das Archiv. Er bestätigt sie danach in
+`blf_deletion_log`, und diese Tabelle steht im Abbild. Der Fall verlangte also Ruhe, während die Anwendung wie
+vorgesehen im Hintergrund arbeitete; das ist ein Fehler des Tests, keiner des Produktcodes. Der Schluss stützt sich auf
+das Protokoll, nicht auf die Zeile selbst. Der schmale Start lädt `ArchiveTransport` nicht, damit entfällt diese Ursache.
+Wiederholt lief der Fall fünfmal je Stand grün.
+
+
+### E2E-Läufe an der Closure
+
+Ausgelöst durch die geänderte Verdrahtung (§2). Beide Targets liefen nacheinander auf `395201f30`; der Stand enthält
+`main` bis `971c27a15` und den Code von slice-842. Danach änderte der Zweig allein Markdown-Dateien, auch mit dem
+letzten Merge von `main`.
+
+| Target | Commit | Zeit am 2027-01-02 | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `395201f30` | 03:05 bis 03:51 | 0 | 518 in 100 Klassen | 0,001 s | 2754 s |
+| `make keycloak-e2e-embedded` | `395201f30` | 03:51 bis 03:55 | 0 | 16 | nicht erfasst | 241 s |
+
+- **Fallzahl:** wie bei slice-848 mit 518 Fällen; die zusätzliche Klasse ist `HintergrundarbeitDurchstichTest`.
+- **Betriebsart:** `make e2e-embedded` lief über den Runner (`auto --closure`) in einer Gruppe. Grund nach seiner
+  Ausgabe: „keine Freigabe: kein Freigabelauf“.
+- **Limits:** Build höchstens 300 % CPU und 3 GiB, PostgreSQL 200 % und 1 GiB, sechs weitere Grenzen mit je 100 % und
+  256 oder 384 MiB. `make keycloak-e2e-embedded` lief mit höchstens 300 % CPU und 6 GiB für den aufrufenden Prozess
+  und seine Kinder; die Container fallen nicht darunter.
+- **Rechner:** 20 CPU-Kerne, 31 GiB RAM, davon beim Start 21 GiB verfügbar.
+- **Zeitgleich beim Start:** `make gates` zu slice-843 und slice-845.
+
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Der Baustein löste sich ohne Änderung am Kern. Alle zwölf Klassen starten ohne Identität,
+  Zugriff und Prozesse.
+- **Was ging anders als geplant:**
+  - Das Beispiel zur Hintergrundarbeit in `NeuberechnungTest` braucht die volle Anwendung und steht jetzt in einer
+    eigenen Klasse.
+  - Drei Angaben hält an der Unit-Stufe kein Fall, sondern allein `make process-proof-check`: Auftragsspeicher,
+    Zielrechte und die Abfrageformen der Auswahl. Ohne diese Formen meldet er einen Befund am Konstruktor von `Objekte`.
+  - Der in §2 verlangte zusätzliche Lauf je Target fand nicht vor dem Review statt; Review und E2E liefen parallel.
+    Seit dem reviewten Stand (`994fd5be0`) sind Hauptquellen, Fixtures und E2E-Klassen unverändert. Geändert sind dort
+    allein Beschreibungen und ein Fallname in `ObjektbeitraegeTest`. Der volle Lauf steht auf dem Stand danach.
+  - Der Runner setzt die Anrechnung eines Vorablaufs nach
+    [ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md) nicht um.
+- **Lerneintrag, geschärfte Regeln:**
+  - Eine Mutation, die einen Port weglässt, bricht oft schon den Aufbau. Ein falscher Wert an derselben Stelle trifft
+    die Prüfung.
+    liegt in: `.claude/commands/implement-slice.md` `§Schritt 19` · seit slice-850
+  - Ändert ein Slice Start oder Verdrahtung, beginnt das Review erst nach dem grünen Zusatzlauf. Ab
+    `slice-851` gilt das für jeden Slice der Welle.
+    liegt in: `.claude/commands/implement-slice.md` `@` · seit slice-850
+- **Finding-Klassen des Code-Reviews:** Beschreibung eines Falls geht über seinen Beleg hinaus (behoben) · Kommentar
+  beschreibt die verworfene Alternative (behoben) · weiterer Start ohne genannten Grund (Grund in §3) · Klasse an der
+  Größenschwelle (Hinweis in `slice-857`).
+- **Beobachtungs-Register:** `evidence/slice-850.md` ergänzt in
+  [fall-rot-an-anderer-stelle](../observations/BEO-ALL/fall-rot-an-anderer-stelle/observation.md) (Zähler 9, jetzt
+  verkörpert),
+  [mutationslauf-ohne-treffer-zaehlt-nicht-als-beleg](../observations/BEO-ALL/mutationslauf-ohne-treffer-zaehlt-nicht-als-beleg/observation.md)
+  (Zähler 2),
+  [zusaetzlicher-e2e-lauf-nach-dem-review](../observations/BEO-ALL/zusaetzlicher-e2e-lauf-nach-dem-review/observation.md)
+  (mit `slice-848` Zähler 3, jetzt verkörpert),
+  [hintergrundlauf-aendert-den-testaufbau](../observations/BEO-ALL/hintergrundlauf-aendert-den-testaufbau/observation.md)
+  (Zähler 4) und
+  [kommentar-beschreibt-nicht-den-code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/observation.md).
+- **Eingang der drei Klassen aus slice-848:** Die Aufzeichnung liegt noch nicht auf `main`.
+  [slice-851](../open/slice-851-pseudonyme-der-basiskomposition-herausloesen.md) nimmt die Aufgabe auf.
+- **Risiken aus §6:** jedes mit Ausgang in §6. Die drei Paarungen prüft die nächste Welle-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
